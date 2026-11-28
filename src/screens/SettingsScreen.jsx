@@ -85,7 +85,7 @@ export default function SettingsScreen({ onBack, blocksAnalyzedTotal, onShowLega
     {
       label: 'Feedback geben',
       sub: 'Sag mir was du dir wünschst oder was nicht funktioniert.',
-      action: () => window.open('mailto:feedback@lumo-app.de?subject=Lumo Feedback', '_blank'),
+      action: () => window.open('mailto:lumo.perceive@gmail.com?subject=Lumo Feedback', '_blank'),
       icon: 'mail',
     },
   ];

@@ -28,7 +28,7 @@ export default function BetaFeedbackButton() {
     const category = CATEGORIES.find(c => c.id === selected);
     const subject = `Lumo Beta: ${category.label}`;
     const body = text ? encodeURIComponent(text) : encodeURIComponent('(kein weiterer Text)');
-    window.open(`mailto:feedback@lumo-app.de?subject=${encodeURIComponent(subject)}&body=${body}`, '_blank');
+    window.open(`mailto:lumo.perceive@gmail.com?subject=${encodeURIComponent(subject)}&body=${body}`, '_blank');
     setSent(true);
     setTimeout(() => {
       setOpen(false);
