@@ -11,6 +11,7 @@
  *   output_too_long  Claude hat zu viel geschrieben (stop_reason max_tokens) – kein Nutzerfehler
  *   overloaded       429 / 529 / rate_limit / overloaded
  *   config           401 / 403 / 404 (Schlüssel, Rechte, Modellname) – Betreiberproblem
+ *   billing          Guthaben leer / Zahlungsproblem (400 "credit balance is too low", 402) – Betreiberproblem
  *   timeout          unser 55-s-Timer oder SDK-Timeout
  *   parse            leere oder nicht lesbare Antwort
  *   other            alles andere
@@ -24,11 +25,14 @@ export const TIMEOUT_ERROR = 'Lumo braucht einen Moment länger. Warte kurz oder
 export const INPUT_TOO_LONG_ERROR = 'Das Material ist zu umfangreich. Teile es in kleinere Abschnitte auf.';
 export const OUTPUT_TOO_LONG_ERROR = 'Lumo hat zu viel auf einmal geschrieben. Versuch es noch einmal.';
 export const OVERLOADED_ERROR = 'Gerade ist viel los. Versuch es in ein paar Sekunden noch einmal.';
+// Ruhig und ohne jedes Detail: Ein neuer Versuch "gleich" würde bei leerem Guthaben nicht helfen.
+export const UNAVAILABLE_ERROR = 'Lumo ist gerade nicht erreichbar. Bitte versuch es später nochmal.';
 
 // Nur Meldungen, die wirklich "Eingabe zu groß" bedeuten. Andere 400er (z. B. Schemafehler)
 // sind KEIN Materialproblem und bleiben generisch.
 const INPUT_TOO_LONG_RE = /prompt is too long|too long|too large|maximum of \d+ (pdf )?pages|exceeds? the (maximum|limit)|too many (tokens|pages)|request_too_large/i;
 const TIMEOUT_RE = /timeout|timed out/i;
+const BILLING_RE = /credit balance|billing/i;
 
 /** Meldungstext der Anthropic-API (aus err.message und dem Fehlerkörper), nur zum Zuordnen. */
 function apiText(err) {
@@ -36,7 +40,7 @@ function apiText(err) {
   return `${err?.message ?? ''} ${body}`;
 }
 
-/** @returns {'input_too_long'|'output_too_long'|'overloaded'|'config'|'timeout'|'parse'|'other'} */
+/** @returns {'input_too_long'|'output_too_long'|'overloaded'|'config'|'billing'|'timeout'|'parse'|'other'} */
 export function classifyAiError(err) {
   if (!err) return 'other';
   if (err.message === 'max_tokens_exceeded') return 'output_too_long';
@@ -45,6 +49,7 @@ export function classifyAiError(err) {
 
   const status = err.status;
   const type = err?.error?.error?.type ?? err?.error?.type ?? '';
+  if (status === 402 || type === 'billing_error' || (status === 400 && BILLING_RE.test(apiText(err)))) return 'billing';
   if (status === 413) return 'input_too_long';
   if (status === 400 && INPUT_TOO_LONG_RE.test(apiText(err))) return 'input_too_long';
   if (status === 429 || status === 529 || type === 'overloaded_error' || type === 'rate_limit_error') return 'overloaded';
@@ -62,6 +67,7 @@ export function userMessageFor(klass, err, { isProd }) {
     case 'output_too_long': return OUTPUT_TOO_LONG_ERROR;
     case 'overloaded': return OVERLOADED_ERROR;
     case 'timeout': return TIMEOUT_ERROR;
+    case 'billing': return UNAVAILABLE_ERROR;
     case 'config': {
       if (isProd) return FRIENDLY_ERROR;
       const s = err?.status;
