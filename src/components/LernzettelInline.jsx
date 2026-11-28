@@ -1,18 +1,19 @@
 import { useEffect, useState } from 'react';
-import { lumoApi } from '../api/lumo.js';
+import { requestLernzettel } from '../utils/lernzettelRequest.js';
 import { getBlockColor } from '../utils/subjectColors.js';
 import { SkeletonLine } from './SkeletonLoader.jsx';
 
-export default function LernzettelInline({ block, cards }) {
+export default function LernzettelInline({ block, cards, goalType }) {
   const [lernzettel, setLernzettel] = useState(null);
   const [loading, setLoading] = useState(true);
   const color = getBlockColor(block);
 
   useEffect(() => {
-    lumoApi.generateLernzettel({
+    requestLernzettel({
       blockTitle: block.title,
       blockContent: block.content,
-      cards: cards || [],
+      cards,
+      goalType,
     }).then(data => {
       setLernzettel(data);
       setLoading(false);
