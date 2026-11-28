@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import { repeatVerdict } from '../../utils/repeatVerdict.js';
 import Icon from '../../components/Icon.jsx';
 import LumoMascot from '../../components/LumoMascot.jsx';
 import ErrorBanner from '../../components/ErrorBanner.jsx';
@@ -427,10 +428,11 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
 
     // Ergebnis erfassen – in beiden Branches, vor jedem State-Reset.
     // repeatFeedback !== null = Karte wurde bewertet (nicht nur übersprungen).
-    if (repeatCard && repeatFeedback !== null) {
+    const verdict = repeatVerdict(repeatIsGood, repeatUnknownTerms);
+    if (repeatCard && repeatFeedback !== null && verdict) {
       setRetryResults(prev => ({
         ...prev,
-        [repeatCard.concept]: repeatIsGood ? 'right' : 'wrong',
+        [repeatCard.concept]: verdict,
       }));
     }
 
@@ -594,10 +596,11 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
             setRetryResults(prev => {
               const next = { ...prev };
               if (currentCard) {
-                // Aktuelle Karte: bewertet oder noch nicht angeschaut
-                next[currentCard.concept] = repeatFeedback !== null
-                  ? (repeatIsGood ? 'right' : 'wrong')
+                // Aktuelle Karte: bewertet oder noch nicht angeschaut (Rückfrage = kein Urteil)
+                const verdict = repeatFeedback !== null
+                  ? repeatVerdict(repeatIsGood, repeatUnknownTerms)
                   : 'skipped';
+                if (verdict) next[currentCard.concept] = verdict;
               }
               // Alle verbleibenden Karten als 'skipped' markieren
               weakCardQueue.slice(repeatIndex + 1).forEach(c => {

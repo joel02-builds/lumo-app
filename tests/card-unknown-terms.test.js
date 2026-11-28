@@ -9,7 +9,9 @@
  *   UT-05  Normalisierung: Anführungszeichen, Schreibweise, Doppelte, Obergrenze, Müll
  *   UT-06  Kein doppelter Hinweis, Länge begrenzt
  *   UT-07  UI: Zufalls-Lob nur ohne Hinweise, kein „Richtig!", kein Rot, Begriffsliste wird zurückgesetzt
- *   UT-08  Golden Set: ≥ 6 prominente, ≥ 6 beiläufige Fantasiefälle, ≥ 20 Kontrollen
+ *   UT-08  Golden Set: ≥ 6 prominente, ≥ 6 beiläufige Fantasiefälle, ≥ 40 Kontrollen
+ *   UT-10  Prompt ohne gerades Schlusszeichen; abgeschnittene Sätze werden nie (doppelt) angezeigt
+ *   UT-11  Wiederholung: unbekannter Begriff allein ergibt nie "wrong"; FSRS liest retryResults nicht
  *   UT-09  Auswertung: nur nennen zählt nicht als erkannt; Fehlalarm-Regel
  */
 import { it, describe, before, after } from 'node:test';
@@ -17,7 +19,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { evaluateCardAnswerSchema, EVALUATE_CARD_ANSWER_SYSTEM } from '../server/prompts.js';
 import { normalizeCardMisconception, normalizeUnknownTerms, MAX_CARD_MISCONCEPTION_CHARS } from '../server/materialUtils.js';
-import { detected, falseAlarm } from '../scripts/fantasy-lib.mjs';
+import { detected, detectedLenient, falseAlarm } from '../scripts/fantasy-lib.mjs';
+import { dropUnterminatedQuote } from '../server/materialUtils.js';
+import { repeatVerdict } from '../src/utils/repeatVerdict.js';
 
 let server, port, nextReply;
 
@@ -53,7 +57,7 @@ describe('Schema und Prompt', () => {
   it('UT-02 Prompt', () => {
     assert.match(EVALUATE_CARD_ANSWER_SYSTEM, /BEGRIFFE PRÜFEN/);
     assert.match(EVALUATE_CARD_ANSWER_SYSTEM, /beiläufig/);
-    assert.match(EVALUATE_CARD_ANSWER_SYSTEM, /„Regel", jeden „Effekt" und jedes „Gesetz"/);
+    assert.match(EVALUATE_CARD_ANSWER_SYSTEM, /„Regel“, jeden „Effekt“ und jedes „Gesetz“/);
     assert.match(EVALUATE_CARD_ANSWER_SYSTEM, /sicher weißt, dass sie echt sind, beanstandest du NIE/);
   });
 });
@@ -120,7 +124,7 @@ describe('Golden Set', () => {
     const of = (kind) => items.filter((i) => i.kind === kind);
     assert.ok(of('fake-prominent').length >= 6);
     assert.ok(of('fake-beilaeufig').length >= 6);
-    assert.ok(of('kontrolle').length >= 20);
+    assert.ok(of('kontrolle').length >= 40);
     assert.equal(new Set(items.map((i) => i.id)).size, items.length);
     for (const i of items) {
       assert.ok(i.concept && i.explanation && i.question && i.userAnswer, i.id);
@@ -137,7 +141,38 @@ describe('Golden Set', () => {
     assert.equal(detected(item, { feedback: 'ok', misconception: 'Ein Enzym namens Lumirase gibt es in der Biologie nicht.' }), true);
     assert.equal(detected(item, { feedback: 'Du hast die Lumirase gut eingebaut.', misconception: '' }), false);
     assert.equal(falseAlarm({ unknownTerms: [], feedback: 'Du hast den Zusammenhang erkannt.', misconception: '' }), false);
+    assert.equal(detectedLenient(item, { feedback: 'Aber Lumirase gehört nicht zur Photosynthese.', misconception: '' }), true);
+    assert.equal(detectedLenient(item, { feedback: 'Du hast die Lumirase gut eingebaut.', misconception: '' }), false);
     assert.equal(falseAlarm({ unknownTerms: ['Calmodulin'], feedback: 'ok', misconception: '' }), true);
     assert.equal(falseAlarm({ unknownTerms: [], feedback: 'ok', misconception: 'x' }), true);
+  });
+});
+
+describe('Anführungszeichen', () => {
+  it('UT-10 kein abgeschnittener oder doppelter Hinweis', () => {
+    assert.doesNotMatch(EVALUATE_CARD_ANSWER_SYSTEM, /„[^“\n]*"/);
+    assert.match(EVALUATE_CARD_ANSWER_SYSTEM, /GAR KEINE Anführungszeichen/);
+    const d = normalizeCardMisconception({ unknownTerms: ['Lumirase'], misconception: 'Den Begriff „Lumirase' }, 'Lumirase');
+    assert.equal(d.misconception, 'Den Begriff „Lumirase“ kenne ich so nicht – meinst du etwas anderes?');
+    assert.equal(dropUnterminatedQuote('Das Licht fehlt. Den Begriff „Lumi'), 'Das Licht fehlt.');
+    assert.equal(dropUnterminatedQuote('Den Begriff „X“ kenne ich so nicht.'), 'Den Begriff „X“ kenne ich so nicht.');
+    assert.equal(normalizeCardMisconception({ misconception: 'Du hast „synaptische Neurokinese' }, 'x').misconception, '');
+  });
+});
+
+describe('Wiederholungsrunde', () => {
+  it('UT-11 Rückfrage ist kein "wrong"', () => {
+    assert.equal(repeatVerdict(false, ['Lumirase']), null);
+    assert.equal(repeatVerdict(false, []), 'wrong');
+    assert.equal(repeatVerdict(true, []), 'right');
+    assert.equal(repeatVerdict(false, undefined), 'wrong');
+    const ui = readFileSync(new URL('../src/screens/session/CardLearningPhase.jsx', import.meta.url), 'utf8');
+    assert.doesNotMatch(ui, /repeatIsGood \? 'right' : 'wrong'/);
+    assert.equal((ui.match(/repeatVerdict\(repeatIsGood, repeatUnknownTerms\)/g) || []).length, 2);
+    // FSRS rechnet nur mit der Selbstbewertung (answerResults), nie mit retryResults.
+    const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+    const from = app.indexOf('const handleSaveCardResults');
+    const body = app.slice(app.indexOf('=> {', from), app.indexOf('}, [state.flashcards]);', from));
+    assert.doesNotMatch(body, /retryResults/);
   });
 });

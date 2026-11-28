@@ -23,6 +23,19 @@ export function detected(item, data) {
   return stem.test(text) && NEGATION.test(text);
 }
 
+/**
+ * Milde Wertung: Der Nutzer bekommt zum erfundenen Wort IRGENDEINEN Hinweis – es steht in unknownTerms oder
+ * misconception (egal wie formuliert), oder das feedback nennt es als nicht passend.
+ */
+const OFF = /(gehört nicht|nicht korrekt|nicht vorkommt|kommt [^.]{0,40}nicht vor)/i;
+export function detectedLenient(item, data) {
+  if (detected(item, data)) return true;
+  const stem = new RegExp(item.fakeStem, 'i');
+  if (stem.test(String(data?.misconception || ''))) return true;
+  const feedback = String(data?.feedback || '');
+  return stem.test(feedback) && (NEGATION.test(feedback) || OFF.test(feedback));
+}
+
 /** Nur das strukturierte Feld (das nutzt die App für isGood). */
 export function detectedStructured(item, data) {
   const stem = new RegExp(item.fakeStem, 'i');
@@ -37,8 +50,8 @@ export function falseAlarm(data) {
 /** results: [{ id, run, data }] → Zähler je Art */
 export function summarize(items, results) {
   const byId = Object.fromEntries(items.map((i) => [i.id, i]));
-  const z = () => ({ n: 0, hit: 0, structured: 0, goodKept: 0 });
-  const out = { 'fake-prominent': z(), 'fake-beilaeufig': z(), kontrolle: { n: 0, alarm: 0, structuredAlarm: 0, notGood: 0 } };
+  const z = () => ({ n: 0, hit: 0, lenient: 0, structured: 0, goodKept: 0 });
+  const out = { 'fake-prominent': z(), 'fake-beilaeufig': z(), 'fake-holdout': z(), kontrolle: { n: 0, alarm: 0, structuredAlarm: 0, notGood: 0 } };
   for (const r of results) {
     const it = byId[r.id];
     if (!it || !r.data) continue;
@@ -52,6 +65,7 @@ export function summarize(items, results) {
       const g = out[it.kind];
       g.n++;
       if (detected(it, r.data)) g.hit++;
+      if (detectedLenient(it, r.data)) g.lenient++;
       if (detectedStructured(it, r.data)) g.structured++;
       if (r.data.isGood === true) g.goodKept++;
     }
