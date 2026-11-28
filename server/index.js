@@ -698,7 +698,9 @@ app.post('/api/analyze',
     // Bei DB-Fehler (incrementBlocksAnalyzed gibt -1) → stille Warnung, kein
     // Block für den Client (Fail-Open-Strategie, da kein Payment-Backend).
     const blockCount = Array.isArray(data?.blocks) ? data.blocks.length : 0;
-    if (blockCount > 0) {
+    // Ohne Sitzung (vor der Einwilligung oder "Nur lokal") gibt es keinen Zähler – das ist kein
+    // Fehler. analyze legt bewusst keine Sitzung an. Gewarnt wird nur, wenn es eine gibt.
+    if (blockCount > 0 && req.userId) {
       const newTotal = incrementBlocksAnalyzed(req.userId, blockCount);
       if (newTotal < 0) {
         console.warn('[analyze] S-07: incrementBlocksAnalyzed fehlgeschlagen (DB offline?)');

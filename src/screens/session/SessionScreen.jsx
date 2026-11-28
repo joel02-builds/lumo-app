@@ -209,6 +209,7 @@ export default function SessionScreen({ block, blocks, flashcards, goalType, spr
     return (
       <BlockCompletePhase
         block={block}
+        goalType={goalType}
         result={result}
         cards={sessionCards}
         onAddFlashcards={onAddFlashcards}
