@@ -44,7 +44,7 @@ function randomMessage(status) {
   return list[Math.floor(Math.random() * list.length)];
 }
 
-export default function BlockCompletePhase({ block, result, cards, onContinue, onPause, onAddFlashcards, sprintMode, allBlocks }) {
+export default function BlockCompletePhase({ block, result, cards, goalType, onContinue, onPause, onAddFlashcards, sprintMode, allBlocks }) {
   const status = result?.status || 'unsicher';
   const isGood = status === 'sicher';
   const hasGaps = !isGood && result?.uncertainPoints?.length > 0;
@@ -290,7 +290,7 @@ export default function BlockCompletePhase({ block, result, cards, onContinue, o
         </button>
 
         {showLernzettel && (
-          <LernzettelInline block={block} cards={cards} />
+          <LernzettelInline block={block} cards={cards} goalType={goalType} />
         )}
       </div>
 
