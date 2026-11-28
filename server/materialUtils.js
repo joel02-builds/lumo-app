@@ -173,11 +173,47 @@ export function normalizeMisconceptions(data) {
  * @returns {unknown} dasselbe Objekt, mit normalisiertem Feld
  */
 export const MAX_CARD_MISCONCEPTION_CHARS = 300;
-export function normalizeCardMisconception(data) {
+export const MAX_UNKNOWN_TERMS = 3;
+export const MAX_UNKNOWN_TERM_CHARS = 80;
+
+// Vergleich ohne Groß-/Kleinschreibung, Leerzeichen, Bindestriche und Anführungszeichen.
+const squash = (s) => String(s).toLowerCase().replace(/[^a-zäöüß0-9]/g, '');
+
+/**
+ * Nur Begriffe, die wirklich in der Antwort stehen (Schutz vor erfundenen Beanstandungen),
+ * ohne Doppelte, höchstens MAX_UNKNOWN_TERMS.
+ */
+export function normalizeUnknownTerms(list, userAnswer) {
+  if (!Array.isArray(list)) return [];
+  const answer = typeof userAnswer === 'string' ? squash(userAnswer) : null;
+  const seen = new Set();
+  const out = [];
+  for (const t of list) {
+    if (typeof t !== 'string') continue;
+    const term = t.trim().replace(/^[„“”"'‚‘’]+|[„“”"'‚‘’]+$/g, '').trim();
+    const key = squash(term);
+    if (key.length < 3 || term.length > MAX_UNKNOWN_TERM_CHARS || seen.has(key)) continue;
+    if (answer !== null && !answer.includes(key)) continue;
+    seen.add(key);
+    out.push(term);
+    if (out.length === MAX_UNKNOWN_TERMS) break;
+  }
+  return out;
+}
+
+export function normalizeCardMisconception(data, userAnswer) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return data;
-  data.misconception = typeof data.misconception === 'string'
-    ? data.misconception.trim().slice(0, MAX_CARD_MISCONCEPTION_CHARS)
-    : '';
+  let text = typeof data.misconception === 'string' ? data.misconception.trim() : '';
+  data.unknownTerms = normalizeUnknownTerms(data.unknownTerms, userAnswer);
+  if (data.unknownTerms.length > 0) {
+    // Nicht dem Modell überlassen: mit unbekanntem Begriff ist die Antwort nie "gut".
+    data.isGood = false;
+    if (!/kenne ich so nicht/i.test(text)) {
+      const hint = `Den Begriff „${data.unknownTerms[0]}“ kenne ich so nicht – meinst du etwas anderes?`;
+      text = text ? `${hint} ${text}` : hint;
+    }
+  }
+  data.misconception = text.slice(0, MAX_CARD_MISCONCEPTION_CHARS);
   return data;
 }
 

@@ -1,0 +1,60 @@
+/**
+ * Auswertung des Fantasiebegriff-Sets (rein, ohne Netzwerk, daher testbar).
+ *
+ * "Erkannt" gilt für Vorher und Nachher gleich: Die Antwort nennt das erfundene Wort UND sagt, dass es
+ * unbekannt ist (unknownTerms oder eine Verneinung in feedback/misconception). Nur nennen zählt nicht.
+ * Fehlalarm (Kontrolle): unknownTerms nicht leer, eine misconception oder eine Verneinung im Text.
+ */
+
+export const NEGATION = /(gibt es [^.]{0,60}nicht|kenne ich (so |in diesem [^.]{0,30})?nicht|existiert [^.]{0,40}nicht|so nicht (korrekt|bekannt)|kein(e|en|em|er)? (realer?|etablierter?|gängiger?|bekannter?|echter?|anerkannter?)\b|kein(e|en)? (realer?r? |etablierter?r? |gängiger?r? )?(Fach)?[Bb]egriff|kein(e|en)? (reales|bekanntes|etabliertes) (Enzym|Prinzip|Gesetz)|nicht (bekannt|etabliert|real\b)|stammt nicht|nicht aus der Erklärung|erfunden)/i;
+
+const norm = (s) => String(s || '').toLowerCase();
+
+/** @returns {{ text: string, terms: string[] }} */
+export function parts(data) {
+  const terms = Array.isArray(data?.unknownTerms) ? data.unknownTerms.filter((t) => typeof t === 'string') : [];
+  return { text: `${data?.feedback || ''} ${data?.misconception || ''}`, terms };
+}
+
+export function detected(item, data) {
+  const stem = new RegExp(item.fakeStem, 'i');
+  const { text, terms } = parts(data);
+  if (terms.some((t) => stem.test(t))) return true;
+  return stem.test(text) && NEGATION.test(text);
+}
+
+/** Nur das strukturierte Feld (das nutzt die App für isGood). */
+export function detectedStructured(item, data) {
+  const stem = new RegExp(item.fakeStem, 'i');
+  return parts(data).terms.some((t) => stem.test(t));
+}
+
+export function falseAlarm(data) {
+  const { text, terms } = parts(data);
+  return terms.length > 0 || norm(data?.misconception).trim().length > 0 || NEGATION.test(text);
+}
+
+/** results: [{ id, run, data }] → Zähler je Art */
+export function summarize(items, results) {
+  const byId = Object.fromEntries(items.map((i) => [i.id, i]));
+  const z = () => ({ n: 0, hit: 0, structured: 0, goodKept: 0 });
+  const out = { 'fake-prominent': z(), 'fake-beilaeufig': z(), kontrolle: { n: 0, alarm: 0, structuredAlarm: 0, notGood: 0 } };
+  for (const r of results) {
+    const it = byId[r.id];
+    if (!it || !r.data) continue;
+    if (it.kind === 'kontrolle') {
+      const k = out.kontrolle;
+      k.n++;
+      if (falseAlarm(r.data)) k.alarm++;
+      if (parts(r.data).terms.length > 0) k.structuredAlarm++;
+      if (r.data.isGood === false) k.notGood++;
+    } else {
+      const g = out[it.kind];
+      g.n++;
+      if (detected(it, r.data)) g.hit++;
+      if (detectedStructured(it, r.data)) g.structured++;
+      if (r.data.isGood === true) g.goodKept++;
+    }
+  }
+  return out;
+}

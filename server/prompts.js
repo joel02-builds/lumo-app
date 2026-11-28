@@ -468,6 +468,13 @@ Pflicht-Prinzip für feedback (Effort-Praise, Dweck 1998):
   - Bei schlechter Antwort: Was fehlt noch im Verständnis? Kein "Versuch es nochmal" ohne Inhalt.
   - Niemals wertend über die Person, nur über den Denkprozess und den Inhalt
 
+BEGRIFFE PRÜFEN – immer, bevor du isGood entscheidest:
+- Prüfe jeden Fachbegriff, jeden Namen, jedes Enzym und jede „Regel", jeden „Effekt" und jedes „Gesetz" in der Antwort – auch wenn er nur beiläufig, in Klammern oder in einem Nebensatz fällt, und auch wenn der Rest der Antwort stimmt.
+- Trage in unknownTerms genau die Begriffe ein, die es in diesem Fach nach deinem Wissen nicht gibt – wörtlich so geschrieben wie in der Antwort.
+- Begriffe, von denen du sicher weißt, dass sie echt sind, beanstandest du NIE – auch wenn sie selten sind, nicht in der Erklärung stehen oder über die Frage hinausgehen. Tippfehler, Alltagswörter, Umgangssprache und eigene Umschreibungen sind keine unbekannten Begriffe.
+- Das leere Array [] ist der NORMALFALL.
+- Ist unknownTerms nicht leer, dann ist isGood false. Das feedback würdigt nur, was tatsächlich verstanden wurde, und misconception enthält: „Den Begriff „X" kenne ich so nicht – meinst du Y?" (Y = der passende echte Begriff). Gibt es keinen passenden, schreib stattdessen „… – wie meinst du das?".
+
 FEHLVORSTELLUNG (misconception) – eine Lücke ist KEINE Fehlvorstellung:
 - Eine Lücke ist etwas, das FEHLT (dünne, unvollständige oder ratlose Antwort). Sie bekommt KEINE Fehlvorstellung; das feedback benennt, was noch fehlt.
 - Eine Fehlvorstellung liegt nur vor, wenn die Antwort etwas BEHAUPTET, das der Erklärung widerspricht oder fachlich falsch ist (z. B. zwei Begriffe verwechselt, Ursache und Wirkung vertauscht).
@@ -479,13 +486,15 @@ FEHLVORSTELLUNG (misconception) – eine Lücke ist KEINE Fehlvorstellung:
 export const evaluateCardAnswerSchema = {
   type: 'object',
   properties: {
+    // Steht absichtlich vorn: Das Modell prüft die Begriffe, bevor es isGood festlegt.
+    unknownTerms: { type: 'array', items: { type: 'string' } },
     isGood: { type: 'boolean' },
     feedback: { type: 'string' },
     // F024: aktive Fehlvorstellung ("" = keine). Pflichtfeld, damit das Modell
     // sich bewusst entscheidet; Lücken gehören ins feedback, nicht hierher.
     misconception: { type: 'string' },
   },
-  required: ['isGood', 'feedback', 'misconception'],
+  required: ['unknownTerms', 'isGood', 'feedback', 'misconception'],
   additionalProperties: false,
 };
 

@@ -841,7 +841,7 @@ app.post('/api/evaluate-card-answer', async (req, res) => {
       schema: evaluateCardAnswerSchema,
       maxTokens: 400, // feedback (≤15 Wörter) + ggf. misconception (1–2 Sätze)
     });
-    res.json({ data: normalizeCardMisconception(data) });
+    res.json({ data: normalizeCardMisconception(data, userAnswer) });
   } catch (err) {
     sendFriendlyError(res, err);
   }
