@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import Icon from '../../components/Icon.jsx';
 import { SkeletonLernzettel } from '../../components/SkeletonLoader.jsx';
-import { lumoApi } from '../../api/lumo.js';
+import { requestLernzettel } from '../../utils/lernzettelRequest.js';
 
 export default function LernzettelScreen({ block, cards, goalType, onDone, subjectColor, onShowConceptMap }) {
   const [lernzettel, setLernzettel] = useState(null);
@@ -9,7 +9,7 @@ export default function LernzettelScreen({ block, cards, goalType, onDone, subje
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    lumoApi.generateLernzettel({
+    requestLernzettel({
       blockTitle: block.title,
       blockContent: block.content,
       cards,
