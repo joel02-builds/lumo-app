@@ -103,6 +103,21 @@ it('PT-10 lokal, Server und KI widerspruchsfrei', () => {
   // Beleg: Der gespeicherte Stand (lokal wie Server) enthält weder Materialtext noch Datei.
   const snap = app.slice(app.indexOf('function buildSnapshot'), app.indexOf('export default function App'));
   assert.doesNotMatch(snap, /materialText|fileBase64|files:/);
+  // … und kein Schreibweg umgeht ihn: Projekt-Speichern nur mit dem Snapshot,
+  const saves = [...app.matchAll(/\bsaveProject(?:Async)?\(([^)]*)\)/g)].map((m) => m[1]);
+  assert.deepEqual(saves, ['snapshot', 'snapshot']);
+  // gespeicherte Fächer ohne Rohmaterial,
+  const reducer = read('src/state/appReducer.js');
+  const project = reducer.slice(reducer.indexOf("case 'SAVE_CURRENT_PROJECT'"), reducer.indexOf("case 'LOAD_PROJECT'"));
+  assert.ok(project.includes('const current = {'));
+  assert.doesNotMatch(project, /materialText|fileBase64|files:/);
+  // und keine Zeile in src/, die in einen Browser-Speicher schreibt, nennt es.
+  const writes = execFileSync('git', ['ls-files', 'src'], { cwd: new URL('../', import.meta.url), encoding: 'utf8' })
+    .split(String.fromCharCode(10)).filter((f) => /[.]jsx?$/.test(f))
+    .flatMap((f) => read(f).split(String.fromCharCode(10)))
+    .filter((line) => /setItem[(]|lsSet[(]|idbSet[(]|[.]put[(]/.test(line));
+  assert.ok(writes.length > 10);
+  assert.deepEqual(writes.filter((line) => /materialText|fileBase64|base64/i.test(line)), []);
 });
 
 it('PT-11 eine Kontaktadresse, Name und Anschrift unverändert', () => {
