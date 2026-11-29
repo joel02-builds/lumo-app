@@ -11,7 +11,7 @@
  *   output_too_long  Claude hat zu viel geschrieben (stop_reason max_tokens) – kein Nutzerfehler
  *   overloaded       429 / 529 / rate_limit / overloaded
  *   config           401 / 403 / 404 (Schlüssel, Rechte, Modellname) – Betreiberproblem
- *   billing          Guthaben leer / Zahlungsproblem (400 "credit balance is too low", 402) – Betreiberproblem
+ *   billing          Guthaben leer, Nutzungslimit erreicht oder Zahlungsproblem (400, 402) – Betreiberproblem
  *   timeout          unser 55-s-Timer oder SDK-Timeout
  *   parse            leere oder nicht lesbare Antwort
  *   other            alles andere
@@ -32,7 +32,8 @@ export const UNAVAILABLE_ERROR = 'Lumo ist gerade nicht erreichbar. Bitte versuc
 // sind KEIN Materialproblem und bleiben generisch.
 const INPUT_TOO_LONG_RE = /prompt is too long|too long|too large|maximum of \d+ (pdf )?pages|exceeds? the (maximum|limit)|too many (tokens|pages)|request_too_large/i;
 const TIMEOUT_RE = /timeout|timed out/i;
-const BILLING_RE = /credit balance|billing/i;
+// Auch das selbst gesetzte Konto-/Workspace-Limit (HTTP 400): Zugriff kommt erst Tage später zurück.
+const BILLING_RE = /credit balance|billing|reached your specified (workspace )?API usage limits/i;
 
 /** Meldungstext der Anthropic-API (aus err.message und dem Fehlerkörper), nur zum Zuordnen. */
 function apiText(err) {

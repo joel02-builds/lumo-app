@@ -1,35 +1,28 @@
 /**
  * Trust-Proxy-Tests E-01
  * ─────────────────────────────────────────────────────────────────────────────
- * Verifiziert, dass `app.set('trust proxy', 2)` unter der
- * Render + Cloudflare-Topologie die korrekte Client-IP liefert
- * und nicht durch gefälschte X-Forwarded-For-Einträge manipuliert werden kann.
+ * Muster aus einem Produktions-Log (Render, 2026-11-24, damals trust proxy 2):
+ *   socket = 127.0.0.1
+ *   X-Forwarded-For = "<Client>, <Cloudflare-Edge>, <interne Render-IP>"
+ *   req.ip war die Cloudflare-Edge (falsch)
+ * Die Client-IP ist hier durch eine Dokumentations-IP (RFC 5737) ersetzt.
  *
- * Topologie:   Client → Cloudflare Edge → Render LB → App
- * XFF im App:  "real_client_ip, cloudflare_edge_ip"
- * socket:      render_lb_ip (127.0.0.1 im Test)
+ * Annahme: Client → Cloudflare → Render (interner Hop + lokaler Proxy) → App.
+ *   addrs = [socket, Render-intern, Cloudflare-Edge, Client, …vom Client mitgeschickt]
+ *   trust proxy 3 → req.ip = Client
  *
- * proxy-addr baut Adresskette:
- *   addrs = [socket, ...XFF_reversed]
- *         = [render_lb, cloudflare_edge, real_client_ip]
+ * Fälschungen: Cloudflare HÄNGT an ein vorhandenes X-Forwarded-For an (Cloudflare-Doku "HTTP headers").
+ * Was der Client selbst mitschickt, steht deshalb links von seiner echten Adresse und wird nicht gelesen.
+ * Wird die Kette kürzer (Zugriff an Cloudflare oder am internen Hop vorbei, anderer Host), wäre 3 zu
+ * hoch und der Wert fälschbar (TP-05). Bei einem Hosting-Wechsel neu prüfen.
  *
- * trust proxy: 2 → req.ip = addrs[2] = real_client_ip  ✓
- * trust proxy: 1 → req.ip = addrs[1] = cloudflare_edge ✗  (Cloudflare-IP, nicht Client)
- * trust proxy: 3 → req.ip = addrs[3] = angreifer-IP    ✗  (Spoof-gefährdet)
- *
- * Spoof-Schutz mit trust proxy: 2:
- *   Cloudflare setzt XFF an seiner Edge neu und verwirft alle upstream-Einträge.
- *   Die zwei rechten Hops sind daher immer Cloudflare-Edge + Render-LB —
- *   kein Angreifer kann dort eine IP einschleusen. Trust:3 wäre gefährdet,
- *   weil der dritte rechte Hop dann aus dem vom Client gesendeten XFF stammt.
- *
- * Testfall-Übersicht:
- *   TP-01  trust proxy: 2 → req.ip = echte Client-IP
- *   TP-02  trust proxy: 2 → Spoof-Eintrag links wird ignoriert
- *   TP-03  trust proxy: 2 → kein XFF → req.ip = socket-IP (Render LB)
- *   TP-04  trust proxy: 1 → req.ip = Cloudflare-IP (zu niedrig, Negativ-Test)
- *   TP-05  trust proxy: 3 → req.ip = gefälschte IP (zu hoch, Negativ-Test)
- *   TP-06  Haupt-App: app.get('trust proxy') === 2
+ *   TP-01  trust proxy der App liefert auf dem Log-Muster die Client-IP
+ *   TP-02  mitgeschickte Einträge links werden ignoriert
+ *   TP-03  kein XFF → socket-IP
+ *   TP-04  trust proxy 2 liefert die Cloudflare-Edge (alter Fehler)
+ *   TP-05  Grenze der Annahme: bei kürzerer Kette ist 3 fälschbar
+ *   TP-06  Haupt-App: app.get('trust proxy') === 3
+ *   TP-07  verschiedene Cloudflare-Edges ergeben für denselben Client denselben Schlüssel
  */
 
 import { it, describe, before, after } from 'node:test';
@@ -37,14 +30,11 @@ import assert from 'node:assert/strict';
 import express from 'express';
 import { createServer } from 'node:http';
 
-// ─── Testdaten (RFC 5737 / RFC 3927) ─────────────────────────────────────────
-
-// Echte Client-IP (Cloudflare setzt diese im XFF)
-const REAL_CLIENT_IP  = '203.0.113.42';
-// Cloudflare-Edge-IP (Render LB hängt diese an)
-const CLOUDFLARE_EDGE = '104.21.1.1';
-// Normaler XFF, wie er im App ankommt
-const XFF_NORMAL      = `${REAL_CLIENT_IP}, ${CLOUDFLARE_EDGE}`;
+// ─── Testdaten ───────────────────────────────────────────────────────────────
+const REAL_CLIENT_IP  = '203.0.113.42';   // Dokumentations-IP statt echter Nutzer-IP
+const CLOUDFLARE_EDGE = '172.70.250.3';
+const RENDER_INTERNAL = '10.199.180.209';
+const XFF_NORMAL      = `${REAL_CLIENT_IP}, ${CLOUDFLARE_EDGE}, ${RENDER_INTERNAL}`;
 
 // ─── Hilfsfunktionen ─────────────────────────────────────────────────────────
 
@@ -74,104 +64,65 @@ async function getIp(port, xff) {
   return ip;
 }
 
-// ─── Tests: trust proxy: 2 (korrekte Einstellung für Render+Cloudflare) ─────
+// ─── Einstellung der Haupt-App auf dem Log-Muster ───────────────────────────
 
-describe('trust proxy: 2 — Render + Cloudflare (2 Hops)', () => {
-  let server, port;
-
-  before(async () => {
-    server = await startServer(makeApp(2));
-    port = server.address().port;
-  });
-
-  after(async () => { await stopServer(server); });
-
-  it('TP-01: req.ip ist die echte Client-IP, nicht die Cloudflare-IP', async () => {
-    const ip = await getIp(port, XFF_NORMAL);
-    assert.equal(ip, REAL_CLIENT_IP,
-      `req.ip sollte ${REAL_CLIENT_IP} sein, erhalten: ${ip}`);
-  });
-
-  it('TP-02: Gefälschter zusätzlicher XFF-Eintrag links wird ignoriert', async () => {
-    // Angreifer schickt vorab eine eigene IP ganz links im XFF.
-    // Trust:2 vertraut exakt 2 Hops → nimmt 3. Eintrag von rechts = real_client_ip.
-    // Der Spoof-Eintrag liegt weiter links und wird nicht vertraut.
-    const ATTACKER_IP = '192.0.2.1';
-    const spoofedXff  = `${ATTACKER_IP}, ${REAL_CLIENT_IP}, ${CLOUDFLARE_EDGE}`;
-    const ip = await getIp(port, spoofedXff);
-    assert.equal(ip, REAL_CLIENT_IP,
-      `Spoofing sollte ignoriert werden. req.ip sollte ${REAL_CLIENT_IP} sein, erhalten: ${ip}`);
-  });
-
-  it('TP-03: Ohne XFF liefert req.ip die socket-IP (Render LB / loopback im Test)', async () => {
-    // Direktanfrage ohne Proxy-Header → socket.remoteAddress = 127.0.0.1
-    const ip = await getIp(port, null);
-    assert.equal(ip, '127.0.0.1',
-      `Ohne XFF sollte req.ip = 127.0.0.1 (socket) sein, erhalten: ${ip}`);
-  });
-});
-
-// ─── Negativ-Test: trust proxy: 1 (zu niedrig) ───────────────────────────────
-
-describe('trust proxy: 1 — zu niedrig, liefert Cloudflare-IP', () => {
-  let server, port;
-
-  before(async () => {
-    server = await startServer(makeApp(1));
-    port = server.address().port;
-  });
-
-  after(async () => { await stopServer(server); });
-
-  it('TP-04: trust proxy: 1 liefert Cloudflare-Edge-IP statt Client-IP (zeigt Fehler auf)', async () => {
-    const ip = await getIp(port, XFF_NORMAL);
-    // Dieser Test dokumentiert das falsche Verhalten bei trust:1 —
-    // er ist ein Negativ-Test: hier wird das Fehlverhalten bestätigt.
-    assert.equal(ip, CLOUDFLARE_EDGE,
-      `Trust:1 sollte Cloudflare-IP ${CLOUDFLARE_EDGE} liefern, erhalten: ${ip}`);
-  });
-});
-
-// ─── Negativ-Test: trust proxy: 3 (zu hoch, Spoof-gefährdet) ─────────────────
-
-describe('trust proxy: 3 — zu hoch, anfällig für IP-Spoofing', () => {
-  let server, port;
-
-  before(async () => {
-    server = await startServer(makeApp(3));
-    port = server.address().port;
-  });
-
-  after(async () => { await stopServer(server); });
-
-  it('TP-05: trust proxy: 3 erlaubt gefälschte Client-IP (zeigt Spoof-Gefahr auf)', async () => {
-    // Angreifer stellt eine Fake-IP ganz links in den XFF.
-    // addrs = [socket=127.0.0.1, cloudflare_edge, real_client, attacker]
-    // Trust:3 → skip 3 → addrs[3] = ATTACKER_IP
-    const ATTACKER_IP = '10.0.0.1';
-    const spoofedXff  = `${ATTACKER_IP}, ${REAL_CLIENT_IP}, ${CLOUDFLARE_EDGE}`;
-    const ip = await getIp(port, spoofedXff);
-    // Dieser Test dokumentiert das gefährliche Verhalten bei trust:3
-    assert.equal(ip, ATTACKER_IP,
-      `Trust:3 ist spoof-gefährdet: erhalten ${ip}, erwartet ${ATTACKER_IP} (Angreifer-IP)`);
-  });
-});
-
-// ─── Haupt-App: Einstellung verifizieren ─────────────────────────────────────
-
-describe('Haupt-App: trust proxy korrekt konfiguriert', () => {
-  let app;
+describe('Trust-Proxy der App auf der Kette Client → Cloudflare → Render', () => {
+  let server, port, setting;
 
   before(async () => {
     process.env.ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY || 'test-key-trust-proxy';
     process.env.NODE_ENV = 'test';
-    const mod = await import('../server/index.js');
-    app = mod.app;
+    ({ app: { settings: { 'trust proxy': setting } } } = await import('../server/index.js'));
+    server = await startServer(makeApp(setting));
+    port = server.address().port;
   });
 
-  it('TP-06: app.get("trust proxy") ist auf 2 gesetzt', () => {
-    const val = app.get('trust proxy');
-    assert.equal(val, 2,
-      `Erwartet trust proxy: 2, erhalten: ${val}. Prüfe app.set('trust proxy', 2) in server/index.js`);
+  after(async () => { await stopServer(server); });
+
+  it('TP-01: req.ip ist die Client-IP', async () => {
+    assert.equal(await getIp(port, XFF_NORMAL), REAL_CLIENT_IP);
+  });
+
+  it('TP-02: mitgeschickte Einträge links werden ignoriert', async () => {
+    for (const fake of ['192.0.2.1', '192.0.2.1, 198.51.100.7, 10.0.0.1']) {
+      assert.equal(await getIp(port, `${fake}, ${XFF_NORMAL}`), REAL_CLIENT_IP, fake);
+    }
+  });
+
+  it('TP-03: ohne XFF liefert req.ip die socket-IP', async () => {
+    assert.equal(await getIp(port, null), '127.0.0.1');
+  });
+
+  it('TP-07: wechselnde Cloudflare-Edges ändern den Schlüssel nicht', async () => {
+    for (const edge of ['172.70.250.3', '172.71.99.8', '104.23.1.1']) {
+      assert.equal(await getIp(port, `${REAL_CLIENT_IP}, ${edge}, ${RENDER_INTERNAL}`), REAL_CLIENT_IP, edge);
+    }
+  });
+
+  it('TP-06: app.get("trust proxy") ist auf 3 gesetzt', () => {
+    assert.equal(setting, 3);
+  });
+});
+
+// ─── Negativ-Tests ──────────────────────────────────────────────────────────
+
+describe('trust proxy: 2 — zu niedrig für diese Kette', () => {
+  let server, port;
+  before(async () => { server = await startServer(makeApp(2)); port = server.address().port; });
+  after(async () => { await stopServer(server); });
+
+  it('TP-04: liefert die Cloudflare-Edge (wie im Log vom 24.11.)', async () => {
+    assert.equal(await getIp(port, XFF_NORMAL), CLOUDFLARE_EDGE);
+  });
+});
+
+describe('Grenze der Annahme: kürzere Kette', () => {
+  let server, port;
+  before(async () => { server = await startServer(makeApp(3)); port = server.address().port; });
+  after(async () => { await stopServer(server); });
+
+  it('TP-05: fehlt ein Hop, kommt der Wert aus dem Header des Clients', async () => {
+    const ATTACKER_IP = '192.0.2.1';
+    assert.equal(await getIp(port, `${ATTACKER_IP}, ${REAL_CLIENT_IP}, ${CLOUDFLARE_EDGE}`), ATTACKER_IP);
   });
 });
