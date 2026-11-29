@@ -464,3 +464,65 @@ describe('Body-Limit: > 100 KB → 413 (Nicht-/api/analyze-Route)', () => {
     assert.equal(mockCallCount, 0, 'Bei 413 darf Claude nicht aufgerufen werden');
   });
 });
+
+// ─── Listen: Anzahl und Größe je Eintrag ─────────────────────────────────────
+// Ohne Grenze ließ sich ein KI-Aufruf über cards / uncertainConcepts bis zum Body-Limit aufblasen.
+
+describe('Listen begrenzt: cards und uncertainConcepts', () => {
+  const base = { blockTitle: 'T', blockContent: 'Inhalt' };
+  const card = (concept = 'K', explanation = 'E') => ({ concept, explanation, question: 'F' });
+  const ten = (make) => Array.from({ length: 10 }, make);
+
+  const bad = {
+    cards: [
+      ['11 Einträge', [...ten(() => card()), card()]],
+      ['Eintrag über 2.000 Zeichen', [card('k'.repeat(500), 'e'.repeat(1501))]],
+      ['Eintrag ist null', [null]],
+      ['Eintrag ist Text', ['x']],
+      ['Eintrag ist Liste', [[]]],
+      ['concept ist keine Zeichenkette', [{ concept: ['x'.repeat(50000)] }]],
+    ],
+    uncertainConcepts: [
+      ['11 Einträge', Array(11).fill('a')],
+      ['Eintrag über 2.000 Zeichen', ['a'.repeat(2001)]],
+      ['Eintrag ist kein Text', [{ a: 1 }]],
+    ],
+  };
+  const routes = [
+    ['/api/generate-lernzettel', 'cards', ten(() => card('k'.repeat(500), 'e'.repeat(1500)))],
+    ['/api/generate-concept-map', 'cards', ten(() => card('k'.repeat(500), 'e'.repeat(1500)))],
+    ['/api/generate-flashcards', 'uncertainConcepts', ten(() => 'a'.repeat(2000))],
+  ];
+
+  for (const [path, field, atLimit] of routes) {
+    for (const [name, value] of bad[field]) {
+      it(`IV-list ${path}: ${name} → 400`, async () => {
+        const res = await post(path, { ...base, [field]: value });
+        assert.equal(res.status, 400);
+        assert.match((await res.json()).error, new RegExp(field));
+        assert.equal(mockCallCount, 0);
+      });
+    }
+    it(`IV-list ${path}: genau an der Grenze → Claude wird aufgerufen`, async () => {
+      const res = await post(path, { ...base, [field]: atLimit });
+      assert.notEqual(res.status, 400);
+      assert.equal(mockCallCount, 1);
+    });
+  }
+
+  it('IV-list-client: die App kürzt selbst auf dieselben Grenzen', async () => {
+    const { limitCards, limitTexts } = await import('../src/utils/requestLimits.js');
+    const cards = limitCards(Array.from({ length: 14 }, () => card('k'.repeat(900), 'e'.repeat(5000))));
+    assert.equal(cards.length, 10);
+    assert.ok(cards.every((c) => c.concept.length + c.explanation.length === 2000));
+    assert.deepEqual(limitCards([null, 'x', { concept: 'a', explanation: 'b', question: 'c' }]), [{ concept: 'a', explanation: 'b' }]);
+    assert.deepEqual(limitCards(undefined), []);
+    const texts = limitTexts([...Array(12).fill('a'.repeat(3000)), 7]);
+    assert.equal(texts.length, 10);
+    assert.ok(texts.every((t) => t.length === 2000));
+    assert.deepEqual(limitTexts(undefined), []);
+    const api = (await import('node:fs')).readFileSync(new URL('../src/api/lumo.js', import.meta.url), 'utf8');
+    assert.equal(api.match(/cards: limitCards\(/g)?.length, 2);
+    assert.match(api, /uncertainConcepts: limitTexts\(uncertainConcepts\)/);
+  });
+});
