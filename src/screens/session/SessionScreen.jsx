@@ -279,9 +279,10 @@ export default function SessionScreen({ block, blocks, flashcards, goalType, spr
           onDone={handleCardsDone}
           onExit={onPause}
           onAskFreely={() => setPhase(PHASES.DEPTH_CHOICE)}
-          onCardsReady={(cards) => {
+          onCardsReady={(cards, { reused = false } = {}) => {
             setSessionCards(cards);
-            onSaveCards?.(cards);
+            // Wiederverwendete Karten sind schon gespeichert – nicht erneut schreiben.
+            if (!reused) onSaveCards?.(cards);
             setCardProgress({ current: 0, total: cards.length });
           }}
           onCardProgress={(current, total) => setCardProgress({ current, total })}

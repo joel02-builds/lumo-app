@@ -822,6 +822,15 @@ app.post('/api/evaluate-understanding', async (req, res) => {
 });
 
 app.post('/api/generate-cards', async (req, res) => {
+  // H-03 wie bei /api/analyze: Trennt der Client die Verbindung, wird der KI-Aufruf abgebrochen,
+  // statt unbemerkt (und bezahlt) weiterzulaufen. Socket statt req.on('close'), siehe dort.
+  let clientAborted = false;
+  const clientAbortController = new AbortController();
+  const onClientClose = () => {
+    clientAborted = true;
+    clientAbortController.abort();
+  };
+  req.socket?.on('close', onClientClose);
   try {
     const _gcCheck = validate(GENERATE_CARDS_REQ, req.body);
     if (!_gcCheck.ok) return res.status(400).json({ error: _gcCheck.error });
@@ -832,10 +841,15 @@ app.post('/api/generate-cards', async (req, res) => {
       userContent: `Block: ${blockTitle}\nSchwierigkeit: ${difficulty}\nInhalt: ${blockContent}`,
       schema: cardSchema,
       maxTokens: 1500,
+      signal: clientAbortController.signal,
     });
     res.json({ data });
   } catch (err) {
-    sendFriendlyError(res, err);
+    // Keine Antwort senden, wenn der Client schon weg ist.
+    if (!clientAborted && !res.headersSent) sendFriendlyError(res, err);
+  } finally {
+    // Wichtig bei Keep-Alive: Sonst sammelt dieselbe Verbindung je Anfrage einen Listener an.
+    req.socket?.off('close', onClientClose);
   }
 });
 
