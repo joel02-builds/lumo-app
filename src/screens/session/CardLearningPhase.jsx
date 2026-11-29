@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import { repeatVerdict } from '../../utils/repeatVerdict.js';
 import { getReusableCards } from '../../utils/savedCards.js';
 import Icon from '../../components/Icon.jsx';
 import LumoMascot from '../../components/LumoMascot.jsx';
@@ -10,6 +11,10 @@ import YoutubePanel from '../../components/YoutubePanel.jsx';
 import { getBlockColor } from '../../utils/subjectColors.js';
 import { SkeletonCardScreen } from '../../components/SkeletonLoader.jsx';
 
+// Zufalls-Lob (REWARD_MESSAGES) gibt es nur für eine gute Antwort ohne jeden Hinweis.
+const shouldPraise = (result) =>
+  Boolean(result?.isGood) && !result.misconception && !(result.unknownTerms?.length > 0);
+
 export default function CardLearningPhase({ block, goalType, mood, learningStyle, elapsedSeconds, onDone, onExit, onAskFreely, onCardsReady, onCardProgress }) {
   const subjectColor = getBlockColor(block);
   const [cards, setCards] = useState([]);
@@ -19,6 +24,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
   const [feedback, setFeedback] = useState(null);
   // F024: aktive Fehlvorstellung aus der Karten-Bewertung ('' = keine).
   const [misconception, setMisconception] = useState('');
+  const [unknownTerms, setUnknownTerms] = useState([]);
   const [error, setError] = useState(null);
   // Zählt Lade-Versuche hoch: "Nochmal versuchen" lädt nur die Karten neu,
   // statt die ganze Seite neu zu laden (das warf den Nutzer aus der Session).
@@ -76,6 +82,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
   const [repeatAnswer, setRepeatAnswer] = useState('');
   const [repeatFeedback, setRepeatFeedback] = useState(null);
   const [repeatMisconception, setRepeatMisconception] = useState('');
+  const [repeatUnknownTerms, setRepeatUnknownTerms] = useState([]);
   const [repeatIsGood, setRepeatIsGood] = useState(false);
   const [repeatSending, setRepeatSending] = useState(false);
   // Retry-Ergebnisse: nicht persistiert, nicht für FSRS verwendet.
@@ -246,13 +253,18 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
       });
       setFeedback(result.feedback);
       setMisconception(typeof result.misconception === 'string' ? result.misconception : '');
+      setUnknownTerms(Array.isArray(result.unknownTerms) ? result.unknownTerms : []);
       setIsGoodAnswer(result.isGood);
       // K-01: answerResults + weakCardQueue werden jetzt in handleRating gesetzt
       // (wenn der User eine der 4 Rating-Buttons klickt), nicht hier.
-      if (result.isGood) {
+      // Zufalls-Lob nur, wenn die Antwort gut ist UND es keinen Hinweis gibt –
+      // sonst stünden Lob und „kenne ich nicht" nebeneinander.
+      if (shouldPraise(result)) {
         setRewardMessage(REWARD_MESSAGES[Math.floor(Math.random() * REWARD_MESSAGES.length)]);
         setShowRewardBurst(true);
         setTimeout(() => setShowRewardBurst(false), 600);
+      } else {
+        setRewardMessage('');
       }
       setPhase('feedback');
     } catch (err) {
@@ -260,6 +272,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
       // isGood=false stellt sicher, dass keine Belohnung ausgelöst wird.
       setFeedback('Bewertung gerade nicht möglich.');
       setMisconception('');
+      setUnknownTerms([]);
       setIsGoodAnswer(false);
       setPhase('feedback');
     } finally {
@@ -306,6 +319,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
     setFeedback(null);
 
     setMisconception('');
+    setUnknownTerms([]);
     setHint('');
     setHintLoading(false);
     setClickedCheck(false);
@@ -340,6 +354,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
             setRepeatFeedback(null);
 
             setRepeatMisconception('');
+            setRepeatUnknownTerms([]);
             setRepeatIsGood(false);
             setPhase('repeat-bridge');
           } else {
@@ -380,6 +395,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
       setFeedback(null);
 
       setMisconception('');
+      setUnknownTerms([]);
       setIsGoodAnswer(false);
       setPhase('answering');
     } else {
@@ -402,11 +418,13 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
       });
       setRepeatFeedback(result.feedback);
       setRepeatMisconception(typeof result.misconception === 'string' ? result.misconception : '');
+      setRepeatUnknownTerms(Array.isArray(result.unknownTerms) ? result.unknownTerms : []);
       setRepeatIsGood(result.isGood);
     } catch {
       // F001-Client: Kein Wort-Zähl-Fallback — keine stille Fehlbewertung.
       setRepeatFeedback('Bewertung gerade nicht möglich.');
       setRepeatMisconception('');
+      setRepeatUnknownTerms([]);
       setRepeatIsGood(false);
     } finally {
       setRepeatSending(false);
@@ -419,10 +437,11 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
 
     // Ergebnis erfassen – in beiden Branches, vor jedem State-Reset.
     // repeatFeedback !== null = Karte wurde bewertet (nicht nur übersprungen).
-    if (repeatCard && repeatFeedback !== null) {
+    const verdict = repeatVerdict(repeatIsGood, repeatUnknownTerms);
+    if (repeatCard && repeatFeedback !== null && verdict) {
       setRetryResults(prev => ({
         ...prev,
-        [repeatCard.concept]: repeatIsGood ? 'right' : 'wrong',
+        [repeatCard.concept]: verdict,
       }));
     }
 
@@ -436,6 +455,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
       setRepeatFeedback(null);
 
       setRepeatMisconception('');
+      setRepeatUnknownTerms([]);
       setRepeatIsGood(false);   // ← reset erst nach Erfassung
     }
   }
@@ -449,6 +469,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
     setRepeatFeedback(null);
 
     setRepeatMisconception('');
+    setRepeatUnknownTerms([]);
     setRepeatIsGood(false);
   }
 
@@ -559,6 +580,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
             setRepeatFeedback(null);
 
             setRepeatMisconception('');
+            setRepeatUnknownTerms([]);
             setRepeatIsGood(false);
             setPhase('repeat-card');
           }}
@@ -583,10 +605,11 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
             setRetryResults(prev => {
               const next = { ...prev };
               if (currentCard) {
-                // Aktuelle Karte: bewertet oder noch nicht angeschaut
-                next[currentCard.concept] = repeatFeedback !== null
-                  ? (repeatIsGood ? 'right' : 'wrong')
+                // Aktuelle Karte: bewertet oder noch nicht angeschaut (Rückfrage = kein Urteil)
+                const verdict = repeatFeedback !== null
+                  ? repeatVerdict(repeatIsGood, repeatUnknownTerms)
                   : 'skipped';
+                if (verdict) next[currentCard.concept] = verdict;
               }
               // Alle verbleibenden Karten als 'skipped' markieren
               weakCardQueue.slice(repeatIndex + 1).forEach(c => {
@@ -751,7 +774,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
               marginBottom: '12px',
             }}>
               <p style={{ fontSize: '11px', fontWeight: '700', color: 'var(--gold-light)', margin: '0 0 6px', textTransform: 'uppercase', letterSpacing: '1px' }}>
-                Fehlvorstellung erkannt
+                {repeatUnknownTerms.length > 0 ? 'Kurz nachgefragt' : 'Fehlvorstellung erkannt'}
               </p>
               <p style={{ fontSize: '14px', color: 'var(--text-primary)', margin: 0, lineHeight: '1.5' }}>
                 {repeatMisconception}
@@ -1013,6 +1036,22 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
                 {finalFeedback.feedback}
               </p>
             </div>
+            {finalFeedback.misconception && (
+              <div style={{
+                background: 'var(--amber-soft)',
+                border: '1px solid rgba(196, 122, 43, 0.4)',
+                borderLeft: '3px solid var(--amber)',
+                borderRadius: '12px',
+                padding: '14px 16px',
+              }}>
+                <p style={{ fontSize: '11px', fontWeight: '700', color: 'var(--gold-light)', margin: '0 0 6px', textTransform: 'uppercase', letterSpacing: '1px' }}>
+                  {finalFeedback.unknownTerms?.length > 0 ? 'Kurz nachgefragt' : 'Fehlvorstellung erkannt'}
+                </p>
+                <p style={{ fontSize: '14px', color: 'var(--text-primary)', margin: 0, lineHeight: '1.5' }}>
+                  {finalFeedback.misconception}
+                </p>
+              </div>
+            )}
             <button
               onClick={() => onDone(answerResults, retryResults)}
               style={{
@@ -1502,6 +1541,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
                       setFeedback(null);
 
                       setMisconception('');
+                      setUnknownTerms([]);
                       setClickedCheck(false);
                       setAlternativeExplanation('');
                       setActiveTerm(null);
@@ -1760,7 +1800,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
                   fontSize: '18px',
                   flexShrink: 0,
                 }}>
-                  {isGoodAnswer ? '✓' : '↺'}
+                  {isGoodAnswer ? '✓' : unknownTerms.length > 0 ? '?' : '↺'}
                 </div>
                 <div>
                   <p style={{
@@ -1769,7 +1809,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
                     color: isGoodAnswer ? 'var(--green)' : 'var(--amber, #C47A2B)',
                     margin: '0 0 1px',
                   }}>
-                    {isGoodAnswer ? (rewardMessage || 'Richtig!') : 'Noch nicht ganz'}
+                    {isGoodAnswer ? (rewardMessage || 'Gut angesetzt.') : unknownTerms.length > 0 ? 'Kurz nachgefragt' : 'Noch nicht ganz'}
                   </p>
                   <p style={{
                     fontSize: '12px',
@@ -1777,7 +1817,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
                     margin: '0',
                     opacity: 0.8,
                   }}>
-                    {isGoodAnswer ? 'Schau dir die Musterantwort an' : 'Vergleiche mit der Musterantwort'}
+                    {isGoodAnswer ? 'Schau dir die Musterantwort an' : unknownTerms.length > 0 ? 'Ein Begriff ist mir neu' : 'Vergleiche mit der Musterantwort'}
                   </p>
                 </div>
               </div>
@@ -1840,7 +1880,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
                   marginBottom: '12px',
                 }}>
                   <p style={{ fontSize: '11px', fontWeight: '700', color: 'var(--gold-light)', margin: '0 0 6px', textTransform: 'uppercase', letterSpacing: '1px' }}>
-                    Fehlvorstellung erkannt
+                    {unknownTerms.length > 0 ? 'Kurz nachgefragt' : 'Fehlvorstellung erkannt'}
                   </p>
                   <p style={{ fontSize: '14px', color: 'var(--text-primary)', margin: 0, lineHeight: '1.5' }}>
                     {misconception}
@@ -1856,7 +1896,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
                   Fix: Bei falschem Antworten eine "Lumo erklärt den Grund" Sektion einfügen.
                   Das feedback-Feld IST schon die Erklärung — aber begraben unter dem Mascot.
                   Wir machen es zu einem expliziten, betitelten Lernmoment. */}
-              {!isGoodAnswer && feedback && (
+              {!isGoodAnswer && unknownTerms.length === 0 && feedback && (
                 <div style={{
                   background: 'rgba(196,122,43,0.06)',
                   border: '1px solid rgba(196,122,43,0.2)',
