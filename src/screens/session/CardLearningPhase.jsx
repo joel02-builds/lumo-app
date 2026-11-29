@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import { getReusableCards } from '../../utils/savedCards.js';
 import Icon from '../../components/Icon.jsx';
 import LumoMascot from '../../components/LumoMascot.jsx';
 import ErrorBanner from '../../components/ErrorBanner.jsx';
@@ -132,6 +133,14 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
 
   // Karten laden
   useEffect(() => {
+    // Gespeicherte Karten wiederverwenden: kein neuer KI-Aufruf, kein erneutes Speichern.
+    const saved = getReusableCards(block);
+    if (saved) {
+      setCards(saved);
+      setPhase('reading');
+      onCardsReady?.(saved, { reused: true });
+      return undefined;
+    }
     let cancelled = false;
     lumoApi.generateCards({
       blockTitle: block.title,
