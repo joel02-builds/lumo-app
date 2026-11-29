@@ -194,7 +194,7 @@ describe('Logzeile', () => {
     await capture(() => card());
     assert.equal(lines.length, 1);
     const ok = JSON.parse(lines[0][1]);
-    assert.deepEqual(Object.keys(ok).sort(), ['input_tokens', 'klass', 'ms', 'output_tokens', 'route', 'status', 'stop_reason']);
+    assert.deepEqual(Object.keys(ok).sort(), ['input_tokens', 'klass', 'ms', 'ms_first_token', 'output_tokens', 'route', 'status', 'stop_reason']);
     assert.equal(ok.route, '/api/evaluate-card-answer');
     assert.equal(ok.stop_reason, 'end_turn');
     assert.equal(ok.input_tokens, 1234);
