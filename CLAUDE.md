@@ -153,6 +153,7 @@ node scripts/golden-set-eval.mjs --quick --yes   # 10 REAL Claude calls (~5 cent
 - Timeouts: client 60 s (`src/api/lumo.js`) > server 55 s (`CLAUDE_TIMEOUT_MS`).
 - Material text: server cuts at 32,000 chars (`MAX_MATERIAL_CHARS`); the onboarding form warns at the same number (`BACKEND_LIMIT`).
 - Files: max 5 and 7 MB raw in total (`MAX_FILES`, `MAX_TOTAL_FILE_SIZE` in `OnboardingScreen1.jsx`; `MAX_FILES` in `server/index.js`, `MAX_PDF_BYTES_RAW` in `materialUtils.js`). The `/api/analyze` body limit is 10 MB because base64 adds a third. DOCX rejected on both sides.
+- Lists in AI requests (`cards`, `uncertainConcepts`): max. 10 entries, 2,000 chars each (`cards`: concept + explanation). Server `server/validation.js`, client `src/utils/requestLimits.js`.
 - Free limit: 20 blocks, defined in both `server/db.js` and `src/utils/planLimits.js`.
 
 ## 6. Design rules

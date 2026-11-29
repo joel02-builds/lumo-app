@@ -1,3 +1,5 @@
+import { limitCards, limitTexts } from '../utils/requestLimits.js';
+
 const NETWORK_ERROR = 'Lumo kommt gerade nicht durch. Prüf kurz deine Internetverbindung und versuch es nochmal.';
 const GENERIC_ERROR = 'Hier ist gerade etwas schiefgelaufen. Lass es uns nochmal versuchen.';
 const TIMEOUT_ERROR = 'Lumo braucht einen Moment länger. Warte kurz oder versuch es nochmal.';
@@ -64,12 +66,12 @@ export const lumoApi = {
   evaluateUnderstanding: (payload) => post('/api/evaluate-understanding', payload),
   generateCards: (payload) => post('/api/generate-cards', payload),
   evaluateCardAnswer: (payload) => post('/api/evaluate-card-answer', payload),
-  generateLernzettel: (payload) => post('/api/generate-lernzettel', payload),
+  generateLernzettel: (payload) => post('/api/generate-lernzettel', { ...payload, cards: limitCards(payload.cards) }),
   reexplain: (payload) => post('/api/reexplain', payload),
   explainTerm: (payload) => post('/api/explain-term', payload),
-  generateConceptMap: (payload) => post('/api/generate-concept-map', payload),
+  generateConceptMap: (payload) => post('/api/generate-concept-map', { ...payload, cards: limitCards(payload.cards) }),
   generateFlashcards: ({ blockTitle, uncertainConcepts, blockContent }) =>
-    post('/api/generate-flashcards', { blockTitle, uncertainConcepts, blockContent }),
+    post('/api/generate-flashcards', { blockTitle, uncertainConcepts: limitTexts(uncertainConcepts), blockContent }),
   getYoutubeVideos: ({ concept, blockTitle }) =>
     post('/api/youtube-videos', { concept, blockTitle }),
 };
