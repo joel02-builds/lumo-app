@@ -11,6 +11,7 @@
  *   PT-08  Entscheidungsliste existiert mit den offenen Punkten
  *   PT-09  Lokale Daten löschen: nur ein Weg, den es wirklich gibt (kein „Daten zurücksetzen")
  *   PT-10  2a widerspricht 2b/4 nicht: kein „bleiben auf deinem Gerät"; Material wird nicht gespeichert, geht aber zur KI
+ *   PT-12  Impressum nennt die geltenden Vorschriften (§ 5 DDG, § 18 Abs. 2 MStV); Belege in der Entwurfsliste
  *   PT-11  Einzige Kontaktadresse ist lumo.perceive@gmail.com; Name und Anschrift unverändert
  */
 import { it } from 'node:test';
@@ -131,4 +132,15 @@ it('PT-11 eine Kontaktadresse, Name und Anschrift unverändert', () => {
   assert.match(text, /Joel Heiden<br \/> Borgloher Senke 1<br \/> 49176 Hilter am Teutoburger Wald<br \/> Deutschland/);
   assert.match(text, /Joel Heiden, Borgloher Senke 1, 49176 Hilter am Teutoburger Wald\. E-Mail: lumo\.perceive@gmail\.com/);
   assert.match(text, /Fragen zum Datenschutz: lumo\.perceive@gmail\.com/);
+});
+
+it('PT-12 Impressum: geltende Vorschriften mit Beleg', () => {
+  assert.doesNotMatch(legal, /TMG|Telemediengesetz|RStV/);
+  assert.match(text, /Angaben gemäß § 5 DDG:/);
+  assert.match(text, /Verantwortlich für den Inhalt nach § 18 Abs\. 2 MStV: Joel Heiden, Anschrift wie oben\./);
+  const doc = read('docs/ENTWURF-datenschutz-F006-F007.md');
+  const row = doc.split(String.fromCharCode(10)).find((line) => line.startsWith('| 21 |'));
+  for (const part of ['rechtlich zu prüfen', 'gesetze-im-internet.de/ddg/__5.html', 'recht.bund.de/bgbl/1/2024/149', 'gesetze-bayern.de/Content/Document/MStV-18', 'gvbl-2020-23.pdf']) {
+    assert.ok(row?.includes(part), part);
+  }
 });

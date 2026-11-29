@@ -6,7 +6,7 @@
  * – Settings-Menü
  *
  * Rechtliche Grundlagen:
- * – Impressumspflicht: § 5 TMG (Telemediengesetz)
+ * – Impressumspflicht: § 5 DDG (Digitale-Dienste-Gesetz), § 18 MStV – rechtlich zu prüfen
  * – Datenschutz: DSGVO Art. 13 (Informationspflicht bei Erhebung)
  * – Cookie: ePrivacy Directive 2002/58/EC
  * – Nutzungsbedingungen: §§ 305 ff. BGB
@@ -105,7 +105,7 @@ export default function LegalScreen({ onBack }) {
           <section style={{ width: '100%' }}>
             <h3 style={headingStyle}>Impressum</h3>
             <p style={textStyle}>
-              Angaben gemäß § 5 TMG:
+              Angaben gemäß § 5 DDG:
             </p>
             <p style={{ ...textStyle, marginTop: '12px', lineHeight: '1.9' }}>
               Joel Heiden<br />
@@ -121,7 +121,7 @@ export default function LegalScreen({ onBack }) {
             </p>
             <p style={{ ...textStyle, marginTop: '16px', color: 'var(--text-secondary)', fontSize: '13px' }}>
               Lumo ist ein privates Forschungs- und Beta-Projekt. Es handelt sich um kein kommerzielles Angebot.
-              Verantwortlich für den Inhalt nach § 55 Abs. 2 RStV: Joel Heiden, Anschrift wie oben.
+              Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV: Joel Heiden, Anschrift wie oben.
             </p>
           </section>
         )}
