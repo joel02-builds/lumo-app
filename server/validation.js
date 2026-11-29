@@ -9,6 +9,10 @@
  *   type:      'string' | 'array'
  *   nonEmpty:  boolean  — String darf nach trim() nicht leer sein
  *   maxLength: number   — Maximale String-Länge (Zeichen, nicht Bytes)
+ *   maxItems:  number   — Maximale Anzahl Listeneinträge
+ *   item:      { type: 'string' | 'object', maxLength, fields? } — Regel je Listeneintrag;
+ *              bei 'object' müssen die genannten fields Texte sein (oder fehlen),
+ *              maxLength gilt für ihre Summe
  *
  * Rückgabe: { ok: true } oder { ok: false, error: string }
  *
@@ -18,7 +22,8 @@
  */
 
 /**
- * @typedef {{ required?: boolean, type: 'string'|'array', nonEmpty?: boolean, maxLength?: number }} FieldRule
+ * @typedef {{ type: 'string'|'object', maxLength: number, fields?: string[] }} ItemRule
+ * @typedef {{ required?: boolean, type: 'string'|'array', nonEmpty?: boolean, maxLength?: number, maxItems?: number, item?: ItemRule }} FieldRule
  * @typedef {Record<string, FieldRule>} Schema
  * @typedef {{ ok: true } | { ok: false, error: string }} ValidationResult
  */
@@ -51,12 +56,51 @@ export function validate(schema, body) {
       }
     }
 
-    if (rules.type === 'array' && !Array.isArray(val)) {
-      return { ok: false, error: `"${field}" muss ein Array sein.` };
+    if (rules.type === 'array') {
+      if (!Array.isArray(val)) return { ok: false, error: `"${field}" muss ein Array sein.` };
+      if (rules.maxItems !== undefined && val.length > rules.maxItems) {
+        return { ok: false, error: `"${field}" hat zu viele Einträge (max. ${rules.maxItems}).` };
+      }
+      if (rules.item) {
+        const error = checkItems(field, val, rules.item);
+        if (error) return { ok: false, error };
+      }
     }
   }
   return { ok: true };
 }
+
+/** Länge eines Eintrags oder null, wenn der Typ nicht passt. */
+function itemLength(entry, rule) {
+  if (rule.type === 'string') return typeof entry === 'string' ? entry.length : null;
+  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return null;
+  let length = 0;
+  for (const key of rule.fields) {
+    if (entry[key] === undefined || entry[key] === null) continue;
+    if (typeof entry[key] !== 'string') return null;
+    length += entry[key].length;
+  }
+  return length;
+}
+
+function checkItems(field, list, rule) {
+  for (const entry of list) {
+    const length = itemLength(entry, rule);
+    if (length === null) return `"${field}" hat einen ungültigen Eintrag.`;
+    if (length > rule.maxLength) return `"${field}" hat einen zu langen Eintrag (max. ${rule.maxLength} Zeichen).`;
+  }
+  return null;
+}
+
+// Listen, die in den KI-Prompt wandern. Dieselben Zahlen: src/utils/requestLimits.js
+const MAX_LIST_ITEMS = 10;
+const MAX_ITEM_CHARS = 2000;
+// Nur concept und explanation landen im Prompt; weitere Kartenfelder liest der Server nicht.
+const CARD_LIST = {
+  type: 'array',
+  maxItems: MAX_LIST_ITEMS,
+  item: { type: 'object', fields: ['concept', 'explanation'], maxLength: MAX_ITEM_CHARS },
+};
 
 // ─── Route-Schemas ──────────────────────────────────────────────────────────
 // Naming: <ROUTE_NAME>_REQ — beschreibt die erlaubte Request-Struktur.
@@ -122,7 +166,7 @@ export const GENERATE_LERNZETTEL_REQ = {
   blockTitle:   { type: 'string', required: true, nonEmpty: true, maxLength: 500 },
   blockContent: { type: 'string', required: true, nonEmpty: true, maxLength: 20000 },
   goalType:     { type: 'string', maxLength: 100 },
-  cards:        { type: 'array' },
+  cards:        CARD_LIST,
 };
 
 /** POST /api/reexplain */
@@ -143,14 +187,14 @@ export const EXPLAIN_TERM_REQ = {
 export const GENERATE_CONCEPT_MAP_REQ = {
   blockTitle:   { type: 'string', required: true, nonEmpty: true, maxLength: 500 },
   blockContent: { type: 'string', required: true, nonEmpty: true, maxLength: 20000 },
-  cards:        { type: 'array' },
+  cards:        CARD_LIST,
 };
 
 /** POST /api/generate-flashcards */
 export const GENERATE_FLASHCARDS_REQ = {
   blockTitle:        { type: 'string', required: true, nonEmpty: true, maxLength: 500 },
   blockContent:      { type: 'string', maxLength: 20000 },
-  uncertainConcepts: { type: 'array' },
+  uncertainConcepts: { type: 'array', maxItems: MAX_LIST_ITEMS, item: { type: 'string', maxLength: MAX_ITEM_CHARS } },
 };
 
 /** POST /api/youtube-videos */

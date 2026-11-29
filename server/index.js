@@ -145,18 +145,16 @@ const LEGACY_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-
 
 const app = express();
 
-// E-01: Trust Proxy für Render + Cloudflare-Topologie
-// Topologie: Client → Cloudflare Edge → Render LB → App
-// XFF im App: "real_client_ip, cloudflare_edge_ip"
-// socket.remoteAddress: Render-LB-IP
-// proxy-addr baut: [render_lb, cloudflare_edge, real_client_ip]
-// trust proxy: 2 → req.ip = real_client_ip (addrs[2]) ✓
-// trust proxy: 1 → req.ip = cloudflare_edge            ✗
-// trust proxy: 3 → req.ip = angreifer-kontrolliert     ✗
-// Spoof-Schutz: Cloudflare setzt XFF an seiner Edge neu (überschreibt
-// alle upstream-Einträge), daher sind die zwei rechten Hops immer
-// Cloudflare + Render LB — kein Angreifer kann sich einschleichen.
-app.set('trust proxy', 2);
+// E-01: Trust Proxy für Render + Cloudflare
+// Annahme: Client → Cloudflare → Render → App. Ein Produktions-Log (2026-11-24) zeigte:
+//   socket = 127.0.0.1, XFF = "<Client>, <Cloudflare-Edge>, <interne Render-IP>"
+// proxy-addr liest von rechts: [socket, Render-intern, Cloudflare-Edge, Client]
+// → trust proxy 3 ergibt req.ip = Client. Mit 2 war es die wechselnde Cloudflare-Edge:
+// Die IP-Limits zählten dann je Edge statt je Client.
+// Fälschungsschutz: Cloudflare HÄNGT an ein mitgeschicktes XFF an; Einträge des Clients stehen
+// links von seiner echten Adresse und werden nicht gelesen. Das gilt nur, solange jede Anfrage
+// genau diese Kette durchläuft. Bei Hosting-Wechsel neu prüfen (tests/trust-proxy.test.js).
+app.set('trust proxy', 3);
 
 // S-02: HTTP Security Headers via Helmet
 // Helmet setzt eine sichere Basis für HTTP-Headers. Die CSP wird nach den
@@ -390,13 +388,15 @@ export function __getActiveAnalyzeCountForTesting() { return _activeAnalyzeCount
 // Eine Logzeile je KI-Antwort – NUR technische Felder (Route, stop_reason, Tokens, Dauer,
 // Fehlerklasse). Nie Inhalte, Dateinamen, IP, Cookie oder Nutzer-Kennung, auch keinen
 // Fehlertext der API. Dient dazu, bei "es war so langsam / Fehler" zu sehen, was passiert ist.
-function logAiCall({ route, startedAt, response = null, err = null }) {
+function logAiCall({ route, startedAt, response = null, err = null, firstTokenMs = null }) {
   const entry = {
     route: route || null,
     stop_reason: response?.stop_reason ?? null,
     input_tokens: response?.usage?.input_tokens ?? null,
     output_tokens: response?.usage?.output_tokens ?? null,
     ms: Date.now() - startedAt,
+    // Trennt "Warten auf den Anfang" (Warteschlange, Schema-Vorbereitung) vom Schreiben der Antwort.
+    ms_first_token: firstTokenMs,
     klass: err ? classifyAiError(err) : null,
     status: Number.isInteger(err?.status) ? err.status : null,
   };
@@ -437,6 +437,7 @@ async function askLumo({ route, system, userContent, schema, maxTokens = 2048, s
 
   const startedAt = Date.now();
   let response = null;
+  let firstTokenMs = null;
   try {
     // SDK-Dokumentation v0.117.1: RequestOptions.signal?: AbortSignal wird
     // als zweites Argument an stream() übergeben und in MessageStream.ts
@@ -448,15 +449,20 @@ async function askLumo({ route, system, userContent, schema, maxTokens = 2048, s
       messages: [{ role: 'user', content: userContent }],
       output_config: { format: { type: 'json_schema', schema } },
     }, { signal: abortController.signal });
+    // Nur der Zeitpunkt des ersten Inhalts-Stücks – der Inhalt selbst wird nie gelesen.
+    // (Die Mock-Clients einiger Tests haben kein on().)
+    stream.on?.('streamEvent', (event) => {
+      if (firstTokenMs === null && event?.type === 'content_block_delta') firstTokenMs = Date.now() - startedAt;
+    });
     response = await stream.finalMessage();
     clearTimeout(timeoutId);
     const data = processLumoResponse(response);
-    logAiCall({ route, startedAt, response });
+    logAiCall({ route, startedAt, response, firstTokenMs });
     return data;
   } catch (err) {
     clearTimeout(timeoutId);
     // Fehler (auch max_tokens aus processLumoResponse) mit Klasse loggen; bei Timeout: unsere Klasse
-    logAiCall({ route, startedAt, response, err: timedOut ? new Error('request_timeout') : err });
+    logAiCall({ route, startedAt, response, firstTokenMs, err: timedOut ? new Error('request_timeout') : err });
     // Nur wenn unser eigener Timer den Abbruch ausgelöst hat, einen
     // Timeout-Fehler werfen — nicht bei Client-Abbruch oder API-Fehlern.
     if (timedOut) {
@@ -814,6 +820,15 @@ app.post('/api/evaluate-understanding', async (req, res) => {
 });
 
 app.post('/api/generate-cards', async (req, res) => {
+  // H-03 wie bei /api/analyze: Trennt der Client die Verbindung, wird der KI-Aufruf abgebrochen,
+  // statt unbemerkt (und bezahlt) weiterzulaufen. Socket statt req.on('close'), siehe dort.
+  let clientAborted = false;
+  const clientAbortController = new AbortController();
+  const onClientClose = () => {
+    clientAborted = true;
+    clientAbortController.abort();
+  };
+  req.socket?.on('close', onClientClose);
   try {
     const _gcCheck = validate(GENERATE_CARDS_REQ, req.body);
     if (!_gcCheck.ok) return res.status(400).json({ error: _gcCheck.error });
@@ -824,10 +839,15 @@ app.post('/api/generate-cards', async (req, res) => {
       userContent: `Block: ${blockTitle}\nSchwierigkeit: ${difficulty}\nInhalt: ${blockContent}`,
       schema: cardSchema,
       maxTokens: 1500,
+      signal: clientAbortController.signal,
     });
     res.json({ data });
   } catch (err) {
-    sendFriendlyError(res, err);
+    // Keine Antwort senden, wenn der Client schon weg ist.
+    if (!clientAborted && !res.headersSent) sendFriendlyError(res, err);
+  } finally {
+    // Wichtig bei Keep-Alive: Sonst sammelt dieselbe Verbindung je Anfrage einen Listener an.
+    req.socket?.off('close', onClientClose);
   }
 });
 

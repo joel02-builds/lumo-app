@@ -141,17 +141,19 @@ node scripts/golden-set-eval.mjs --quick --yes   # 10 REAL Claude calls (~5 cent
 - JSON schemas: every object has `additionalProperties: false` and a `required` list. Put count limits ("3–5 cards") in the prompt text, not in the schema. Optional fields are simply left out of `required`.
 - User material goes inside `<lernmaterial>` tags after `escapeLernmaterialTags()`. Keep that.
 - Never return `userId`, never log secrets, keys or users' learning content.
-- AI errors: `server/aiErrors.js` maps every failure to a class (`input_too_long`, `output_too_long`, `overloaded`, `config`, `billing` (Guthaben leer: ruhige „nicht erreichbar"-Meldung), `timeout`, `parse`, `other`) and a German message; `config` (401/403/404) is only spelled out in development. Every `askLumo` call passes its `route` and writes ONE `[AI]` log line (route, stop_reason, tokens, ms, class, status) – never content, file names, IP, cookies or API error text.
+- AI errors: `server/aiErrors.js` maps every failure to a class (`input_too_long`, `output_too_long`, `overloaded`, `config`, `billing` (Guthaben leer oder Nutzungslimit erreicht: ruhige „nicht erreichbar"-Meldung), `timeout`, `parse`, `other`) and a German message; `config` (401/403/404) is only spelled out in development. Every `askLumo` call passes its `route` and writes ONE `[AI]` log line (route, stop_reason, tokens, ms, ms_first_token = time to the first content chunk or null, class, status) – never content, file names, IP, cookies or API error text.
 - Client errors: `POST /api/client-error` (`server/clientError.js`, `src/utils/errorReport.js`) writes ONE log line with type, screen name and a scrubbed, ≤200-char message. Never add stack traces, user content, IP, user agent or cookies to it; keep client and server scrub rules identical.
 - `blocksAnalyzedTotal` is owned by the server. The client value is display only.
 - Database changes: append a new function to `MIGRATIONS` and raise `SCHEMA_VERSION`. Never edit an existing migration.
 - Do not loosen Helmet/CSP, the CORS whitelist, `trust proxy`, body limits, rate limits or the concurrency gates. If a feature needs a new external origin, add exactly that origin to the CSP and say so.
+- `trust proxy` is `3` and assumes the chain Client → Cloudflare → Render (socket 127.0.0.1, X-Forwarded-For = client, Cloudflare edge, Render-internal IP; read from a production log of 2026-11-24). Cloudflare appends to X-Forwarded-For, so entries sent by the client are ignored. If hosting or the proxy chain changes, check it again: with fewer hops the client IP can be faked.
 - Dependencies are pinned to exact versions. Do not upgrade, do not run `npm audit fix`, do not change `MODEL` unless asked.
 
 **Limits that must stay in sync** (change both sides together)
 - Timeouts: client 60 s (`src/api/lumo.js`) > server 55 s (`CLAUDE_TIMEOUT_MS`).
 - Material text: server cuts at 32,000 chars (`MAX_MATERIAL_CHARS`); the onboarding form warns at the same number (`BACKEND_LIMIT`).
 - Files: max 5 and 7 MB raw in total (`MAX_FILES`, `MAX_TOTAL_FILE_SIZE` in `OnboardingScreen1.jsx`; `MAX_FILES` in `server/index.js`, `MAX_PDF_BYTES_RAW` in `materialUtils.js`). The `/api/analyze` body limit is 10 MB because base64 adds a third. DOCX rejected on both sides.
+- Lists in AI requests (`cards`, `uncertainConcepts`): max. 10 entries, 2,000 chars each (`cards`: concept + explanation). Server `server/validation.js`, client `src/utils/requestLimits.js`.
 - Free limit: 20 blocks, defined in both `server/db.js` and `src/utils/planLimits.js`.
 
 ## 6. Design rules
