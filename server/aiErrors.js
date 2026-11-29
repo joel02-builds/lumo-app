@@ -12,6 +12,7 @@
  *   overloaded       429 / 529 / rate_limit / overloaded
  *   config           401 / 403 / 404 (Schlüssel, Rechte, Modellname) – Betreiberproblem
  *   billing          Guthaben leer, Nutzungslimit erreicht oder Zahlungsproblem (400, 402) – Betreiberproblem
+ *   budget           unser eigenes Tagesbudget ist erreicht (server/aiBudget.js), kein API-Aufruf
  *   timeout          unser 55-s-Timer oder SDK-Timeout
  *   parse            leere oder nicht lesbare Antwort
  *   other            alles andere
@@ -28,6 +29,8 @@ export const OVERLOADED_ERROR = 'Gerade ist viel los. Versuch es in ein paar Sek
 // Ruhig und ohne jedes Detail: Ein neuer Versuch "gleich" würde bei leerem Guthaben nicht helfen.
 export const UNAVAILABLE_ERROR = 'Lumo ist gerade nicht erreichbar. Bitte versuch es später nochmal.';
 
+export const BUDGET_ERROR = 'Lumo macht für heute Pause. Morgen geht es weiter.';
+
 // Nur Meldungen, die wirklich "Eingabe zu groß" bedeuten. Andere 400er (z. B. Schemafehler)
 // sind KEIN Materialproblem und bleiben generisch.
 const INPUT_TOO_LONG_RE = /prompt is too long|too long|too large|maximum of \d+ (pdf )?pages|exceeds? the (maximum|limit)|too many (tokens|pages)|request_too_large/i;
@@ -41,9 +44,10 @@ function apiText(err) {
   return `${err?.message ?? ''} ${body}`;
 }
 
-/** @returns {'input_too_long'|'output_too_long'|'overloaded'|'config'|'billing'|'timeout'|'parse'|'other'} */
+/** @returns {'input_too_long'|'output_too_long'|'overloaded'|'config'|'billing'|'budget'|'timeout'|'parse'|'other'} */
 export function classifyAiError(err) {
   if (!err) return 'other';
+  if (err.name === 'AiBudgetError') return 'budget';
   if (err.message === 'max_tokens_exceeded') return 'output_too_long';
   if (TIMEOUT_RE.test(err.name || '') || TIMEOUT_RE.test(err.message || '')) return 'timeout';
   if (err.message === 'json_parse_error' || err.message === 'empty_response') return 'parse';
@@ -69,6 +73,7 @@ export function userMessageFor(klass, err, { isProd }) {
     case 'overloaded': return OVERLOADED_ERROR;
     case 'timeout': return TIMEOUT_ERROR;
     case 'billing': return UNAVAILABLE_ERROR;
+    case 'budget': return BUDGET_ERROR;
     case 'config': {
       if (isProd) return FRIENDLY_ERROR;
       const s = err?.status;
