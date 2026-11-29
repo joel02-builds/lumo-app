@@ -390,13 +390,15 @@ export function __getActiveAnalyzeCountForTesting() { return _activeAnalyzeCount
 // Eine Logzeile je KI-Antwort – NUR technische Felder (Route, stop_reason, Tokens, Dauer,
 // Fehlerklasse). Nie Inhalte, Dateinamen, IP, Cookie oder Nutzer-Kennung, auch keinen
 // Fehlertext der API. Dient dazu, bei "es war so langsam / Fehler" zu sehen, was passiert ist.
-function logAiCall({ route, startedAt, response = null, err = null }) {
+function logAiCall({ route, startedAt, response = null, err = null, firstTokenMs = null }) {
   const entry = {
     route: route || null,
     stop_reason: response?.stop_reason ?? null,
     input_tokens: response?.usage?.input_tokens ?? null,
     output_tokens: response?.usage?.output_tokens ?? null,
     ms: Date.now() - startedAt,
+    // Trennt "Warten auf den Anfang" (Warteschlange, Schema-Vorbereitung) vom Schreiben der Antwort.
+    ms_first_token: firstTokenMs,
     klass: err ? classifyAiError(err) : null,
     status: Number.isInteger(err?.status) ? err.status : null,
   };
@@ -437,6 +439,7 @@ async function askLumo({ route, system, userContent, schema, maxTokens = 2048, s
 
   const startedAt = Date.now();
   let response = null;
+  let firstTokenMs = null;
   try {
     // SDK-Dokumentation v0.117.1: RequestOptions.signal?: AbortSignal wird
     // als zweites Argument an stream() übergeben und in MessageStream.ts
@@ -448,15 +451,20 @@ async function askLumo({ route, system, userContent, schema, maxTokens = 2048, s
       messages: [{ role: 'user', content: userContent }],
       output_config: { format: { type: 'json_schema', schema } },
     }, { signal: abortController.signal });
+    // Nur der Zeitpunkt des ersten Inhalts-Stücks – der Inhalt selbst wird nie gelesen.
+    // (Die Mock-Clients einiger Tests haben kein on().)
+    stream.on?.('streamEvent', (event) => {
+      if (firstTokenMs === null && event?.type === 'content_block_delta') firstTokenMs = Date.now() - startedAt;
+    });
     response = await stream.finalMessage();
     clearTimeout(timeoutId);
     const data = processLumoResponse(response);
-    logAiCall({ route, startedAt, response });
+    logAiCall({ route, startedAt, response, firstTokenMs });
     return data;
   } catch (err) {
     clearTimeout(timeoutId);
     // Fehler (auch max_tokens aus processLumoResponse) mit Klasse loggen; bei Timeout: unsere Klasse
-    logAiCall({ route, startedAt, response, err: timedOut ? new Error('request_timeout') : err });
+    logAiCall({ route, startedAt, response, firstTokenMs, err: timedOut ? new Error('request_timeout') : err });
     // Nur wenn unser eigener Timer den Abbruch ausgelöst hat, einen
     // Timeout-Fehler werfen — nicht bei Client-Abbruch oder API-Fehlern.
     if (timedOut) {
