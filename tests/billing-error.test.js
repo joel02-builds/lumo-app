@@ -4,6 +4,7 @@
  *   BE-02  Nutzer sieht die ruhige Meldung, in Produktion wie in Entwicklung ohne Billing-Details
  *   BE-03  Route: Antwort ohne Billing-Details; [AI]-Log mit klass "billing" und status 400
  *   BE-04  Fehlertext und details gehen in Produktion nie an den Client
+ *   BE-05  Konto-/Workspace-Nutzungslimit (Wortlaut vom 29.11.) → billing, ruhige Meldung
  */
 import { it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -70,4 +71,26 @@ it('BE-03 Route und Log', async () => {
 it('BE-04 details nur außerhalb von Produktion', () => {
   const src = readFileSync(new URL('../server/index.js', import.meta.url), 'utf8');
   assert.match(src, /if \(!isProd\) \{\s*\/\/[^\n]*\s*payload\.details = details;/);
+});
+
+it('BE-05 Nutzungslimit mit echtem Wortlaut', () => {
+  const limit = (message) => Object.assign(new Error('400 {"type":"error"}'), {
+    status: 400,
+    error: { type: 'error', error: { type: 'invalid_request_error', message } },
+  });
+  for (const message of [
+    'You have reached your specified API usage limits. You will regain access on 2026-12-01 at 00:00 UTC.',
+    'You have reached your specified workspace API usage limits. You will regain access on 2026-12-01 at 00:00 UTC.',
+  ]) {
+    const err = limit(message);
+    assert.equal(classifyAiError(err), 'billing', message);
+    for (const isProd of [true, false]) {
+      const msg = userMessageFor(classifyAiError(err), err, { isProd });
+      assert.equal(msg, CALM);
+      assert.doesNotMatch(msg, /limit|usage|2026|regain|UTC|api/i);
+    }
+  }
+  // Andere 400er mit dem Wort "limit" bleiben, was sie waren.
+  assert.equal(classifyAiError(limit('messages: text content blocks must be non-empty (limit 1)')), 'other');
+  assert.equal(classifyAiError(limit('prompt is too long: 250000 tokens > 200000 maximum')), 'input_too_long');
 });
