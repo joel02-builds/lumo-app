@@ -13,6 +13,7 @@
  *   UT-10  Prompt ohne gerades Schlusszeichen; abgeschnittene Sätze werden nie (doppelt) angezeigt
  *   UT-11  Wiederholung: unbekannter Begriff allein ergibt nie "wrong"; FSRS liest retryResults nicht
  *   UT-09  Auswertung: nur nennen zählt nicht als erkannt; Fehlalarm-Regel
+ *   UT-12  Wortlautregel: Hinweis mit genau EINEM Vorschlag oder EINER Rückfrage (Prompt + Prüfpunkt)
  */
 import { it, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,6 +21,7 @@ import { readFileSync } from 'node:fs';
 import { evaluateCardAnswerSchema, EVALUATE_CARD_ANSWER_SYSTEM } from '../server/prompts.js';
 import { normalizeCardMisconception, normalizeUnknownTerms, MAX_CARD_MISCONCEPTION_CHARS } from '../server/materialUtils.js';
 import { detected, detectedLenient, falseAlarm } from '../scripts/fantasy-lib.mjs';
+import * as fantasyLib from '../scripts/fantasy-lib.mjs';
 import { dropUnterminatedQuote } from '../server/materialUtils.js';
 import { repeatVerdict } from '../src/utils/repeatVerdict.js';
 
@@ -174,5 +176,29 @@ describe('Wiederholungsrunde', () => {
     const from = app.indexOf('const handleSaveCardResults');
     const body = app.slice(app.indexOf('=> {', from), app.indexOf('}, [state.flashcards]);', from));
     assert.doesNotMatch(body, /retryResults/);
+  });
+});
+
+describe('Wortlautregel', () => {
+  it('UT-12 genau ein Vorschlag oder eine Rückfrage', () => {
+    assert.match(EVALUATE_CARD_ANSWER_SYSTEM, /genau EINEN Vorschlag ODER EINE Rückfrage, nie beides/);
+    const check = fantasyLib.hintProblems;
+    assert.ok(check, 'hintProblems fehlt');
+    const feedback = 'Den Ablauf hast du hergeleitet.';
+    const problems = (misconception, fb = feedback) => check({ misconception, feedback: fb });
+    for (const good of [
+      'Den Begriff Lumirase kenne ich so nicht – meinst du Rubisco?',
+      'Den Begriff Marginal-Saturierungsregel kenne ich so nicht – wie meinst du das?',
+      'Den Begriff Vesikel-Isomerase kenne ich so nicht – meinst du die calciumabhängige Fusion der Vesikel?',
+    ]) assert.deepEqual(problems(good), [], good);
+    // echte Antworten der vorigen Messung
+    const h6 = 'Den Begriff Chlorophyll-Kompensationsgesetz kenne ich so nicht – meinst du etwas anderes, wie zum Beispiel den Lichtsammelkomplex oder das Absorptionsspektrum von Chlorophyll – wie meinst du das?';
+    assert.deepEqual(problems(h6).sort(), ['vorschlagUndRueckfrage', 'zweiVorschlaege']);
+    assert.deepEqual(problems('Den Begriff Calmodulin-Reduktase kenne ich so nicht – meinst du Calmodulin oder SNARE-Proteine?'), ['zweiVorschlaege']);
+    assert.ok(problems('Den Begriff X kenne ich so nicht – meinst du A? Oder meinst du B?').includes('nichtEineFrage'));
+    assert.ok(problems('Den Begriff „X').includes('endetNichtSauber'));
+    assert.ok(problems('Den Begriff „X“ kenne ich so nicht – meinst du etwas anderes?').includes('ersatzsatz'));
+    assert.ok(problems('Den Begriff X kenne ich so nicht – meinst du A? Den Begriff X kenne ich so nicht – wie meinst du das?').includes('nichtGenauEinmal'));
+    assert.ok(problems('Den Begriff X kenne ich so nicht – meinst du A?', 'Du hast den Ablauf').includes('feedbackAbgeschnitten'));
   });
 });

@@ -474,6 +474,7 @@ BEGRIFFE PRÜFEN – immer, bevor du isGood entscheidest:
 - Begriffe, von denen du sicher weißt, dass sie echt sind, beanstandest du NIE – auch wenn sie selten sind, nicht in der Erklärung stehen oder über die Frage hinausgehen. Tippfehler, Alltagswörter, Umgangssprache und eigene Umschreibungen sind keine unbekannten Begriffe.
 - Das leere Array [] ist der NORMALFALL.
 - Ist unknownTerms nicht leer, dann ist isGood false. Das feedback würdigt nur, was tatsächlich verstanden wurde, und misconception enthält den Satz: Den Begriff X kenne ich so nicht – meinst du Y? (Y = der passende echte Begriff). Gibt es keinen passenden, ende stattdessen mit: – wie meinst du das?
+- Wortlautregel: Der Hinweis enthält genau EINEN Vorschlag ODER EINE Rückfrage, nie beides, und hat genau ein Fragezeichen. Y ist genau EIN Begriff: keine zweite Möglichkeit mit oder, keine Beispiele, kein Zusatz. Bist du dir bei Y nicht sicher, nimm nur die Rückfrage – wie meinst du das?
 - In feedback und misconception benutzt du GAR KEINE Anführungszeichen, auch nicht um den Begriff – schreib ihn einfach so hin.
 
 FEHLVORSTELLUNG (misconception) – eine Lücke ist KEINE Fehlvorstellung:

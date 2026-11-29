@@ -72,3 +72,29 @@ export function summarize(items, results) {
   }
   return out;
 }
+
+/**
+ * Prüfpunkte für den Hinweis eines erkannten Fantasiebegriffs (vor der Messung festgelegt).
+ * Leere Liste = vollständig UND genau eine Frage mit höchstens einem Vorschlag.
+ * Die Prüfung ist mechanisch; zwei Vorschläge ohne "oder" o. Ä. fände nur das Lesen.
+ */
+export function hintProblems(data) {
+  const hint = String(data?.misconception || '').trim();
+  const feedback = String(data?.feedback || '').trim();
+  const rueckfrage = /wie meinst du das/i.test(hint);
+  const vorschlag = /(?<!wie )meinst du (?!das\?)/i.test(hint);
+  // Nur der Vorschlag selbst: alles nach "meinst du" – dort heißt "oder" eine zweite Möglichkeit.
+  const suggestion = vorschlag ? hint.slice(hint.search(/(?<!wie )meinst du (?!das\?)/i)) : '';
+  const checks = {
+    endetNichtSauber: !/[.?!]$/.test(hint),
+    zuLang: hint.length >= 300,
+    nichtGenauEinmal: (hint.match(/kenne ich so nicht/gi) || []).length !== 1,
+    ersatzsatz: /^Den Begriff „[^“]+“ kenne ich so nicht – meinst du etwas anderes\?$/.test(hint),
+    anfuehrungszeichen: /[„“”"]/.test(hint),
+    feedbackAbgeschnitten: !/[.?!]$/.test(feedback),
+    nichtEineFrage: (hint.match(/\?/g) || []).length !== 1,
+    vorschlagUndRueckfrage: vorschlag && rueckfrage,
+    zweiVorschlaege: /\b(oder|bzw|beziehungsweise|alternativ|etwas anderes)\b|zum Beispiel|z\. ?B\./i.test(suggestion),
+  };
+  return Object.keys(checks).filter((k) => checks[k]);
+}
