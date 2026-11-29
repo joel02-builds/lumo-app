@@ -145,18 +145,16 @@ const LEGACY_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-
 
 const app = express();
 
-// E-01: Trust Proxy für Render + Cloudflare-Topologie
-// Topologie: Client → Cloudflare Edge → Render LB → App
-// XFF im App: "real_client_ip, cloudflare_edge_ip"
-// socket.remoteAddress: Render-LB-IP
-// proxy-addr baut: [render_lb, cloudflare_edge, real_client_ip]
-// trust proxy: 2 → req.ip = real_client_ip (addrs[2]) ✓
-// trust proxy: 1 → req.ip = cloudflare_edge            ✗
-// trust proxy: 3 → req.ip = angreifer-kontrolliert     ✗
-// Spoof-Schutz: Cloudflare setzt XFF an seiner Edge neu (überschreibt
-// alle upstream-Einträge), daher sind die zwei rechten Hops immer
-// Cloudflare + Render LB — kein Angreifer kann sich einschleichen.
-app.set('trust proxy', 2);
+// E-01: Trust Proxy für Render + Cloudflare
+// Annahme: Client → Cloudflare → Render → App. Ein Produktions-Log (2026-11-24) zeigte:
+//   socket = 127.0.0.1, XFF = "<Client>, <Cloudflare-Edge>, <interne Render-IP>"
+// proxy-addr liest von rechts: [socket, Render-intern, Cloudflare-Edge, Client]
+// → trust proxy 3 ergibt req.ip = Client. Mit 2 war es die wechselnde Cloudflare-Edge:
+// Die IP-Limits zählten dann je Edge statt je Client.
+// Fälschungsschutz: Cloudflare HÄNGT an ein mitgeschicktes XFF an; Einträge des Clients stehen
+// links von seiner echten Adresse und werden nicht gelesen. Das gilt nur, solange jede Anfrage
+// genau diese Kette durchläuft. Bei Hosting-Wechsel neu prüfen (tests/trust-proxy.test.js).
+app.set('trust proxy', 3);
 
 // S-02: HTTP Security Headers via Helmet
 // Helmet setzt eine sichere Basis für HTTP-Headers. Die CSP wird nach den

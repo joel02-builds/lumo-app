@@ -146,6 +146,7 @@ node scripts/golden-set-eval.mjs --quick --yes   # 10 REAL Claude calls (~5 cent
 - `blocksAnalyzedTotal` is owned by the server. The client value is display only.
 - Database changes: append a new function to `MIGRATIONS` and raise `SCHEMA_VERSION`. Never edit an existing migration.
 - Do not loosen Helmet/CSP, the CORS whitelist, `trust proxy`, body limits, rate limits or the concurrency gates. If a feature needs a new external origin, add exactly that origin to the CSP and say so.
+- `trust proxy` is `3` and assumes the chain Client → Cloudflare → Render (socket 127.0.0.1, X-Forwarded-For = client, Cloudflare edge, Render-internal IP; read from a production log of 2026-11-24). Cloudflare appends to X-Forwarded-For, so entries sent by the client are ignored. If hosting or the proxy chain changes, check it again: with fewer hops the client IP can be faked.
 - Dependencies are pinned to exact versions. Do not upgrade, do not run `npm audit fix`, do not change `MODEL` unless asked.
 
 **Limits that must stay in sync** (change both sides together)
