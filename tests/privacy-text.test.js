@@ -9,10 +9,14 @@
  *   PT-06  Rechte: Art. 20, 21, 77, Widerruf; Serverdaten löschen existiert in den Einstellungen
  *   PT-07  Keine Platzhalter („TODO", „[…prüfen]") in der App
  *   PT-08  Entscheidungsliste existiert mit den offenen Punkten
+ *   PT-09  Lokale Daten löschen: nur ein Weg, den es wirklich gibt (kein „Daten zurücksetzen")
+ *   PT-10  2a widerspricht 2b/4 nicht: kein „bleiben auf deinem Gerät"; Material wird nicht gespeichert, geht aber zur KI
+ *   PT-11  Einzige Kontaktadresse ist lumo.perceive@gmail.com; Name und Anschrift unverändert
  */
 import { it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const legal = read('src/screens/LegalScreen.jsx');
@@ -36,7 +40,7 @@ it('PT-02 Sync-Angaben stimmen mit dem Snapshot überein', () => {
   for (const phrase of ['Projektname', 'Dateiname', 'Kurzfassung', 'Karteikarten', 'Prüfungsergebnis', 'Streak']) {
     assert.ok(text.includes(phrase), phrase + ' fehlt im Text');
   }
-  assert.match(text, /<strong[^>]*>Nicht<\/strong> auf den Server gelangen der Text oder die Datei/);
+  assert.match(text, /<strong[^>]*>Nicht<\/strong> auf unserem Server gespeichert werden der Text oder die Datei/);
 });
 
 it('PT-03 Server entfernt Material', () => {
@@ -82,4 +86,34 @@ it('PT-08 Entscheidungsliste vorhanden', () => {
   for (const topic of ['Art. 6', 'TDDDG', 'DPA', 'Speicherdauer|Aufbewahrung', 'Art. 9', 'Server-Region|Region', '7 Tage']) {
     assert.match(doc, new RegExp(topic), topic);
   }
+});
+
+it('PT-09 Löschweg existiert wirklich', () => {
+  assert.doesNotMatch(text, /Daten zurücksetzen|Backup →/);
+  assert.match(text, /Lokale Daten löschen:<\/strong> Das geht in den Einstellungen deines Browsers/);
+});
+
+it('PT-10 lokal, Server und KI widerspruchsfrei', () => {
+  assert.doesNotMatch(text, /bleiben auf deinem Gerät|auf den Server gelangen/);
+  const local = text.slice(text.indexOf('a) Lokal in deinem Browser'), text.indexOf('b) Auf unserem Server'));
+  assert.ok(local.length > 50, 'Abschnitt 2a fehlt');
+  assert.match(local, /über unseren Server an die KI von Anthropic/);
+  assert.match(local, /speichert Lumo dabei nicht/);
+  assert.doesNotMatch(local, /Lernmaterial, Lernfortschritt/);
+  // Beleg: Der gespeicherte Stand (lokal wie Server) enthält weder Materialtext noch Datei.
+  const snap = app.slice(app.indexOf('function buildSnapshot'), app.indexOf('export default function App'));
+  assert.doesNotMatch(snap, /materialText|fileBase64|files:/);
+});
+
+it('PT-11 eine Kontaktadresse, Name und Anschrift unverändert', () => {
+  const tracked = execFileSync('git', ['ls-files', 'src', 'server', 'public', 'docs', 'index.html', 'README.md'], {
+    cwd: new URL('../', import.meta.url), encoding: 'utf8',
+  }).split('\n').filter((f) => /\.(jsx?|mjs|html|md|json|txt|webmanifest)$/.test(f));
+  assert.deepEqual(tracked.filter((f) => read(f).includes('heidenjoel@web.de')), []);
+  const addresses = new Set(legal.match(/[\w.+-]+@[\w-]+\.[a-z]{2,}/gi));
+  assert.deepEqual([...addresses], ['lumo.perceive@gmail.com']);
+  assert.match(legal, /href="mailto:lumo\.perceive@gmail\.com"/);
+  assert.match(text, /Joel Heiden<br \/> Borgloher Senke 1<br \/> 49176 Hilter am Teutoburger Wald<br \/> Deutschland/);
+  assert.match(text, /Joel Heiden, Borgloher Senke 1, 49176 Hilter am Teutoburger Wald\. E-Mail: lumo\.perceive@gmail\.com/);
+  assert.match(text, /Fragen zum Datenschutz: lumo\.perceive@gmail\.com/);
 });

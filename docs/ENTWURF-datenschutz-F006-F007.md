@@ -13,7 +13,7 @@
 | Änderung in `LegalScreen.jsx` | Beleg im Code |
 |---|---|
 | Statt „keine Lernmaterialien auf dem Server, nur Fortschrittsdaten": Aufzählung dessen, was der Sync speichert | `src/App.jsx` `buildSnapshot` (projectName, materialName, goalType, goalDate, sprintMode, blocks, recommendedOrder, subjectColor, learningStyle, subjectHistory, projects, activeProjectId, examResult, examResultAskedAt, blocksAnalyzedTotal, sessionsTotal, flashcards); `server/index.js` `POST /api/state` speichert den ganzen State außer `blocksAnalyzedTotal`; `server/db.js` `saveUserState` entfernt `fileBase64` und `materialText`; Block-Felder aus `server/prompts.js` `analyzeSchema` (title, content = KI-Kurzfassung, subtopics, difficulty, estimatedMinutes) und `appReducer.js` `BLOCK_FINISHED` (status, confidence, goodPoints, uncertainPoints, selfRating, completedAt), `SAVE_BLOCK_CARDS` |
-| „Nicht auf den Server": hochgeladener Text/Datei und eigene Antworten | Snapshot enthält weder `materialText` noch Antworttexte; `saveUserState` streicht `materialText`/`fileBase64` |
+| „Nicht auf unserem Server gespeichert" (die Daten laufen für die KI über den Server): hochgeladener Text/Datei und eigene Antworten | Snapshot enthält weder `materialText` noch Antworttexte; `saveUserState` streicht `materialText`/`fileBase64` |
 | Wort „anonymisiert" entfernt, Hinweis auf möglichen Personenbezug | Kurzfassungen und KI-Hinweise geben Inhalte wieder (`content`, `goodPoints`, `uncertainPoints`) |
 | Cookie-Tabelle: „lumo-app.de" ersetzt durch „Dieser Dienst" | Der Cookie wird von der ausliefernden Origin gesetzt (`server/index.js`); die produktive Adresse ist `FRONTEND_URL` (README: onrender.com) |
 | Cookie „Inhalt": „UUID" ersetzt durch „zufälliger Code (64 Zeichen), Server speichert Hash" | `server/db.js`: `randomBytes(32).toString('hex')`, Spalte `session_hash` |
@@ -25,6 +25,9 @@
 | Spracheingabe | `src/hooks/useSpeechInput.js`: Web Speech API des Browsers, Start erst nach Klick; Lumo erhält nur den erkannten Text (`onResult(text)`) |
 | Rechte ergänzt: Art. 20, 21, Widerruf, Beschwerde (Art. 77); Weg zum Export | `SettingsScreen.jsx` „Backup exportieren" (JSON) |
 | „Server-Logs … max. 7 Tage … nicht ausgewertet" entfernt, Abschnitt neutral „Hosting und Zugriffsdaten" | Dauer und Zweck sind im Code nicht belegt (siehe Frage 6) |
+| 2a: „bleiben auf deinem Gerät" ersetzt; „Lernmaterial" aus der lokalen Liste entfernt | `buildSnapshot` enthält weder `materialText` noch Dateien; die KI-Routen in `server/index.js` senden Inhalte an Anthropic; Server-Sync nach Zustimmung (2b); Notizen: `src/utils/notesStorage.js` |
+| Löschweg „Einstellungen → Backup → Daten zurücksetzen" entfernt, nur noch Browser-Einstellungen | Diesen Menüpunkt gibt es nicht (`SettingsScreen.jsx`); „Onboarding neu starten" löscht keine Lerndaten |
+| Kontaktadresse in Abschnitt 1, Abschnitt 7 und Impressum: `lumo.perceive@gmail.com` | Vorgabe vom 29.11.; Name und Anschrift unverändert |
 
 ## 2. Entscheidungsliste (nichts davon steht in der App)
 
@@ -50,6 +53,7 @@
 | 18 | Aufsichtsbehörde | Soll die zuständige Behörde namentlich genannt werden (Sitz des Verantwortlichen: Niedersachsen)? | Rechtliche Bewertung |
 | 19 | Verzeichnis und Folgenabschätzung | Verzeichnis der Verarbeitungstätigkeiten (Art. 30), Datenschutz-Folgenabschätzung (Art. 35) nötig? | Rechtliche Bewertung |
 | 20 | Nutzungsbedingungen | Abschnitt 4 („Weitergabe an Anthropic") und die neue Datenschutz-Beschreibung widerspruchsfrei? Soll die Einräumung des „Rechts zur Verarbeitung" so bleiben? | Rechtliche Bewertung |
+| 21 | Impressum: Rechtsverweise | Das Impressum nennt „§ 5 TMG" und „§ 55 Abs. 2 RStV". Nach Kenntnisstand wurden TMG (2024, DDG) und RStV (2020, MStV) abgelöst. Sind die Verweise zu ändern? Nicht angefasst. | Rechtliche Bewertung, nicht an der Quelle geprüft |
 
 ## 2a. Belegte Fakten zu Anthropic (Fragen 3 bis 5)
 

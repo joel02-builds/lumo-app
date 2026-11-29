@@ -115,8 +115,8 @@ export default function LegalScreen({ onBack }) {
             </p>
             <p style={{ ...textStyle, marginTop: '12px' }}>
               <strong style={{ color: 'var(--text-primary)' }}>E-Mail:</strong>{' '}
-              <a href="mailto:heidenjoel@web.de" style={{ color: 'var(--gold)', textDecoration: 'none' }}>
-                heidenjoel@web.de
+              <a href="mailto:lumo.perceive@gmail.com" style={{ color: 'var(--gold)', textDecoration: 'none' }}>
+                lumo.perceive@gmail.com
               </a>
             </p>
             <p style={{ ...textStyle, marginTop: '16px', color: 'var(--text-secondary)', fontSize: '13px' }}>
@@ -219,7 +219,7 @@ export default function LegalScreen({ onBack }) {
             <h4 style={subHeadingStyle}>1. Wer ist verantwortlich?</h4>
             <p style={textStyle}>
               Joel Heiden, Borgloher Senke 1, 49176 Hilter am Teutoburger Wald.
-              E-Mail: heidenjoel@web.de
+              E-Mail: lumo.perceive@gmail.com
             </p>
 
             <h4 style={subHeadingStyle}>2. Was speichert Lumo?</h4>
@@ -227,9 +227,13 @@ export default function LegalScreen({ onBack }) {
               Lumo speichert deine Lernfortschritte in zwei Bereichen:
             </p>
             <p style={{ ...textStyle, marginTop: '10px' }}>
-              <strong style={{ color: 'var(--text-primary)' }}>a) Lokal auf deinem Gerät</strong> (IndexedDB/localStorage):
-              Dein Lernthema, Lernmaterial, Lernfortschritt, Karteikarten und Streak.
-              Diese Daten bleiben auf deinem Gerät.
+              <strong style={{ color: 'var(--text-primary)' }}>a) Lokal in deinem Browser</strong> (IndexedDB/localStorage):
+              Dein Lernthema, der Dateiname deines Materials, deine Lernblöcke mit den KI-Kurzfassungen,
+              dein Lernfortschritt, Karteikarten, Notizen und Streak. Das passiert auch ohne Zustimmung zur
+              Server-Synchronisation. Den Text oder die Datei, die du hochlädst, speichert Lumo dabei nicht.
+              Trotzdem verlassen Inhalte dein Gerät: Für die KI-Funktionen gehen sie über unseren Server an
+              die KI von Anthropic (Abschnitt 4). Wenn du zustimmst, speichern wir außerdem deinen
+              Lernstand auf unserem Server (siehe b).
             </p>
             <p style={{ ...textStyle, marginTop: '10px' }}>
               <strong style={{ color: 'var(--text-primary)' }}>b) Auf unserem Server</strong> (wenn du dem zustimmst):
@@ -249,9 +253,10 @@ export default function LegalScreen({ onBack }) {
               ein Zähler der analysierten Blöcke.
             </p>
             <p style={{ ...textStyle, marginTop: '10px' }}>
-              <strong style={{ color: 'var(--text-primary)' }}>Nicht</strong> auf den Server gelangen der Text
-              oder die Datei, die du hochgeladen hast, und die Antworten und Erklärungen, die du selbst
-              eingibst. Die gehen nur für die KI-Auswertung an Anthropic (siehe Abschnitt 4). Da die
+              <strong style={{ color: 'var(--text-primary)' }}>Nicht</strong> auf unserem Server gespeichert werden
+              der Text oder die Datei, die du hochgeladen hast, und die Antworten und Erklärungen, die du
+              selbst eingibst. Für die KI-Auswertung laufen sie über unseren Server an Anthropic
+              (siehe Abschnitt 4). Da die
               KI-Kurzfassungen und -Hinweise Inhalte deines Materials und deiner Erklärungen wiedergeben
               können, kann der gespeicherte Lernstand Personenbezug enthalten.
             </p>
@@ -348,8 +353,8 @@ export default function LegalScreen({ onBack }) {
               der Verarbeitung zu widersprechen (Art. 21 DSGVO).
             </p>
             <p style={{ ...textStyle, marginTop: '8px' }}>
-              <strong style={{ color: 'var(--text-primary)' }}>Lokale Daten löschen:</strong> Einstellungen → Backup → Daten zurücksetzen,
-              oder direkt in deinen Browser-Einstellungen unter „Websitedaten löschen".
+              <strong style={{ color: 'var(--text-primary)' }}>Lokale Daten löschen:</strong> Das geht in den Einstellungen deines Browsers,
+              indem du die Websitedaten für Lumo löschst. In Lumo selbst gibt es dafür derzeit keinen Knopf.
             </p>
             <p style={{ ...textStyle, marginTop: '8px' }}>
               <strong style={{ color: 'var(--text-primary)' }}>Server-Daten löschen:</strong> Einstellungen → „Serverdaten löschen".
@@ -368,7 +373,7 @@ export default function LegalScreen({ onBack }) {
               Datenschutz-Aufsichtsbehörde zu beschweren (Art. 77 DSGVO).
             </p>
             <p style={{ ...textStyle, marginTop: '8px' }}>
-              Bei weiteren Fragen zum Datenschutz: heidenjoel@web.de
+              Bei weiteren Fragen zum Datenschutz: lumo.perceive@gmail.com
             </p>
 
             <h4 style={subHeadingStyle}>8. Änderungen dieser Erklärung</h4>
