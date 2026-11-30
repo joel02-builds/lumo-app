@@ -36,7 +36,7 @@ it('CR-02 sonst neu erzeugen', () => {
 
 it('CR-03 UI nutzt gespeicherte Karten ohne Aufruf und ohne Speichern', () => {
   const phase = read('src/screens/session/CardLearningPhase.jsx');
-  assert.match(phase, /const saved = getReusableCards\(block\);\s*if \(saved\) \{[\s\S]*?onCardsReady\?\.\(saved, \{ reused: true \}\);\s*return undefined;\s*\}\s*let cancelled = false;\s*lumoApi\.generateCards\(/);
+  assert.match(phase, /const saved = getReusableCards\(block\);\s*if \(saved\) \{[\s\S]*?onCardsReady\?\.\(saved, \{ reused: true \}\);\s*return undefined;\s*\}\s*const cancel = startCardRequest\(/);
   assert.match(read('src/screens/session/SessionScreen.jsx'), /onCardsReady=\{\(cards, \{ reused = false \} = \{\}\) => \{[\s\S]*?if \(!reused\) onSaveCards\?\.\(cards\);/);
 });
 
