@@ -13,6 +13,7 @@
  *   PT-10  2a widerspricht 2b/4 nicht: kein „bleiben auf deinem Gerät"; Material wird nicht gespeichert, geht aber zur KI
  *   PT-12  Impressum nennt die geltenden Vorschriften (§ 5 DDG, § 18 Abs. 2 MStV); Belege in der Entwurfsliste
  *   PT-13  Impressum enthält keine Selbsteinstufung („kein kommerzielles Angebot", „privates … Projekt")
+ *   PT-14  Nutzungsbedingungen: Abschnitt 1 nennt die kostenlose Beta statt „kein kommerzielles Angebot"
  *   PT-11  Einzige Kontaktadresse ist lumo.perceive@gmail.com; Name und Anschrift unverändert
  */
 import { it } from 'node:test';
@@ -151,4 +152,16 @@ it('PT-13 Impressum ohne Selbsteinstufung', () => {
   assert.ok(imprint.includes('Angaben gemäß § 5 DDG'), 'Impressum-Abschnitt nicht gefunden');
   assert.doesNotMatch(imprint, /kommerziell|privates|Forschungs|Beta/);
   assert.match(imprint, /> Verantwortlich für den Inhalt nach § 18 Abs\. 2 MStV: Joel Heiden, Anschrift wie oben\. <\/p>/);
+});
+
+it('PT-14 Nutzungsbedingungen: zeitlich begrenzte Aussage', () => {
+  const terms = text.slice(text.indexOf("{tab === 'tos' && ("), text.indexOf("{tab === 'privacy' && ("));
+  assert.ok(terms.includes('1. Beschreibung des Dienstes'), 'Abschnitt nicht gefunden');
+  assert.doesNotMatch(terms, /kein kommerzielles Angebot|nicht kommerziell/);
+  assert.match(terms, /Lumo befindet sich in einer kostenlosen Beta\./);
+  const doc = read('docs/ENTWURF-datenschutz-F006-F007.md');
+  const row = doc.split(String.fromCharCode(10)).find((line) => line.startsWith('| 22 |'));
+  for (const part of ['rechtlich zu prüfen', 'keine Rechtsberatung', '§ 309 Nr. 7', 'gesetze-im-internet.de/bgb/__309.html']) {
+    assert.ok(row?.includes(part), part);
+  }
 });
