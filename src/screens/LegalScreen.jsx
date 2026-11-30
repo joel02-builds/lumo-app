@@ -120,7 +120,6 @@ export default function LegalScreen({ onBack }) {
               </a>
             </p>
             <p style={{ ...textStyle, marginTop: '16px', color: 'var(--text-secondary)', fontSize: '13px' }}>
-              Lumo ist ein privates Forschungs- und Beta-Projekt. Es handelt sich um kein kommerzielles Angebot.
               Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV: Joel Heiden, Anschrift wie oben.
             </p>
           </section>

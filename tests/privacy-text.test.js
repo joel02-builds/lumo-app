@@ -12,6 +12,7 @@
  *   PT-09  Lokale Daten löschen: nur ein Weg, den es wirklich gibt (kein „Daten zurücksetzen")
  *   PT-10  2a widerspricht 2b/4 nicht: kein „bleiben auf deinem Gerät"; Material wird nicht gespeichert, geht aber zur KI
  *   PT-12  Impressum nennt die geltenden Vorschriften (§ 5 DDG, § 18 Abs. 2 MStV); Belege in der Entwurfsliste
+ *   PT-13  Impressum enthält keine Selbsteinstufung („kein kommerzielles Angebot", „privates … Projekt")
  *   PT-11  Einzige Kontaktadresse ist lumo.perceive@gmail.com; Name und Anschrift unverändert
  */
 import { it } from 'node:test';
@@ -143,4 +144,11 @@ it('PT-12 Impressum: geltende Vorschriften mit Beleg', () => {
   for (const part of ['rechtlich zu prüfen', 'gesetze-im-internet.de/ddg/__5.html', 'recht.bund.de/bgbl/1/2024/149', 'gesetze-bayern.de/Content/Document/MStV-18', 'gvbl-2020-23.pdf']) {
     assert.ok(row?.includes(part), part);
   }
+});
+
+it('PT-13 Impressum ohne Selbsteinstufung', () => {
+  const imprint = text.slice(text.indexOf("{tab === 'impressum' && ("), text.indexOf("{tab === 'tos' && ("));
+  assert.ok(imprint.includes('Angaben gemäß § 5 DDG'), 'Impressum-Abschnitt nicht gefunden');
+  assert.doesNotMatch(imprint, /kommerziell|privates|Forschungs|Beta/);
+  assert.match(imprint, /> Verantwortlich für den Inhalt nach § 18 Abs\. 2 MStV: Joel Heiden, Anschrift wie oben\. <\/p>/);
 });
