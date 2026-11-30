@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { requestLernzettel } from '../utils/lernzettelRequest.js';
+import { BUDGET_PAUSE_MESSAGE, isBudgetPause } from '../utils/budgetPause.js';
 import { getBlockColor } from '../utils/subjectColors.js';
 import { SkeletonLine } from './SkeletonLoader.jsx';
 
 export default function LernzettelInline({ block, cards, goalType }) {
   const [lernzettel, setLernzettel] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [paused, setPaused] = useState(false);
   const color = getBlockColor(block);
 
   useEffect(() => {
@@ -17,7 +19,10 @@ export default function LernzettelInline({ block, cards, goalType }) {
     }).then(data => {
       setLernzettel(data);
       setLoading(false);
-    }).catch(() => setLoading(false));
+    }).catch((err) => {
+      setPaused(isBudgetPause(err));
+      setLoading(false);
+    });
   }, [block.id]);
 
   if (loading) return (
@@ -39,6 +44,12 @@ export default function LernzettelInline({ block, cards, goalType }) {
         </div>
       ))}
     </div>
+  );
+
+  if (paused) return (
+    <p style={{ fontSize: '14px', color: 'var(--text-secondary)', textAlign: 'center', width: '100%', margin: 0 }}>
+      {BUDGET_PAUSE_MESSAGE}
+    </p>
   );
 
   if (!lernzettel) return null;

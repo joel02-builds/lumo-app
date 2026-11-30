@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import Icon from '../../components/Icon.jsx';
 import { SkeletonLernzettel } from '../../components/SkeletonLoader.jsx';
 import { requestLernzettel } from '../../utils/lernzettelRequest.js';
+import { BUDGET_PAUSE_MESSAGE, isBudgetPause } from '../../utils/budgetPause.js';
 
 export default function LernzettelScreen({ block, cards, goalType, onDone, subjectColor, onShowConceptMap }) {
   const [lernzettel, setLernzettel] = useState(null);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     requestLernzettel({
@@ -17,7 +19,8 @@ export default function LernzettelScreen({ block, cards, goalType, onDone, subje
     }).then(data => {
       setLernzettel(data);
       setLoading(false);
-    }).catch(() => {
+    }).catch((err) => {
+      setPaused(isBudgetPause(err));
       setLoading(false);
     });
   }, [block.id]);
@@ -115,15 +118,22 @@ export default function LernzettelScreen({ block, cards, goalType, onDone, subje
           </h2>
         </div>
 
+        {paused && (
+          <p style={{ color: 'var(--text-secondary)', textAlign: 'center', width: '100%', margin: 0 }}>
+            {BUDGET_PAUSE_MESSAGE}
+          </p>
+        )}
+
         {/* Punkte */}
-        <div style={{
+        <div hidden={paused} style={{
           width: '100%',
           background: 'var(--bg-card)',
           borderRadius: '16px',
           border: `1px solid ${color}33`,
           borderTop: `4px solid ${color}`,
           padding: '20px 24px',
-          display: 'flex',
+          // Ein inline gesetztes display würde "hidden" überstimmen.
+          display: paused ? 'none' : 'flex',
           flexDirection: 'column',
           // P2-UX-08: 18px → 12px — weniger visueller Abstand zwischen Punkten
           // macht den Zettel kompakter und leichter zu scannen (Gestalt: Nähe).
@@ -199,7 +209,7 @@ export default function LernzettelScreen({ block, cards, goalType, onDone, subje
 
         {/* Buttons */}
         <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          <div style={{ width: '100%', display: 'flex', gap: '10px' }}>
+          <div style={{ width: '100%', display: paused ? 'none' : 'flex', gap: '10px' }}>
             <button
               onClick={handleCopy}
               style={{
@@ -236,7 +246,7 @@ export default function LernzettelScreen({ block, cards, goalType, onDone, subje
               ↓ Download
             </button>
           </div>
-          {navigator.share && (
+          {navigator.share && !paused && (
             <button
               onClick={handleShare}
               style={{
