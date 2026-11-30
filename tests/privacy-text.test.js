@@ -158,10 +158,15 @@ it('PT-14 Nutzungsbedingungen: zeitlich begrenzte Aussage', () => {
   const terms = text.slice(text.indexOf("{tab === 'tos' && ("), text.indexOf("{tab === 'privacy' && ("));
   assert.ok(terms.includes('1. Beschreibung des Dienstes'), 'Abschnitt nicht gefunden');
   assert.doesNotMatch(terms, /kein kommerzielles Angebot|nicht kommerziell/);
-  assert.match(terms, /Lumo befindet sich in einer kostenlosen Beta\./);
+  assert.match(terms, /Lumo befindet sich in einer öffentlichen, kostenlosen Beta\./);
+  assert.equal(terms.slice(0, terms.indexOf('2. Nutzungsvoraussetzungen')).match(/Beta/g).length, 1, 'Beta steht in Abschnitt 1 doppelt');
   const doc = read('docs/ENTWURF-datenschutz-F006-F007.md');
   const row = doc.split(String.fromCharCode(10)).find((line) => line.startsWith('| 22 |'));
   for (const part of ['rechtlich zu prüfen', 'keine Rechtsberatung', '§ 309 Nr. 7', 'gesetze-im-internet.de/bgb/__309.html']) {
     assert.ok(row?.includes(part), part);
+  }
+  for (const [id, topic] of [['23', 'Stand: Oktober 2026'], ['24', 'Abschnitt 8']]) {
+    const open = doc.split(String.fromCharCode(10)).find((line) => line.startsWith('| ' + id + ' |'));
+    for (const part of [topic, 'rechtlich zu prüfen', 'keine Rechtsberatung']) assert.ok(open?.includes(part), id + ': ' + part);
   }
 });

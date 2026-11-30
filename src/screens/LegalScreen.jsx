@@ -137,8 +137,8 @@ export default function LegalScreen({ onBack }) {
             <h4 style={subHeadingStyle}>1. Beschreibung des Dienstes</h4>
             <p style={textStyle}>
               Lumo ist eine KI-gestützte Lernanwendung, die es Nutzern ermöglicht, eigene Lernmaterialien hochzuladen
-              und mithilfe von Künstlicher Intelligenz aufzubereiten. Die Anwendung befindet sich in einer öffentlichen
-              Beta-Phase. Lumo befindet sich in einer kostenlosen Beta.
+              und mithilfe von Künstlicher Intelligenz aufzubereiten. Lumo befindet sich in einer öffentlichen,
+              kostenlosen Beta.
             </p>
 
             <h4 style={subHeadingStyle}>2. Nutzungsvoraussetzungen</h4>
