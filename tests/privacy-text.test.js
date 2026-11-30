@@ -1,0 +1,154 @@
+/**
+ * Datenschutztext: nur Aussagen, die der Code belegt (rechtlich zu prüfen, keine Rechtsberatung)
+ *
+ *   PT-01  Falsche Aussagen sind weg („keine Lernmaterialien auf dem Server", „lumo-app.de" als Anbieter, „anonymisiert", „7 Tage")
+ *   PT-02  Jede im Text genannte Sync-Angabe steht im Snapshot (App.jsx buildSnapshot); Material und Antworten nicht
+ *   PT-03  Server entfernt Material beim Speichern (fileBase64, materialText)
+ *   PT-04  Empfänger Cloudflare, YouTube, Anthropic stehen im Text; YouTube-Embed nur über youtube-nocookie
+ *   PT-05  Spracheingabe-Absatz vorhanden, ohne Browser-Details (Safari/Edge/Chrome/Apple/Google)
+ *   PT-06  Rechte: Art. 20, 21, 77, Widerruf; Serverdaten löschen existiert in den Einstellungen
+ *   PT-07  Keine Platzhalter („TODO", „[…prüfen]") in der App
+ *   PT-08  Entscheidungsliste existiert mit den offenen Punkten
+ *   PT-09  Lokale Daten löschen: nur ein Weg, den es wirklich gibt (kein „Daten zurücksetzen")
+ *   PT-10  2a widerspricht 2b/4 nicht: kein „bleiben auf deinem Gerät"; Material wird nicht gespeichert, geht aber zur KI
+ *   PT-12  Impressum nennt die geltenden Vorschriften (§ 5 DDG, § 18 Abs. 2 MStV); Belege in der Entwurfsliste
+ *   PT-13  Impressum enthält keine Selbsteinstufung („kein kommerzielles Angebot", „privates … Projekt")
+ *   PT-11  Einzige Kontaktadresse ist lumo.perceive@gmail.com; Name und Anschrift unverändert
+ */
+import { it } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+
+const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+const legal = read('src/screens/LegalScreen.jsx');
+const app = read('src/App.jsx');
+const text = legal.replace(/\s+/g, ' ');
+
+it('PT-01 falsche Aussagen entfernt', () => {
+  assert.doesNotMatch(text, /keine<\/em> deiner Lernmaterialien/);
+  assert.doesNotMatch(text, /lumo-app\.de/);
+  assert.doesNotMatch(text, /anonymisierten Lernstand/);
+  assert.doesNotMatch(text, /max\. 7 Tage/);
+  assert.doesNotMatch(text, /UUID/);
+});
+
+it('PT-02 Sync-Angaben stimmen mit dem Snapshot überein', () => {
+  const snap = app.slice(app.indexOf('function buildSnapshot'), app.indexOf('export default function App'));
+  for (const key of ['projectName', 'materialName', 'goalType', 'goalDate', 'learningStyle', 'subjectColor', 'subjectHistory', 'blocks', 'flashcards', 'examResult', 'sessionsTotal', 'blocksAnalyzedTotal']) {
+    assert.ok(snap.includes(key + ':'), key + ' fehlt im Snapshot');
+  }
+  assert.doesNotMatch(snap, /materialText|fileBase64/);
+  for (const phrase of ['Projektname', 'Dateiname', 'Kurzfassung', 'Karteikarten', 'Prüfungsergebnis', 'Streak']) {
+    assert.ok(text.includes(phrase), phrase + ' fehlt im Text');
+  }
+  assert.match(text, /<strong[^>]*>Nicht<\/strong> auf unserem Server gespeichert werden der Text oder die Datei/);
+});
+
+it('PT-03 Server entfernt Material', () => {
+  const db = read('server/db.js');
+  assert.match(db, /const \{ fileBase64, materialText, \.\.\.safeState \} = state;/);
+});
+
+it('PT-04 Empfänger im Text, Embed nur nocookie', () => {
+  assert.match(text, /Cloudflare:<\/strong> Vor unserem Server/);
+  assert.match(text, /YouTube \(Google\):/);
+  assert.match(text, /youtube-nocookie\.com/);
+  assert.match(text, /API von Anthropic/);
+  const yt = read('src/components/YoutubePanel.jsx');
+  assert.match(yt, /https:\/\/www\.youtube-nocookie\.com\/embed\//);
+  assert.doesNotMatch(yt, /https:\/\/www\.youtube\.com\/embed\//);
+});
+
+it('PT-05 Spracheingabe ohne ungeprüfte Browser-Details', () => {
+  const i = text.indexOf('Spracheingabe (optional)');
+  assert.ok(i > -1);
+  const block = text.slice(i, text.indexOf('</p>', i));
+  assert.match(block, /Lumo erhält nur den erkannten Text/);
+  assert.match(block, /tippe deine Antwort einfach/);
+  assert.doesNotMatch(block, /Safari|Edge|Chrome|Apple|Google|Firefox/);
+});
+
+it('PT-06 Betroffenenrechte', () => {
+  for (const art of ['Art. 20 DSGVO', 'Art. 21 DSGVO', 'Art. 77 DSGVO']) assert.ok(text.includes(art), art);
+  assert.match(text, /Einwilligung widerrufen/);
+  assert.match(text, /Backup exportieren/);
+  const settings = read('src/screens/SettingsScreen.jsx');
+  assert.match(settings, /Backup exportieren/);
+  assert.match(settings, /deleteServerState/);
+});
+
+it('PT-07 keine Platzhalter in der App', () => {
+  assert.doesNotMatch(legal, /TODO|\[[^\]]*prüfen\]/);
+});
+
+it('PT-08 Entscheidungsliste vorhanden', () => {
+  const doc = read('docs/ENTWURF-datenschutz-F006-F007.md');
+  assert.match(doc, /keine Rechtsberatung/);
+  for (const topic of ['Art. 6', 'TDDDG', 'DPA', 'Speicherdauer|Aufbewahrung', 'Art. 9', 'Server-Region|Region', '7 Tage']) {
+    assert.match(doc, new RegExp(topic), topic);
+  }
+});
+
+it('PT-09 Löschweg existiert wirklich', () => {
+  assert.doesNotMatch(text, /Daten zurücksetzen|Backup →/);
+  assert.match(text, /Lokale Daten löschen:<\/strong> Das geht in den Einstellungen deines Browsers/);
+});
+
+it('PT-10 lokal, Server und KI widerspruchsfrei', () => {
+  assert.doesNotMatch(text, /bleiben auf deinem Gerät|auf den Server gelangen/);
+  const local = text.slice(text.indexOf('a) Lokal in deinem Browser'), text.indexOf('b) Auf unserem Server'));
+  assert.ok(local.length > 50, 'Abschnitt 2a fehlt');
+  assert.match(local, /über unseren Server an die KI von Anthropic/);
+  assert.match(local, /speichert Lumo dabei nicht/);
+  assert.doesNotMatch(local, /Lernmaterial, Lernfortschritt/);
+  // Beleg: Der gespeicherte Stand (lokal wie Server) enthält weder Materialtext noch Datei.
+  const snap = app.slice(app.indexOf('function buildSnapshot'), app.indexOf('export default function App'));
+  assert.doesNotMatch(snap, /materialText|fileBase64|files:/);
+  // … und kein Schreibweg umgeht ihn: Projekt-Speichern nur mit dem Snapshot,
+  const saves = [...app.matchAll(/\bsaveProject(?:Async)?\(([^)]*)\)/g)].map((m) => m[1]);
+  assert.deepEqual(saves, ['snapshot', 'snapshot']);
+  // gespeicherte Fächer ohne Rohmaterial,
+  const reducer = read('src/state/appReducer.js');
+  const project = reducer.slice(reducer.indexOf("case 'SAVE_CURRENT_PROJECT'"), reducer.indexOf("case 'LOAD_PROJECT'"));
+  assert.ok(project.includes('const current = {'));
+  assert.doesNotMatch(project, /materialText|fileBase64|files:/);
+  // und keine Zeile in src/, die in einen Browser-Speicher schreibt, nennt es.
+  const writes = execFileSync('git', ['ls-files', 'src'], { cwd: new URL('../', import.meta.url), encoding: 'utf8' })
+    .split(String.fromCharCode(10)).filter((f) => /[.]jsx?$/.test(f))
+    .flatMap((f) => read(f).split(String.fromCharCode(10)))
+    .filter((line) => /setItem[(]|lsSet[(]|idbSet[(]|[.]put[(]/.test(line));
+  assert.ok(writes.length > 10);
+  assert.deepEqual(writes.filter((line) => /materialText|fileBase64|base64/i.test(line)), []);
+});
+
+it('PT-11 eine Kontaktadresse, Name und Anschrift unverändert', () => {
+  const tracked = execFileSync('git', ['ls-files', 'src', 'server', 'public', 'docs', 'index.html', 'README.md'], {
+    cwd: new URL('../', import.meta.url), encoding: 'utf8',
+  }).split('\n').filter((f) => /\.(jsx?|mjs|html|md|json|txt|webmanifest)$/.test(f));
+  assert.deepEqual(tracked.filter((f) => read(f).includes('heidenjoel@web.de')), []);
+  const addresses = new Set(legal.match(/[\w.+-]+@[\w-]+\.[a-z]{2,}/gi));
+  assert.deepEqual([...addresses], ['lumo.perceive@gmail.com']);
+  assert.match(legal, /href="mailto:lumo\.perceive@gmail\.com"/);
+  assert.match(text, /Joel Heiden<br \/> Borgloher Senke 1<br \/> 49176 Hilter am Teutoburger Wald<br \/> Deutschland/);
+  assert.match(text, /Joel Heiden, Borgloher Senke 1, 49176 Hilter am Teutoburger Wald\. E-Mail: lumo\.perceive@gmail\.com/);
+  assert.match(text, /Fragen zum Datenschutz: lumo\.perceive@gmail\.com/);
+});
+
+it('PT-12 Impressum: geltende Vorschriften mit Beleg', () => {
+  assert.doesNotMatch(legal, /TMG|Telemediengesetz|RStV/);
+  assert.match(text, /Angaben gemäß § 5 DDG:/);
+  assert.match(text, /Verantwortlich für den Inhalt nach § 18 Abs\. 2 MStV: Joel Heiden, Anschrift wie oben\./);
+  const doc = read('docs/ENTWURF-datenschutz-F006-F007.md');
+  const row = doc.split(String.fromCharCode(10)).find((line) => line.startsWith('| 21 |'));
+  for (const part of ['rechtlich zu prüfen', 'gesetze-im-internet.de/ddg/__5.html', 'recht.bund.de/bgbl/1/2024/149', 'gesetze-bayern.de/Content/Document/MStV-18', 'gvbl-2020-23.pdf']) {
+    assert.ok(row?.includes(part), part);
+  }
+});
+
+it('PT-13 Impressum ohne Selbsteinstufung', () => {
+  const imprint = text.slice(text.indexOf("{tab === 'impressum' && ("), text.indexOf("{tab === 'tos' && ("));
+  assert.ok(imprint.includes('Angaben gemäß § 5 DDG'), 'Impressum-Abschnitt nicht gefunden');
+  assert.doesNotMatch(imprint, /kommerziell|privates|Forschungs|Beta/);
+  assert.match(imprint, /> Verantwortlich für den Inhalt nach § 18 Abs\. 2 MStV: Joel Heiden, Anschrift wie oben\. <\/p>/);
+});
