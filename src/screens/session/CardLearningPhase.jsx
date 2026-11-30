@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { repeatVerdict } from '../../utils/repeatVerdict.js';
 import { getReusableCards } from '../../utils/savedCards.js';
 import Icon from '../../components/Icon.jsx';
@@ -9,6 +9,7 @@ import HighlightedText from '../../components/HighlightedText.jsx';
 import { lumoApi } from '../../api/lumo.js';
 import { BUDGET_PAUSE_MESSAGE, isBudgetPause, pauseOr } from '../../utils/budgetPause.js';
 import { answerBoxText } from '../../utils/answerBox.js';
+import { startCardRequest } from '../../utils/cardRequest.js';
 import YoutubePanel from '../../components/YoutubePanel.jsx';
 import { getBlockColor } from '../../utils/subjectColors.js';
 import { SkeletonCardScreen } from '../../components/SkeletonLoader.jsx';
@@ -143,6 +144,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
   }, [showCardMenu]);
 
   // Karten laden
+  const cancelLoadRef = useRef(() => {});
   useEffect(() => {
     // Gespeicherte Karten wiederverwenden: kein neuer KI-Aufruf, kein erneutes Speichern.
     const saved = getReusableCards(block);
@@ -152,27 +154,36 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
       onCardsReady?.(saved, { reused: true });
       return undefined;
     }
-    let cancelled = false;
-    lumoApi.generateCards({
-      blockTitle: block.title,
-      blockContent: block.content,
-      difficulty: block.difficulty,
-      goalType,
-      mood,
-      learningStyle,
-    }).then((data) => {
-      if (!cancelled) {
+    const cancel = startCardRequest({
+      payload: {
+        blockTitle: block.title,
+        blockContent: block.content,
+        difficulty: block.difficulty,
+        goalType,
+        mood,
+        learningStyle,
+      },
+      request: lumoApi.generateCards,
+      onCards: (data) => {
         setCards(data.cards);
         setPhase('reading');
         onCardsReady?.(data.cards);
-      }
-    }).catch((err) => {
-      if (cancelled) return;
-      setError(err.message);
-      setRetryWait(err.status === 429 ? (err.retryAfter || 5) : 0);
+      },
+      onError: (err) => {
+        setError(err.message);
+        setRetryWait(err.status === 429 ? (err.retryAfter || 5) : 0);
+      },
     });
-    return () => { cancelled = true; };
+    cancelLoadRef.current = cancel;
+    return cancel;
   }, [block.id, retryKey]);
+
+  function handleLeaveLoading() {
+    // Zuerst abbrechen: Bis React den Bildschirm abbaut, könnte eine eintreffende Antwort sonst
+    // noch Karten speichern.
+    cancelLoadRef.current();
+    onExit?.();
+  }
 
   // Countdown für die Wartezeit nach einem 429
   useEffect(() => {
@@ -539,7 +550,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
   }
 
   if (phase === 'loading') {
-    return <SkeletonCardScreen />;
+    return <SkeletonCardScreen onLeave={handleLeaveLoading} />;
   }
 
   // ── Spaced Repetition: Übergangsscreen ──────────────────────────────────
