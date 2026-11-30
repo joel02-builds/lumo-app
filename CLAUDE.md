@@ -151,7 +151,7 @@ node scripts/golden-set-eval.mjs --quick --yes   # 10 REAL Claude calls (~5 cent
 - Dependencies are pinned to exact versions. Do not upgrade, do not run `npm audit fix`, do not change `MODEL` unless asked.
 
 **Limits that must stay in sync** (change both sides together)
-- Timeouts: client 60 s (`src/api/lumo.js`) > server 55 s (`CLAUDE_TIMEOUT_MS`).
+- Timeouts: client 60 s (`src/api/lumo.js`) > server 55 s (`CLAUDE_TIMEOUT_MS`). Only `/api/generate-cards` differs: client 95 s > server 90 s (`CARDS_TIMEOUT_MS` in both files), `max_tokens` 2,500 (`CARDS_MAX_TOKENS`). Pass the timeout to the SDK call too (it has its own deadline until the response starts). Keep it below Cloudflare's 125 s origin read timeout.
 - Material text: server cuts at 32,000 chars (`MAX_MATERIAL_CHARS`); the onboarding form warns at the same number (`BACKEND_LIMIT`).
 - Files: max 5 and 7 MB raw in total (`MAX_FILES`, `MAX_TOTAL_FILE_SIZE` in `OnboardingScreen1.jsx`; `MAX_FILES` in `server/index.js`, `MAX_PDF_BYTES_RAW` in `materialUtils.js`). The `/api/analyze` body limit is 10 MB because base64 adds a third. DOCX rejected on both sides.
 - Lists in AI requests (`cards`, `uncertainConcepts`): max. 10 entries, 2,000 chars each (`cards`: concept + explanation). Server `server/validation.js`, client `src/utils/requestLimits.js`.

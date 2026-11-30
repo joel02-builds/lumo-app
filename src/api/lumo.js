@@ -6,14 +6,15 @@ const TIMEOUT_ERROR = 'Lumo braucht einen Moment länger. Warte kurz oder versuc
 const OFFLINE_ERROR = 'Du bist gerade offline. Lumo braucht eine Verbindung zum Lernen.';
 
 const TIMEOUT_MS = 60000; // H-02: auf 60s erhöht (server-seitig 55s)
+const CARDS_TIMEOUT_MS = 95000; // nur generate-cards (server-seitig 90s)
 
-async function post(path, body) {
+async function post(path, body, timeoutMs = TIMEOUT_MS) {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     throw new Error(OFFLINE_ERROR);
   }
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
   let res;
   try {
@@ -64,7 +65,7 @@ export const lumoApi = {
   explainChat: (payload) => post('/api/explain-chat', payload),
   getUnderstandingHint: (payload) => post('/api/understanding-hint', payload),
   evaluateUnderstanding: (payload) => post('/api/evaluate-understanding', payload),
-  generateCards: (payload) => post('/api/generate-cards', payload),
+  generateCards: (payload) => post('/api/generate-cards', payload, CARDS_TIMEOUT_MS),
   evaluateCardAnswer: (payload) => post('/api/evaluate-card-answer', payload),
   generateLernzettel: (payload) => post('/api/generate-lernzettel', { ...payload, cards: limitCards(payload.cards) }),
   reexplain: (payload) => post('/api/reexplain', payload),
