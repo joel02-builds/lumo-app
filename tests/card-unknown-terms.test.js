@@ -110,7 +110,7 @@ describe('UI', () => {
     assert.match(ui, /\} else \{\s*setRewardMessage\(''\);/);
     assert.doesNotMatch(ui, /'Richtig!'/);
     assert.match(ui, /Kurz nachgefragt/);
-    assert.match(ui, /!isGoodAnswer && unknownTerms\.length === 0 && feedback/);
+    assert.match(ui, /\{answerBox && \(/); // Box zeigt die Erklärung, nie noch einmal feedback (answer-box.test.js)
     assert.match(ui, /finalFeedback\.misconception && \(/);
     assert.doesNotMatch(ui, /var\(--red/);
     const count = (re) => (ui.match(re) || []).length;

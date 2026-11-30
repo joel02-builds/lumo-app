@@ -4,7 +4,7 @@
  *   BP-01  Erkennung: nur HTTP 503 mit genau der Meldung des Servers
  *   BP-02  Karten-Phase: Bewertung (Karte, Wiederholung, Gesamtblock, „Tiefer denken"), Hinweis,
  *          Begriffserklärung und „Nein, nochmal" zeigen die Meldung
- *   BP-03  Bei Pause kein Urteil über die Antwort („Noch nicht ganz", „Das hätte ich wissen müssen")
+ *   BP-03  Bei Pause kein Urteil über die Antwort („Noch nicht ganz") und keine Antwort-Box (AX-02)
  *   BP-04  Lernzettel (Screen und aufklappbar), Konzeptkarte und Karteikarten zeigen die Meldung
  *   BP-05  Wege mit Fehleranzeige reichen den Servertext weiter
  *   BP-06  Kein KI-Aufruf ohne Entscheidung: neue lumoApi-Aufrufe müssen hier eingetragen werden
@@ -47,7 +47,7 @@ it('BP-02 Karten-Phase', () => {
 it('BP-03 kein Urteil bei Pause', () => {
   const s = cards();
   assert.match(s, /\{feedback !== BUDGET_PAUSE_MESSAGE && \(\s*<div style=\{\{\s*width: '100%',\s*borderRadius: '14px',/);
-  assert.match(s, /\{!isGoodAnswer && unknownTerms\.length === 0 && feedback && feedback !== BUDGET_PAUSE_MESSAGE && \(/);
+  assert.match(s, /\{answerBox && \(/);
 });
 
 it('BP-04 Lernzettel, Konzeptkarte, Karteikarten', () => {
