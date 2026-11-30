@@ -39,6 +39,9 @@ Der Live-Stand läuft auf Render (Auto-Deploy von `main`). Im Render-Dashboard u
 | `FRONTEND_URL` | öffentliche URL der App, z. B. `https://lumo-app-pbgc.onrender.com` | CORS-Whitelist – fehlt sie, scheitern alle Browser-Anfragen |
 | `DB_PATH` | beschreibbares Verzeichnis | Ablageort der SQLite-Datei `lumo.db` – fehlt sie, bricht der Server beim Start ab |
 | `YOUTUBE_API_KEY` | optional | eingebettete Video-Vorschläge |
+| `DAILY_AI_BUDGET_USD` | optional, Standard `3` | Tagesbudget für KI-Aufrufe in US-Dollar |
+
+**Tagesbudget:** Ist es erreicht, antworten die KI-Routen bis zum nächsten UTC-Tag mit „Lumo macht für heute Pause. Morgen geht es weiter." (HTTP 503). Sync, Speichern und Health laufen weiter. Bei 80 % steht eine Zeile `[AI-BUDGET]` im Log. **Der Zähler liegt nur im Arbeitsspeicher: Jeder Neustart und jedes Deploy setzt ihn auf 0 zurück** (auf Render Free auch nach dem Einschlafen), und mehrere Instanzen zählen getrennt. Abgebrochene Aufrufe werden geschätzt. Die Rechnung ist eine Näherung; die letzte Grenze bleibt das Limit in der Anthropic-Console.
 
 Umschalt-Schritte auf eine Persistent Disk: `docs/RENDER-PERSISTENCE.md`.
 

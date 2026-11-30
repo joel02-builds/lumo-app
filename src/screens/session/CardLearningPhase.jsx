@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import { repeatVerdict } from '../../utils/repeatVerdict.js';
 import { getReusableCards } from '../../utils/savedCards.js';
 import Icon from '../../components/Icon.jsx';
 import LumoMascot from '../../components/LumoMascot.jsx';
@@ -6,9 +7,14 @@ import ErrorBanner from '../../components/ErrorBanner.jsx';
 import CardVisual from '../../components/CardVisual.jsx';
 import HighlightedText from '../../components/HighlightedText.jsx';
 import { lumoApi } from '../../api/lumo.js';
+import { BUDGET_PAUSE_MESSAGE, isBudgetPause, pauseOr } from '../../utils/budgetPause.js';
 import YoutubePanel from '../../components/YoutubePanel.jsx';
 import { getBlockColor } from '../../utils/subjectColors.js';
 import { SkeletonCardScreen } from '../../components/SkeletonLoader.jsx';
+
+// Zufalls-Lob (REWARD_MESSAGES) gibt es nur für eine gute Antwort ohne jeden Hinweis.
+const shouldPraise = (result) =>
+  Boolean(result?.isGood) && !result.misconception && !(result.unknownTerms?.length > 0);
 
 export default function CardLearningPhase({ block, goalType, mood, learningStyle, elapsedSeconds, onDone, onExit, onAskFreely, onCardsReady, onCardProgress }) {
   const subjectColor = getBlockColor(block);
@@ -19,6 +25,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
   const [feedback, setFeedback] = useState(null);
   // F024: aktive Fehlvorstellung aus der Karten-Bewertung ('' = keine).
   const [misconception, setMisconception] = useState('');
+  const [unknownTerms, setUnknownTerms] = useState([]);
   const [error, setError] = useState(null);
   // Zählt Lade-Versuche hoch: "Nochmal versuchen" lädt nur die Karten neu,
   // statt die ganze Seite neu zu laden (das warf den Nutzer aus der Session).
@@ -35,6 +42,8 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
   const [hintLoading, setHintLoading] = useState(false);
   const [clickedCheck, setClickedCheck] = useState(false);
   const [reexplaining, setReexplaining] = useState(false);
+  // Tagesbudget erreicht, während „Nein, nochmal" eine neue Erklärung holen wollte
+  const [pauseNote, setPauseNote] = useState('');
   const [alternativeExplanation, setAlternativeExplanation] = useState('');
   const [activeTerm, setActiveTerm] = useState(null);
   const [termExplanation, setTermExplanation] = useState('');
@@ -76,6 +85,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
   const [repeatAnswer, setRepeatAnswer] = useState('');
   const [repeatFeedback, setRepeatFeedback] = useState(null);
   const [repeatMisconception, setRepeatMisconception] = useState('');
+  const [repeatUnknownTerms, setRepeatUnknownTerms] = useState([]);
   const [repeatIsGood, setRepeatIsGood] = useState(false);
   const [repeatSending, setRepeatSending] = useState(false);
   // Retry-Ergebnisse: nicht persistiert, nicht für FSRS verwendet.
@@ -246,20 +256,26 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
       });
       setFeedback(result.feedback);
       setMisconception(typeof result.misconception === 'string' ? result.misconception : '');
+      setUnknownTerms(Array.isArray(result.unknownTerms) ? result.unknownTerms : []);
       setIsGoodAnswer(result.isGood);
       // K-01: answerResults + weakCardQueue werden jetzt in handleRating gesetzt
       // (wenn der User eine der 4 Rating-Buttons klickt), nicht hier.
-      if (result.isGood) {
+      // Zufalls-Lob nur, wenn die Antwort gut ist UND es keinen Hinweis gibt –
+      // sonst stünden Lob und „kenne ich nicht" nebeneinander.
+      if (shouldPraise(result)) {
         setRewardMessage(REWARD_MESSAGES[Math.floor(Math.random() * REWARD_MESSAGES.length)]);
         setShowRewardBurst(true);
         setTimeout(() => setShowRewardBurst(false), 600);
+      } else {
+        setRewardMessage('');
       }
       setPhase('feedback');
     } catch (err) {
       // F001-Client: Kein Wort-Zähl-Fallback — keine stille Fehlbewertung.
       // isGood=false stellt sicher, dass keine Belohnung ausgelöst wird.
-      setFeedback('Bewertung gerade nicht möglich.');
+      setFeedback(pauseOr(err, 'Bewertung gerade nicht möglich.'));
       setMisconception('');
+      setUnknownTerms([]);
       setIsGoodAnswer(false);
       setPhase('feedback');
     } finally {
@@ -276,8 +292,8 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
         blockContent: currentCard.explanation,
       });
       setHint(result.hint);
-    } catch {
-      setHint('Ich geb dir einen Tipp: Was ist die eine Sache die du dir merken musst?');
+    } catch (err) {
+      setHint(pauseOr(err, 'Ich geb dir einen Tipp: Was ist die eine Sache die du dir merken musst?'));
     } finally {
       setHintLoading(false);
     }
@@ -306,11 +322,13 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
     setFeedback(null);
 
     setMisconception('');
+    setUnknownTerms([]);
     setHint('');
     setHintLoading(false);
     setClickedCheck(false);
     setAlternativeExplanation('');
     setReexplaining(false);
+    setPauseNote('');
     setActiveTerm(null);
     setTermExplanation('');
     setNoteOpen(false);
@@ -340,6 +358,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
             setRepeatFeedback(null);
 
             setRepeatMisconception('');
+            setRepeatUnknownTerms([]);
             setRepeatIsGood(false);
             setPhase('repeat-bridge');
           } else {
@@ -380,6 +399,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
       setFeedback(null);
 
       setMisconception('');
+      setUnknownTerms([]);
       setIsGoodAnswer(false);
       setPhase('answering');
     } else {
@@ -402,11 +422,13 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
       });
       setRepeatFeedback(result.feedback);
       setRepeatMisconception(typeof result.misconception === 'string' ? result.misconception : '');
+      setRepeatUnknownTerms(Array.isArray(result.unknownTerms) ? result.unknownTerms : []);
       setRepeatIsGood(result.isGood);
-    } catch {
+    } catch (err) {
       // F001-Client: Kein Wort-Zähl-Fallback — keine stille Fehlbewertung.
-      setRepeatFeedback('Bewertung gerade nicht möglich.');
+      setRepeatFeedback(pauseOr(err, 'Bewertung gerade nicht möglich.'));
       setRepeatMisconception('');
+      setRepeatUnknownTerms([]);
       setRepeatIsGood(false);
     } finally {
       setRepeatSending(false);
@@ -419,10 +441,11 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
 
     // Ergebnis erfassen – in beiden Branches, vor jedem State-Reset.
     // repeatFeedback !== null = Karte wurde bewertet (nicht nur übersprungen).
-    if (repeatCard && repeatFeedback !== null) {
+    const verdict = repeatVerdict(repeatIsGood, repeatUnknownTerms);
+    if (repeatCard && repeatFeedback !== null && verdict) {
       setRetryResults(prev => ({
         ...prev,
-        [repeatCard.concept]: repeatIsGood ? 'right' : 'wrong',
+        [repeatCard.concept]: verdict,
       }));
     }
 
@@ -436,6 +459,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
       setRepeatFeedback(null);
 
       setRepeatMisconception('');
+      setRepeatUnknownTerms([]);
       setRepeatIsGood(false);   // ← reset erst nach Erfassung
     }
   }
@@ -449,6 +473,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
     setRepeatFeedback(null);
 
     setRepeatMisconception('');
+    setRepeatUnknownTerms([]);
     setRepeatIsGood(false);
   }
 
@@ -468,8 +493,8 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
         blockContext: currentCard.explanation,
       });
       setTermExplanation(result.explanation);
-    } catch {
-      setTermExplanation('Ich kann diesen Begriff gerade nicht erklären.');
+    } catch (err) {
+      setTermExplanation(pauseOr(err, 'Ich kann diesen Begriff gerade nicht erklären.'));
     } finally {
       setTermLoading(false);
     }
@@ -486,9 +511,9 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
         userAnswer: answer,
       });
       setFinalFeedback(result);
-    } catch {
+    } catch (err) {
       // F001-Client: Kein falsches isGood=true bei API-Fehler.
-      setFinalFeedback({ isGood: false, feedback: 'Bewertung gerade nicht möglich.' });
+      setFinalFeedback({ isGood: false, feedback: pauseOr(err, 'Bewertung gerade nicht möglich.') });
     } finally {
       setFinalSending(false);
     }
@@ -559,6 +584,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
             setRepeatFeedback(null);
 
             setRepeatMisconception('');
+            setRepeatUnknownTerms([]);
             setRepeatIsGood(false);
             setPhase('repeat-card');
           }}
@@ -583,10 +609,11 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
             setRetryResults(prev => {
               const next = { ...prev };
               if (currentCard) {
-                // Aktuelle Karte: bewertet oder noch nicht angeschaut
-                next[currentCard.concept] = repeatFeedback !== null
-                  ? (repeatIsGood ? 'right' : 'wrong')
+                // Aktuelle Karte: bewertet oder noch nicht angeschaut (Rückfrage = kein Urteil)
+                const verdict = repeatFeedback !== null
+                  ? repeatVerdict(repeatIsGood, repeatUnknownTerms)
                   : 'skipped';
+                if (verdict) next[currentCard.concept] = verdict;
               }
               // Alle verbleibenden Karten als 'skipped' markieren
               weakCardQueue.slice(repeatIndex + 1).forEach(c => {
@@ -751,7 +778,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
               marginBottom: '12px',
             }}>
               <p style={{ fontSize: '11px', fontWeight: '700', color: 'var(--gold-light)', margin: '0 0 6px', textTransform: 'uppercase', letterSpacing: '1px' }}>
-                Fehlvorstellung erkannt
+                {repeatUnknownTerms.length > 0 ? 'Kurz nachgefragt' : 'Fehlvorstellung erkannt'}
               </p>
               <p style={{ fontSize: '14px', color: 'var(--text-primary)', margin: 0, lineHeight: '1.5' }}>
                 {repeatMisconception}
@@ -1013,6 +1040,22 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
                 {finalFeedback.feedback}
               </p>
             </div>
+            {finalFeedback.misconception && (
+              <div style={{
+                background: 'var(--amber-soft)',
+                border: '1px solid rgba(196, 122, 43, 0.4)',
+                borderLeft: '3px solid var(--amber)',
+                borderRadius: '12px',
+                padding: '14px 16px',
+              }}>
+                <p style={{ fontSize: '11px', fontWeight: '700', color: 'var(--gold-light)', margin: '0 0 6px', textTransform: 'uppercase', letterSpacing: '1px' }}>
+                  {finalFeedback.unknownTerms?.length > 0 ? 'Kurz nachgefragt' : 'Fehlvorstellung erkannt'}
+                </p>
+                <p style={{ fontSize: '14px', color: 'var(--text-primary)', margin: 0, lineHeight: '1.5' }}>
+                  {finalFeedback.misconception}
+                </p>
+              </div>
+            )}
             <button
               onClick={() => onDone(answerResults, retryResults)}
               style={{
@@ -1502,6 +1545,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
                       setFeedback(null);
 
                       setMisconception('');
+                      setUnknownTerms([]);
                       setClickedCheck(false);
                       setAlternativeExplanation('');
                       setActiveTerm(null);
@@ -1588,8 +1632,9 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
                             blockTitle: block.title,
                           });
                           setAlternativeExplanation(result.reply);
-                        } catch {
+                        } catch (err) {
                           // Fallback: einfach zurück zur Originalerklärung
+                          if (isBudgetPause(err)) setPauseNote(BUDGET_PAUSE_MESSAGE);
                         } finally {
                           setReexplaining(false);
                         }
@@ -1612,6 +1657,12 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
                     </button>
                   </div>
                 </div>
+              )}
+
+              {pauseNote && (
+                <p style={{ fontSize: '14px', color: 'var(--text-secondary)', textAlign: 'center', margin: '10px 0 0' }}>
+                  {pauseNote}
+                </p>
               )}
 
             </>
@@ -1726,61 +1777,63 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
                   Explizites Signal ganz oben — ADHS-Nutzer brauchen klares,
                   unverwechselbares Feedback ohne Suchen.
                   ADHS-safe: kein Rot — Amber statt Rot bei falscher Antwort. */}
-              <div style={{
-                width: '100%',
-                borderRadius: '14px',
-                padding: '14px 18px',
-                marginBottom: '8px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '12px',
-                background: isGoodAnswer
-                  ? 'rgba(61, 158, 110, 0.12)'
-                  : 'rgba(196, 122, 43, 0.10)',
-                border: isGoodAnswer
-                  ? '1.5px solid rgba(61, 158, 110, 0.5)'
-                  : '1.5px solid rgba(196, 122, 43, 0.45)',
-                animation: 'fadeIn 0.25s ease',
-                transform: showRewardBurst && isGoodAnswer ? 'scale(1.02)' : 'scale(1)',
-                transition: 'transform 0.25s ease',
-              }}>
+              {feedback !== BUDGET_PAUSE_MESSAGE && (
                 <div style={{
-                  width: '36px',
-                  height: '36px',
-                  borderRadius: '50%',
-                  background: isGoodAnswer
-                    ? 'rgba(61, 158, 110, 0.2)'
-                    : 'rgba(196, 122, 43, 0.15)',
-                  border: isGoodAnswer
-                    ? '2px solid var(--green)'
-                    : '2px solid var(--amber)',
+                  width: '100%',
+                  borderRadius: '14px',
+                  padding: '14px 18px',
+                  marginBottom: '8px',
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: '18px',
-                  flexShrink: 0,
+                  gap: '12px',
+                  background: isGoodAnswer
+                    ? 'rgba(61, 158, 110, 0.12)'
+                    : 'rgba(196, 122, 43, 0.10)',
+                  border: isGoodAnswer
+                    ? '1.5px solid rgba(61, 158, 110, 0.5)'
+                    : '1.5px solid rgba(196, 122, 43, 0.45)',
+                  animation: 'fadeIn 0.25s ease',
+                  transform: showRewardBurst && isGoodAnswer ? 'scale(1.02)' : 'scale(1)',
+                  transition: 'transform 0.25s ease',
                 }}>
-                  {isGoodAnswer ? '✓' : '↺'}
-                </div>
-                <div>
-                  <p style={{
-                    fontSize: '16px',
-                    fontWeight: '700',
-                    color: isGoodAnswer ? 'var(--green)' : 'var(--amber, #C47A2B)',
-                    margin: '0 0 1px',
+                  <div style={{
+                    width: '36px',
+                    height: '36px',
+                    borderRadius: '50%',
+                    background: isGoodAnswer
+                      ? 'rgba(61, 158, 110, 0.2)'
+                      : 'rgba(196, 122, 43, 0.15)',
+                    border: isGoodAnswer
+                      ? '2px solid var(--green)'
+                      : '2px solid var(--amber)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '18px',
+                    flexShrink: 0,
                   }}>
-                    {isGoodAnswer ? (rewardMessage || 'Richtig!') : 'Noch nicht ganz'}
-                  </p>
-                  <p style={{
-                    fontSize: '12px',
-                    color: 'var(--text-secondary)',
-                    margin: '0',
-                    opacity: 0.8,
-                  }}>
-                    {isGoodAnswer ? 'Schau dir die Musterantwort an' : 'Vergleiche mit der Musterantwort'}
-                  </p>
+                    {isGoodAnswer ? '✓' : unknownTerms.length > 0 ? '?' : '↺'}
+                  </div>
+                  <div>
+                    <p style={{
+                      fontSize: '16px',
+                      fontWeight: '700',
+                      color: isGoodAnswer ? 'var(--green)' : 'var(--amber, #C47A2B)',
+                      margin: '0 0 1px',
+                    }}>
+                      {isGoodAnswer ? (rewardMessage || 'Gut angesetzt.') : unknownTerms.length > 0 ? 'Kurz nachgefragt' : 'Noch nicht ganz'}
+                    </p>
+                    <p style={{
+                      fontSize: '12px',
+                      color: 'var(--text-secondary)',
+                      margin: '0',
+                      opacity: 0.8,
+                    }}>
+                      {isGoodAnswer ? 'Schau dir die Musterantwort an' : unknownTerms.length > 0 ? 'Ein Begriff ist mir neu' : 'Vergleiche mit der Musterantwort'}
+                    </p>
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div style={{
                 background: 'var(--bg-elevated)',
@@ -1840,7 +1893,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
                   marginBottom: '12px',
                 }}>
                   <p style={{ fontSize: '11px', fontWeight: '700', color: 'var(--gold-light)', margin: '0 0 6px', textTransform: 'uppercase', letterSpacing: '1px' }}>
-                    Fehlvorstellung erkannt
+                    {unknownTerms.length > 0 ? 'Kurz nachgefragt' : 'Fehlvorstellung erkannt'}
                   </p>
                   <p style={{ fontSize: '14px', color: 'var(--text-primary)', margin: 0, lineHeight: '1.5' }}>
                     {misconception}
@@ -1856,7 +1909,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
                   Fix: Bei falschem Antworten eine "Lumo erklärt den Grund" Sektion einfügen.
                   Das feedback-Feld IST schon die Erklärung — aber begraben unter dem Mascot.
                   Wir machen es zu einem expliziten, betitelten Lernmoment. */}
-              {!isGoodAnswer && feedback && (
+              {!isGoodAnswer && unknownTerms.length === 0 && feedback && feedback !== BUDGET_PAUSE_MESSAGE && (
                 <div style={{
                   background: 'rgba(196,122,43,0.06)',
                   border: '1px solid rgba(196,122,43,0.2)',
@@ -1959,10 +2012,10 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
                           userAnswer: whyAnswer,
                         });
                         setWhyFeedback(result.feedback);
-                      } catch {
+                      } catch (err) {
                         // Kein erfundenes Feedback bei API-Fehler (wie bei den
                         // anderen Bewertungen in dieser Datei).
-                        setWhyFeedback('Bewertung gerade nicht möglich.');
+                        setWhyFeedback(pauseOr(err, 'Bewertung gerade nicht möglich.'));
                       } finally {
                         setWhySending(false);
                       }

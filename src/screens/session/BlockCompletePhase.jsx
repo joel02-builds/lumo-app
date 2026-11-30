@@ -4,6 +4,7 @@ import confetti from 'canvas-confetti';
 import Button from '../../components/Button.jsx';
 import LernzettelInline from '../../components/LernzettelInline.jsx';
 import { lumoApi } from '../../api/lumo.js';
+import { pauseOr } from '../../utils/budgetPause.js';
 
 // P2-CODE-01: Benannte Konstanten statt Magic Numbers.
 const CONFETTI_SECOND_BURST_DELAY_MS = 400;
@@ -62,7 +63,7 @@ export default function BlockCompletePhase({ block, result, cards, goalType, onC
   const firedRef = useRef(false);
   const [showLernzettel, setShowLernzettel] = useState(false);
   // P2-BUG-01: Fehler beim Generieren sichtbar machen statt still schlucken.
-  const [flashcardError, setFlashcardError] = useState(false);
+  const [flashcardError, setFlashcardError] = useState('');
 
   useEffect(() => {
     if (status === 'sicher' || !result?.uncertainPoints?.length) return;
@@ -100,7 +101,7 @@ export default function BlockCompletePhase({ block, result, cards, goalType, onC
       // P2-BUG-01: Fehler loggen und dem Nutzer dezent anzeigen.
       // Kein harter Fehler – die Session läuft weiter; Lücken bleiben im Ergebnis sichtbar.
       console.warn('[Lumo] Flashcard generation failed:', err);
-      setFlashcardError(true);
+      setFlashcardError(pauseOr(err, 'Karteikarten konnten nicht erstellt werden – Lücken sind oben gespeichert.'));
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -262,11 +263,9 @@ export default function BlockCompletePhase({ block, result, cards, goalType, onC
           margin: '-4px 0 0',
           opacity: flashcardError ? 0.7 : 1,
         }}>
-          {flashcardError
-            // P2-BUG-01: Dezenter Hinweis wenn Karteikarten nicht erstellt werden konnten.
-            // Kein Fehlerblock – Session-Abschluss bleibt das Wichtigste auf dieser Seite.
-            ? 'Karteikarten konnten nicht erstellt werden – Lücken sind oben gespeichert.'
-            : 'Lumo erstellt Karteikarten für deine Lücken.'}
+          {/* P2-BUG-01: Dezenter Hinweis wenn Karteikarten nicht erstellt werden konnten.
+              Kein Fehlerblock – Session-Abschluss bleibt das Wichtigste auf dieser Seite. */}
+          {flashcardError || 'Lumo erstellt Karteikarten für deine Lücken.'}
         </p>
       )}
 

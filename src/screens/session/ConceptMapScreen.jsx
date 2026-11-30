@@ -3,10 +3,12 @@ import { SkeletonConceptMap } from '../../components/SkeletonLoader.jsx';
 import ConceptMap from '../../components/ConceptMap.jsx';
 import { lumoApi } from '../../api/lumo.js';
 import { getBlockColor } from '../../utils/subjectColors.js';
+import { BUDGET_PAUSE_MESSAGE, isBudgetPause } from '../../utils/budgetPause.js';
 
 export default function ConceptMapScreen({ block, cards, onDone }) {
   const [mapData, setMapData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [paused, setPaused] = useState(false);
   const color = getBlockColor(block);
 
   useEffect(() => {
@@ -17,7 +19,8 @@ export default function ConceptMapScreen({ block, cards, onDone }) {
     }).then(data => {
       setMapData(data);
       setLoading(false);
-    }).catch(() => {
+    }).catch((err) => {
+      setPaused(isBudgetPause(err));
       setLoading(false);
     });
   }, [block.id]);
@@ -72,7 +75,7 @@ export default function ConceptMapScreen({ block, cards, onDone }) {
           </div>
         ) : (
           <p style={{ color: 'var(--text-secondary)', textAlign: 'center' }}>
-            Concept Map konnte nicht erstellt werden.
+            {paused ? BUDGET_PAUSE_MESSAGE : 'Concept Map konnte nicht erstellt werden.'}
           </p>
         )}
 

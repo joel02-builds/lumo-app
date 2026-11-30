@@ -65,6 +65,7 @@ import {
 import { sanitizeClientError } from './clientError.js';
 import { classifyAiError, userMessageFor, FRIENDLY_ERROR, TIMEOUT_ERROR } from './aiErrors.js';
 import { cacheControlFor, REVALIDATE_CACHE } from './cachePolicy.js';
+import { createAiBudget, limitFromEnv, costUsd, estimateInputTokens, estimateTokensFromChars } from './aiBudget.js';
 import {
   validate,
   ANALYZE_REQ,
@@ -380,6 +381,12 @@ let _client = new Anthropic({ timeout: CLAUDE_TIMEOUT_MS, maxRetries: 0 }); // l
 // In Production niemals aufrufen.
 export function __setClientForTesting(c) { _client = c; }
 
+// Tagesbudget (server/aiBudget.js): gilt für alles, was durch askLumo läuft – also nur für die
+// KI-Routen. Zähler im Arbeitsspeicher, ein Neustart setzt ihn zurück.
+let aiBudget = createAiBudget({ limitUsd: limitFromEnv(process.env.DAILY_AI_BUDGET_USD) });
+// Nur für Tests: Budget mit eigener Grenze und Uhr einsetzen.
+export function __setAiBudgetForTesting(b) { aiBudget = b; }
+
 // Nur für Integrationstests: gibt die aktuelle Anzahl aktiver /api/analyze-Anfragen zurück.
 // Ermöglicht direkte Slot-Zähler-Assertions ohne White-Box-Zugriff auf Closures.
 // In Production niemals aufrufen.
@@ -401,6 +408,21 @@ function logAiCall({ route, startedAt, response = null, err = null, firstTokenMs
     status: Number.isInteger(err?.status) ? err.status : null,
   };
   console.log('[AI]', JSON.stringify(entry));
+}
+
+/**
+ * Kosten eines Aufrufs ohne fertige Antwort.
+ *   Hatte die Antwort begonnen: echte Eingabe-Tokens + Ausgabe aus der empfangenen Länge.
+ *   Hat die API abgelehnt (HTTP-Status, z. B. 400/429/529): nichts.
+ *   Abbruch, Timeout oder Verbindungsfehler davor: die geschätzte Eingabe (lieber zu viel).
+ */
+function estimateAbortedCost({ err, startUsage, receivedChars, estimatedInput }) {
+  if (startUsage) {
+    const output = Math.max(startUsage.output_tokens || 0, estimateTokensFromChars(receivedChars));
+    return costUsd({ ...startUsage, output_tokens: output });
+  }
+  if (Number.isInteger(err?.status)) return 0;
+  return costUsd({ input_tokens: estimatedInput });
 }
 
 async function askLumo({ route, system, userContent, schema, maxTokens = 2048, signal: externalSignal } = {}) {
@@ -438,7 +460,15 @@ async function askLumo({ route, system, userContent, schema, maxTokens = 2048, s
   const startedAt = Date.now();
   let response = null;
   let firstTokenMs = null;
+  // Für das Tagesbudget: settle() ersetzt die Reservierung durch die echten Kosten.
+  let settle = null;
+  let estimatedInput = 0;
+  let startUsage = null; // aus message_start: echte Eingabe-Tokens, auch wenn der Aufruf abbricht
+  let receivedChars = 0; // nur die Länge, für die Schätzung abgebrochener Antworten
   try {
+    estimatedInput = estimateInputTokens({ system, userContent, schema });
+    // Wirft AiBudgetError, bevor etwas an Anthropic geht.
+    settle = aiBudget.reserve(costUsd({ input_tokens: estimatedInput, output_tokens: maxTokens }));
     // SDK-Dokumentation v0.117.1: RequestOptions.signal?: AbortSignal wird
     // als zweites Argument an stream() übergeben und in MessageStream.ts
     // auf stream.controller.abort() weitergeleitet.
@@ -449,18 +479,24 @@ async function askLumo({ route, system, userContent, schema, maxTokens = 2048, s
       messages: [{ role: 'user', content: userContent }],
       output_config: { format: { type: 'json_schema', schema } },
     }, { signal: abortController.signal });
-    // Nur der Zeitpunkt des ersten Inhalts-Stücks – der Inhalt selbst wird nie gelesen.
+    // Vom Inhalt werden nur Zeitpunkt und Länge benutzt, nie der Text selbst.
     // (Die Mock-Clients einiger Tests haben kein on().)
     stream.on?.('streamEvent', (event) => {
-      if (firstTokenMs === null && event?.type === 'content_block_delta') firstTokenMs = Date.now() - startedAt;
+      if (event?.type === 'message_start') startUsage = event.message?.usage ?? null;
+      if (event?.type !== 'content_block_delta') return;
+      if (firstTokenMs === null) firstTokenMs = Date.now() - startedAt;
+      receivedChars += event.delta?.text?.length ?? 0;
     });
     response = await stream.finalMessage();
     clearTimeout(timeoutId);
+    settle(costUsd(response?.usage));
     const data = processLumoResponse(response);
     logAiCall({ route, startedAt, response, firstTokenMs });
     return data;
   } catch (err) {
     clearTimeout(timeoutId);
+    // Noch nicht abgerechnet, also keine fertige Antwort: schätzen (settle zählt nur einmal).
+    settle?.(estimateAbortedCost({ err, startUsage, receivedChars, estimatedInput }));
     // Fehler (auch max_tokens aus processLumoResponse) mit Klasse loggen; bei Timeout: unsere Klasse
     logAiCall({ route, startedAt, response, firstTokenMs, err: timedOut ? new Error('request_timeout') : err });
     // Nur wenn unser eigener Timer den Abbruch ausgelöst hat, einen
@@ -495,6 +531,12 @@ function sendFriendlyError(res, err) {
       error: 'Gerade lernen viele gleichzeitig. Warte ein paar Sekunden, dann geht es weiter.',
       retryAfter: 5,
     });
+  }
+
+  // Tagesbudget erreicht: kein API-Fehler, nur eine ruhige Meldung. 503, nicht 429 – ein neuer
+  // Versuch in ein paar Sekunden hilft nicht.
+  if (err?.name === 'AiBudgetError') {
+    return res.status(503).json({ error: userMessageFor('budget', err, { isProd }) });
   }
 
   const details = describeAnthropicError(err);
@@ -863,7 +905,7 @@ app.post('/api/evaluate-card-answer', async (req, res) => {
       schema: evaluateCardAnswerSchema,
       maxTokens: 400, // feedback (≤15 Wörter) + ggf. misconception (1–2 Sätze)
     });
-    res.json({ data: normalizeCardMisconception(data) });
+    res.json({ data: normalizeCardMisconception(data, userAnswer) });
   } catch (err) {
     sendFriendlyError(res, err);
   }
