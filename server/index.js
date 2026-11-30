@@ -131,6 +131,12 @@ const PORT = isProd ? process.env.PORT || 3001 : process.env.LUMO_API_PORT || 30
 
 // FRIENDLY_ERROR / TIMEOUT_ERROR und die übrigen Meldungen je Fehlerklasse: server/aiErrors.js
 const CLAUDE_TIMEOUT_MS = 55000; // knapp unter dem 60s-Timeout des Frontends (H-02)
+// Nur /api/generate-cards: 4–5 Karten brauchen mehr Platz, und der erste Aufruf nach einer
+// Schema-Änderung oder 24 h Pause wartet laut Messung (2026-11-30) 27–34 s auf das erste Token.
+// Bei 1.500 Tokens waren 7 von 8 Test-Antworten abgeschnitten. Client: 95 s (src/api/lumo.js);
+// Cloudflare wartet standardmäßig 125 s auf die Antwort (Connection limits, Stand 2026-11-13).
+const CARDS_TIMEOUT_MS = 90000;
+const CARDS_MAX_TOKENS = 2500;
 
 // DB initialisieren — non-blocking, App läuft auch ohne DB
 initDB();
@@ -425,7 +431,7 @@ function estimateAbortedCost({ err, startUsage, receivedChars, estimatedInput })
   return costUsd({ input_tokens: estimatedInput });
 }
 
-async function askLumo({ route, system, userContent, schema, maxTokens = 2048, signal: externalSignal } = {}) {
+async function askLumo({ route, system, userContent, schema, maxTokens = 2048, signal: externalSignal, timeoutMs = CLAUDE_TIMEOUT_MS } = {}) {
   // P-BE-07: Globales Concurrency-Gate — wirft AiCapacityError wenn MAX_CONCURRENT_AI erreicht.
   if (_activeAiCalls >= MAX_CONCURRENT_AI) {
     const e = new Error('ai_at_capacity');
@@ -443,7 +449,7 @@ async function askLumo({ route, system, userContent, schema, maxTokens = 2048, s
   const timeoutId = setTimeout(() => {
     timedOut = true;
     abortController.abort();
-  }, CLAUDE_TIMEOUT_MS);
+  }, timeoutMs);
 
   // Optionalen externen Abbruch-Signal (z. B. Client-Disconnect) weiterleiten.
   // Trennung: timedOut bleibt false, damit Client-Abbrüche keine Timeout-Meldung auslösen.
@@ -478,7 +484,9 @@ async function askLumo({ route, system, userContent, schema, maxTokens = 2048, s
       system,
       messages: [{ role: 'user', content: userContent }],
       output_config: { format: { type: 'json_schema', schema } },
-    }, { signal: abortController.signal });
+    // timeout je Anfrage: Das SDK hat eine eigene Frist bis zum Antwortbeginn (Client-Standard
+    // 55 s) und würde sonst vor einem längeren Wecker abbrechen.
+    }, { signal: abortController.signal, timeout: timeoutMs });
     // Vom Inhalt werden nur Zeitpunkt und Länge benutzt, nie der Text selbst.
     // (Die Mock-Clients einiger Tests haben kein on().)
     stream.on?.('streamEvent', (event) => {
@@ -880,7 +888,8 @@ app.post('/api/generate-cards', async (req, res) => {
       system: getCardSystem(goalType, mood, learningStyle),
       userContent: `Block: ${blockTitle}\nSchwierigkeit: ${difficulty}\nInhalt: ${blockContent}`,
       schema: cardSchema,
-      maxTokens: 1500,
+      maxTokens: CARDS_MAX_TOKENS,
+      timeoutMs: CARDS_TIMEOUT_MS,
       signal: clientAbortController.signal,
     });
     res.json({ data });
