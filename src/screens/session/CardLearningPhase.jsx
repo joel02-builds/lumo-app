@@ -8,6 +8,7 @@ import CardVisual from '../../components/CardVisual.jsx';
 import HighlightedText from '../../components/HighlightedText.jsx';
 import { lumoApi } from '../../api/lumo.js';
 import { BUDGET_PAUSE_MESSAGE, isBudgetPause, pauseOr } from '../../utils/budgetPause.js';
+import { answerBoxText } from '../../utils/answerBox.js';
 import YoutubePanel from '../../components/YoutubePanel.jsx';
 import { getBlockColor } from '../../utils/subjectColors.js';
 import { SkeletonCardScreen } from '../../components/SkeletonLoader.jsx';
@@ -197,6 +198,9 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
 
   const currentCard = cards[currentIndex];
   const isLast = currentIndex === cards.length - 1;
+  const answerBox = answerBoxText({ isGood: isGoodAnswer, feedback, card: currentCard });
+  // Der Verweis auf die Musterantwort steht nur da, wenn die Box darunter sie auch zeigt.
+  const answerHint = isGoodAnswer ? '' : unknownTerms.length > 0 ? 'Ein Begriff ist mir neu' : answerBox ? 'Vergleiche mit der Musterantwort' : '';
   const progress = cards.length > 0 ? currentIndex / cards.length : 0;
 
   // Karten-Fortschritt nach oben melden (für den SessionTimer)
@@ -1823,14 +1827,16 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
                     }}>
                       {isGoodAnswer ? (rewardMessage || 'Gut angesetzt.') : unknownTerms.length > 0 ? 'Kurz nachgefragt' : 'Noch nicht ganz'}
                     </p>
-                    <p style={{
-                      fontSize: '12px',
-                      color: 'var(--text-secondary)',
-                      margin: '0',
-                      opacity: 0.8,
-                    }}>
-                      {isGoodAnswer ? 'Schau dir die Musterantwort an' : unknownTerms.length > 0 ? 'Ein Begriff ist mir neu' : 'Vergleiche mit der Musterantwort'}
-                    </p>
+                    {answerHint && (
+                      <p style={{
+                        fontSize: '12px',
+                        color: 'var(--text-secondary)',
+                        margin: '0',
+                        opacity: 0.8,
+                      }}>
+                        {answerHint}
+                      </p>
+                    )}
                   </div>
                 </div>
               )}
@@ -1901,39 +1907,30 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
                 </div>
               )}
 
-              {/* Gap 4 – "Warum war das falsch? Lumo erklärt es nochmal."
-                  Konkurrenz-Lücke: Kein Tool erklärt beim falschen Antworten aktiv den Grund.
-                  Anki/Quizlet: zeigt nur Musterantwort. Kein "warum"-Kontext.
-                  Evidenz: Feedback-Elaboration (Butler & Winne 1995) zeigt, dass elaboriertes
-                  Feedback (mit Erklärung des Fehlers) > korrigierendes Feedback (nur richtige Antwort).
-                  Fix: Bei falschem Antworten eine "Lumo erklärt den Grund" Sektion einfügen.
-                  Das feedback-Feld IST schon die Erklärung — aber begraben unter dem Mascot.
-                  Wir machen es zu einem expliziten, betitelten Lernmoment. */}
-              {!isGoodAnswer && unknownTerms.length === 0 && feedback && feedback !== BUDGET_PAUSE_MESSAGE && (
+              {/* Nach einer nicht guten Antwort: die Erklärung der Karte zum Vergleichen (Feedback-
+                  Elaboration, Butler & Winne 1995). Neutral gerahmt wie in der Wiederholungsrunde (F025),
+                  Gold statt Rot; welche Fälle eine Box bekommen, steht in utils/answerBox.js. */}
+              {answerBox && (
                 <div style={{
-                  background: 'rgba(196,122,43,0.06)',
-                  border: '1px solid rgba(196,122,43,0.2)',
-                  borderRadius: '10px',
-                  padding: '14px 16px',
-                  marginBottom: '8px',
+                  background: 'var(--bg-card)',
+                  border: '1px solid var(--border)',
+                  borderLeft: '3px solid var(--gold)',
+                  borderRadius: '14px',
+                  padding: '16px 20px',
+                  marginBottom: '12px',
                 }}>
                   <p style={{
                     fontSize: '11px',
                     fontWeight: '700',
                     letterSpacing: '1.2px',
                     textTransform: 'uppercase',
-                    color: 'var(--amber, #C47A2B)',
+                    color: 'var(--gold)',
                     margin: '0 0 8px',
                   }}>
-                    Das hätte ich wissen müssen
+                    Hier die Antwort
                   </p>
-                  <p style={{
-                    fontSize: '14px',
-                    color: 'var(--text-primary)',
-                    margin: '0',
-                    lineHeight: '1.6',
-                  }}>
-                    {feedback}
+                  <p style={{ fontSize: '15px', color: 'var(--text-primary)', margin: 0, lineHeight: 1.55 }}>
+                    {answerBox}
                   </p>
                 </div>
               )}
