@@ -171,6 +171,9 @@ it('LX-07 Blockstatus und gespeicherte Karten bleiben', () => {
 it('LX-08 Wartetexte', () => {
   const s = skeleton();
   assert.match(s, /const SLOW_HINT_AFTER_MS = 8000;/);
-  assert.ok(s.includes('Das dauert gerade etwas länger. Lumo bereitet deine Karten vor – du musst nichts tun.'));
-  assert.doesNotMatch(s, /Das dauert heute|gleich so weit/);
+  assert.ok(s.includes('Das dauert gerade etwas länger – du musst nichts tun.'));
+  // Die Überschrift sagt schon „Lumo bereitet deine Karten vor“ – der Hinweis wiederholt das nicht.
+  const hint = s.slice(s.indexOf('{slow && ('), s.indexOf('{onLeave && ('));
+  assert.ok(hint.length > 20, 'Hinweis nicht gefunden');
+  assert.doesNotMatch(hint, /bereitet deine Karten vor|Das dauert heute|gleich so weit/);
 });
