@@ -155,7 +155,8 @@ node scripts/golden-set-eval.mjs --quick --yes   # 10 REAL Claude calls (~5 cent
 - Material text: server cuts at 32,000 chars (`MAX_MATERIAL_CHARS`); the onboarding form warns at the same number (`BACKEND_LIMIT`).
 - Files: max 5 and 7 MB raw in total (`MAX_FILES`, `MAX_TOTAL_FILE_SIZE` in `OnboardingScreen1.jsx`; `MAX_FILES` in `server/index.js`, `MAX_PDF_BYTES_RAW` in `materialUtils.js`). The `/api/analyze` body limit is 10 MB because base64 adds a third. DOCX rejected on both sides.
 - Lists in AI requests (`cards`, `uncertainConcepts`): max. 10 entries, 2,000 chars each (`cards`: concept + explanation). Server `server/validation.js`, client `src/utils/requestLimits.js`.
-- Free limit: 20 blocks, defined in both `server/db.js` and `src/utils/planLimits.js`.
+- Free limit (beta): 60 blocks. Server `FREE_BLOCK_LIMIT` in `server/db.js` (env `FREE_BLOCK_LIMIT`, default 60), display value in `src/utils/planLimits.js`; change both together. Never deletes anything.
+- Rate limits (`server/rateLimits.js`, production only): analyze 10/h per session plus 40/h per IP; `/api/state` 120/15 min per IP; everything else under `/api` 200/15 min per IP, `/api/health` excluded. 429 bodies carry `retryAfter` (seconds) and a calm German text with minutes.
 
 ## 6. Design rules
 

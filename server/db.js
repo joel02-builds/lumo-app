@@ -587,7 +587,15 @@ export function updateStreak(userId) {
 // INCREMENT nicht in derselben Transaktion wie der API-Call liegen können.
 // Akzeptiertes Restrisiko für ein Freemium-Kontext ohne Payment-Backend.
 
-export const FREE_BLOCK_LIMIT = 20; // zentrale Definition (S-07)
+// Zentrale Definition (S-07). Beta: 60 Blöcke, über FREE_BLOCK_LIMIT änderbar. Nur eine Grenze für neue
+// Analysen – Nutzer über der Grenze behalten alles, es wird nichts gelöscht.
+// App-Anzeige: src/utils/planLimits.js (bei einer Änderung dort mitziehen).
+const DEFAULT_FREE_BLOCK_LIMIT = 60;
+export function freeBlockLimitFromEnv(raw) {
+  const n = typeof raw === 'string' && /^\d+$/.test(raw.trim()) ? Number(raw) : NaN;
+  return Number.isInteger(n) && n > 0 ? n : DEFAULT_FREE_BLOCK_LIMIT;
+}
+export const FREE_BLOCK_LIMIT = freeBlockLimitFromEnv(process.env.FREE_BLOCK_LIMIT);
 
 /**
  * Gibt die serverseitig gespeicherte Gesamtanzahl analysierter Blöcke zurück.

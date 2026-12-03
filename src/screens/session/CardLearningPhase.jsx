@@ -18,6 +18,10 @@ import { SkeletonCardScreen } from '../../components/SkeletonLoader.jsx';
 const shouldPraise = (result) =>
   Boolean(result?.isGood) && !result.misconception && !(result.unknownTerms?.length > 0);
 
+// Kurze Wartezeit (z. B. KI-Plätze belegt): kleiner Zähler. Lange Wartezeit (Rate-Limit, Minuten):
+// kein Sekunden-Countdown – die Meldung nennt die Minuten, „Nochmal versuchen“ bleibt möglich.
+const SHORT_RETRY_MAX_S = 30;
+
 export default function CardLearningPhase({ block, goalType, mood, learningStyle, elapsedSeconds, onDone, onExit, onAskFreely, onCardsReady, onCardProgress }) {
   const subjectColor = getBlockColor(block);
   const [cards, setCards] = useState([]);
@@ -171,7 +175,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
       },
       onError: (err) => {
         setError(err.message);
-        setRetryWait(err.status === 429 ? (err.retryAfter || 5) : 0);
+        setRetryWait(err.status === 429 && err.retryAfter > 0 && err.retryAfter <= SHORT_RETRY_MAX_S ? err.retryAfter : 0);
       },
     });
     cancelLoadRef.current = cancel;
