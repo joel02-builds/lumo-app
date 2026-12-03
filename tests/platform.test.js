@@ -57,6 +57,6 @@ it('PL-04 Beleg: die alte Prüfung (nur User-Agent) erkannte iPadOS 13+ nicht', 
 
 it('PL-05 InstallBanner nutzt die gemeinsame Funktion', () => {
   const src = readFileSync(new URL('../src/components/InstallBanner.jsx', import.meta.url), 'utf8');
-  assert.match(src, /import \{ isIOS \} from '\.\.\/utils\/platform\.js';/);
+  assert.match(src, /import \{ isIOS, isIOSSafari \} from '\.\.\/utils\/platform\.js';/);
   assert.ok(!/function isIOS\(/.test(src), 'eigene Kopie von isIOS ist noch da');
 });

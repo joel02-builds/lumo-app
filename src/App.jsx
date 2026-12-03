@@ -13,6 +13,7 @@ import {
 import { loadServerState, scheduleSyncToServer, mergeStates, syncStreak } from './utils/serverSync.js';
 import { clearAllNotes } from './utils/notesStorage.js';
 import { startKeepAlive } from './utils/keepAlive.js';
+import { startCardRequest } from './utils/cardRequest.js';
 import StorageWarningBanner from './components/StorageWarningBanner.jsx';
 import UpdatePrompt from './components/UpdatePrompt.jsx';
 // P-FE-11: Code Splitting — Screens in zwei Kategorien:
@@ -358,11 +359,15 @@ export default function App() {
     dispatch({ type: 'CONFIRM_MATERIAL' });
   }, []);
 
+  // Laufende Analyse: Abbruch-Funktion und die Werte von vorher (für „Zurück“ im Warte-Bildschirm).
+  const analysisRef = useRef({ cancel: () => {}, prev: null });
   const runAnalysis = useCallback(
-    async (goalType, goalDate, sprintMode = false) => {
+    (goalType, goalDate, sprintMode = false) => {
+      analysisRef.current.cancel(); // eine ältere, noch laufende Analyse verwerfen
+      const prev = { goalType: state.goalType, goalDate: state.goalDate, sprintMode: state.sprintMode };
       dispatch({ type: 'START_ANALYSIS', goalType, goalDate, sprintMode });
-      try {
-        const data = await lumoApi.analyzeMaterial({
+      const cancel = startCardRequest({
+        payload: {
           topic: state.topic,
           materialText: state.materialText,
           // Multi-file: send files array; server handles multiple PDFs.
@@ -373,14 +378,23 @@ export default function App() {
           goalType,
           goalDate,
           sprintMode,
-        });
-        dispatch({ type: 'ANALYSIS_SUCCESS', data });
-      } catch (err) {
-        dispatch({ type: 'ANALYSIS_ERROR', message: err.message });
-      }
+        },
+        request: lumoApi.analyzeMaterial,
+        onCards: (data) => dispatch({ type: 'ANALYSIS_SUCCESS', data }),
+        onError: (err) => dispatch({ type: 'ANALYSIS_ERROR', message: err.message }),
+      });
+      analysisRef.current = { cancel, prev };
     },
-    [state.topic, state.materialText, state.files, state.fileBase64, state.fileMediaType]
+    [state.topic, state.materialText, state.files, state.fileBase64, state.fileMediaType, state.goalType, state.goalDate, state.sprintMode]
   );
+
+  // Ausweg im Analyse-Warte-Bildschirm: zuerst abbrechen (der Server beendet dann den KI-Aufruf und zählt
+  // keine Blöcke), dann wechseln. Eine späte Antwort ändert danach nichts mehr (startCardRequest).
+  const handleLeaveAnalysis = useCallback(() => {
+    const { cancel, prev } = analysisRef.current;
+    cancel();
+    dispatch({ type: 'ANALYSIS_CANCELLED', prev });
+  }, []);
 
   const handleGoalConfirm = useCallback(
     ({ goalType, goalDate, learningStyle, sprintMode = false }) => {
@@ -661,7 +675,7 @@ export default function App() {
         </>
       )}
 
-      {state.screen === SCREENS.ANALYZING && <AnalyzingScreen />}
+      {state.screen === SCREENS.ANALYZING && <AnalyzingScreen onLeave={handleLeaveAnalysis} leaveLabel={state.projects.length > 0 ? 'Zurück zur Übersicht' : 'Zurück'} />}
 
       {state.screen === SCREENS.MATERIAL_CONFIRMATION && (
         <MaterialConfirmationScreen

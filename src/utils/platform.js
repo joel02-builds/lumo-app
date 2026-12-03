@@ -16,3 +16,12 @@ export function isIOS({
   if (/iphone|ipad|ipod/i.test(userAgent || '')) return true;
   return platform === 'MacIntel' && Number(maxTouchPoints) > 1; // iPadOS 13+
 }
+
+/**
+ * isIOSSafari: Safari auf iPhone/iPad. Andere iOS-Browser (Chrome, Firefox, Edge, Opera, Google-App)
+ * melden sich mit eigenem Kürzel; der Installationsweg mit dem Teilen-Symbol ist dort ein anderer.
+ */
+export function isIOSSafari(env = {}) {
+  const userAgent = env.userAgent ?? (typeof navigator !== 'undefined' ? navigator.userAgent : '');
+  return isIOS(env) && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA\//.test(userAgent || '');
+}
