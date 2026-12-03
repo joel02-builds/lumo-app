@@ -9,6 +9,11 @@ import { lumoApi } from '../../api/lumo.js';
 // Phase 2 + 3 – Aktiver Abruf & direktes Feedback: erzwungene Selbsterklärung
 // (mit optionalem Hinweis bei "Keine Ahnung"), danach sofortige Bewertung statt
 // eines separaten Quiz. Kein Zurückscrollen zur Erklärung möglich.
+// Gleiche Grenze wie der Server (EVALUATE_UNDERSTANDING_REQ.userExplanation). Der Zähler erscheint
+// erst kurz davor, damit niemand auf eine Zahl starrt.
+const MAX_EXPLANATION_CHARS = 2000;
+const SHOW_COUNTER_FROM = 1800;
+
 export default function CheckUnderstandingPhase({ block, onDone, onExit }) {
   const [answer, setAnswer] = useState('');
   const [hint, setHint] = useState('');
@@ -69,7 +74,7 @@ export default function CheckUnderstandingPhase({ block, onDone, onExit }) {
 
   // Voice-Input: transkribierten Text an bestehende Antwort anhängen
   const handleVoiceResult = useCallback((transcript) => {
-    setAnswer((prev) => prev ? `${prev} ${transcript}` : transcript);
+    setAnswer((prev) => (prev ? `${prev} ${transcript}` : transcript).slice(0, MAX_EXPLANATION_CHARS));
   }, []);
   const { isListening, isSupported: voiceSupported, startListening, stopListening } = useSpeechInput({ onResult: handleVoiceResult });
 
@@ -111,7 +116,7 @@ export default function CheckUnderstandingPhase({ block, onDone, onExit }) {
               padding: '14px 18px',
             }}>
               <p style={{ fontSize: '11px', fontWeight: '700', color: 'var(--gold-light)', margin: '0 0 8px', textTransform: 'uppercase', letterSpacing: '1px' }}>
-                Fehlvorstellung erkannt
+                Ein Gedanke zum Nachschärfen
               </p>
               {result.misconceptions.map((m, i) => (
                 <p key={i} style={{ fontSize: '14px', color: 'var(--text-primary)', margin: '0 0 6px', lineHeight: '1.5' }}>
@@ -290,6 +295,7 @@ export default function CheckUnderstandingPhase({ block, onDone, onExit }) {
               borderColor: isListening ? 'var(--gold)' : undefined,
             }}
             value={answer}
+            maxLength={MAX_EXPLANATION_CHARS}
             onChange={(e) => setAnswer(e.target.value)}
             placeholder={isListening ? 'Ich höre zu … sprich einfach.' : 'Fang einfach an – auch ein Satz reicht …'}
             autoFocus
@@ -324,6 +330,11 @@ export default function CheckUnderstandingPhase({ block, onDone, onExit }) {
           )}
         </div>
 
+        {answer.length >= SHOW_COUNTER_FROM && (
+          <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '-4px 0 0', alignSelf: 'flex-end' }}>
+            {answer.length.toLocaleString('de-DE')} / {MAX_EXPLANATION_CHARS.toLocaleString('de-DE')} Zeichen
+          </p>
+        )}
         {error && (
           <ErrorBanner message={error} onRetry={handleRetry} onClose={() => setError(null)} onExit={onExit} />
         )}

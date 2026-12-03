@@ -499,7 +499,7 @@ describe('Listen begrenzt: cards und uncertainConcepts', () => {
       it(`IV-list ${path}: ${name} → 400`, async () => {
         const res = await post(path, { ...base, [field]: value });
         assert.equal(res.status, 400);
-        assert.match((await res.json()).error, new RegExp(field));
+        assert.equal((await res.json()).error, 'Das hat gerade nicht geklappt. Prüfe deine Eingabe und versuch es nochmal.');
         assert.equal(mockCallCount, 0);
       });
     }

@@ -1,7 +1,9 @@
 // Warme, nie-technische Fehlermeldung mit optionalem Retry und Ausstieg zur Übersicht.
+import { isCalmNotice } from '../utils/calmNotice.js';
+
 export default function ErrorBanner({ message, onRetry, onClose, onExit }) {
   return (
-    <div className="error-banner" role="alert">
+    <div className={isCalmNotice(message) ? 'error-banner error-banner--calm' : 'error-banner'} role="alert">
       <p>{message}</p>
       <div className="error-actions">
         {onRetry && (

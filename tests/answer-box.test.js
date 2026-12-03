@@ -2,7 +2,7 @@
  * Karten-Rückmeldung: Die Box unter der Sprechblase zeigt die Antwort statt das Feedback zu wiederholen
  *
  *   AX-01  Nicht gute Antwort (auch „Kurz nachgefragt") → Box „Hier die Antwort" mit der Erklärung der Karte
- *   AX-02  Gute Antwort, Tagesbudget-Pause oder Karte ohne Erklärung → keine Box
+ *   AX-02  Gute Antwort oder Karte ohne Erklärung → keine Box; technischer Fehler/Pause → Box zum Selbstvergleich
  *   AX-03  Die Box wiederholt feedback nicht; „Das hätte ich wissen müssen" ist weg
  *   AX-04  Verweis auf die Musterantwort nur, wenn die Box da ist
  */
@@ -27,7 +27,8 @@ it('AX-01 nicht gut → Erklärung der Karte', () => {
 it('AX-02 sonst keine Box', () => {
   assert.ok(mod.answerBoxText, 'src/utils/answerBox.js fehlt');
   assert.equal(mod.answerBoxText({ isGood: true, feedback, card }), '');
-  assert.equal(mod.answerBoxText({ isGood: false, feedback: BUDGET_PAUSE_MESSAGE, card }), '');
+  // Pause oder technischer Fehler: kein Urteil, aber die Antwort zum Selbstvergleich (error-paths EP-01)
+  assert.equal(mod.answerBoxText({ isGood: null, evalFailed: true, feedback: BUDGET_PAUSE_MESSAGE, card }), 'Ein Ionenkanal öffnet sich.');
   for (const c of [undefined, {}, { explanation: '  ' }, { explanation: 7 }, { explanation: '****' }]) {
     assert.equal(mod.answerBoxText({ isGood: false, feedback, card: c }), '', JSON.stringify(c));
   }
@@ -35,7 +36,7 @@ it('AX-02 sonst keine Box', () => {
 
 it('AX-03 keine Wiederholung, altes Etikett weg', () => {
   assert.doesNotMatch(ui, /Das hätte ich wissen müssen/);
-  assert.match(ui, /const answerBox = answerBoxText\(\{ isGood: isGoodAnswer, feedback, card: currentCard \}\);/);
+  assert.match(ui, /const answerBox = answerBoxText\(\{ isGood: isGoodAnswer, evalFailed, card: currentCard \}\);/);
   const box = ui.slice(ui.indexOf('{answerBox && ('), ui.indexOf('{isGoodAnswer && currentCard?.why_question'));
   assert.ok(box.length > 100, 'Box nicht gefunden');
   assert.match(box, /Hier die Antwort/);
