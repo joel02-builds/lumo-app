@@ -124,9 +124,9 @@ describe('UI', () => {
 
   it('MC-08 Block nur bei Einträgen, in Amber, ohne Rot', () => {
     assert.ok(ui.includes('result.misconceptions?.length > 0'), 'Block ist nicht an Einträge gebunden');
-    assert.ok(ui.includes('Fehlvorstellung erkannt'));
-    const start = ui.indexOf('Fehlvorstellung erkannt') - 900;
-    const block = ui.slice(Math.max(0, start), ui.indexOf('Fehlvorstellung erkannt') + 600);
+    assert.ok(ui.includes('Ein Gedanke zum Nachschärfen'));
+    const start = ui.indexOf('Ein Gedanke zum Nachschärfen') - 900;
+    const block = ui.slice(Math.max(0, start), ui.indexOf('Ein Gedanke zum Nachschärfen') + 600);
     assert.ok(block.includes('var(--amber'), 'kein Amber im Block');
     assert.ok(!/var\(--red|#b91c1c|#ff0000/i.test(block), 'Rot im Fehlvorstellungs-Block');
   });

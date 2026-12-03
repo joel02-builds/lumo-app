@@ -75,7 +75,7 @@ export default function ConceptMapScreen({ block, cards, onDone }) {
           </div>
         ) : (
           <p style={{ color: 'var(--text-secondary)', textAlign: 'center' }}>
-            {paused ? BUDGET_PAUSE_MESSAGE : 'Concept Map konnte nicht erstellt werden.'}
+            {paused ? BUDGET_PAUSE_MESSAGE : 'Die Zusammenhänge konnte ich gerade nicht zeichnen.'}
           </p>
         )}
 

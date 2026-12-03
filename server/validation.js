@@ -34,36 +34,44 @@
  * @param {unknown} body
  * @returns {ValidationResult}
  */
+// Für Nutzer immer dieselbe ruhige Meldung. Die Details (nur Feldname und Regel, nie der Wert)
+// stehen im Server-Log, damit Fehler trotzdem auffindbar sind.
+export const INPUT_ERROR = 'Das hat gerade nicht geklappt. Prüfe deine Eingabe und versuch es nochmal.';
+function fail(detail) {
+  console.warn('[Validation]', detail);
+  return { ok: false, error: INPUT_ERROR };
+}
+
 export function validate(schema, body) {
   for (const [field, rules] of Object.entries(schema)) {
     const val = body?.[field];
     const isAbsent = val === undefined || val === null;
 
     if (rules.required && isAbsent) {
-      return { ok: false, error: `Pflichtfeld fehlt: "${field}".` };
+      return fail(`Pflichtfeld fehlt: "${field}".`);
     }
     if (isAbsent) continue;
 
     if (rules.type === 'string') {
       if (typeof val !== 'string') {
-        return { ok: false, error: `"${field}" muss ein Text sein.` };
+        return fail(`"${field}" muss ein Text sein.`);
       }
       if (rules.nonEmpty && val.trim() === '') {
-        return { ok: false, error: `"${field}" darf nicht leer sein.` };
+        return fail(`"${field}" darf nicht leer sein.`);
       }
       if (rules.maxLength !== undefined && val.length > rules.maxLength) {
-        return { ok: false, error: `"${field}" ist zu lang (max. ${rules.maxLength} Zeichen).` };
+        return fail(`"${field}" ist zu lang (max. ${rules.maxLength} Zeichen).`);
       }
     }
 
     if (rules.type === 'array') {
-      if (!Array.isArray(val)) return { ok: false, error: `"${field}" muss ein Array sein.` };
+      if (!Array.isArray(val)) return fail(`"${field}" muss ein Array sein.`);
       if (rules.maxItems !== undefined && val.length > rules.maxItems) {
-        return { ok: false, error: `"${field}" hat zu viele Einträge (max. ${rules.maxItems}).` };
+        return fail(`"${field}" hat zu viele Einträge (max. ${rules.maxItems}).`);
       }
       if (rules.item) {
         const error = checkItems(field, val, rules.item);
-        if (error) return { ok: false, error };
+        if (error) return fail(error);
       }
     }
   }

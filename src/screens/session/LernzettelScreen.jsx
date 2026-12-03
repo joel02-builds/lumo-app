@@ -9,23 +9,36 @@ export default function LernzettelScreen({ block, cards, goalType, onDone, subje
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setFailed(false);
+    setPaused(false);
     requestLernzettel({
       blockTitle: block.title,
       blockContent: block.content,
       cards,
       goalType,
     }).then(data => {
+      if (cancelled) return;
       setLernzettel(data);
+      // Leere Antwort zählt wie ein Fehler: lieber eine ruhige Meldung als ein leerer Zettel.
+      setFailed(!(Array.isArray(data?.points) && data.points.length > 0));
       setLoading(false);
     }).catch((err) => {
+      if (cancelled) return;
       setPaused(isBudgetPause(err));
+      setFailed(!isBudgetPause(err));
       setLoading(false);
     });
-  }, [block.id]);
+    return () => { cancelled = true; };
+  }, [block.id, attempt]);
 
   const color = subjectColor || '#D4A843';
+  const hasContent = Array.isArray(lernzettel?.points) && lernzettel.points.length > 0;
 
   function handleCopy() {
     if (!lernzettel) return;
@@ -123,9 +136,19 @@ export default function LernzettelScreen({ block, cards, goalType, onDone, subje
             {BUDGET_PAUSE_MESSAGE}
           </p>
         )}
+        {failed && (
+          <div style={{ width: '100%', textAlign: 'center' }}>
+            <p style={{ color: 'var(--text-secondary)', margin: '0 0 4px' }}>
+              Den Lernzettel konnte ich gerade nicht erstellen.
+            </p>
+            <button type="button" className="text-link" onClick={() => setAttempt((a) => a + 1)}>
+              Nochmal versuchen
+            </button>
+          </div>
+        )}
 
         {/* Punkte */}
-        <div hidden={paused} style={{
+        <div hidden={!hasContent} style={{
           width: '100%',
           background: 'var(--bg-card)',
           borderRadius: '16px',
@@ -133,7 +156,7 @@ export default function LernzettelScreen({ block, cards, goalType, onDone, subje
           borderTop: `4px solid ${color}`,
           padding: '20px 24px',
           // Ein inline gesetztes display würde "hidden" überstimmen.
-          display: paused ? 'none' : 'flex',
+          display: hasContent ? 'flex' : 'none',
           flexDirection: 'column',
           // P2-UX-08: 18px → 12px — weniger visueller Abstand zwischen Punkten
           // macht den Zettel kompakter und leichter zu scannen (Gestalt: Nähe).
@@ -175,7 +198,7 @@ export default function LernzettelScreen({ block, cards, goalType, onDone, subje
         </div>
 
         {/* Merksatz */}
-        {lernzettel?.merksatz && (
+        {hasContent && lernzettel.merksatz && (
           <div style={{
             width: '100%',
             background: `${color}11`,
@@ -209,44 +232,46 @@ export default function LernzettelScreen({ block, cards, goalType, onDone, subje
 
         {/* Buttons */}
         <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          <div style={{ width: '100%', display: paused ? 'none' : 'flex', gap: '10px' }}>
-            <button
-              onClick={handleCopy}
-              style={{
-                flex: 1,
-                // P2-UX-11: "Kopiert!" ist ein Lumo-Moment (Bestätigung/Celebration),
-                // kein semantischer Erfolg → gold statt green.
-                background: copied ? 'var(--gold)' : 'var(--bg-card)',
-                color: copied ? '#1a1206' : 'var(--text-secondary)',
-                border: `1px solid ${copied ? 'var(--gold)' : 'var(--border)'}`,
-                borderRadius: '12px',
-                padding: '13px',
-                fontSize: '14px',
-                fontWeight: '600',
-                cursor: 'pointer',
-                transition: 'all 0.2s ease',
-              }}
-            >
-              {copied ? '✓ Kopiert!' : 'Kopieren'}
-            </button>
-            <button
-              onClick={handleDownload}
-              style={{
-                flex: 1,
-                background: 'var(--bg-card)',
-                color: 'var(--text-secondary)',
-                border: '1px solid var(--border)',
-                borderRadius: '12px',
-                padding: '13px',
-                fontSize: '14px',
-                fontWeight: '600',
-                cursor: 'pointer',
-              }}
-            >
-              ↓ Download
-            </button>
-          </div>
-          {navigator.share && !paused && (
+          {hasContent && (
+            <div style={{ width: '100%', display: 'flex', gap: '10px' }}>
+              <button
+                onClick={handleCopy}
+                style={{
+                  flex: 1,
+                  // P2-UX-11: "Kopiert!" ist ein Lumo-Moment (Bestätigung/Celebration),
+                  // kein semantischer Erfolg → gold statt green.
+                  background: copied ? 'var(--gold)' : 'var(--bg-card)',
+                  color: copied ? '#1a1206' : 'var(--text-secondary)',
+                  border: `1px solid ${copied ? 'var(--gold)' : 'var(--border)'}`,
+                  borderRadius: '12px',
+                  padding: '13px',
+                  fontSize: '14px',
+                  fontWeight: '600',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s ease',
+                }}
+              >
+                {copied ? '✓ Kopiert!' : 'Kopieren'}
+              </button>
+              <button
+                onClick={handleDownload}
+                style={{
+                  flex: 1,
+                  background: 'var(--bg-card)',
+                  color: 'var(--text-secondary)',
+                  border: '1px solid var(--border)',
+                  borderRadius: '12px',
+                  padding: '13px',
+                  fontSize: '14px',
+                  fontWeight: '600',
+                  cursor: 'pointer',
+                }}
+              >
+                ↓ Download
+              </button>
+            </div>
+          )}
+          {navigator.share && hasContent && (
             <button
               onClick={handleShare}
               style={{

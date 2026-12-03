@@ -136,7 +136,7 @@ node scripts/golden-set-eval.mjs --quick --yes   # 10 REAL Claude calls (~5 cent
 
 **Backend**
 - Every AI route has the same shape: `validate(X_REQ, req.body)` → 400 on failure → `askLumo({ system, userContent, schema, maxTokens })` → `res.json({ data })` → `catch (err) { sendFriendlyError(res, err) }`.
-- Errors shown to users are short, warm, German sentences. Never a stack trace, status code or English SDK message.
+- Errors shown to users are short, warm, German sentences. Never a stack trace, status code or English SDK message. Validation failures (`server/validation.js`) always return the same calm text; the detail (field and rule, never the value) goes to the log as `[Validation]`. Pause/„nicht erreichbar“/„viel los“ messages use the neutral `.error-banner--calm` (`src/utils/calmNotice.js`). A technical failure of card grading is never shown as a verdict (`evalFailed`, `isGoodAnswer` stays `null`).
 - When an AI call fails, **never invent a result** (no "isGood: true", no word-count grading). Show the error or a neutral message.
 - JSON schemas: every object has `additionalProperties: false` and a `required` list. Put count limits ("3–5 cards") in the prompt text, not in the schema. Optional fields are simply left out of `required`.
 - User material goes inside `<lernmaterial>` tags after `escapeLernmaterialTags()`. Keep that.

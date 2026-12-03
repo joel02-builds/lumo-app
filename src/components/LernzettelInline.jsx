@@ -8,22 +8,32 @@ export default function LernzettelInline({ block, cards, goalType }) {
   const [lernzettel, setLernzettel] = useState(null);
   const [loading, setLoading] = useState(true);
   const [paused, setPaused] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const color = getBlockColor(block);
 
   useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setPaused(false);
     requestLernzettel({
       blockTitle: block.title,
       blockContent: block.content,
       cards,
       goalType,
     }).then(data => {
+      if (cancelled) return;
       setLernzettel(data);
       setLoading(false);
     }).catch((err) => {
+      if (cancelled) return;
+      setLernzettel(null);
       setPaused(isBudgetPause(err));
       setLoading(false);
     });
-  }, [block.id]);
+    return () => { cancelled = true; };
+  }, [block.id, attempt]);
+
+  const hasContent = Array.isArray(lernzettel?.points) && lernzettel.points.length > 0;
 
   if (loading) return (
     <div style={{
@@ -52,7 +62,16 @@ export default function LernzettelInline({ block, cards, goalType }) {
     </p>
   );
 
-  if (!lernzettel) return null;
+  if (!hasContent) return (
+    <div style={{ width: '100%', textAlign: 'center' }}>
+      <p style={{ fontSize: '14px', color: 'var(--text-secondary)', margin: '0 0 4px' }}>
+        Den Lernzettel konnte ich gerade nicht erstellen.
+      </p>
+      <button type="button" className="text-link" onClick={() => setAttempt((a) => a + 1)}>
+        Nochmal versuchen
+      </button>
+    </div>
+  );
 
   return (
     <div style={{
