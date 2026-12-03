@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { isIOS } from '../utils/platform.js';
+import { isIOS, isIOSSafari } from '../utils/platform.js';
 
 /**
  * InstallBanner — zeigt einen sichtbaren "App installieren" Button für Beta-Tester.
@@ -43,7 +43,10 @@ export default function InstallBanner() {
     // Schon dismissed
     try { if (localStorage.getItem(DISMISSED_KEY)) return; } catch {}
 
-    if (isIOS()) {
+    // iOS: nur Safari ohne Installation (andere iOS-Browser haben einen anderen Weg). Grund: Safari kann
+    // gespeicherte Website-Daten löschen, wenn die Seite länger nicht geöffnet wird; eine App auf dem
+    // Home-Bildschirm ist davon ausgenommen (WebKit, 24.03.2020).
+    if (isIOSSafari()) {
       // Auf iOS erst zeigen wenn Onboarding abgeschlossen ist
       // Wir prüfen alle 500ms bis der Key gesetzt ist
       const check = () => {
@@ -102,11 +105,13 @@ export default function InstallBanner() {
       {/* Floating Banner */}
       <div style={{
         position: 'fixed',
-        bottom: '24px',
-        left: '50%',
-        transform: 'translateX(-50%)',
+        bottom: 'calc(24px + var(--cookie-banner-h, 0px))',
+        // Zentriert über left/right statt translateX: Die Einblend-Animation setzt transform und hätte
+        // den Banner sonst während des Einblendens nach rechts verschoben.
+        left: '16px',
+        right: '16px',
+        margin: '0 auto',
         zIndex: 1000,
-        width: 'calc(100% - 32px)',
         maxWidth: '480px',
         background: 'var(--bg-card)',
         border: '1px solid rgba(212,168,67,0.4)',
@@ -124,7 +129,7 @@ export default function InstallBanner() {
             Lumo als App speichern
           </p>
           <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: '0' }}>
-            {isIOS() ? 'In 3 Sekunden auf dem Home-Bildschirm' : 'Direkt vom Home-Bildschirm starten'}
+            {isIOS() ? 'Auf dem iPhone bleibt dein Lernstand sicherer, wenn du Lumo zum Home-Bildschirm hinzufügst.' : 'Direkt vom Home-Bildschirm starten'}
           </p>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', flexShrink: 0 }}>
@@ -193,7 +198,9 @@ export default function InstallBanner() {
                 Lumo installieren
               </h2>
               <p style={{ fontSize: '14px', color: 'var(--text-secondary)', margin: '0' }}>
-                Füge Lumo zu deinem Home-Bildschirm hinzu — dauert 10 Sekunden.
+                Füge Lumo zu deinem Home-Bildschirm hinzu — dauert 10 Sekunden. Safari kann gespeicherte Daten
+                von Websites löschen, die du länger nicht öffnest. Als App auf dem Home-Bildschirm bleibt dein
+                Fortschritt erhalten.
               </p>
             </div>
 

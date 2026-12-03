@@ -67,7 +67,7 @@ async function post(path, body, timeoutMs = TIMEOUT_MS, externalSignal) {
 }
 
 export const lumoApi = {
-  analyzeMaterial: (payload) => post('/api/analyze', payload),
+  analyzeMaterial: (payload, { signal } = {}) => post('/api/analyze', payload, TIMEOUT_MS, signal),
   explainChat: (payload) => post('/api/explain-chat', payload),
   getUnderstandingHint: (payload) => post('/api/understanding-hint', payload),
   evaluateUnderstanding: (payload) => post('/api/evaluate-understanding', payload),
