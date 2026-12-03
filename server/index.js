@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
+import { mountRateLimits } from './rateLimits.js';
 import Anthropic from '@anthropic-ai/sdk';
 import {
   initDB,
@@ -346,33 +347,13 @@ app.use('/api/', (req, res, next) => {
 // beliebig viele Anthropic-API-Calls auslösen. Bei einem Beta-Rollout mit
 // Studierenden kann das schnell teuer werden.
 //
-// Strategie: Zwei Stufen
-// 1. Globales Limit: max. 200 Requests/15min pro IP — verhindert Scripting
-// 2. Analyse-Limit: max. 10 Analysen/Stunde — das teuerste Endpoint
+// Werte und Begründung: server/rateLimits.js (Analyse je Sitzung und je IP, eigenes Limit für
+// den Sync, Health ausgenommen).
 //
 // In Production aktiviert; lokal deaktiviert damit Dev-Reload nicht blockiert.
 // ─────────────────────────────────────────────────────────────────────────────
 if (isProd) {
-  // Globales API-Limit
-  const globalLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000, // 15 Minuten
-    max: 200,
-    standardHeaders: true,
-    legacyHeaders: false,
-    message: { error: 'Zu viele Anfragen. Bitte warte kurz und versuche es dann nochmal.' },
-    skip: (req) => req.path === '/api/health', // Health-Check nie limitieren
-  });
-  app.use('/api/', globalLimiter);
-
-  // Strengeres Limit für Analyse (teuerster Call: ~4000 Token input)
-  const analyzeLimiter = rateLimit({
-    windowMs: 60 * 60 * 1000, // 1 Stunde
-    max: 10, // 10 Analysen/Stunde pro IP – reicht für normalen Gebrauch
-    standardHeaders: true,
-    legacyHeaders: false,
-    message: { error: 'Du hast heute schon viel analysiert! Warte eine Stunde bevor du weitermachst.' },
-  });
-  app.use('/api/analyze', analyzeLimiter);
+  mountRateLimits(app);
 }
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -643,7 +624,7 @@ app.post('/api/analyze',
     const currentBlocksTotal = getBlocksAnalyzedTotal(req.userId);
     if (currentBlocksTotal >= FREE_BLOCK_LIMIT) {
       return res.status(403).json({
-        error: 'Du hast dein kostenloses Analyse-Limit erreicht. Upgrade für unbegrenzte Analysen.',
+        error: 'Du hast die Blöcke dieser Beta genutzt. Schreib mir an lumo.perceive@gmail.com, wenn du mehr brauchst.',
         limitReached: true,
         blocksAnalyzedTotal: currentBlocksTotal,
         limit: FREE_BLOCK_LIMIT,

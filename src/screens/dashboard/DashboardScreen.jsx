@@ -4,7 +4,7 @@ import Button from '../../components/Button.jsx';
 import Icon from '../../components/Icon.jsx';
 import { getRecommendedBlock } from '../../utils/blockProgress.js';
 import { getBlockColor, SUBJECT_COLORS } from '../../utils/subjectColors.js';
-import { getRemainingFreeBlocks, isFreeLimitReached, isApproachingLimit } from '../../utils/planLimits.js';
+import { FREE_BLOCK_LIMIT, getRemainingFreeBlocks, isFreeLimitReached, isApproachingLimit } from '../../utils/planLimits.js';
 import { getDueCards } from '../../utils/fsrs.js';
 
 function getDaysUntilExam(goalDate) {
@@ -994,8 +994,8 @@ export default function DashboardScreen({ blocks, recommendedOrder, goalType, go
                 color: 'var(--amber)',
               }}>
                 {isFreeLimitReached(blocksAnalyzedTotal)
-                  ? 'Kostenlose Blöcke aufgebraucht'
-                  : `Noch ${getRemainingFreeBlocks(blocksAnalyzedTotal)} kostenlose ${getRemainingFreeBlocks(blocksAnalyzedTotal) === 1 ? 'Block' : 'Blöcke'}`}
+                  ? 'Beta-Blöcke genutzt'
+                  : `Noch ${getRemainingFreeBlocks(blocksAnalyzedTotal)} ${getRemainingFreeBlocks(blocksAnalyzedTotal) === 1 ? 'Block' : 'Blöcke'} in dieser Beta`}
               </span>
             </div>
             <p style={{
@@ -1005,8 +1005,8 @@ export default function DashboardScreen({ blocks, recommendedOrder, goalType, go
               lineHeight: '1.5',
             }}>
               {isFreeLimitReached(blocksAnalyzedTotal)
-                ? 'Du hast alle 20 kostenlosen Blöcke genutzt. Upgrade für unbegrenztes Lernen.'
-                : `Du hast ${blocksAnalyzedTotal} von 20 kostenlosen Blöcken genutzt. Danach ist ein Upgrade nötig.`}
+                ? 'Du hast die Blöcke dieser Beta genutzt. Schreib mir an lumo.perceive@gmail.com, wenn du mehr brauchst.'
+                : `Du hast ${blocksAnalyzedTotal} von ${FREE_BLOCK_LIMIT} Blöcken dieser Beta genutzt.`}
             </p>
           </div>
         )}

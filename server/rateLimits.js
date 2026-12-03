@@ -1,0 +1,93 @@
+/**
+ * Rate-Limits (nur in Produktion eingehängt, siehe server/index.js)
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Mehrere Tester teilen sich oft eine IP (Uni-WLAN, Familien-WLAN). Seit trust proxy 3 (#64)
+ * zählt die echte Client-IP – ein ganzer Hörsaal ist dann EIN Zähler. Deshalb:
+ *
+ *   Analyse   10 / Stunde je Sitzung (Cookie lumo_uid) und zusätzlich 40 / Stunde je IP.
+ *             Ohne Sitzung gilt nur die IP-Grenze. Neue Cookies umgehen die Sitzungsgrenze,
+ *             nicht aber die IP-Grenze; das Tagesbudget (aiBudget.js) bremst die Kosten.
+ *   /api/state  120 / 15 Min je IP. Ein aktiver Lerner synct grob 3–10-mal je 15 Min
+ *             (2-s-Entprellung, nur bei Änderungen am gespeicherten Stand) plus 1 Abruf beim Start.
+ *             120 reichen für etwa 12–40 gleichzeitig Lernende hinter einer IP.
+ *   alles andere unter /api  200 / 15 Min je IP, ohne /api/health und ohne /api/state.
+ *
+ * Bei 429 bekommt der Client die Wartezeit: Header Retry-After und retryAfter (Sekunden) im Body.
+ */
+import { createHash } from 'node:crypto';
+import { rateLimit, ipKeyGenerator } from 'express-rate-limit';
+
+const SESSION_TOKEN_RE = /^[0-9a-f]{64}$/;
+const LEGACY_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export const LIMITS = {
+  analyzePerSession: { max: 10, windowMs: 60 * 60 * 1000 },
+  analyzePerIp: { max: 40, windowMs: 60 * 60 * 1000 },
+  state: { max: 120, windowMs: 15 * 60 * 1000 },
+  api: { max: 200, windowMs: 15 * 60 * 1000 },
+};
+
+const ipKey = (req) => ipKeyGenerator(req.ip);
+
+/** Sitzung aus dem Cookie; nur im erwarteten Format. Der Zähler sieht nur einen Hash, nie das Token. */
+function sessionKey(req) {
+  const value = req.cookies?.lumo_uid;
+  if (typeof value !== 'string' || !(SESSION_TOKEN_RE.test(value) || LEGACY_UUID_RE.test(value))) return null;
+  return 'session:' + createHash('sha256').update(value).digest('hex');
+}
+
+/** Pfad ohne Query, unabhängig davon, unter welchem Einstieg der Limiter hängt. */
+const fullPath = (req) => String(req.originalUrl || req.url || '').split('?')[0];
+
+export function minutesUntil(resetTime, now = Date.now()) {
+  const ms = resetTime instanceof Date ? resetTime.getTime() - now : 60_000;
+  return Math.max(1, Math.ceil(ms / 60_000));
+}
+
+function retryAfterSeconds(req) {
+  const reset = req.rateLimit?.resetTime;
+  return reset instanceof Date ? Math.max(1, Math.ceil((reset.getTime() - Date.now()) / 1000)) : 60;
+}
+
+export const analyzeLimitText = (minutes) =>
+  `Hier wurde gerade viel analysiert. In etwa ${minutes} ${minutes === 1 ? 'Minute' : 'Minuten'} geht es weiter.`;
+export const busyText = (minutes) =>
+  `Gerade kommen sehr viele Anfragen. In etwa ${minutes} ${minutes === 1 ? 'Minute' : 'Minuten'} geht es weiter.`;
+
+const body = (text) => (req) => {
+  const minutes = minutesUntil(req.rateLimit?.resetTime);
+  return { error: text(minutes), retryAfter: retryAfterSeconds(req) };
+};
+
+const common = { standardHeaders: true, legacyHeaders: false };
+
+/** Hängt die Limiter an. Reihenfolge: vor den Routen, nach cookieParser. */
+export function mountRateLimits(app) {
+  app.use('/api/', rateLimit({
+    ...common,
+    ...LIMITS.api,
+    keyGenerator: ipKey,
+    message: body(busyText),
+    // Health (Uptime, Keep-alive) und Sync haben eigene Regeln.
+    skip: (req) => fullPath(req) === '/api/health' || fullPath(req).startsWith('/api/state'),
+  }));
+
+  app.use('/api/state', rateLimit({ ...common, ...LIMITS.state, keyGenerator: ipKey, message: body(busyText) }));
+
+  // Zuerst die IP-Obergrenze, dann die Sitzungsgrenze (nur mit Sitzung).
+  app.use('/api/analyze', rateLimit({
+    ...common,
+    ...LIMITS.analyzePerIp,
+    keyGenerator: ipKey,
+    message: body(analyzeLimitText),
+    identifier: 'analyze-ip',
+  }));
+  app.use('/api/analyze', rateLimit({
+    ...common,
+    ...LIMITS.analyzePerSession,
+    keyGenerator: (req) => sessionKey(req),
+    skip: (req) => sessionKey(req) === null,
+    message: body(analyzeLimitText),
+    identifier: 'analyze-session',
+  }));
+}
