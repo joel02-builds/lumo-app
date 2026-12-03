@@ -136,7 +136,7 @@ node scripts/golden-set-eval.mjs --quick --yes   # 10 REAL Claude calls (~5 cent
 
 **Backend**
 - Every AI route has the same shape: `validate(X_REQ, req.body)` → 400 on failure → `askLumo({ system, userContent, schema, maxTokens })` → `res.json({ data })` → `catch (err) { sendFriendlyError(res, err) }`.
-- Errors shown to users are short, warm, German sentences. Never a stack trace, status code or English SDK message.
+- Errors shown to users are short, warm, German sentences. Never a stack trace, status code or English SDK message. Validation failures (`server/validation.js`) always return the same calm text; the detail (field and rule, never the value) goes to the log as `[Validation]`. Pause/„nicht erreichbar“/„viel los“ messages use the neutral `.error-banner--calm` (`src/utils/calmNotice.js`). A technical failure of card grading is never shown as a verdict (`evalFailed`, `isGoodAnswer` stays `null`).
 - When an AI call fails, **never invent a result** (no "isGood: true", no word-count grading). Show the error or a neutral message.
 - JSON schemas: every object has `additionalProperties: false` and a `required` list. Put count limits ("3–5 cards") in the prompt text, not in the schema. Optional fields are simply left out of `required`.
 - User material goes inside `<lernmaterial>` tags after `escapeLernmaterialTags()`. Keep that.
@@ -151,11 +151,12 @@ node scripts/golden-set-eval.mjs --quick --yes   # 10 REAL Claude calls (~5 cent
 - Dependencies are pinned to exact versions. Do not upgrade, do not run `npm audit fix`, do not change `MODEL` unless asked.
 
 **Limits that must stay in sync** (change both sides together)
-- Timeouts: client 60 s (`src/api/lumo.js`) > server 55 s (`CLAUDE_TIMEOUT_MS`).
+- Timeouts: client 60 s (`src/api/lumo.js`) > server 55 s (`CLAUDE_TIMEOUT_MS`). Only `/api/generate-cards` differs: client 95 s > server 90 s (`CARDS_TIMEOUT_MS` in both files), `max_tokens` 2,500 (`CARDS_MAX_TOKENS`). Pass the timeout to the SDK call too (it has its own deadline until the response starts). Keep it below Cloudflare's 125 s origin read timeout.
 - Material text: server cuts at 32,000 chars (`MAX_MATERIAL_CHARS`); the onboarding form warns at the same number (`BACKEND_LIMIT`).
 - Files: max 5 and 7 MB raw in total (`MAX_FILES`, `MAX_TOTAL_FILE_SIZE` in `OnboardingScreen1.jsx`; `MAX_FILES` in `server/index.js`, `MAX_PDF_BYTES_RAW` in `materialUtils.js`). The `/api/analyze` body limit is 10 MB because base64 adds a third. DOCX rejected on both sides.
 - Lists in AI requests (`cards`, `uncertainConcepts`): max. 10 entries, 2,000 chars each (`cards`: concept + explanation). Server `server/validation.js`, client `src/utils/requestLimits.js`.
-- Free limit: 20 blocks, defined in both `server/db.js` and `src/utils/planLimits.js`.
+- Free limit (beta): 60 blocks. Server `FREE_BLOCK_LIMIT` in `server/db.js` (env `FREE_BLOCK_LIMIT`, default 60), display value in `src/utils/planLimits.js`; change both together. Never deletes anything.
+- Rate limits (`server/rateLimits.js`, production only): analyze 10/h per session plus 40/h per IP; `/api/state` 120/15 min per IP; everything else under `/api` 200/15 min per IP, `/api/health` excluded. 429 bodies carry `retryAfter` (seconds) and a calm German text with minutes.
 
 ## 6. Design rules
 

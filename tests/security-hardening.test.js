@@ -477,6 +477,24 @@ describe('S-07: Free-Block-Limit (serverseitig)', () => {
     assert.equal(r.json?.limit, FREE_BLOCK_LIMIT, 'limit-Wert stimmt nicht');
   });
 
+  it('S07-3b: Bestandsnutzer zwischen 20 und 60 Blöcken dürfen weiter analysieren, nichts wird gelöscht', async () => {
+    const { createHash } = await import('node:crypto');
+    const cookie = await newSession();
+    await req('GET', '/api/state', { cookie: `lumo_uid=${cookie}` });
+    const userRow = db.prepare('SELECT id FROM users WHERE session_hash = ?').get(createHash('sha256').update(cookie).digest('hex'));
+    db.prepare('UPDATE users SET blocks_analyzed_total = ? WHERE id = ?').run(25, userRow.id);
+    const saved = await req('POST', '/api/state', { body: { state: { projectName: 'Alt', blocks: [{ id: 1, title: 'B' }] } }, cookie: `lumo_uid=${cookie}` });
+    assert.equal(saved.status, 200);
+    const r = await req('POST', '/api/analyze', {
+      body: { topic: 'Test', materialText: 'Kurzer Text' },
+      cookie: `lumo_uid=${cookie}`,
+    });
+    assert.notEqual(r.status, 403, 'mit 25 Blöcken unter der Grenze 60');
+    const after = await req('GET', '/api/state', { cookie: `lumo_uid=${cookie}` });
+    assert.equal(after.json?.state?.projectName, 'Alt', 'gespeicherter Stand unverändert');
+    assert.ok(after.json?.state?.blocksAnalyzedTotal >= 25, 'Zähler nicht zurückgesetzt');
+  });
+
   it('S07-4: incrementBlocksAnalyzed() addiert atomar auf Datenbankebene', async () => {
     // Neuen User direkt in DB anlegen
     const userId = randomUUID();

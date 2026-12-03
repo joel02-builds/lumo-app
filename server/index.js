@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
+import { mountRateLimits } from './rateLimits.js';
 import Anthropic from '@anthropic-ai/sdk';
 import {
   initDB,
@@ -131,6 +132,12 @@ const PORT = isProd ? process.env.PORT || 3001 : process.env.LUMO_API_PORT || 30
 
 // FRIENDLY_ERROR / TIMEOUT_ERROR und die übrigen Meldungen je Fehlerklasse: server/aiErrors.js
 const CLAUDE_TIMEOUT_MS = 55000; // knapp unter dem 60s-Timeout des Frontends (H-02)
+// Nur /api/generate-cards: 4–5 Karten brauchen mehr Platz, und der erste Aufruf nach einer
+// Schema-Änderung oder 24 h Pause wartet laut Messung (2026-11-30) 27–34 s auf das erste Token.
+// Bei 1.500 Tokens waren 7 von 8 Test-Antworten abgeschnitten. Client: 95 s (src/api/lumo.js);
+// Cloudflare wartet standardmäßig 125 s auf die Antwort (Connection limits, Stand 2026-11-13).
+const CARDS_TIMEOUT_MS = 90000;
+const CARDS_MAX_TOKENS = 2500;
 
 // DB initialisieren — non-blocking, App läuft auch ohne DB
 initDB();
@@ -340,33 +347,13 @@ app.use('/api/', (req, res, next) => {
 // beliebig viele Anthropic-API-Calls auslösen. Bei einem Beta-Rollout mit
 // Studierenden kann das schnell teuer werden.
 //
-// Strategie: Zwei Stufen
-// 1. Globales Limit: max. 200 Requests/15min pro IP — verhindert Scripting
-// 2. Analyse-Limit: max. 10 Analysen/Stunde — das teuerste Endpoint
+// Werte und Begründung: server/rateLimits.js (Analyse je Sitzung und je IP, eigenes Limit für
+// den Sync, Health ausgenommen).
 //
 // In Production aktiviert; lokal deaktiviert damit Dev-Reload nicht blockiert.
 // ─────────────────────────────────────────────────────────────────────────────
 if (isProd) {
-  // Globales API-Limit
-  const globalLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000, // 15 Minuten
-    max: 200,
-    standardHeaders: true,
-    legacyHeaders: false,
-    message: { error: 'Zu viele Anfragen. Bitte warte kurz und versuche es dann nochmal.' },
-    skip: (req) => req.path === '/api/health', // Health-Check nie limitieren
-  });
-  app.use('/api/', globalLimiter);
-
-  // Strengeres Limit für Analyse (teuerster Call: ~4000 Token input)
-  const analyzeLimiter = rateLimit({
-    windowMs: 60 * 60 * 1000, // 1 Stunde
-    max: 10, // 10 Analysen/Stunde pro IP – reicht für normalen Gebrauch
-    standardHeaders: true,
-    legacyHeaders: false,
-    message: { error: 'Du hast heute schon viel analysiert! Warte eine Stunde bevor du weitermachst.' },
-  });
-  app.use('/api/analyze', analyzeLimiter);
+  mountRateLimits(app);
 }
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -425,7 +412,7 @@ function estimateAbortedCost({ err, startUsage, receivedChars, estimatedInput })
   return costUsd({ input_tokens: estimatedInput });
 }
 
-async function askLumo({ route, system, userContent, schema, maxTokens = 2048, signal: externalSignal } = {}) {
+async function askLumo({ route, system, userContent, schema, maxTokens = 2048, signal: externalSignal, timeoutMs = CLAUDE_TIMEOUT_MS } = {}) {
   // P-BE-07: Globales Concurrency-Gate — wirft AiCapacityError wenn MAX_CONCURRENT_AI erreicht.
   if (_activeAiCalls >= MAX_CONCURRENT_AI) {
     const e = new Error('ai_at_capacity');
@@ -443,7 +430,7 @@ async function askLumo({ route, system, userContent, schema, maxTokens = 2048, s
   const timeoutId = setTimeout(() => {
     timedOut = true;
     abortController.abort();
-  }, CLAUDE_TIMEOUT_MS);
+  }, timeoutMs);
 
   // Optionalen externen Abbruch-Signal (z. B. Client-Disconnect) weiterleiten.
   // Trennung: timedOut bleibt false, damit Client-Abbrüche keine Timeout-Meldung auslösen.
@@ -478,7 +465,9 @@ async function askLumo({ route, system, userContent, schema, maxTokens = 2048, s
       system,
       messages: [{ role: 'user', content: userContent }],
       output_config: { format: { type: 'json_schema', schema } },
-    }, { signal: abortController.signal });
+    // timeout je Anfrage: Das SDK hat eine eigene Frist bis zum Antwortbeginn (Client-Standard
+    // 55 s) und würde sonst vor einem längeren Wecker abbrechen.
+    }, { signal: abortController.signal, timeout: timeoutMs });
     // Vom Inhalt werden nur Zeitpunkt und Länge benutzt, nie der Text selbst.
     // (Die Mock-Clients einiger Tests haben kein on().)
     stream.on?.('streamEvent', (event) => {
@@ -635,7 +624,7 @@ app.post('/api/analyze',
     const currentBlocksTotal = getBlocksAnalyzedTotal(req.userId);
     if (currentBlocksTotal >= FREE_BLOCK_LIMIT) {
       return res.status(403).json({
-        error: 'Du hast dein kostenloses Analyse-Limit erreicht. Upgrade für unbegrenzte Analysen.',
+        error: 'Du hast die Blöcke dieser Beta genutzt. Schreib mir an lumo.perceive@gmail.com, wenn du mehr brauchst.',
         limitReached: true,
         blocksAnalyzedTotal: currentBlocksTotal,
         limit: FREE_BLOCK_LIMIT,
@@ -880,7 +869,8 @@ app.post('/api/generate-cards', async (req, res) => {
       system: getCardSystem(goalType, mood, learningStyle),
       userContent: `Block: ${blockTitle}\nSchwierigkeit: ${difficulty}\nInhalt: ${blockContent}`,
       schema: cardSchema,
-      maxTokens: 1500,
+      maxTokens: CARDS_MAX_TOKENS,
+      timeoutMs: CARDS_TIMEOUT_MS,
       signal: clientAbortController.signal,
     });
     res.json({ data });

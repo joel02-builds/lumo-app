@@ -127,7 +127,7 @@ describe('UI', () => {
     for (const v of ['misconception', 'repeatMisconception']) {
       assert.ok(ui.includes(`{${v} && (`), v + ': Block nicht an Eintrag gebunden');
     }
-    const at = ui.indexOf('Fehlvorstellung erkannt');
+    const at = ui.indexOf('Ein Gedanke zum Nachschärfen');
     assert.ok(at > 0);
     const block = ui.slice(at - 700, at + 500);
     assert.ok(block.includes('var(--amber'), 'kein Amber');

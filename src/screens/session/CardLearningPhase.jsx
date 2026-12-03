@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { repeatVerdict } from '../../utils/repeatVerdict.js';
 import { getReusableCards } from '../../utils/savedCards.js';
 import Icon from '../../components/Icon.jsx';
@@ -9,6 +9,7 @@ import HighlightedText from '../../components/HighlightedText.jsx';
 import { lumoApi } from '../../api/lumo.js';
 import { BUDGET_PAUSE_MESSAGE, isBudgetPause, pauseOr } from '../../utils/budgetPause.js';
 import { answerBoxText } from '../../utils/answerBox.js';
+import { startCardRequest } from '../../utils/cardRequest.js';
 import YoutubePanel from '../../components/YoutubePanel.jsx';
 import { getBlockColor } from '../../utils/subjectColors.js';
 import { SkeletonCardScreen } from '../../components/SkeletonLoader.jsx';
@@ -17,6 +18,12 @@ import { SkeletonCardScreen } from '../../components/SkeletonLoader.jsx';
 const shouldPraise = (result) =>
   Boolean(result?.isGood) && !result.misconception && !(result.unknownTerms?.length > 0);
 
+// Kurze Wartezeit (z. B. KI-Plätze belegt): kleiner Zähler. Lange Wartezeit (Rate-Limit, Minuten):
+// kein Sekunden-Countdown – die Meldung nennt die Minuten, „Nochmal versuchen“ bleibt möglich.
+const SHORT_RETRY_MAX_S = 30;
+// Technischer Fehler bei der Bewertung: kein Urteil über die Antwort, nur der Weg zum Selbstvergleich.
+const EVAL_FAILED_TEXT = 'Die Bewertung klappt gerade nicht. Vergleiche selbst mit der Antwort.';
+
 export default function CardLearningPhase({ block, goalType, mood, learningStyle, elapsedSeconds, onDone, onExit, onAskFreely, onCardsReady, onCardProgress }) {
   const subjectColor = getBlockColor(block);
   const [cards, setCards] = useState([]);
@@ -24,6 +31,8 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
   const [phase, setPhase] = useState('loading'); // loading | reading | answering | feedback | final-recall | done
   const [answer, setAnswer] = useState('');
   const [feedback, setFeedback] = useState(null);
+  // true = die Bewertung kam technisch nicht zustande (kein Urteil, isGoodAnswer bleibt null)
+  const [evalFailed, setEvalFailed] = useState(false);
   // F024: aktive Fehlvorstellung aus der Karten-Bewertung ('' = keine).
   const [misconception, setMisconception] = useState('');
   const [unknownTerms, setUnknownTerms] = useState([]);
@@ -85,6 +94,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
   const [repeatIndex, setRepeatIndex] = useState(0);        // aktueller Index in weakCardQueue
   const [repeatAnswer, setRepeatAnswer] = useState('');
   const [repeatFeedback, setRepeatFeedback] = useState(null);
+  const [repeatEvalFailed, setRepeatEvalFailed] = useState(false);
   const [repeatMisconception, setRepeatMisconception] = useState('');
   const [repeatUnknownTerms, setRepeatUnknownTerms] = useState([]);
   const [repeatIsGood, setRepeatIsGood] = useState(false);
@@ -143,6 +153,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
   }, [showCardMenu]);
 
   // Karten laden
+  const cancelLoadRef = useRef(() => {});
   useEffect(() => {
     // Gespeicherte Karten wiederverwenden: kein neuer KI-Aufruf, kein erneutes Speichern.
     const saved = getReusableCards(block);
@@ -152,27 +163,36 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
       onCardsReady?.(saved, { reused: true });
       return undefined;
     }
-    let cancelled = false;
-    lumoApi.generateCards({
-      blockTitle: block.title,
-      blockContent: block.content,
-      difficulty: block.difficulty,
-      goalType,
-      mood,
-      learningStyle,
-    }).then((data) => {
-      if (!cancelled) {
+    const cancel = startCardRequest({
+      payload: {
+        blockTitle: block.title,
+        blockContent: block.content,
+        difficulty: block.difficulty,
+        goalType,
+        mood,
+        learningStyle,
+      },
+      request: lumoApi.generateCards,
+      onCards: (data) => {
         setCards(data.cards);
         setPhase('reading');
         onCardsReady?.(data.cards);
-      }
-    }).catch((err) => {
-      if (cancelled) return;
-      setError(err.message);
-      setRetryWait(err.status === 429 ? (err.retryAfter || 5) : 0);
+      },
+      onError: (err) => {
+        setError(err.message);
+        setRetryWait(err.status === 429 && err.retryAfter > 0 && err.retryAfter <= SHORT_RETRY_MAX_S ? err.retryAfter : 0);
+      },
     });
-    return () => { cancelled = true; };
+    cancelLoadRef.current = cancel;
+    return cancel;
   }, [block.id, retryKey]);
+
+  function handleLeaveLoading() {
+    // Zuerst abbrechen: Bis React den Bildschirm abbaut, könnte eine eintreffende Antwort sonst
+    // noch Karten speichern.
+    cancelLoadRef.current();
+    onExit?.();
+  }
 
   // Countdown für die Wartezeit nach einem 429
   useEffect(() => {
@@ -198,7 +218,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
 
   const currentCard = cards[currentIndex];
   const isLast = currentIndex === cards.length - 1;
-  const answerBox = answerBoxText({ isGood: isGoodAnswer, feedback, card: currentCard });
+  const answerBox = answerBoxText({ isGood: isGoodAnswer, evalFailed, card: currentCard });
   // Der Verweis auf die Musterantwort steht nur da, wenn die Box darunter sie auch zeigt.
   const answerHint = isGoodAnswer ? '' : unknownTerms.length > 0 ? 'Ein Begriff ist mir neu' : answerBox ? 'Vergleiche mit der Musterantwort' : '';
   const progress = cards.length > 0 ? currentIndex / cards.length : 0;
@@ -262,6 +282,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
       setMisconception(typeof result.misconception === 'string' ? result.misconception : '');
       setUnknownTerms(Array.isArray(result.unknownTerms) ? result.unknownTerms : []);
       setIsGoodAnswer(result.isGood);
+      setEvalFailed(false);
       // K-01: answerResults + weakCardQueue werden jetzt in handleRating gesetzt
       // (wenn der User eine der 4 Rating-Buttons klickt), nicht hier.
       // Zufalls-Lob nur, wenn die Antwort gut ist UND es keinen Hinweis gibt –
@@ -275,12 +296,15 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
       }
       setPhase('feedback');
     } catch (err) {
-      // F001-Client: Kein Wort-Zähl-Fallback — keine stille Fehlbewertung.
-      // isGood=false stellt sicher, dass keine Belohnung ausgelöst wird.
-      setFeedback(pauseOr(err, 'Bewertung gerade nicht möglich.'));
+      // F001-Client: Kein Wort-Zähl-Fallback — keine stille Fehlbewertung. Ein technischer Fehler ist
+      // aber auch kein „Noch nicht ganz“: isGoodAnswer bleibt null (kein Lob, kein Urteil), die Box zeigt
+      // die Antwort zum Selbstvergleich, die Selbsteinschätzung darunter bleibt wie immer.
+      setFeedback(pauseOr(err, EVAL_FAILED_TEXT));
       setMisconception('');
       setUnknownTerms([]);
-      setIsGoodAnswer(false);
+      setIsGoodAnswer(null);
+      setEvalFailed(true);
+      setRewardMessage('');
       setPhase('feedback');
     } finally {
       setSending(false);
@@ -324,6 +348,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
   function resetCardState() {
     setAnswer('');
     setFeedback(null);
+    setEvalFailed(false);
 
     setMisconception('');
     setUnknownTerms([]);
@@ -360,6 +385,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
             setRepeatIndex(0);
             setRepeatAnswer('');
             setRepeatFeedback(null);
+            setRepeatEvalFailed(false);
 
             setRepeatMisconception('');
             setRepeatUnknownTerms([]);
@@ -401,6 +427,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
       // Nochmal: sofort nochmal versuchen (Reset ohne Karten-Index-Sprung)
       setAnswer('');
       setFeedback(null);
+      setEvalFailed(false);
 
       setMisconception('');
       setUnknownTerms([]);
@@ -428,12 +455,15 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
       setRepeatMisconception(typeof result.misconception === 'string' ? result.misconception : '');
       setRepeatUnknownTerms(Array.isArray(result.unknownTerms) ? result.unknownTerms : []);
       setRepeatIsGood(result.isGood);
+      setRepeatEvalFailed(false);
     } catch (err) {
-      // F001-Client: Kein Wort-Zähl-Fallback — keine stille Fehlbewertung.
-      setRepeatFeedback(pauseOr(err, 'Bewertung gerade nicht möglich.'));
+      // F001-Client: Kein Wort-Zähl-Fallback — keine stille Fehlbewertung. Technischer Fehler: kein
+      // „wrong“ in retryResults (repeatEvalFailed), die Antwort steht zum Selbstvergleich da.
+      setRepeatFeedback(pauseOr(err, EVAL_FAILED_TEXT));
       setRepeatMisconception('');
       setRepeatUnknownTerms([]);
       setRepeatIsGood(false);
+      setRepeatEvalFailed(true);
     } finally {
       setRepeatSending(false);
     }
@@ -445,7 +475,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
 
     // Ergebnis erfassen – in beiden Branches, vor jedem State-Reset.
     // repeatFeedback !== null = Karte wurde bewertet (nicht nur übersprungen).
-    const verdict = repeatVerdict(repeatIsGood, repeatUnknownTerms);
+    const verdict = repeatEvalFailed ? null : repeatVerdict(repeatIsGood, repeatUnknownTerms);
     if (repeatCard && repeatFeedback !== null && verdict) {
       setRetryResults(prev => ({
         ...prev,
@@ -461,6 +491,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
       setRepeatIndex((i) => i + 1);
       setRepeatAnswer('');
       setRepeatFeedback(null);
+      setRepeatEvalFailed(false);
 
       setRepeatMisconception('');
       setRepeatUnknownTerms([]);
@@ -475,6 +506,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
   function handleRepeatRetry() {
     setRepeatAnswer('');
     setRepeatFeedback(null);
+    setRepeatEvalFailed(false);
 
     setRepeatMisconception('');
     setRepeatUnknownTerms([]);
@@ -539,7 +571,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
   }
 
   if (phase === 'loading') {
-    return <SkeletonCardScreen />;
+    return <SkeletonCardScreen onLeave={handleLeaveLoading} />;
   }
 
   // ── Spaced Repetition: Übergangsscreen ──────────────────────────────────
@@ -586,6 +618,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
             setRepeatIndex(0);
             setRepeatAnswer('');
             setRepeatFeedback(null);
+            setRepeatEvalFailed(false);
 
             setRepeatMisconception('');
             setRepeatUnknownTerms([]);
@@ -615,7 +648,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
               if (currentCard) {
                 // Aktuelle Karte: bewertet oder noch nicht angeschaut (Rückfrage = kein Urteil)
                 const verdict = repeatFeedback !== null
-                  ? repeatVerdict(repeatIsGood, repeatUnknownTerms)
+                  ? (repeatEvalFailed ? null : repeatVerdict(repeatIsGood, repeatUnknownTerms))
                   : 'skipped';
                 if (verdict) next[currentCard.concept] = verdict;
               }
@@ -782,7 +815,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
               marginBottom: '12px',
             }}>
               <p style={{ fontSize: '11px', fontWeight: '700', color: 'var(--gold-light)', margin: '0 0 6px', textTransform: 'uppercase', letterSpacing: '1px' }}>
-                {repeatUnknownTerms.length > 0 ? 'Kurz nachgefragt' : 'Fehlvorstellung erkannt'}
+                {repeatUnknownTerms.length > 0 ? 'Kurz nachgefragt' : 'Ein Gedanke zum Nachschärfen'}
               </p>
               <p style={{ fontSize: '14px', color: 'var(--text-primary)', margin: 0, lineHeight: '1.5' }}>
                 {repeatMisconception}
@@ -1053,7 +1086,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
                 padding: '14px 16px',
               }}>
                 <p style={{ fontSize: '11px', fontWeight: '700', color: 'var(--gold-light)', margin: '0 0 6px', textTransform: 'uppercase', letterSpacing: '1px' }}>
-                  {finalFeedback.unknownTerms?.length > 0 ? 'Kurz nachgefragt' : 'Fehlvorstellung erkannt'}
+                  {finalFeedback.unknownTerms?.length > 0 ? 'Kurz nachgefragt' : 'Ein Gedanke zum Nachschärfen'}
                 </p>
                 <p style={{ fontSize: '14px', color: 'var(--text-primary)', margin: 0, lineHeight: '1.5' }}>
                   {finalFeedback.misconception}
@@ -1547,6 +1580,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
                       setPhase('reading');
                       setAnswer('');
                       setFeedback(null);
+                      setEvalFailed(false);
 
                       setMisconception('');
                       setUnknownTerms([]);
@@ -1781,7 +1815,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
                   Explizites Signal ganz oben — ADHS-Nutzer brauchen klares,
                   unverwechselbares Feedback ohne Suchen.
                   ADHS-safe: kein Rot — Amber statt Rot bei falscher Antwort. */}
-              {feedback !== BUDGET_PAUSE_MESSAGE && (
+              {!evalFailed && (
                 <div style={{
                   width: '100%',
                   borderRadius: '14px',
@@ -1899,7 +1933,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
                   marginBottom: '12px',
                 }}>
                   <p style={{ fontSize: '11px', fontWeight: '700', color: 'var(--gold-light)', margin: '0 0 6px', textTransform: 'uppercase', letterSpacing: '1px' }}>
-                    {unknownTerms.length > 0 ? 'Kurz nachgefragt' : 'Fehlvorstellung erkannt'}
+                    {unknownTerms.length > 0 ? 'Kurz nachgefragt' : 'Ein Gedanke zum Nachschärfen'}
                   </p>
                   <p style={{ fontSize: '14px', color: 'var(--text-primary)', margin: 0, lineHeight: '1.5' }}>
                     {misconception}

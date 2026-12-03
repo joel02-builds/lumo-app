@@ -27,7 +27,7 @@ const MESSAGES = [
  * – Klares Signal wie viel heute ansteht
  * – Psychologisches Framing: Menge normalisieren ("auch 1 Block reicht")
  */
-export default function AnalyzingScreen({ blockCount }) {
+export default function AnalyzingScreen({ blockCount, onLeave, leaveLabel = 'Zurück zur Übersicht' }) {
   const [msgIndex, setMsgIndex] = useState(0);
   const [showResult, setShowResult] = useState(false);
   const [slow, setSlow] = useState(false);
@@ -118,6 +118,13 @@ export default function AnalyzingScreen({ blockCount }) {
             </p>
           )}
         </div>
+
+        {/* Ausweg von Anfang an (nie einsperren): Eine Analyse kann bis zu einer Minute dauern. */}
+        {onLeave && (
+          <button type="button" className="text-link" onClick={onLeave}>
+            {leaveLabel}
+          </button>
+        )}
 
         {/* Skeleton-Block-Liste — zeigt Content-Struktur während des Ladens */}
         {!showResult && (

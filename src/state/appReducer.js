@@ -178,6 +178,21 @@ export function appReducer(state, action) {
         error: null,
       };
 
+    // Analyse verlassen (Ausweg im Warte-Bildschirm): Die Anfrage ist schon abgebrochen. Ziel, Datum und
+    // Sprint-Modus gelten erst mit einer fertigen Analyse – daher die Werte von vorher zurück. Blöcke und
+    // Zähler bleiben unberührt. Mit Fächern geht es zur Fächer-Übersicht, sonst zurück zur Zielwahl.
+    case 'ANALYSIS_CANCELLED':
+      return {
+        ...state,
+        goalType: action.prev?.goalType ?? state.goalType,
+        goalDate: action.prev?.goalDate ?? null,
+        sprintMode: Boolean(action.prev?.sprintMode),
+        error: null,
+        ...(state.projects.length > 0
+          ? { screen: SCREENS.PROJECTS }
+          : { screen: SCREENS.ONBOARDING, onboardingStep: 3 }),
+      };
+
     case 'ANALYSIS_SUCCESS': {
       // P2-BUG-03: Subject normalisieren – Modell soll lt. Prompt kleingeschrieben
       // zurückgeben, tut es aber nicht immer. Trim + Lowercase hier sichert, dass

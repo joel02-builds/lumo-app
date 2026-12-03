@@ -1,4 +1,5 @@
-export const FREE_BLOCK_LIMIT = 20;
+// Anzeige in der App. Durchgesetzt wird die Grenze vom Server (server/db.js, FREE_BLOCK_LIMIT, Standard 60).
+export const FREE_BLOCK_LIMIT = 60;
 // Frühwarnung: ab diesem Schwellenwert zeigen wir die Amber-Warnung
 export const FREE_BLOCK_WARN_THRESHOLD = 3;
 

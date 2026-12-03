@@ -159,7 +159,7 @@ export function SkeletonBlockList({ count = 3 }) {
 // Reload). Jetzt: Statuszeile, nach 8 s eine ehrliche Zusatzzeile.
 const SLOW_HINT_AFTER_MS = 8000;
 
-export function SkeletonCardScreen({ message = 'Lumo bereitet deine Karten vor …' }) {
+export function SkeletonCardScreen({ message = 'Lumo bereitet deine Karten vor …', onLeave }) {
   injectShimmerCSS();
   const [slow, setSlow] = useState(false);
   useEffect(() => {
@@ -239,10 +239,17 @@ export function SkeletonCardScreen({ message = 'Lumo bereitet deine Karten vor �
             </p>
             {slow && (
               <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '6px 0 0', lineHeight: 1.5 }}>
-                Das dauert heute etwas länger. Ich bin gleich so weit – du musst nichts tun.
+                Das dauert gerade etwas länger – du musst nichts tun.
               </p>
             )}
           </div>
+          {/* Ausweg von Anfang an (nie einsperren): Warten kann bis zu 95 s dauern. Ruhiger Textlink,
+              außerhalb der Statuszeile, damit er nicht mit jeder Änderung vorgelesen wird. */}
+          {onLeave && (
+            <button type="button" className="text-link" onClick={onLeave} style={{ alignSelf: 'center' }}>
+              Zurück zur Übersicht
+            </button>
+          )}
           <SkeletonCard />
         </div>
       </div>
