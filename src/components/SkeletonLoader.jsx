@@ -239,7 +239,7 @@ export function SkeletonCardScreen({ message = 'Lumo bereitet deine Karten vor �
             </p>
             {slow && (
               <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '6px 0 0', lineHeight: 1.5 }}>
-                Das dauert gerade etwas länger. Lumo bereitet deine Karten vor – du musst nichts tun.
+                Das dauert gerade etwas länger – du musst nichts tun.
               </p>
             )}
           </div>
