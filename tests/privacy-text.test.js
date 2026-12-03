@@ -13,6 +13,8 @@
  *   PT-10  2a widerspricht 2b/4 nicht: kein „bleiben auf deinem Gerät"; Material wird nicht gespeichert, geht aber zur KI
  *   PT-12  Impressum nennt die geltenden Vorschriften (§ 5 DDG, § 18 Abs. 2 MStV); Belege in der Entwurfsliste
  *   PT-13  Impressum enthält keine Selbsteinstufung („kein kommerzielles Angebot", „privates … Projekt")
+ *   PT-14  Nutzungsbedingungen: Abschnitt 1 nennt die kostenlose Beta statt „kein kommerzielles Angebot"
+ *   PT-15  Nutzungsbedingungen: Stand Dezember 2026; Abschnitt 8 verspricht keine Benachrichtigung, die die App nicht kann
  *   PT-11  Einzige Kontaktadresse ist lumo.perceive@gmail.com; Name und Anschrift unverändert
  */
 import { it } from 'node:test';
@@ -151,4 +153,37 @@ it('PT-13 Impressum ohne Selbsteinstufung', () => {
   assert.ok(imprint.includes('Angaben gemäß § 5 DDG'), 'Impressum-Abschnitt nicht gefunden');
   assert.doesNotMatch(imprint, /kommerziell|privates|Forschungs|Beta/);
   assert.match(imprint, /> Verantwortlich für den Inhalt nach § 18 Abs\. 2 MStV: Joel Heiden, Anschrift wie oben\. <\/p>/);
+});
+
+it('PT-14 Nutzungsbedingungen: zeitlich begrenzte Aussage', () => {
+  const terms = text.slice(text.indexOf("{tab === 'tos' && ("), text.indexOf("{tab === 'privacy' && ("));
+  assert.ok(terms.includes('1. Beschreibung des Dienstes'), 'Abschnitt nicht gefunden');
+  assert.doesNotMatch(terms, /kein kommerzielles Angebot|nicht kommerziell/);
+  assert.match(terms, /Lumo befindet sich in einer öffentlichen, kostenlosen Beta\./);
+  assert.equal(terms.slice(0, terms.indexOf('2. Nutzungsvoraussetzungen')).match(/Beta/g).length, 1, 'Beta steht in Abschnitt 1 doppelt');
+  const doc = read('docs/ENTWURF-datenschutz-F006-F007.md');
+  const row = doc.split(String.fromCharCode(10)).find((line) => line.startsWith('| 22 |'));
+  for (const part of ['rechtlich zu prüfen', 'keine Rechtsberatung', '§ 309 Nr. 7', 'gesetze-im-internet.de/bgb/__309.html']) {
+    assert.ok(row?.includes(part), part);
+  }
+  for (const [id, topic] of [['23', 'Stand: Dezember 2026'], ['24', 'Abschnitt 8']]) {
+    const open = doc.split(String.fromCharCode(10)).find((line) => line.startsWith('| ' + id + ' |'));
+    for (const part of [topic, 'rechtlich zu prüfen', 'keine Rechtsberatung']) assert.ok(open?.includes(part), id + ': ' + part);
+  }
+});
+
+it('PT-15 Nutzungsbedingungen: Stand und ehrliche Änderungsklausel', () => {
+  const terms = text.slice(text.indexOf("{tab === 'tos' && ("), text.indexOf("{tab === 'privacy' && ("));
+  assert.match(terms, /Stand: Dezember 2026 · Diese Nutzungsbedingungen/);
+  const s8 = terms.slice(terms.indexOf('8. Änderungen'), terms.indexOf('9. Anwendbares Recht'));
+  assert.ok(s8.length > 20, 'Abschnitt 8 nicht gefunden');
+  assert.match(s8, /Die aktuelle Fassung ist immer in der App abrufbar\./);
+  assert.doesNotMatch(s8, /bekanntgegeben|Benachrichtigung|stimmst du .* zu/);
+  // Abschnitt 7 bleibt unverändert (Frage 22)
+  assert.match(terms, /Lumo wird als kostenloses Beta-Projekt ohne Gewährleistung zur Verfügung gestellt\./);
+  const doc = read('docs/ENTWURF-datenschutz-F006-F007.md').split(String.fromCharCode(10));
+  for (const id of ['22', '23', '24']) {
+    const row = doc.find((l) => l.startsWith('| ' + id + ' |'));
+    assert.ok(row?.includes('rechtlich zu prüfen') && row.includes('keine Rechtsberatung'), id);
+  }
 });

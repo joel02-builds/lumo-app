@@ -130,15 +130,15 @@ export default function LegalScreen({ onBack }) {
           <section style={{ width: '100%' }}>
             <h3 style={headingStyle}>Nutzungsbedingungen</h3>
             <p style={{ ...textStyle, marginBottom: '16px' }}>
-              Stand: Oktober 2026 · Diese Nutzungsbedingungen gelten für die Verwendung der Webanwendung Lumo
+              Stand: Dezember 2026 · Diese Nutzungsbedingungen gelten für die Verwendung der Webanwendung Lumo
               (nachfolgend „Dienst").
             </p>
 
             <h4 style={subHeadingStyle}>1. Beschreibung des Dienstes</h4>
             <p style={textStyle}>
               Lumo ist eine KI-gestützte Lernanwendung, die es Nutzern ermöglicht, eigene Lernmaterialien hochzuladen
-              und mithilfe von Künstlicher Intelligenz aufzubereiten. Die Anwendung befindet sich in einer öffentlichen
-              Beta-Phase. Es handelt sich um kein kommerzielles Angebot.
+              und mithilfe von Künstlicher Intelligenz aufzubereiten. Lumo befindet sich in einer öffentlichen,
+              kostenlosen Beta.
             </p>
 
             <h4 style={subHeadingStyle}>2. Nutzungsvoraussetzungen</h4>
@@ -196,10 +196,7 @@ export default function LegalScreen({ onBack }) {
 
             <h4 style={subHeadingStyle}>8. Änderungen</h4>
             <p style={textStyle}>
-              Wir behalten uns vor, diese Nutzungsbedingungen jederzeit zu ändern.
-              Änderungen werden in der App bekanntgegeben. Durch die weitere Nutzung
-              des Dienstes nach einer solchen Benachrichtigung stimmst du den
-              geänderten Bedingungen zu.
+              Diese Nutzungsbedingungen können sich ändern. Die aktuelle Fassung ist immer in der App abrufbar.
             </p>
 
             <h4 style={subHeadingStyle}>9. Anwendbares Recht</h4>
