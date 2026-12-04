@@ -79,7 +79,8 @@
     "reproduktion": "LegalScreen.jsx nach 'Speech' suchen — kein Treffer. useSpeechInput.js zeigt Web Speech API-Nutzung.",
     "fix": "Datenschutzerklärung um Web Speech API ergänzen: Funktion ist optional (Nutzer wählt Mikrofon-Button), Daten werden in Chrome an Google übertragen, kein Account nötig, Opt-in durch Klick auf Mikrofon-Button. Alternativ: STT durch lokale WebAssembly-Lösung (z.B. whisper.cpp) ersetzen.",
     "konfidenz": "hoch",
-    "status": "CONFIRMED"
+    "status": "CONFIRMED",
+    "stand_2026_12_03": "Beleg und Befund gelten so nicht mehr: LegalScreen.jsx hat seit f8b813e den Abschnitt \"Spracheingabe (optional)\" (Browser kann den Ton an seinen Anbieter übertragen, Lumo erhält nur den Text). Status bleibt CONFIRMED, bis die Punkte in docs/ENTWURF-datenschutz-F006-F007.md entschieden sind (rechtlich zu prüfen, keine Rechtsberatung)."
   },
   {
     "id": "F008",
@@ -325,7 +326,8 @@
     "stand": "beide",
     "konfidenz": "hoch",
     "status": "FIXED",
-    "fix_nachweis": "Ursache: FocusRitual und Elaboration haben eigenen Zurück-Knopf an der Stelle der Wordmark. Wordmark dort ausgeblendet. Per getBoundingClientRect-Schnitt aller interaktiven Elemente gemessen bei 971 px und 375 px (Dashboard, FocusRitual, Atem, Bereit, Elaboration, Karten, Antwort): 0 Überlappungen; vorher 1 (lumo x Zurück, 66x31). Nicht bei 1280 px gemessen (Fensterbreite war 971)."
+    "fix_nachweis": "Ursache: FocusRitual und Elaboration haben eigenen Zurück-Knopf an der Stelle der Wordmark. Wordmark dort ausgeblendet. Per getBoundingClientRect-Schnitt aller interaktiven Elemente gemessen bei 971 px und 375 px (Dashboard, FocusRitual, Atem, Bereit, Elaboration, Karten, Antwort): 0 Überlappungen; vorher 1 (lumo x Zurück, 66x31). Nicht bei 1280 px gemessen (Fensterbreite war 971).",
+    "nachtrag_2026_12_03": "Bei 1280 px nachgemessen (Produktions-Build lokal, headless Chrome, getBoundingClientRect-Schnitt aller Buttons/Links): Stimmung, Atem/Bereit, Vorwissen, Karten, Antwort: 0 Überlappungen von Zurück und Wordmark. Gefundene Überlappungen kommen nur vom Installations-Banner (InstallBanner.jsx) – eigener, neuer Befund, nicht F027."
   },
   {
     "id": "F028",
