@@ -13,9 +13,13 @@
  *   alles andere unter /api  200 / 15 Min je IP, ohne /api/health und ohne /api/state.
  *
  * Bei 429 bekommt der Client die Wartezeit: Header Retry-After und retryAfter (Sekunden) im Body.
+ *
+ * Analyse-Anfragen, die die Route mit 400 ablehnt (Validierung, Dateiprüfung – immer VOR jedem
+ * KI-Aufruf), werden erstattet: refundAnalyzeAttempt(). Bewusst nicht skipFailedRequests: Das würde
+ * auch abgebrochene Verbindungen und 5xx erstatten, bei denen schon ein KI-Aufruf Kosten hatte.
  */
 import { createHash } from 'node:crypto';
-import { rateLimit, ipKeyGenerator } from 'express-rate-limit';
+import { rateLimit, ipKeyGenerator, MemoryStore } from 'express-rate-limit';
 
 const SESSION_TOKEN_RE = /^[0-9a-f]{64}$/;
 const LEGACY_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -61,8 +65,20 @@ const body = (text) => (req) => {
 
 const common = { standardHeaders: true, legacyHeaders: false };
 
+// Eigene Speicher für die beiden Analyse-Limiter, damit die Route abgelehnte Anfragen erstatten kann.
+let analyzeStores = null;
+
+/** 400 der Analyse-Route: Zählerschritt zurücknehmen (IP und, falls vorhanden, Sitzung). Ohne Limiter (Dev): nichts. */
+export function refundAnalyzeAttempt(req) {
+  if (!analyzeStores) return;
+  analyzeStores.ip.decrement(ipKey(req)).catch(() => {});
+  const sk = sessionKey(req);
+  if (sk) analyzeStores.session.decrement(sk).catch(() => {});
+}
+
 /** Hängt die Limiter an. Reihenfolge: vor den Routen, nach cookieParser. */
 export function mountRateLimits(app) {
+  analyzeStores = { ip: new MemoryStore(), session: new MemoryStore() };
   app.use('/api/', rateLimit({
     ...common,
     ...LIMITS.api,
@@ -81,6 +97,7 @@ export function mountRateLimits(app) {
     keyGenerator: ipKey,
     message: body(analyzeLimitText),
     identifier: 'analyze-ip',
+    store: analyzeStores.ip,
   }));
   app.use('/api/analyze', rateLimit({
     ...common,
@@ -89,5 +106,6 @@ export function mountRateLimits(app) {
     skip: (req) => sessionKey(req) === null,
     message: body(analyzeLimitText),
     identifier: 'analyze-session',
+    store: analyzeStores.session,
   }));
 }

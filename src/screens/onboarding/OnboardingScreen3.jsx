@@ -147,7 +147,7 @@ export default function OnboardingScreen3({ onConfirm, onBack }) {
           <div style={{ textAlign: 'center' }}>
             <h1 style={{ fontSize: '22px', marginBottom: '8px' }}>Wann ist der Termin?</h1>
             <p style={{ fontSize: '14px', color: 'var(--text-secondary)', lineHeight: '1.5', margin: '0' }}>
-              Lumo zeigt dir einen Countdown und passt den Fokus an.
+              Lumo plant deine Blöcke passend zu deinem Termin.
             </p>
           </div>
 

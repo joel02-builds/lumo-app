@@ -1,12 +1,13 @@
 // Warme, nie-technische Fehlermeldung mit optionalem Retry und Ausstieg zur Übersicht.
-import { isCalmNotice } from '../utils/calmNotice.js';
+import { isCalmNotice, offersRetry } from '../utils/calmNotice.js';
 
 export default function ErrorBanner({ message, onRetry, onClose, onExit }) {
   return (
     <div className={isCalmNotice(message) ? 'error-banner error-banner--calm' : 'error-banner'} role="alert">
       <p>{message}</p>
       <div className="error-actions">
-        {onRetry && (
+        {/* Nr. 23: bei Tagespause und Rate-Limit mit Minuten hilft ein sofortiger neuer Versuch nicht */}
+        {onRetry && offersRetry(message) && (
           <button className="lumo-btn lumo-btn--primary" onClick={onRetry}>
             Nochmal versuchen
           </button>

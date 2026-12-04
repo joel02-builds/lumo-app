@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { isIOS, isIOSSafari } from '../utils/platform.js';
+import { getInstallPrompt, clearInstallPrompt, onInstallPrompt } from '../utils/installPrompt.js';
 
 /**
  * InstallBanner — zeigt einen sichtbaren "App installieren" Button für Beta-Tester.
@@ -14,6 +15,11 @@ import { isIOS, isIOSSafari } from '../utils/platform.js';
  * – Android: beforeinstallprompt wie bisher
  * – "Bereits installiert" Check via standalone mode
  *
+ * Seit Dezember 2026 (Prüfbericht Nr. 2): keine schwebende Leiste mehr. Sie lag auf mehreren Screens
+ * über dem Hauptknopf („Das will ich“, „Weiter lernen“, „Pause machen“). Das Banner ist jetzt eine
+ * ruhige Karte im Inhalt des Dashboards – also erst nach dem Onboarding und nie über einem Knopf.
+ * Das Browser-Angebot fängt utils/installPrompt.js schon beim Start ab.
+ *
  * Design-Prinzip:
  * – Kein aufdringliches Modal beim ersten Öffnen
  * – Freundlicher goldener Banner, dezent positioniert
@@ -25,9 +31,9 @@ function isInStandaloneMode() {
     || window.navigator.standalone === true;
 }
 
-// Wird von App.jsx gesetzt sobald Onboarding abgeschlossen & Dashboard sichtbar
-const ONBOARDING_DONE_KEY = 'lumo_onboarding_done';
 const DISMISSED_KEY = 'lumo_install_dismissed';
+// Kurze Pause, bevor die Karte im Dashboard erscheint (nicht gleich beim ersten Hinsehen)
+const SHOW_DELAY_MS = 1500;
 
 export default function InstallBanner() {
   const [deferredPrompt, setDeferredPrompt] = useState(null);
@@ -46,35 +52,19 @@ export default function InstallBanner() {
     // iOS: nur Safari ohne Installation (andere iOS-Browser haben einen anderen Weg). Grund: Safari kann
     // gespeicherte Website-Daten löschen, wenn die Seite länger nicht geöffnet wird; eine App auf dem
     // Home-Bildschirm ist davon ausgenommen (WebKit, 24.03.2020).
+    // Das Banner steht nur im Dashboard, also nach dem Onboarding.
     if (isIOSSafari()) {
-      // Auf iOS erst zeigen wenn Onboarding abgeschlossen ist
-      // Wir prüfen alle 500ms bis der Key gesetzt ist
-      const check = () => {
-        try {
-          if (localStorage.getItem(ONBOARDING_DONE_KEY)) {
-            // Kurze Pause nach Dashboard-Erscheinen, dann Banner
-            setTimeout(() => setShowBanner(true), 4000);
-          } else {
-            // Noch nicht fertig, nochmal prüfen
-            setTimeout(check, 500);
-          }
-        } catch {
-          setTimeout(() => setShowBanner(true), 5000);
-        }
-      };
-      // Starte Prüfung nach 1 Sekunde
-      const t = setTimeout(check, 1000);
+      const t = setTimeout(() => setShowBanner(true), SHOW_DELAY_MS);
       return () => clearTimeout(t);
     }
 
-    // Android / Desktop: auf beforeinstallprompt warten
-    function handlePrompt(e) {
-      e.preventDefault();
-      setDeferredPrompt(e);
-      setShowBanner(true);
-    }
-    window.addEventListener('beforeinstallprompt', handlePrompt);
-    return () => window.removeEventListener('beforeinstallprompt', handlePrompt);
+    // Android / Desktop: Angebot des Browsers (schon beim Start abgefangen oder kommt noch)
+    let t = null;
+    const show = (e) => { setDeferredPrompt(e); t = setTimeout(() => setShowBanner(true), SHOW_DELAY_MS); };
+    const early = getInstallPrompt();
+    if (early) show(early);
+    const off = onInstallPrompt(show);
+    return () => { off(); clearTimeout(t); };
   }, []);
 
   function handleInstall() {
@@ -86,6 +76,7 @@ export default function InstallBanner() {
     if (deferredPrompt) {
       deferredPrompt.prompt();
       deferredPrompt.userChoice.then(() => {
+        clearInstallPrompt();
         setDeferredPrompt(null);
         setShowBanner(false);
       });
@@ -102,25 +93,17 @@ export default function InstallBanner() {
 
   return (
     <>
-      {/* Floating Banner */}
-      <div style={{
-        position: 'fixed',
-        bottom: 'calc(24px + var(--cookie-banner-h, 0px))',
-        // Zentriert über left/right statt translateX: Die Einblend-Animation setzt transform und hätte
-        // den Banner sonst während des Einblendens nach rechts verschoben.
-        left: '16px',
-        right: '16px',
-        margin: '0 auto',
-        zIndex: 1000,
-        maxWidth: '480px',
+      {/* Karte im Inhalt (kein position: fixed) – liegt nie über einem Knopf */}
+      <div className="install-card" style={{
+        width: '100%',
+        boxSizing: 'border-box',
         background: 'var(--bg-card)',
-        border: '1px solid rgba(212,168,67,0.4)',
-        borderRadius: '18px',
-        padding: '16px 18px',
+        border: '1px solid var(--border-gold)',
+        borderRadius: '14px',
+        padding: '14px 16px',
         display: 'flex',
         alignItems: 'center',
         gap: '14px',
-        boxShadow: '0 8px 40px rgba(0,0,0,0.5)',
         animation: 'lumo-screen-fade-in 300ms ease-out',
       }}>
         <div style={{ fontSize: '28px', flexShrink: 0 }}>📲</div>
@@ -141,6 +124,7 @@ export default function InstallBanner() {
               border: 'none',
               borderRadius: '10px',
               padding: '8px 14px',
+              minHeight: '44px',
               fontSize: '13px',
               fontWeight: '700',
               cursor: 'pointer',
@@ -155,9 +139,10 @@ export default function InstallBanner() {
               background: 'none',
               border: 'none',
               color: 'var(--text-secondary)',
-              fontSize: '11px',
+              fontSize: '13px',
               cursor: 'pointer',
               padding: '2px',
+              minHeight: '44px',
               textDecoration: 'underline',
             }}
           >

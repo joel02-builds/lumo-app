@@ -7,7 +7,8 @@
  *   AN-04  App → Server: Verlassen bricht den KI-Aufruf ab, der Block-Zähler bleibt bei 0
  *   AN-05  lumoApi.analyzeMaterial reicht das Abbruch-Signal durch (kein Timeout-Text)
  *   IO-01  isIOSSafari: nur Safari auf iPhone/iPad, nicht Chrome/Firefox/Edge auf iOS
- *   IO-02  Hinweis-Text mit Begründung, nur iOS-Safari, einmal wegklickbar, frei vom Cookie-Banner
+ *   IO-02  Hinweis-Text mit Begründung, nur iOS-Safari, einmal wegklickbar; seit Dez. 2026 Karte im
+ *          Dashboard-Inhalt statt schwebender Leiste (kann weder Cookie-Banner noch Knöpfe verdecken)
  */
 import { it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -155,7 +156,8 @@ it('IO-02 Hinweis mit Begründung', () => {
   const s = read('src/components/InstallBanner.jsx');
   assert.ok(s.includes('Auf dem iPhone bleibt dein Lernstand sicherer, wenn du Lumo zum Home-Bildschirm hinzufügst.'));
   assert.match(s, /if \(isIOSSafari\(\)\) \{/);
-  assert.match(s, /bottom: 'calc\(24px \+ var\(--cookie-banner-h, 0px\)\)'/);
+  assert.match(s, /className="install-card"/);
+  assert.match(read('src/screens/dashboard/DashboardScreen.jsx'), /<InstallBanner \/>/);
   assert.match(s, /localStorage\.setItem\(DISMISSED_KEY, '1'\)/);
   assert.doesNotMatch(s, /In 3 Sekunden/);
 });
