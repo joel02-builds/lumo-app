@@ -3,6 +3,7 @@ import LumoMascot from '../components/LumoMascot.jsx';
 import Button from '../components/Button.jsx';
 import { getRecommendedBlock } from '../utils/blockProgress.js';
 import { getDueCards } from '../utils/fsrs.js';
+import { daysUntilDate } from '../utils/examDays.js';
 
 // FSRS-gestützte Fälligkeitserkennung: gruppiert fällige Karten nach Block.
 // Gibt { blockId: dueCount } zurück, nur für Blöcke mit ≥1 fälliger Karte.
@@ -162,9 +163,8 @@ export default function WelcomeBackScreen({ blocks, flashcards, recommendedOrder
   // Sprint-Modus: Tage bis zur Prüfung berechnen
   let sprintDaysUntil = null;
   if (sprintMode && goalDate) {
-    const now = new Date(); now.setHours(0,0,0,0);
-    const exam = new Date(goalDate); exam.setHours(0,0,0,0);
-    sprintDaysUntil = Math.ceil((exam - now) / (1000 * 60 * 60 * 24));
+    // Lokale Kalendertage, gleiche Rechnung wie Dashboard und Zielwahl (utils/examDays.js)
+    sprintDaysUntil = daysUntilDate(goalDate);
   }
   const sprintDayWord = sprintDaysUntil === null ? 'bald'
     : sprintDaysUntil <= 0 ? 'heute'

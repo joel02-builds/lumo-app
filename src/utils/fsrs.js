@@ -164,7 +164,8 @@ export function calculateNextReview(card, quality) {
       nextReview: updatedCard.due.toISOString(),
       lastReview: now.toISOString(),
       interval,
-      difficulty: updatedCard.difficulty,
+      // Kein `difficulty` mehr auf oberster Ebene: Das Feld ist die Anzeigestufe (leicht/mittel/schwer).
+      // Der FSRS-Wert steht in fsrs.difficulty (siehe utils/cardDifficulty.js).
       stability: updatedCard.stability,
       retrievability: updatedCard.retrievability,
       status,

@@ -249,10 +249,20 @@ export async function saveProjectAsync(data) {
  * (wird von App.jsx in useEffect aufgerufen, async Save läuft parallel).
  */
 export function saveProjectSync(data) {
+  // Rückgabe: ob der Schreibvorgang geklappt hat (für den Hinweis „kann nichts speichern“).
   try {
     localStorage.setItem(LS_KEY, JSON.stringify(data));
-  } catch { /* ignore */ }
+    return true;
+  } catch {
+    return false;
+  }
 }
+
+// Ein importiertes Backup ist beim nächsten Start der neueste Stand: Weder der IndexedDB-Stand
+// noch der Server-Stand dürfen es überschreiben (Prüfbericht 2026-12-03, Nr. 10). Der Schlüssel wird
+// beim Import gesetzt und beim nächsten Start gelesen und sofort entfernt.
+export const IMPORT_PENDING_KEY = 'lumo_import_pending';
+
 
 /**
  * Löscht alle Projektdaten aus beiden Layern.

@@ -54,6 +54,8 @@ Side path from cards: "frei nachfragen" → `DEPTH_CHOICE` → `EXPLAIN` (chat) 
 - `mood`: `FocusRitualPhase.jsx` sends `'focused' | 'tired' | 'stressed' | 'overwhelmed' | 'good'`. `toSessionMood()` in `src/utils/sessionMood.js` translates that to `'good' | 'okay' | 'bad'`, the only values `getCardSystem()` and `CardLearningPhase.jsx` understand. Add a new mood in both places.
 - Mascot `state`: see `MASCOT_IMAGES` in `LumoMascot.jsx`
 - Flashcard `status`: `'new' | 'learning' | 'review' | 'mastered'`; rating quality `0–3` (Again, Hard, Good, Easy)
+- Flashcard `difficulty`: the display level `'leicht' | 'mittel' | 'schwer'`. The FSRS number lives only in `fsrs.difficulty`. Cards saved before Dec 2026 may still hold a number in `difficulty`: read it with `displayDifficulty()` (`src/utils/cardDifficulty.js`), never rewrite it.
+- Exam/deadline dates (`goalDate`, `YYYY-MM-DD`): count days only with `daysUntilDate()` (`src/utils/examDays.js`, local calendar days). `new Date('YYYY-MM-DD')` is UTC and is off by one day in Germany.
 - Field names that come from the AI schema are snake_case (`visual_type`, `visual_data`, `pretest_question`, `why_question`, `subject_color`). Everything else is camelCase. The saved snapshot uses `projectName` / `materialName`, while state uses `topic` / `fileName`.
 
 ## 3. Folder map
@@ -240,7 +242,7 @@ node scripts/golden-set-eval.mjs --quick --yes   # 10 REAL Claude calls (~5 cent
 Check each still exists before relying on it. Do not fix them unasked, but do not copy the pattern either.
 
 1. `exportProgressReport` in `utils/projectExport.js` reads `project.topic`, `b.completed`, `b.completionCount` and goal `'essay'`. None exist in saved data, so the report shows 0 %.
-2. "Nochmal versuchen" and "Neu analysieren" call `runAnalysis` without `sprintMode`, which silently turns sprint mode off.
+2. Fixed (Dec 2026): "Nochmal versuchen" and "Neu analysieren" now pass `sprintMode`. A backup import sets `lumo_import_pending` so the next start keeps the imported state (no IDB or server override).
 3. Streak logic exists in `App.jsx`, `WelcomeBackScreen`, `DashboardScreen`, `ProjectsScreen` and `server/db.js`. `WelcomeBackScreen` writes the streak on mount.
 4. Notes use two schemes (`lumo_notes` and `lumo_note_<block>_<concept>`). Export and "clear" each cover only one.
 5. `SAVE_CURRENT_PROJECT` / `LOAD_PROJECT` do not carry `goalDate`, `sprintMode`, `learningStyle`; switching subjects keeps the previous subject's values.

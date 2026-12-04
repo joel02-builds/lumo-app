@@ -1,6 +1,6 @@
 import { exportProject, importProject, exportProgressReport } from '../utils/projectExport.js';
-import { deleteServerState } from '../utils/serverSync.js';
-import { useRef, useState } from 'react';
+import { deleteServerState, loadServerState } from '../utils/serverSync.js';
+import { useEffect, useRef, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 
 export default function SettingsScreen({ onBack, blocksAnalyzedTotal, onShowLegal, onResetOnboarding }) {
@@ -13,6 +13,25 @@ export default function SettingsScreen({ onBack, blocksAnalyzedTotal, onShowLega
   // Ohne Bestätigung würde ein Tipp auf "Onboarding neu starten" sofort Daten löschen —
   // besonders kritisch weil der Button neben anderen Einstellungen liegt.
   const [confirmResetOnboarding, setConfirmResetOnboarding] = useState(false);
+  // Backup-Import ersetzt den Stand auf diesem Gerät: erst nachfragen (wie beim Fach-Löschen).
+  const [confirmImport, setConfirmImport] = useState(false);
+  // Blöcke-Zähler: Durchgesetzt wird die Grenze vom Server, der auch Neu-Analysen zählt. Mit Zustimmung
+  // zeigt die Anzeige deshalb den Server-Wert (GET /api/state, nur nach Zustimmung – Cookie-Regel).
+  const [serverBlocksTotal, setServerBlocksTotal] = useState(null);
+  useEffect(() => {
+    let cancelled = false;
+    let consent = null;
+    try { consent = localStorage.getItem('lumo_cookie_consent'); } catch { /* Speicher gesperrt */ }
+    if (consent !== 'accepted') return undefined;
+    loadServerState()
+      .then((res) => {
+        const total = res?.state?.blocksAnalyzedTotal;
+        if (!cancelled && Number.isInteger(total) && total >= 0) setServerBlocksTotal(total);
+      })
+      .catch(() => { /* offline: lokaler Wert bleibt */ });
+    return () => { cancelled = true; };
+  }, []);
+  const shownBlocksTotal = serverBlocksTotal ?? blocksAnalyzedTotal;
 
   function handleResetOnboarding() {
     if (!confirmResetOnboarding) {
@@ -79,7 +98,7 @@ export default function SettingsScreen({ onBack, blocksAnalyzedTotal, onShowLega
     {
       label: 'Backup importieren',
       sub: 'Lade einen gespeicherten Lernstand.',
-      action: () => importRef.current?.click(),
+      action: () => setConfirmImport(true),
       icon: 'upload',
     },
     {
@@ -127,6 +146,33 @@ export default function SettingsScreen({ onBack, blocksAnalyzedTotal, onShowLega
             </button>
           ))}
         </div>
+
+        {confirmImport && (
+          <div role="group" aria-label="Backup importieren" style={{ width: '100%', background: 'var(--bg-card)', border: '1px solid var(--border-gold)', borderRadius: '14px', padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <p style={{ fontSize: '15px', color: 'var(--text-primary)', margin: 0 }}>
+              Das ersetzt deinen aktuellen Stand auf diesem Gerät. Vorher ein Backup sichern?
+            </p>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={() => { exportProject(); setMessage('Backup gespeichert.'); }}
+                style={{ flex: '1 1 140px', minHeight: '44px', background: 'var(--bg-card-bright)', color: 'var(--text-primary)', border: '1px solid var(--border)', borderRadius: '10px', fontSize: '14px', cursor: 'pointer' }}
+              >
+                Erst Backup sichern
+              </button>
+              <button
+                type="button"
+                onClick={() => { setConfirmImport(false); importRef.current?.click(); }}
+                style={{ flex: '1 1 140px', minHeight: '44px', background: 'var(--gold)', color: '#1a1206', border: 'none', borderRadius: '10px', fontSize: '14px', fontWeight: '700', cursor: 'pointer' }}
+              >
+                Ja, Datei wählen
+              </button>
+            </div>
+            <button type="button" className="text-link" onClick={() => setConfirmImport(false)} style={{ alignSelf: 'center', minHeight: '44px' }}>
+              Abbrechen
+            </button>
+          </div>
+        )}
 
         {message && (
           /* P2-UX-11: Erfolgsbestätigung nach Import/Export ist ein
@@ -325,9 +371,10 @@ export default function SettingsScreen({ onBack, blocksAnalyzedTotal, onShowLega
           )}
         </div>
 
-        {blocksAnalyzedTotal > 0 && (
+        {shownBlocksTotal > 0 && (
           <p style={{ fontSize: '12px', color: 'var(--text-secondary)', textAlign: 'center', margin: '8px 0 0', opacity: 0.6 }}>
-            {blocksAnalyzedTotal} {blocksAnalyzedTotal === 1 ? 'Block' : 'Blöcke'} analysiert
+            {shownBlocksTotal} {shownBlocksTotal === 1 ? 'Block' : 'Blöcke'} analysiert
+            {serverBlocksTotal !== null && ' – auch Neu-Analysen zählen mit.'}
           </p>
         )}
 
