@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { requestLernzettel } from '../utils/lernzettelRequest.js';
 import { BUDGET_PAUSE_MESSAGE, isBudgetPause } from '../utils/budgetPause.js';
+import { longWaitText } from '../utils/calmNotice.js';
 import { getBlockColor } from '../utils/subjectColors.js';
 import { SkeletonLine } from './SkeletonLoader.jsx';
 
@@ -8,6 +9,8 @@ export default function LernzettelInline({ block, cards, goalType }) {
   const [lernzettel, setLernzettel] = useState(null);
   const [loading, setLoading] = useState(true);
   const [paused, setPaused] = useState(false);
+  const [waitText, setWaitText] = useState('');
+  const [waitClosed, setWaitClosed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const color = getBlockColor(block);
 
@@ -28,6 +31,7 @@ export default function LernzettelInline({ block, cards, goalType }) {
       if (cancelled) return;
       setLernzettel(null);
       setPaused(isBudgetPause(err));
+      setWaitText(longWaitText(err));
       setLoading(false);
     });
     return () => { cancelled = true; };
@@ -53,6 +57,21 @@ export default function LernzettelInline({ block, cards, goalType }) {
           <SkeletonLine width={`${w}%`} height="14px" borderRadius="4px" style={{ flex: 1 }} />
         </div>
       ))}
+    </div>
+  );
+
+  // Nach „Schließen“ bleibt die Stelle leer (kein Fehlertext mit „Nochmal versuchen“ nachgeschoben)
+  if (waitClosed) return null;
+
+  // Nr. 28: Rate-Limit mit Minuten – ruhiger Text und „Schließen“, kein „Nochmal versuchen“
+  if (waitText) return (
+    <div style={{ width: '100%', textAlign: 'center' }}>
+      <p role="status" style={{ fontSize: '14px', color: 'var(--text-secondary)', margin: '0 0 4px' }}>
+        {waitText}
+      </p>
+      <button type="button" className="text-link" onClick={() => setWaitClosed(true)} style={{ minHeight: '44px' }}>
+        Schließen
+      </button>
     </div>
   );
 
