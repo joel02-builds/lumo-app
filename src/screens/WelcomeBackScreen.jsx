@@ -343,7 +343,8 @@ export default function WelcomeBackScreen({ blocks, flashcards, recommendedOrder
         )}
 
         {/* Sprint-Modus */}
-        {sprintMode && (
+        {/* Termin vorbei (negative Tage): kein „Prüfung heute“ mehr */}
+        {sprintMode && !(sprintDaysUntil !== null && sprintDaysUntil < 0) && (
           <div style={{
             width: '100%',
             background: 'rgba(212, 168, 67, 0.07)',

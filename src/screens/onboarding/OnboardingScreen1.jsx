@@ -12,6 +12,7 @@ import { useRef, useState, useEffect, useCallback } from 'react';
 import Icon from '../../components/Icon.jsx';
 import LumoMascot from '../../components/LumoMascot.jsx';
 import { readFileAsBase64, readFileAsText } from '../../utils/fileReader.js';
+import { TOPIC_MAX_CHARS } from '../../utils/topic.js';
 
 // Muss zum Server passen: /api/analyze nimmt höchstens 10 MB JSON an
 // (server/index.js). base64 vergrößert Dateien um ein Drittel → 7 MB Rohdaten
@@ -977,6 +978,7 @@ export default function OnboardingScreen1({ onNext, skipIntro = false, onBack = 
           <input
             className="ob-input"
             placeholder="z.B. Neurobiologie – Synaptische Übertragung"
+            maxLength={TOPIC_MAX_CHARS}
             value={topic}
             onChange={e => setTopic(e.target.value)}
           />

@@ -497,7 +497,8 @@ export default function DashboardScreen({ blocks, recommendedOrder, goalType, go
 
         {(() => {
           const days = getDaysUntilExam(goalDate);
-          if (days === null) return null;
+          // Termin vorbei: kein „Prüfungstag“ für immer, einfach nichts zeigen
+          if (days === null || days < 0) return null;
           // ADHS-Designprinzip: var(--red) NIEMALS für Normalzustände.
           // Countdown ist Kontext, kein Alarm – intensiveres Gold statt Rot.
           // 3 Tage: sattes Gold + stärker; 7 Tage: normales Gold; danach: dezent.

@@ -295,9 +295,10 @@ export default function FocusRitualPhase({ onDone, block, allBlocks, sessionStat
                 </button>
               ))}
             </div>
-            {/* Hick's Law: Skip ist prominent, nicht versteckt */}
+            {/* Hick's Law: Skip ist prominent, nicht versteckt. „einfach starten“ heißt starten: ohne Atemübung
+                und ohne Bereit-Seite direkt weiter (Prüfung 2026-12-04, D3). Stimmung wie bisher „good“. */}
             <button
-              onClick={() => handleMoodSelect('good')}
+              onClick={() => { setMood('good'); onMoodSet?.('good'); onDone(); }}
               style={{
                 background: 'none',
                 border: 'none',
