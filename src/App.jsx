@@ -12,6 +12,7 @@ import {
 } from './utils/projectStorage.js';
 import { loadServerState, scheduleSyncToServer, mergeStates, syncStreak } from './utils/serverSync.js';
 import { IMPORT_PENDING_KEY } from './utils/storage.js';
+import { resolveTopic } from './utils/topic.js';
 import { clearAllNotes } from './utils/notesStorage.js';
 import { startKeepAlive } from './utils/keepAlive.js';
 import { startCardRequest } from './utils/cardRequest.js';
@@ -390,7 +391,8 @@ export default function App() {
       dispatch({ type: 'START_ANALYSIS', goalType, goalDate, sprintMode });
       const cancel = startCardRequest({
         payload: {
-          topic: state.topic,
+          // Nr. 26: Thema ist optional, der Server verlangt eins → Ersatz (utils/topic.js)
+          topic: resolveTopic(state.topic, state.files, state.fileName),
           materialText: state.materialText,
           // Multi-file: send files array; server handles multiple PDFs.
           // Legacy single-file kept as fallback for older state shape.

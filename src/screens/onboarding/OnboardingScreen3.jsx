@@ -35,6 +35,9 @@ export default function OnboardingScreen3({ onConfirm, onBack }) {
   const [goalType, setGoalType] = useState('understand');
   const [showSprintInterstitial, setShowSprintInterstitial] = useState(false);
   const [pendingSprintGoal, setPendingSprintGoal] = useState(null);
+  // Termin in der Vergangenheit (getippt; min hält nur den Kalender ab): ruhiger Hinweis statt
+  // „Deine Prüfung ist in -14 Tagen“ und Sprint-Modus.
+  const [dateHint, setDateHint] = useState('');
 
   // Sprint-Modus Interstitial: Prüfung in ≤3 Tagen
   if (showSprintInterstitial && pendingSprintGoal) {
@@ -131,6 +134,10 @@ export default function OnboardingScreen3({ onConfirm, onBack }) {
     function confirmDate() {
       if (!goalDate) return;
       const days = getDaysUntilDate(goalDate);
+      if (days === null || days < 0) {
+        setDateHint('Dieser Tag liegt schon hinter dir. Wähle einen Tag ab heute.');
+        return;
+      }
       // Sprint-Modus wenn Prüfung in ≤3 Tagen
       if (goalType === 'exam' && days !== null && days <= 3) {
         setPendingSprintGoal({ goalType, goalDate, daysUntilExam: days });
@@ -192,8 +199,13 @@ export default function OnboardingScreen3({ onConfirm, onBack }) {
             }}
             min={new Date().toISOString().split('T')[0]}
             value={goalDate}
-            onChange={(e) => setGoalDate(e.target.value)}
+            onChange={(e) => { setGoalDate(e.target.value); setDateHint(''); }}
           />
+          {dateHint && (
+            <p role="status" style={{ fontSize: '14px', color: 'var(--text-secondary)', margin: '-8px 0 0', textAlign: 'center' }}>
+              {dateHint}
+            </p>
+          )}
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' }}>
             <button

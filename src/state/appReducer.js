@@ -1,3 +1,5 @@
+import { topicAfterAnalysis } from '../utils/topic.js';
+
 export const SCREENS = {
   ONBOARDING: 'onboarding',
   ANALYZING: 'analyzing',
@@ -225,6 +227,8 @@ export function appReducer(state, action) {
       // nicht hier – der User könnte noch abbrechen oder neu hochladen.
       return {
         ...state,
+        // Nr. 26: ohne eigenes Thema heißt das Fach nach Datei oder erkanntem Fach (nie leer)
+        topic: topicAfterAnalysis(state.topic, state.files, state.fileName, rawSubject),
         blocks,
         recommendedOrder,
         screen: SCREENS.MATERIAL_CONFIRMATION,
