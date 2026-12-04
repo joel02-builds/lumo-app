@@ -258,7 +258,7 @@ describe('Speicherformat und Verdrahtung', () => {
 
   it('MT-09 App.jsx: Schutz vor dem Speichern, bei skip kein lokaler/Server-Write', () => {
     const iGuard = app.indexOf('tabSyncRef.current.beforeSave(snapshot)');
-    const iSave = app.indexOf('saveProject(snapshot);');
+    const iSave = app.indexOf('saveProject(snapshot)');
     const iServer = app.indexOf('scheduleSyncToServer(snapshot');
     assert.ok(iGuard > 0 && iGuard < iSave && iSave < iServer, 'Reihenfolge: Schutz → localStorage → Server');
     assert.match(app, /if \(guard\.action !== 'write'\) return;/);

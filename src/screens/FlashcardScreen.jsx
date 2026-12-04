@@ -9,6 +9,7 @@ import {
   needsMigration,
   migrateSM2ToFSRS,
 } from '../utils/fsrs.js';
+import { displayDifficulty, difficultyRank } from '../utils/cardDifficulty.js';
 
 const DIFFICULTY_COLORS = {
   leicht: '#3D9E6E',
@@ -161,13 +162,13 @@ function FlashCard({ card, onRate, onRemove, subjectColor }) {
             )}
             <span style={{
               fontSize: '10px',
-              background: `${DIFFICULTY_COLORS[card.difficulty]}22`,
-              color: DIFFICULTY_COLORS[card.difficulty],
+              background: `${DIFFICULTY_COLORS[displayDifficulty(card)]}22`,
+              color: DIFFICULTY_COLORS[displayDifficulty(card)],
               padding: '2px 8px',
               borderRadius: '20px',
               fontWeight: '600',
             }}>
-              {card.difficulty}
+              {displayDifficulty(card)}
             </span>
           </div>
           <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
@@ -478,8 +479,7 @@ export default function FlashcardScreen({ flashcards, onUpdateFlashcard, onRemov
     } else if (sortBy === 'subject') {
       cards = [...cards].sort((a, b) => (a.subject || '').localeCompare(b.subject || ''));
     } else if (sortBy === 'difficulty') {
-      const order = { schwer: 0, mittel: 1, leicht: 2 };
-      cards = [...cards].sort((a, b) => (order[a.difficulty] || 1) - (order[b.difficulty] || 1));
+      cards = [...cards].sort((a, b) => difficultyRank(a) - difficultyRank(b));
     } else if (sortBy === 'due') {
       cards = [...cards].sort((a, b) => new Date(a.nextReview || 0) - new Date(b.nextReview || 0));
     }

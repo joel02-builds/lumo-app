@@ -75,6 +75,14 @@ export function appReducer(state, action) {
     // IDB-Hydration: Nach dem ersten async IDB-Load wird der State aktualisiert.
     // Nur wenn die IDB-Daten tatsächlich Lernstände enthalten, wird der State
     // überschrieben – sonst kein Effekt (Onboarding-Nutzer nicht gestört).
+    // Blöcke-Zähler vom Server (S-07 zählt dort, auch Neu-Analysen). Nur Anzeige: Die Grenze setzt der
+    // Server durch. Zweimal ausgeführt: gleiches Ergebnis.
+    case 'SERVER_BLOCKS_TOTAL': {
+      const total = action.total;
+      if (!Number.isInteger(total) || total < 0 || total === state.blocksAnalyzedTotal) return state;
+      return { ...state, blocksAnalyzedTotal: total };
+    }
+
     case 'HYDRATE_FROM_STORAGE': {
       const p = action.payload;
       const hasBlocks = Array.isArray(p.blocks) && p.blocks.length > 0;

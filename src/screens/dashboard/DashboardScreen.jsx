@@ -6,14 +6,11 @@ import { getRecommendedBlock } from '../../utils/blockProgress.js';
 import { getBlockColor, SUBJECT_COLORS } from '../../utils/subjectColors.js';
 import { FREE_BLOCK_LIMIT, getRemainingFreeBlocks, isFreeLimitReached, isApproachingLimit } from '../../utils/planLimits.js';
 import { getDueCards } from '../../utils/fsrs.js';
+import { daysUntilDate } from '../../utils/examDays.js';
 
 function getDaysUntilExam(goalDate) {
-  if (!goalDate) return null;
-  const exam = new Date(goalDate);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const diff = Math.ceil((exam - today) / (1000 * 60 * 60 * 24));
-  return diff;
+  // Lokale Kalendertage (utils/examDays.js): new Date('JJJJ-MM-TT') wäre UTC und zählte in Berlin einen Tag zu viel.
+  return daysUntilDate(goalDate);
 }
 
 function getStreakDays() {

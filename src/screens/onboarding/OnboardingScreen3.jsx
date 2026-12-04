@@ -22,14 +22,11 @@
 import { useState } from 'react';
 import Icon from '../../components/Icon.jsx';
 import LumoMascot from '../../components/LumoMascot.jsx';
+import { daysUntilDate } from '../../utils/examDays.js';
 
 function getDaysUntilDate(dateStr) {
-  if (!dateStr) return null;
-  const now = new Date();
-  now.setHours(0, 0, 0, 0);
-  const target = new Date(dateStr);
-  target.setHours(0, 0, 0, 0);
-  return Math.ceil((target - now) / (1000 * 60 * 60 * 24));
+  // Lokale Kalendertage (utils/examDays.js): new Date('JJJJ-MM-TT') ist UTC und rutschte westlich von UTC auf den Vortag.
+  return daysUntilDate(dateStr);
 }
 
 export default function OnboardingScreen3({ onConfirm, onBack }) {

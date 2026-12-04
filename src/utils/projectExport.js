@@ -14,6 +14,8 @@
  * – Flashcard-Retention (sofern vorhanden)
  * – Generierungsdatum
  */
+
+import { saveProjectAsync, IMPORT_PENDING_KEY } from './storage.js';
 export function exportProgressReport() {
   try {
     const projectRaw = localStorage.getItem('lumo_project');
@@ -121,19 +123,35 @@ function _downloadText(text, fileName) {
 export function exportProject() {
   try {
     const project = localStorage.getItem('lumo_project');
-    const streak = localStorage.getItem('lumo_streak');
+    return downloadBackup(project ? JSON.parse(project) : null);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Backup-Datei im Format von exportProject, aber mit einem übergebenen Projektstand (z. B. dem Stand im
+ * Arbeitsspeicher, wenn localStorage gerade nicht schreibbar ist). Streak und Notizen: soweit lesbar.
+ */
+export function downloadBackup(project) {
+  try {
+    let streak = null;
     const notes = {};
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (key?.startsWith('lumo_note_')) {
-        notes[key] = localStorage.getItem(key);
+    try {
+      const rawStreak = localStorage.getItem('lumo_streak');
+      streak = rawStreak ? JSON.parse(rawStreak) : null;
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key?.startsWith('lumo_note_')) {
+          notes[key] = localStorage.getItem(key);
+        }
       }
-    }
+    } catch { /* Speicher gesperrt: Projekt trotzdem sichern */ }
     const exportData = {
       version: '1.0',
       exportedAt: new Date().toISOString(),
-      project: project ? JSON.parse(project) : null,
-      streak: streak ? JSON.parse(streak) : null,
+      project: project ?? null,
+      streak,
       notes,
     };
     const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
@@ -154,7 +172,7 @@ export function exportProject() {
 export function importProject(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = (e) => {
+    reader.onload = async (e) => {
       try {
         const data = JSON.parse(e.target.result);
         if (!data.version || !data.project) {
@@ -163,6 +181,10 @@ export function importProject(file) {
         }
         if (data.project) {
           localStorage.setItem('lumo_project', JSON.stringify(data.project));
+          // Auch IndexedDB (primärer Speicher) – sonst lädt der nächste Start dort den alten Stand.
+          try { await saveProjectAsync(data.project); } catch { /* IDB fehlt: Markierung unten reicht */ }
+          // Als neuesten Stand markieren: Der Start übernimmt dann weder IDB- noch Server-Stand.
+          localStorage.setItem(IMPORT_PENDING_KEY, String(Date.now()));
         }
         if (data.streak) {
           localStorage.setItem('lumo_streak', JSON.stringify(data.streak));

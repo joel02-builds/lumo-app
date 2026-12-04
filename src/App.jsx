@@ -11,10 +11,12 @@ import {
   getStorageStatus,
 } from './utils/projectStorage.js';
 import { loadServerState, scheduleSyncToServer, mergeStates, syncStreak } from './utils/serverSync.js';
+import { IMPORT_PENDING_KEY } from './utils/storage.js';
 import { clearAllNotes } from './utils/notesStorage.js';
 import { startKeepAlive } from './utils/keepAlive.js';
 import { startCardRequest } from './utils/cardRequest.js';
 import StorageWarningBanner from './components/StorageWarningBanner.jsx';
+import StorageBlockedNotice from './components/StorageBlockedNotice.jsx';
 import UpdatePrompt from './components/UpdatePrompt.jsx';
 // P-FE-11: Code Splitting — Screens in zwei Kategorien:
 //
@@ -186,6 +188,10 @@ export default function App() {
 
   // Server-Sync-Fehler: wird true wenn syncToServer false zurückgibt (z. B. 413, Netzwerk)
   const [syncError, setSyncError] = useState(false);
+  // Nr. 9: Speichern auf dem Gerät klappt gar nicht (localStorage UND IndexedDB werfen). Einmal je Sitzung.
+  const [storageBlocked, setStorageBlocked] = useState(false);
+  const storageBlockedShownRef = useRef(false);
+  const lastLocalSaveOkRef = useRef(true);
   const idbHydrated = useRef(false);
   const idbDebounceRef = useRef(null); // P-FE-01: Debounce für IDB-Write
 
@@ -207,13 +213,20 @@ export default function App() {
       // initialisiert wurde, ist dieser Step ein Upgrade, kein Ersteinstieg.
       if (!idbHydrated.current) {
         idbHydrated.current = true;
-        try {
-          const idbData = await loadProjectAsync();
-          if (!cancelled && idbData) {
-            dispatch({ type: 'HYDRATE_FROM_STORAGE', payload: idbData });
+        // Nr. 10: Gerade importiertes Backup ist der neueste Stand. Ohne diese Markierung übernahm der Start
+        // den alten IndexedDB- oder Server-Stand, sobald dieser mehr Blöcke hatte – der Import war still weg.
+        // Die Markierung gilt genau einen Start; der normale Speicher-Effekt schreibt danach IDB und Server.
+        const importPending = (() => { try { return localStorage.getItem(IMPORT_PENDING_KEY); } catch { return null; } })();
+        if (importPending) { try { localStorage.removeItem(IMPORT_PENDING_KEY); } catch { /* gesperrt */ } }
+        if (!importPending) {
+          try {
+            const idbData = await loadProjectAsync();
+            if (!cancelled && idbData) {
+              dispatch({ type: 'HYDRATE_FROM_STORAGE', payload: idbData });
+            }
+          } catch {
+            // IDB nicht verfügbar — localStorage-Init reicht
           }
-        } catch {
-          // IDB nicht verfügbar — localStorage-Init reicht
         }
 
         // Server-State laden — NUR wenn Cookie-Consent erteilt (ePrivacy)
@@ -223,8 +236,10 @@ export default function App() {
           try {
             const serverResult = await loadServerState();
             if (!cancelled && serverResult?.state) {
+              // Zähler-Anzeige = Server-Wert (zählt auch Neu-Analysen), unabhängig vom Abgleich unten
+              dispatch({ type: 'SERVER_BLOCKS_TOTAL', total: serverResult.state.blocksAnalyzedTotal });
               const localData = await loadProjectAsync();
-              const merged = mergeStates(localData, serverResult.state);
+              const merged = importPending ? localData : mergeStates(localData, serverResult.state);
               if (merged && JSON.stringify(merged) !== JSON.stringify(localData)) {
                 console.log('[Sync] Server-State übernommen (anderes Gerät/Browser)');
                 dispatch({ type: 'HYDRATE_FROM_STORAGE', payload: merged });
@@ -315,7 +330,7 @@ export default function App() {
     if (guard.action !== 'write') return;
 
     // Sync: sofortiger localStorage-Write (Sicherheitsnetz, kein IDB-Overhead)
-    saveProject(snapshot);
+    lastLocalSaveOkRef.current = saveProject(snapshot) !== false;
     tabSyncRef.current.afterSave();
 
     // Async: IDB-Write debounced — P-FE-01: bei schnellen State-Updates (z. B.
@@ -323,9 +338,17 @@ export default function App() {
     // in IDB geschrieben. localStorage hält jeden Zwischenstand als Fallback.
     clearTimeout(idbDebounceRef.current);
     idbDebounceRef.current = setTimeout(() => {
-      saveProjectAsync(snapshot).catch(() => {
-        // IDB-Fehler sind nicht kritisch – localStorage ist der Fallback
-      });
+      saveProjectAsync(snapshot)
+        .then((idbOk) => {
+          // Beide Speicher gescheitert → ruhiger Hinweis, einmal je Sitzung (Nr. 9)
+          if (!idbOk && !lastLocalSaveOkRef.current && !storageBlockedShownRef.current) {
+            storageBlockedShownRef.current = true;
+            setStorageBlocked(true);
+          }
+        })
+        .catch(() => {
+          // IDB-Fehler allein sind nicht kritisch – localStorage ist der Fallback
+        });
     }, 300);
 
     // Server-Sync — nur bei erteiletem Cookie-Consent (ePrivacy)
@@ -586,7 +609,10 @@ export default function App() {
       <a href="#main-content" className="skip-link">Zum Inhalt springen</a>
       <UpdatePrompt />
       {!isOnline && <OfflineBanner />}
-      {storageLayer === 'localStorage' && <StorageWarningBanner />}
+      {storageLayer === 'localStorage' && !storageBlocked && <StorageWarningBanner />}
+      {storageBlocked && (
+        <StorageBlockedNotice getSnapshot={() => buildSnapshot(stateRef.current)} onClose={() => setStorageBlocked(false)} />
+      )}
       {syncError && (
         <div role="alert" style={{
           position: 'fixed', top: 0, left: 0, right: 0, zIndex: 9999,
@@ -667,7 +693,7 @@ export default function App() {
             <div className="error-toast">
               <ErrorBanner
                 message={state.error}
-                onRetry={() => runAnalysis(state.goalType, state.goalDate)}
+                onRetry={() => runAnalysis(state.goalType, state.goalDate, state.sprintMode)}
                 onClose={() => dispatch({ type: 'CLEAR_ERROR' })}
               />
             </div>
@@ -684,7 +710,7 @@ export default function App() {
           recommendedOrder={state.recommendedOrder}
           subject={state.blocks[0]?.subject}
           onStart={handleStart}
-          onReanalyze={() => runAnalysis(state.goalType, state.goalDate)}
+          onReanalyze={() => runAnalysis(state.goalType, state.goalDate, state.sprintMode)}
           onStartBlock={(blockId) => dispatch({ type: 'START_BLOCK', blockId })}
         />
       )}
