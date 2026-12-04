@@ -223,12 +223,15 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
   const answerHint = isGoodAnswer ? '' : unknownTerms.length > 0 ? 'Ein Begriff ist mir neu' : answerBox ? 'Vergleiche mit der Musterantwort' : '';
   const progress = cards.length > 0 ? currentIndex / cards.length : 0;
 
-  // Karten-Fortschritt nach oben melden (für den SessionTimer)
+  // Karten-Fortschritt nach oben melden (für den SessionTimer): die Karte, die gerade dran ist
+  // (1-basiert). Vorher kam der 0-basierte Index an, und Karte 2 hieß „Karte 1 von 3“ (Nr. 11).
+  // Nach dem Kartenteil (Gesamtblock, fertig) gibt es keinen Kartenzähler mehr.
   useEffect(() => {
     if (cards.length > 0) {
-      onCardProgress?.(currentIndex, cards.length);
+      const inCards = phase !== 'final-recall' && phase !== 'done';
+      onCardProgress?.(inCards ? currentIndex + 1 : 0, cards.length);
     }
-  }, [currentIndex, cards.length]);
+  }, [currentIndex, cards.length, phase]);
 
   function shouldShowPretest() {
     return currentIndex > 0 &&
@@ -1917,13 +1920,16 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
                   lineHeight: '1.5',
                   fontWeight: '500',
                 }}>
-                  {feedback}
+                  {/* Nr. 16: Bei einem unbekannten Begriff steht „Kurz nachgefragt“ schon in der Überschrift.
+                      Ein Satz statt zwei: der, der den Begriff nennt. */}
+                  {unknownTerms.length > 0 && misconception ? misconception : feedback}
                 </p>
               </div>
 
               {/* F024: aktive Fehlvorstellung (nicht bloß eine Lücke). Amber statt Rot;
-                  Text in --text-primary, damit der Kontrast auch im Dusk-Modus hält. */}
-              {misconception && (
+                  Text in --text-primary, damit der Kontrast auch im Dusk-Modus hält.
+                  Unbekannter Begriff: steht schon oben (Nr. 16). */}
+              {misconception && unknownTerms.length === 0 && (
                 <div style={{
                   background: 'var(--amber-soft)',
                   border: '1px solid rgba(196, 122, 43, 0.4)',
@@ -1933,7 +1939,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
                   marginBottom: '12px',
                 }}>
                   <p style={{ fontSize: '11px', fontWeight: '700', color: 'var(--gold-light)', margin: '0 0 6px', textTransform: 'uppercase', letterSpacing: '1px' }}>
-                    {unknownTerms.length > 0 ? 'Kurz nachgefragt' : 'Ein Gedanke zum Nachschärfen'}
+                    Ein Gedanke zum Nachschärfen
                   </p>
                   <p style={{ fontSize: '14px', color: 'var(--text-primary)', margin: 0, lineHeight: '1.5' }}>
                     {misconception}

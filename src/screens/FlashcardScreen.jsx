@@ -10,6 +10,7 @@ import {
   migrateSM2ToFSRS,
 } from '../utils/fsrs.js';
 import { displayDifficulty, difficultyRank } from '../utils/cardDifficulty.js';
+import { formatUntil } from '../utils/reviewPreview.js';
 
 const DIFFICULTY_COLORS = {
   leicht: '#3D9E6E',
@@ -30,19 +31,14 @@ const QUALITY_OPTIONS = [
 ];
 
 /**
- * Berechnet Intervall-Vorschauen für die Bewertungs-Buttons.
- * Zeigt dem Nutzer: "Wieder in 1 Tag", "In 3 Tagen", etc.
+ * Vorschau am Bewertungsknopf: wann FSRS die Karte bei dieser Bewertung wieder vorlegt (Nr. 15).
+ * Aus nextReview (Minuten, Stunden, Tage) statt aus interval || 1. Nur Anzeige, nichts wird gespeichert.
  */
 function getIntervalPreview(card, quality) {
   try {
+    const now = new Date();
     const result = calculateNextReview(card, quality);
-    const days = result.interval || 1;
-    if (days === 0) return 'Gleich';
-    if (days < 1) return `${Math.round(days * 24)}h`;
-    if (days === 1) return '1 Tag';
-    if (days < 30) return `${Math.round(days)} Tage`;
-    if (days < 365) return `${Math.round(days / 30)} Wochen`;
-    return `${Math.round(days / 365)} J.`;
+    return formatUntil(result.nextReview, now) || 'Gleich';
   } catch {
     return null;
   }
@@ -110,9 +106,8 @@ function FlashCard({ card, onRate, onRemove, subjectColor }) {
   // FSRS Retention Prozentsatz anzeigen
   const retentionPct = getRetentionPercent(card);
 
-  const daysUntilReview = card.nextReview
-    ? Math.max(0, Math.ceil((new Date(card.nextReview) - new Date()) / (1000 * 60 * 60 * 24)))
-    : 0;
+  // Nr. 14/15: „In 10 Min.“, „In 1 Tag“, „In 3 Tagen“ statt „In 1 Tagen“; null = jetzt fällig
+  const untilReview = card.nextReview ? formatUntil(card.nextReview, new Date(), { dative: true }) : null;
 
   return (
     <div style={{ width: '100%', maxWidth: '480px' }}>
@@ -269,7 +264,7 @@ function FlashCard({ card, onRate, onRemove, subjectColor }) {
               </div>
             )}
             <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
-              {daysUntilReview === 0 ? 'Heute fällig' : `In ${daysUntilReview} Tagen`}
+              {untilReview ? `In ${untilReview}` : 'Heute fällig'}
             </div>
           </div>
         )}
@@ -622,7 +617,7 @@ export default function FlashcardScreen({ flashcards, onUpdateFlashcard, onRemov
               {goodRate >= 70 ? 'Starke Session.' : 'Session beendet.'}
             </h1>
             <p style={{ color: 'var(--text-secondary)', fontSize: '15px', lineHeight: '1.5' }}>
-              {ratedCount} Karten bewertet.
+              {ratedCount} {ratedCount === 1 ? 'Karte' : 'Karten'} bewertet.
               {masteredCount > 0 && ` ${masteredCount} gemeistert.`}
             </p>
             <p style={{ color: 'var(--text-secondary)', fontSize: '13px', marginTop: '8px' }}>

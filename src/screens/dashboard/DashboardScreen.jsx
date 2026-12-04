@@ -3,7 +3,7 @@ import LumoMascot from '../../components/LumoMascot.jsx';
 import Button from '../../components/Button.jsx';
 import Icon from '../../components/Icon.jsx';
 import { getRecommendedBlock } from '../../utils/blockProgress.js';
-import { getBlockColor, SUBJECT_COLORS } from '../../utils/subjectColors.js';
+import { getBlockColor, pickerColors, COLOR_NAMES } from '../../utils/subjectColors.js';
 import { FREE_BLOCK_LIMIT, getRemainingFreeBlocks, isFreeLimitReached, isApproachingLimit } from '../../utils/planLimits.js';
 import { getDueCards } from '../../utils/fsrs.js';
 import { daysUntilDate } from '../../utils/examDays.js';
@@ -201,13 +201,15 @@ export default function DashboardScreen({ blocks, recommendedOrder, goalType, go
                 }}>
                   Fachfarbe
                 </p>
-                {Object.entries(SUBJECT_COLORS)
-                  .filter(([k]) => k !== 'default')
+                {pickerColors()
                   .map(([key, c]) => (
                     <button
                       key={key}
+                      type="button"
                       onClick={() => { onSetSubjectColor(c); setShowColorPicker(false); }}
                       title={key}
+                      aria-label={`Fachfarbe ${COLOR_NAMES[c] || key}`}
+                      aria-pressed={c === projectColor}
                       style={{
                         width: '28px',
                         height: '28px',
@@ -488,7 +490,7 @@ export default function DashboardScreen({ blocks, recommendedOrder, goalType, go
               : percent > 0
               ? `${completed} von ${total} Blöcken geschafft.`
               : total > 0
-              ? `Bereit – ${total} ${total === 1 ? 'Block' : 'Blöcke'} warten.`
+              ? `Bereit – ${total} ${total === 1 ? 'Block wartet' : 'Blöcke warten'}.`
               : 'Bereit loszulegen.'}
           </p>
         </div>
@@ -864,12 +866,12 @@ export default function DashboardScreen({ blocks, recommendedOrder, goalType, go
             <Icon name="cards" size={22} style={{ color: 'var(--gold)' }} />
             <div style={{ flex: 1 }}>
               <p style={{ fontSize: '15px', fontWeight: '600', color: dueCount > 0 ? 'var(--gold)' : 'var(--text-primary)', margin: '0 0 2px' }}>
-                {dueCount > 0 ? `${dueCount} Karten heute fällig` : 'Karteikarten wiederholen'}
+                {dueCount > 0 ? `${dueCount} ${dueCount === 1 ? 'Karte' : 'Karten'} heute fällig` : 'Karteikarten wiederholen'}
               </p>
               <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '0' }}>
                 {dueCount > 0
                   ? `Jetzt wiederholen — bevor du vergisst`
-                  : `${flashcardsCount} ${flashcardsCount === 1 ? 'Karte' : 'Karten'} warten auf dich`}
+                  : `${flashcardsCount} ${flashcardsCount === 1 ? 'Karte wartet' : 'Karten warten'} auf dich`}
               </p>
             </div>
             {dueCount > 0 && (
