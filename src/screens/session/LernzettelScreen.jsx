@@ -3,12 +3,14 @@ import Icon from '../../components/Icon.jsx';
 import { SkeletonLernzettel } from '../../components/SkeletonLoader.jsx';
 import { requestLernzettel } from '../../utils/lernzettelRequest.js';
 import { BUDGET_PAUSE_MESSAGE, isBudgetPause } from '../../utils/budgetPause.js';
+import { longWaitText } from '../../utils/calmNotice.js';
 
 export default function LernzettelScreen({ block, cards, goalType, onDone, subjectColor, onShowConceptMap }) {
   const [lernzettel, setLernzettel] = useState(null);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [waitText, setWaitText] = useState('');
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
@@ -31,7 +33,9 @@ export default function LernzettelScreen({ block, cards, goalType, onDone, subje
     }).catch((err) => {
       if (cancelled) return;
       setPaused(isBudgetPause(err));
-      setFailed(!isBudgetPause(err));
+      // Nr. 28: Rate-Limit mit Minuten ist kein Fehler – eigene ruhige Meldung ohne „Nochmal versuchen“
+      setWaitText(longWaitText(err));
+      setFailed(!isBudgetPause(err) && !longWaitText(err));
       setLoading(false);
     });
     return () => { cancelled = true; };
@@ -135,6 +139,16 @@ export default function LernzettelScreen({ block, cards, goalType, onDone, subje
           <p style={{ color: 'var(--text-secondary)', textAlign: 'center', width: '100%', margin: 0 }}>
             {BUDGET_PAUSE_MESSAGE}
           </p>
+        )}
+        {waitText && (
+          <div style={{ width: '100%', textAlign: 'center' }}>
+            <p role="status" style={{ color: 'var(--text-secondary)', margin: '0 0 4px' }}>
+              {waitText}
+            </p>
+            <button type="button" className="text-link" onClick={() => setWaitText('')} style={{ minHeight: '44px' }}>
+              Schließen
+            </button>
+          </div>
         )}
         {failed && (
           <div style={{ width: '100%', textAlign: 'center' }}>
