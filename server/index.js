@@ -5,7 +5,7 @@ import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
-import { mountRateLimits } from './rateLimits.js';
+import { mountRateLimits, refundAnalyzeAttempt } from './rateLimits.js';
 import Anthropic from '@anthropic-ai/sdk';
 import {
   initDB,
@@ -615,7 +615,10 @@ app.post('/api/analyze',
 
     // F001/F002: topic-Pflichtfeld prüfen — verhindert hängende Requests bei {}
     const _analyzeCheck = validate(ANALYZE_REQ, req.body);
-    if (!_analyzeCheck.ok) return res.status(400).json({ error: _analyzeCheck.error });
+    if (!_analyzeCheck.ok) {
+      refundAnalyzeAttempt(req); // abgelehnt vor dem KI-Aufruf: zählt nicht aufs Analyse-Limit
+      return res.status(400).json({ error: _analyzeCheck.error });
+    }
 
     // S-07: Free-Block-Limit serverseitig prüfen
     // Lese den server-seitigen Zähler (nicht den Client-bereitgestellten).
@@ -648,6 +651,7 @@ app.post('/api/analyze',
 
     // S-05: Dateianzahl-Limit serverseitig prüfen (unabhängig von Client-Validierung)
     if (filesToProcess.length > MAX_FILES) {
+      refundAnalyzeAttempt(req);
       return res.status(400).json({
         error: `Zu viele Dateien (max. ${MAX_FILES}). Bitte wähle weniger Dateien aus.`,
       });
@@ -659,6 +663,7 @@ app.post('/api/analyze',
     // Frontend-Validierung.
     const docxFile = filesToProcess.find(isDocxFile);
     if (docxFile) {
+      refundAnalyzeAttempt(req);
       return res.status(400).json({
         error: 'DOCX-Dateien werden nicht unterstützt. Bitte exportiere die Datei als PDF oder füge den Text direkt ein.',
       });
@@ -671,6 +676,7 @@ app.post('/api/analyze',
         const rawBytes = getBase64RawBytes(f.base64);
         if (rawBytes > MAX_PDF_BYTES_RAW) {
           const mb = (rawBytes / 1024 / 1024).toFixed(1);
+          refundAnalyzeAttempt(req);
           return res.status(400).json({
             error: `PDF "${f.name || 'Datei'}" ist zu groß (${mb} MB, max. 7 MB). Bitte komprimiere die Datei oder teile sie auf.`,
           });

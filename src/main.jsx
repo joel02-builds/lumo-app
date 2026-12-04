@@ -6,6 +6,8 @@ import './styles/fonts.css'; // F005: selbst gehostete Schriften, keine Verbindu
 import './styles/index.css';
 import './styles/app.css';
 import { reportClientError, installGlobalErrorHandlers } from './utils/errorReport.js';
+// Nr. 2: Installations-Angebot des Browsers früh abfangen; angezeigt wird es erst im Dashboard.
+import './utils/installPrompt.js';
 
 // F016: Laufzeitfehler (window.onerror, unhandledrejection) ins Server-Log melden.
 installGlobalErrorHandlers();

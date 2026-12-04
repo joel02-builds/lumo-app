@@ -7,6 +7,7 @@ import { getBlockColor, SUBJECT_COLORS } from '../../utils/subjectColors.js';
 import { FREE_BLOCK_LIMIT, getRemainingFreeBlocks, isFreeLimitReached, isApproachingLimit } from '../../utils/planLimits.js';
 import { getDueCards } from '../../utils/fsrs.js';
 import { daysUntilDate } from '../../utils/examDays.js';
+import InstallBanner from '../../components/InstallBanner.jsx';
 
 function getDaysUntilExam(goalDate) {
   // Lokale Kalendertage (utils/examDays.js): new Date('JJJJ-MM-TT') wäre UTC und zählte in Berlin einen Tag zu viel.
@@ -1007,6 +1008,9 @@ export default function DashboardScreen({ blocks, recommendedOrder, goalType, go
             </p>
           </div>
         )}
+
+        {/* Installieren: ruhige Karte im Inhalt, nach dem Onboarding, nie über einem Knopf (Nr. 2) */}
+        <InstallBanner />
 
         {/* Platzhalter damit Inhalt nicht vom Sticky-CTA verdeckt wird.
             Steht bewusst ganz am Ende: mitten in der Liste riss er ein

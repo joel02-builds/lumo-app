@@ -20,11 +20,11 @@
 }
 
 /* ---------- Offline-Hinweis ---------- */
+/* Nr. 3 (Dez. 2026): sticky statt fixed. Fest oben lag das Banner über dem Kopf der Lernsession und
+   machte „Pause“ unerreichbar. Im Fluss schiebt es den Inhalt nach unten und bleibt beim Scrollen oben. */
 .offline-banner {
-  position: fixed;
+  position: sticky;
   top: 0;
-  left: 0;
-  right: 0;
   z-index: 30;
   text-align: center;
   padding: 10px 16px;

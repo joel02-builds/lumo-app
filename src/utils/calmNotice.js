@@ -10,3 +10,10 @@ const CALM = new Set([
 ]);
 
 export const isCalmNotice = (message) => typeof message === 'string' && CALM.has(message);
+
+// Meldungen, bei denen „Nochmal versuchen“ nichts bringt: Tagespause (erst morgen wieder) und Rate-Limit
+// mit Wartezeit in Minuten (server/rateLimits.js: analyzeLimitText, busyText). Kurze Wartezeiten
+// („in ein paar Sekunden“) behalten den Knopf.
+const WAIT_MINUTES_RE = /In etwa \d+ Minuten? geht es weiter\.$/;
+export const offersRetry = (message) =>
+  !(message === BUDGET_PAUSE_MESSAGE || (typeof message === 'string' && WAIT_MINUTES_RE.test(message)));

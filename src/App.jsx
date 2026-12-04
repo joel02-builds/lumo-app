@@ -59,7 +59,6 @@ import ErrorBanner from './components/ErrorBanner.jsx';
 import { SkeletonCard } from './components/SkeletonLoader.jsx';
 import LumoWordmark from './components/LumoWordmark.jsx';
 import OfflineBanner from './components/OfflineBanner.jsx';
-import InstallBanner from './components/InstallBanner.jsx';
 import BetaFeedbackButton from './components/BetaFeedbackButton.jsx';
 import CookieConsent, { useCookieConsent } from './components/CookieConsent.jsx';
 
@@ -624,7 +623,6 @@ export default function App() {
           Abgleich mit dem Server gerade nicht möglich – dein Fortschritt ist auf diesem Gerät gesichert. Tippen zum Schließen.
         </div>
       )}
-      <InstallBanner />
       <BetaFeedbackButton />
 
       {/* Cookie-Consent — ePrivacy Directive 2002/58/EC
