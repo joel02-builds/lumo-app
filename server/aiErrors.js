@@ -15,6 +15,7 @@
  *   budget           unser eigenes Tagesbudget ist erreicht (server/aiBudget.js), kein API-Aufruf
  *   timeout          unser 55-s-Timer oder SDK-Timeout
  *   parse            leere oder nicht lesbare Antwort
+ *   client_abort     der Nutzer hat verlassen (Abbruch-Signal), kein Fehler – nur fürs Log (Nr. 24)
  *   other            alles andere
  *
  * Die Zuordnung liest nur technische Felder (status, name, Fehlertyp, Meldung der API) –
@@ -44,10 +45,13 @@ function apiText(err) {
   return `${err?.message ?? ''} ${body}`;
 }
 
-/** @returns {'input_too_long'|'output_too_long'|'overloaded'|'config'|'billing'|'budget'|'timeout'|'parse'|'other'} */
+/** @returns {'input_too_long'|'output_too_long'|'overloaded'|'config'|'billing'|'budget'|'timeout'|'parse'|'client_abort'|'other'} */
 export function classifyAiError(err) {
   if (!err) return 'other';
   if (err.name === 'AiBudgetError') return 'budget';
+  // Verlassen (Ausweg im Warte-Bildschirm): Das SDK meldet APIUserAbortError, askLumo ClientAbortError.
+  // Unser eigener Timeout kommt vorher als request_timeout an und bleibt „timeout“.
+  if (err.name === 'APIUserAbortError' || err.name === 'ClientAbortError') return 'client_abort';
   if (err.message === 'max_tokens_exceeded') return 'output_too_long';
   if (TIMEOUT_RE.test(err.name || '') || TIMEOUT_RE.test(err.message || '')) return 'timeout';
   if (err.message === 'json_parse_error' || err.message === 'empty_response') return 'parse';

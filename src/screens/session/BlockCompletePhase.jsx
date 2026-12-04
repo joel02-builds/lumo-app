@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '../../components/Icon.jsx';
 import confetti from 'canvas-confetti';
 import Button from '../../components/Button.jsx';
@@ -29,13 +29,13 @@ const MESSAGES = {
   ],
   unsicher: [
     'Du hast dich durchgekämpft – das merkt man.',
-    'Angepackt und dranbeigeblieben. Das zählt.',
+    'Angepackt und drangeblieben. Das zählt.',
     'Du hast es versucht. Ich merk mir was noch fehlt.',
     'Der erste Durchgang ist immer der schwerste.',
   ],
   grosse_luecken: [
     'Du hast angefangen – das ist das Schwierigste.',
-    'Dranbeigeblieben, auch wenn es sich schwer anfühlte.',
+    'Drangeblieben, auch wenn es sich schwer anfühlte.',
     'Ich merk mir was noch fehlt. Wir holen das nach.',
   ],
 };
@@ -47,6 +47,8 @@ function randomMessage(status) {
 
 export default function BlockCompletePhase({ block, result, cards, goalType, onContinue, onPause, onAddFlashcards, sprintMode, allBlocks }) {
   const status = result?.status || 'unsicher';
+  // Nr. 12: einmal auswählen, nicht bei jedem Neuzeichnen (vorher wechselte der Satz z. B. beim Aufklappen)
+  const headline = useMemo(() => randomMessage(status), [status]);
   const isGood = status === 'sicher';
   const hasGaps = !isGood && result?.uncertainPoints?.length > 0;
 
@@ -187,7 +189,7 @@ export default function BlockCompletePhase({ block, result, cards, goalType, onC
           lineHeight: '1.2',
           letterSpacing: isGood ? '-0.5px' : '0',
         }}>
-          {randomMessage(status)}
+          {headline}
         </h1>
         <p style={{
           fontSize: '15px',

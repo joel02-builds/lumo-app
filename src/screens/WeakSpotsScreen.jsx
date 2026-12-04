@@ -81,7 +81,7 @@ export default function WeakSpotsScreen({ blocks, flashcards, onBack, onStartBlo
           }}>
             ← Zurück
           </button>
-          <h2 style={{ fontSize: '20px', fontWeight: '700', margin: '0' }}>Mein Lernstand</h2>
+          <h2 aria-level={1} style={{ fontSize: '20px', fontWeight: '700', margin: '0' }}>Mein Lernstand</h2>
         </div>
 
         {/* Mastery Overview */}
@@ -137,7 +137,7 @@ export default function WeakSpotsScreen({ blocks, flashcards, onBack, onStartBlo
             <Icon name="cards" size={22} style={{ color: 'var(--gold)' }} />
             <div style={{ flex: 1 }}>
               <p style={{ fontSize: '14px', fontWeight: '600', color: 'var(--gold)', margin: '0 0 2px' }}>
-                {pendingFlashcards} Karteikarten warten
+                {pendingFlashcards} {pendingFlashcards === 1 ? 'Karteikarte wartet' : 'Karteikarten warten'}
               </p>
               <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: '0' }}>
                 Lumo hat sie aus deinen Lücken erstellt.

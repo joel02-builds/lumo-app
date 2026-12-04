@@ -117,7 +117,7 @@ export default function SettingsScreen({ onBack, blocksAnalyzedTotal, onShowLega
           <button onClick={onBack} style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', fontSize: '14px', cursor: 'pointer' }}>
             ← Zurück
           </button>
-          <h2 style={{ fontSize: '20px', fontWeight: '700', margin: '0' }}>Einstellungen</h2>
+          <h2 aria-level={1} style={{ fontSize: '20px', fontWeight: '700', margin: '0' }}>Einstellungen</h2>
         </div>
 
         <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '8px' }}>

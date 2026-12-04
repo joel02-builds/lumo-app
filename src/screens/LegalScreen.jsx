@@ -84,7 +84,7 @@ export default function LegalScreen({ onBack }) {
           >
             ← Zurück
           </button>
-          <h2 style={{ fontSize: '20px', fontWeight: '700', margin: '0' }}>Rechtliches</h2>
+          <h2 aria-level={1} style={{ fontSize: '20px', fontWeight: '700', margin: '0' }}>Rechtliches</h2>
         </div>
 
         {/* Tab Navigation */}
@@ -103,7 +103,7 @@ export default function LegalScreen({ onBack }) {
         {/* ── TAB: IMPRESSUM ── */}
         {tab === 'impressum' && (
           <section style={{ width: '100%' }}>
-            <h3 style={headingStyle}>Impressum</h3>
+            <h3 aria-level={2} style={headingStyle}>Impressum</h3>
             <p style={textStyle}>
               Angaben gemäß § 5 DDG:
             </p>
@@ -128,27 +128,27 @@ export default function LegalScreen({ onBack }) {
         {/* ── TAB: NUTZUNGSBEDINGUNGEN ── */}
         {tab === 'tos' && (
           <section style={{ width: '100%' }}>
-            <h3 style={headingStyle}>Nutzungsbedingungen</h3>
+            <h3 aria-level={2} style={headingStyle}>Nutzungsbedingungen</h3>
             <p style={{ ...textStyle, marginBottom: '16px' }}>
               Stand: Dezember 2026 · Diese Nutzungsbedingungen gelten für die Verwendung der Webanwendung Lumo
               (nachfolgend „Dienst").
             </p>
 
-            <h4 style={subHeadingStyle}>1. Beschreibung des Dienstes</h4>
+            <h4 aria-level={3} style={subHeadingStyle}>1. Beschreibung des Dienstes</h4>
             <p style={textStyle}>
               Lumo ist eine KI-gestützte Lernanwendung, die es Nutzern ermöglicht, eigene Lernmaterialien hochzuladen
               und mithilfe von Künstlicher Intelligenz aufzubereiten. Lumo befindet sich in einer öffentlichen,
               kostenlosen Beta.
             </p>
 
-            <h4 style={subHeadingStyle}>2. Nutzungsvoraussetzungen</h4>
+            <h4 aria-level={3} style={subHeadingStyle}>2. Nutzungsvoraussetzungen</h4>
             <p style={textStyle}>
               Die Nutzung von Lumo setzt voraus, dass du mindestens 16 Jahre alt bist. Mit der Nutzung bestätigst du,
               diese Altersanforderung zu erfüllen. Für Nutzer unter 18 Jahren ist die Zustimmung eines
               Erziehungsberechtigten erforderlich.
             </p>
 
-            <h4 style={subHeadingStyle}>3. Erlaubte Nutzung</h4>
+            <h4 aria-level={3} style={subHeadingStyle}>3. Erlaubte Nutzung</h4>
             <p style={textStyle}>
               Lumo darf ausschließlich für rechtmäßige Zwecke genutzt werden. Es ist insbesondere untersagt:
             </p>
@@ -159,7 +159,7 @@ export default function LegalScreen({ onBack }) {
               <li>Sicherheitsmechanismen zu umgehen oder den Dienst zu manipulieren</li>
             </ul>
 
-            <h4 style={subHeadingStyle}>4. Deine Inhalte</h4>
+            <h4 aria-level={3} style={subHeadingStyle}>4. Deine Inhalte</h4>
             <p style={textStyle}>
               Du behältst alle Rechte an deinen hochgeladenen Materialien. Indem du Inhalte hochlädst, räumst du uns
               das Recht ein, diese zur Erbringung des Dienstes zu verarbeiten — insbesondere durch Weitergabe an
@@ -171,7 +171,7 @@ export default function LegalScreen({ onBack }) {
               Inhalte zu verwenden und zu übertragen.
             </p>
 
-            <h4 style={subHeadingStyle}>5. KI-generierte Inhalte</h4>
+            <h4 aria-level={3} style={subHeadingStyle}>5. KI-generierte Inhalte</h4>
             <p style={textStyle}>
               Die von Lumo generierten Erklärungen, Zusammenfassungen und Fragen werden durch KI erstellt.
               Diese Inhalte können Fehler enthalten und ersetzen keine professionelle Beratung oder
@@ -179,14 +179,14 @@ export default function LegalScreen({ onBack }) {
               generierten Inhalte.
             </p>
 
-            <h4 style={subHeadingStyle}>6. Verfügbarkeit</h4>
+            <h4 aria-level={3} style={subHeadingStyle}>6. Verfügbarkeit</h4>
             <p style={textStyle}>
               Da sich Lumo in der Beta-Phase befindet, können wir keine dauerhaft störungsfreie Verfügbarkeit
               garantieren. Wir behalten uns vor, den Dienst jederzeit zu ändern, einzuschränken oder einzustellen.
               Es besteht kein Anspruch auf dauerhafte Verfügbarkeit.
             </p>
 
-            <h4 style={subHeadingStyle}>7. Haftungsbeschränkung</h4>
+            <h4 aria-level={3} style={subHeadingStyle}>7. Haftungsbeschränkung</h4>
             <p style={textStyle}>
               Lumo wird als kostenloses Beta-Projekt ohne Gewährleistung zur Verfügung gestellt.
               Wir haften nicht für Schäden, die durch die Nutzung des Dienstes entstehen,
@@ -194,12 +194,12 @@ export default function LegalScreen({ onBack }) {
               den Verlust von Lernmaterialien oder -fortschritten.
             </p>
 
-            <h4 style={subHeadingStyle}>8. Änderungen</h4>
+            <h4 aria-level={3} style={subHeadingStyle}>8. Änderungen</h4>
             <p style={textStyle}>
               Diese Nutzungsbedingungen können sich ändern. Die aktuelle Fassung ist immer in der App abrufbar.
             </p>
 
-            <h4 style={subHeadingStyle}>9. Anwendbares Recht</h4>
+            <h4 aria-level={3} style={subHeadingStyle}>9. Anwendbares Recht</h4>
             <p style={textStyle}>
               Es gilt deutsches Recht. Gerichtsstand ist, soweit gesetzlich zulässig,
               Osnabrück, Deutschland.
@@ -210,15 +210,15 @@ export default function LegalScreen({ onBack }) {
         {/* ── TAB: DATENSCHUTZ ── */}
         {tab === 'privacy' && (
           <section style={{ width: '100%' }}>
-            <h3 style={headingStyle}>Datenschutzerklärung</h3>
+            <h3 aria-level={2} style={headingStyle}>Datenschutzerklärung</h3>
 
-            <h4 style={subHeadingStyle}>1. Wer ist verantwortlich?</h4>
+            <h4 aria-level={3} style={subHeadingStyle}>1. Wer ist verantwortlich?</h4>
             <p style={textStyle}>
               Joel Heiden, Borgloher Senke 1, 49176 Hilter am Teutoburger Wald.
               E-Mail: lumo.perceive@gmail.com
             </p>
 
-            <h4 style={subHeadingStyle}>2. Was speichert Lumo?</h4>
+            <h4 aria-level={3} style={subHeadingStyle}>2. Was speichert Lumo?</h4>
             <p style={textStyle}>
               Lumo speichert deine Lernfortschritte in zwei Bereichen:
             </p>
@@ -257,7 +257,7 @@ export default function LegalScreen({ onBack }) {
               können, kann der gespeicherte Lernstand Personenbezug enthalten.
             </p>
 
-            <h4 style={subHeadingStyle}>3. Cookie — lumo_uid</h4>
+            <h4 aria-level={3} style={subHeadingStyle}>3. Cookie — lumo_uid</h4>
             <p style={textStyle}>
               Wenn du der Server-Synchronisation zustimmst, setzen wir den Cookie <code style={{ background: 'var(--bg-card)', borderRadius: '4px', padding: '1px 5px', fontSize: '12px' }}>lumo_uid</code>.
             </p>
@@ -289,7 +289,7 @@ export default function LegalScreen({ onBack }) {
               Entscheidung zurück. Deine lokalen Daten bleiben dabei erhalten.
             </p>
 
-            <h4 style={subHeadingStyle}>4. Werden Daten an externe Dienste gesendet?</h4>
+            <h4 aria-level={3} style={subHeadingStyle}>4. Werden Daten an externe Dienste gesendet?</h4>
             <p style={textStyle}>
               Ja. Für die KI-Funktionen sendet unser Server Inhalte an die API von Anthropic (anthropic.com):
               das Lernmaterial, das du eingibst oder hochlädst, sowie deine Antworten, Erklärungen und
@@ -321,7 +321,7 @@ export default function LegalScreen({ onBack }) {
               eingebunden, wenn du es antippst, und zwar über die datensparsamere Adresse
               youtube-nocookie.com.
             </p>
-            <h4 style={subHeadingStyle}>Spracheingabe (optional)</h4>
+            <h4 aria-level={3} style={subHeadingStyle}>Spracheingabe (optional)</h4>
             <p style={textStyle}>
               In manchen Bereichen kannst du deine Antwort einsprechen. Das passiert nur, wenn du selbst auf
               den Mikrofon-Knopf tippst. Die Umwandlung von Sprache in Text übernimmt dein Browser, nicht
@@ -329,20 +329,20 @@ export default function LegalScreen({ onBack }) {
               Welche Daten das sind, regelt die Datenschutzerklärung deines Browser-Anbieters. Lumo erhält nur
               den erkannten Text. Wenn du das nicht möchtest, tippe deine Antwort einfach.
             </p>
-            <h4 style={subHeadingStyle}>5. Schriftarten</h4>
+            <h4 aria-level={3} style={subHeadingStyle}>5. Schriftarten</h4>
             <p style={textStyle}>
               Die Schriftarten von Lumo werden von unserem eigenen Server ausgeliefert. Beim Laden der Seite
               wird dafür keine Verbindung zu Google oder anderen Schriftanbietern aufgebaut.
             </p>
 
-            <h4 style={subHeadingStyle}>6. Hosting und Zugriffsdaten</h4>
+            <h4 aria-level={3} style={subHeadingStyle}>6. Hosting und Zugriffsdaten</h4>
             <p style={textStyle}>
               Unser Server wird bei Render (render.com) betrieben, davor ist Cloudflare geschaltet. Beim Aufruf
               von Lumo fallen technisch bedingt Zugriffsdaten an, zum Beispiel IP-Adresse, Zeitstempel und
               aufgerufene Adresse.
             </p>
 
-            <h4 style={subHeadingStyle}>7. Deine Rechte (DSGVO)</h4>
+            <h4 aria-level={3} style={subHeadingStyle}>7. Deine Rechte (DSGVO)</h4>
             <p style={textStyle}>
               Du hast das Recht auf Auskunft, Berichtigung, Löschung und Einschränkung der Verarbeitung
               deiner Daten (Art. 15–18 DSGVO), auf Datenübertragbarkeit (Art. 20 DSGVO) und das Recht,
@@ -372,7 +372,7 @@ export default function LegalScreen({ onBack }) {
               Bei weiteren Fragen zum Datenschutz: lumo.perceive@gmail.com
             </p>
 
-            <h4 style={subHeadingStyle}>8. Änderungen dieser Erklärung</h4>
+            <h4 aria-level={3} style={subHeadingStyle}>8. Änderungen dieser Erklärung</h4>
             <p style={textStyle}>
               Diese Datenschutzerklärung kann sich ändern. Die aktuelle Version ist immer in der App abrufbar.
               Stand: November 2026.

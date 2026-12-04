@@ -33,12 +33,11 @@ export default function SessionTimer({ seconds, totalCards, completedCards, esti
     return null;
   }
 
-  // Karten-Fortschritt: diskret, nur wenn verfügbar
-  function getCardProgress(done, total) {
-    if (!done || !total || total < 2) return null;
-    if (done === 0) return null;
-    if (done === total) return null; // Block ist fertig, kein Timer mehr nötig
-    return `${done} von ${total}`;
+  // Karten-Fortschritt: diskret, nur wenn verfügbar. `current` = Karte, die gerade dran ist (1-basiert);
+  // 0 = kein Kartenteil (z. B. Gesamtblock) → nichts anzeigen.
+  function getCardProgress(current, total) {
+    if (!current || !total || total < 2 || current > total) return null;
+    return `${current} von ${total}`;
   }
 
   // Progressive Sichtbarkeit:

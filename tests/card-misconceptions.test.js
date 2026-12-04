@@ -125,7 +125,9 @@ describe('UI', () => {
 
   it('CM-08 Block nur bei Eintrag, Amber, kein Rot, wird zurückgesetzt', () => {
     for (const v of ['misconception', 'repeatMisconception']) {
-      assert.ok(ui.includes(`{${v} && (`), v + ': Block nicht an Eintrag gebunden');
+      // Seit Nr. 16 (Dez. 2026): in der Antwort-Ansicht nur ohne unbekannten Begriff (der steht oben)
+      const ok = ui.includes(`{${v} && (`) || (v === 'misconception' && ui.includes('{misconception && unknownTerms.length === 0 && ('));
+      assert.ok(ok, v + ': Block nicht an Eintrag gebunden');
     }
     const at = ui.indexOf('Ein Gedanke zum Nachschärfen');
     assert.ok(at > 0);

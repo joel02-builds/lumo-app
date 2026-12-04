@@ -351,7 +351,7 @@ export default function FocusRitualPhase({ onDone, block, allBlocks, sessionStat
                 margin: '0 0 4px',
                 lineHeight: '1.3',
               }}>
-                {mood === 'focused' && 'Alright — heute gehen wir rein.'}
+                {mood === 'focused' && 'Gut – heute gehen wir rein.'}
                 {mood === 'tired' && 'Passt. Dann heute kurz und einfach.'}
                 {mood === 'stressed' && 'Verstanden. Ich halte es übersichtlich.'}
                 {mood === 'overwhelmed' && 'Kein Problem — Schritt für Schritt.'}

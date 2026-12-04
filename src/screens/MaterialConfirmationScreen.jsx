@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import LumoMascot from '../components/LumoMascot.jsx';
 import Button from '../components/Button.jsx';
-import { SUBJECT_COLORS, getSubjectColor } from '../utils/subjectColors.js';
+import { getSubjectColor, pickerColors, COLOR_NAMES } from '../utils/subjectColors.js';
 
 const SUBJECT_LABELS = {
   biologie: 'Biologie',
@@ -62,13 +62,15 @@ export default function AnalysisResultScreen({ blocks, totalBlocks, recommendedO
 
             {/* Farb-Picker */}
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'center' }}>
-              {Object.entries(SUBJECT_COLORS)
-                .filter(([key]) => key !== 'default')
+              {pickerColors()
                 .map(([key, color]) => (
                   <button
                     key={key}
+                    type="button"
                     onClick={() => setSelectedColor(color)}
                     title={SUBJECT_LABELS[key] || key}
+                    aria-label={`Fachfarbe ${COLOR_NAMES[color] || key}`}
+                    aria-pressed={selectedColor === color || (!selectedColor && color === subjectColor)}
                     style={{
                       width: '24px',
                       height: '24px',
