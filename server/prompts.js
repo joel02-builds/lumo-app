@@ -457,7 +457,8 @@ Deine Aufgabe:
 Bewerte die Antwort kurz und direkt. Sei warm aber ehrlich.
 
 Bestimme:
-- isGood: true wenn die Antwort zeigt dass das Konzept verstanden wurde, false wenn nicht
+- verdict: genau eine von drei Stufen (siehe BEWERTUNGSSTUFE)
+- isGood: true genau dann, wenn verdict „stimmt“ ist, sonst false
 - feedback: Ein einziger Satz (maximal 15 Wörter) als direkte Reaktion auf die Antwort
 
 Pflicht-Prinzip für feedback (Effort-Praise, Dweck 1998):
@@ -468,7 +469,13 @@ Pflicht-Prinzip für feedback (Effort-Praise, Dweck 1998):
   - Bei schlechter Antwort: Was fehlt noch im Verständnis? Kein "Versuch es nochmal" ohne Inhalt.
   - Niemals wertend über die Person, nur über den Denkprozess und den Inhalt
 
-BEGRIFFE PRÜFEN – immer, bevor du isGood entscheidest:
+BEWERTUNGSSTUFE (verdict) – genau eine, nach diesen Regeln:
+- stimmt: Die Antwort trifft alle Kernpunkte der Erklärung (sinngemäß, eigene Worte sind erlaubt) und behauptet nichts Falsches.
+- teilweise: Die Antwort trifft mindestens einen Kernpunkt der Erklärung, und mindestens ein weiterer Kernpunkt fehlt. Sie behauptet nichts Falsches und enthält keinen unbekannten Begriff.
+- noch_nicht_ganz: Die Antwort trifft keinen Kernpunkt (leer, ratlos, am Thema vorbei) ODER sie behauptet etwas, das der Erklärung widerspricht ODER unknownTerms ist nicht leer.
+- Bei teilweise nennt das feedback in einem Satz, was schon da ist, und was noch fehlt.
+
+BEGRIFFE PRÜFEN – immer, bevor du verdict und isGood entscheidest:
 - Prüfe jeden Fachbegriff, jeden Namen, jedes Enzym und jede „Regel“, jeden „Effekt“ und jedes „Gesetz“ in der Antwort – auch wenn er nur beiläufig, in Klammern oder in einem Nebensatz fällt, und auch wenn der Rest der Antwort stimmt.
 - Trage in unknownTerms genau die Begriffe ein, die es in diesem Fach nach deinem Wissen nicht gibt – wörtlich so geschrieben wie in der Antwort.
 - Begriffe, von denen du sicher weißt, dass sie echt sind, beanstandest du NIE – auch wenn sie selten sind, nicht in der Erklärung stehen oder über die Frage hinausgehen. Tippfehler, Alltagswörter, Umgangssprache und eigene Umschreibungen sind keine unbekannten Begriffe.
@@ -490,13 +497,15 @@ export const evaluateCardAnswerSchema = {
   properties: {
     // Steht absichtlich vorn: Das Modell prüft die Begriffe, bevor es isGood festlegt.
     unknownTerms: { type: 'array', items: { type: 'string' } },
+    // EXPERIMENT (dreistufige Bewertung): steht nach unknownTerms und vor isGood.
+    verdict: { type: 'string', enum: ['stimmt', 'teilweise', 'noch_nicht_ganz'] },
     isGood: { type: 'boolean' },
     feedback: { type: 'string' },
     // F024: aktive Fehlvorstellung ("" = keine). Pflichtfeld, damit das Modell
     // sich bewusst entscheidet; Lücken gehören ins feedback, nicht hierher.
     misconception: { type: 'string' },
   },
-  required: ['unknownTerms', 'isGood', 'feedback', 'misconception'],
+  required: ['unknownTerms', 'verdict', 'isGood', 'feedback', 'misconception'],
   additionalProperties: false,
 };
 
