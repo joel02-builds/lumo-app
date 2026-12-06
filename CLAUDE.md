@@ -38,6 +38,8 @@ There is **no TypeScript, no router, no state library, no CSS framework, no comp
    - Server SQLite via `POST /api/state`: 2 s debounced, **only if** `localStorage.lumo_cookie_consent === 'accepted'`.
 5. The user is anonymous. An httpOnly cookie `lumo_uid` holds a random session token; only its SHA-256 hash is stored. The server creates a session (and sets the cookie) **only on `/api/state*`**, which the client calls only after consent. Every other route reads an existing cookie but never sets one, so `req.userId` can be `null` there. Any new client call to a sync route must be guarded by the consent check (`tests/cookie-consent.test.js`).
 
+6. Settings → „Daten auf diesem Gerät löschen“ (`LocalDataDelete.jsx`, `utils/localDataDelete.js`) removes IndexedDB `lumo_db`, every localStorage key with the prefix `lumo_` and sessionStorage, and stops all writes meanwhile (`blockStorageWrites`). A new `lumo_*` key is covered automatically; a new storage layer must be added to `deleteLocalData`.
+
 ### One learning session (`src/screens/session/SessionScreen.jsx`)
 
 `FOCUS_RITUAL` (mood check, optional breathing) → `ELABORATION` (what do you already know?) → `CARDS` (`CardLearningPhase`: read, answer, feedback, self-rating, in-session repeat, final recall) → `CHECK` (explain the whole block; AI grades it) → `COMPLETE` (block is marked done **here**, on entering) → `LERNZETTEL` → optional `CONCEPT_MAP` → `SESSION_SUMMARY`.

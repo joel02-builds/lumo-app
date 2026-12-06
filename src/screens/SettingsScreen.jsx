@@ -2,6 +2,7 @@ import { exportProject, importProject, exportProgressReport } from '../utils/pro
 import { deleteServerState, loadServerState } from '../utils/serverSync.js';
 import { useEffect, useRef, useState } from 'react';
 import Icon from '../components/Icon.jsx';
+import LocalDataDelete from '../components/LocalDataDelete.jsx';
 
 export default function SettingsScreen({ onBack, blocksAnalyzedTotal, onShowLegal, onResetOnboarding }) {
   const importRef = useRef(null);
@@ -369,6 +370,8 @@ export default function SettingsScreen({ onBack, blocksAnalyzedTotal, onShowLega
               </div>
             </button>
           )}
+          {/* Lokale Daten: zweistufig, mit Backup-Angebot (utils/localDataDelete.js) */}
+          <LocalDataDelete />
         </div>
 
         {shownBlocksTotal > 0 && (

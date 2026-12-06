@@ -94,7 +94,14 @@ it('PT-08 Entscheidungsliste vorhanden', () => {
 
 it('PT-09 Löschweg existiert wirklich', () => {
   assert.doesNotMatch(text, /Daten zurücksetzen|Backup →/);
-  assert.match(text, /Lokale Daten löschen:<\/strong> Das geht in den Einstellungen deines Browsers/);
+  // Seit Dez. 2026 gibt es den Knopf in Lumo (Einstellungen → „Daten auf diesem Gerät löschen"), den Browser-Weg weiterhin
+  assert.match(text, /Lokale Daten löschen:<\/strong> Einstellungen → „Daten auf diesem Gerät löschen"/);
+  assert.match(text, /Alternativ geht das in den Einstellungen deines Browsers/);
+  assert.doesNotMatch(text, /keinen Knopf/);
+  assert.match(read('src/screens/SettingsScreen.jsx'), /<LocalDataDelete \/>/);
+  assert.ok(read('src/components/LocalDataDelete.jsx').includes('Daten auf diesem Gerät löschen'));
+  // gleiche Aussage in der Entscheidungsliste, weiter als „rechtlich zu prüfen“ geführt
+  assert.match(read('docs/ENTWURF-datenschutz-F006-F007.md'), /rechtlich zu prüfen/);
 });
 
 it('PT-10 lokal, Server und KI widerspruchsfrei', () => {

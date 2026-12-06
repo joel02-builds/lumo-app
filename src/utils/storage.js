@@ -17,7 +17,7 @@
  * Daten-Schema: lumo_v2 (IDB) / lumo_project (localStorage legacy)
  */
 
-const IDB_NAME = 'lumo_db';
+export const IDB_NAME = 'lumo_db';
 const IDB_VERSION = 1;
 const IDB_STORE = 'state';
 const IDB_KEY = 'lumo_v2';
@@ -35,7 +35,13 @@ function openDB() {
         db.createObjectStore(IDB_STORE);
       }
     };
-    req.onsuccess = (e) => resolve(e.target.result);
+    req.onsuccess = (e) => {
+      const db = e.target.result;
+      // Wird die Datenbank gelöscht (Einstellungen → Daten auf diesem Gerät löschen, auch aus einem
+      // anderen Tab), schließen wir die Verbindung sofort. Sonst bliebe das Löschen blockiert.
+      db.onversionchange = () => db.close();
+      resolve(db);
+    };
     req.onerror = (e) => reject(e.target.error);
   });
 }
@@ -231,6 +237,7 @@ export function loadProjectSync() {
  * Beide Layer werden beschrieben (defense in depth).
  */
 export async function saveProjectAsync(data) {
+  if (writesBlocked) return true; // beim Löschen der lokalen Daten: nichts zurückschreiben
   // IDB (primär)
   const idbOk = await idbSet(IDB_KEY, data);
 
@@ -250,6 +257,7 @@ export async function saveProjectAsync(data) {
  */
 export function saveProjectSync(data) {
   // Rückgabe: ob der Schreibvorgang geklappt hat (für den Hinweis „kann nichts speichern“).
+  if (writesBlocked) return true; // beim Löschen der lokalen Daten: absichtlich nichts schreiben
   try {
     localStorage.setItem(LS_KEY, JSON.stringify(data));
     return true;
@@ -257,6 +265,13 @@ export function saveProjectSync(data) {
     return false;
   }
 }
+
+// Während „Daten auf diesem Gerät löschen“ läuft (in diesem und in anderen Tabs), schreibt die App nichts,
+// sonst schriebe der Speicher-Effekt den Stand sofort zurück (utils/localDataDelete.js).
+let writesBlocked = false;
+export const blockStorageWrites = () => { writesBlocked = true; };
+export const unblockStorageWrites = () => { writesBlocked = false; };
+export const areStorageWritesBlocked = () => writesBlocked;
 
 // Ein importiertes Backup ist beim nächsten Start der neueste Stand: Weder der IndexedDB-Stand
 // noch der Server-Stand dürfen es überschreiben (Prüfbericht 2026-12-03, Nr. 10). Der Schlüssel wird
