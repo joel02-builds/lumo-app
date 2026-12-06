@@ -171,7 +171,7 @@ async function scenario(name, fn) {
   if (ONLY !== 'all' && ONLY !== name) return;
   loop.reset(); mem.length = 0;
   ERR_HANG = ['limits', 'abort'].includes(name) ? 0 : HANG_DEFAULT;
-  speedNow = ['limits', 'abort'].includes(name) ? Math.min(SPEED, 0.02) : SPEED;
+  speedNow = name === 'limits' ? Math.min(SPEED, 0.02) : SPEED; // „abort“ braucht echte Dauer: der Abbruch muss mitten im KI-Aufruf kommen
   const t0 = Date.now();
   out(`▶ ${name} …`);
   const extra = await fn();
