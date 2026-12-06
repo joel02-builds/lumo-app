@@ -8,7 +8,7 @@ Stand: 2026-12-06 · Code gelesen auf `main` (`0ccfe9e`) · Anthropic-Doku geles
 |---|---|---|
 | Gibt es heute eine Seiten- oder Token-Grenze für PDFs? | **Nein.** Nur Bytes: 7 MB je Datei und zusammen (Body-Limit 10 MB), höchstens 5 Dateien. Für Text gibt es 32.000 Zeichen, für PDFs nichts Vergleichbares. | belegt (Code) |
 | Was kostet ein großes PDF? | Etwa 0,17–0,26 $ (10 Seiten) bis 1,02–2,86 $ (200 Seiten) je Analyse, inklusive maximaler Ausgabe. Das sind bis zu **95 % des Tagesbudgets (3 $)** für **einen** Aufruf. | gerechnet aus Doku-Faktoren |
-| Wo liegt die Lücke? | Die App **schätzt** ein 7-MB-PDF auf 0,71 $ (197.000 Token), echt können es bis ca. 2,9 $ sein. Das Tagesbudget bremst deshalb zu spät. Wenige große PDFs lassen Lumo für **alle** bis zum nächsten UTC-Tag pausieren. | gerechnet mit den App-Funktionen (`pdfcost`-Skript, siehe 5) |
+| Wo liegt die Lücke? | Die App **schätzt** ein 7-MB-PDF auf 0,71 $ (197.000 Token, gerechnet); ob es echt bis ca. 2,9 $ sind, hängt von der Seitenzahl ab (Annahme: ca. 200 dichte Seiten in 7 MB). Das Tagesbudget bremst deshalb zu spät. Wenige große PDFs lassen Lumo für **alle** bis zum nächsten UTC-Tag pausieren. | App-Schätzung gerechnet mit den App-Funktionen; echte Kosten Annahme |
 | Was passiert bei zu vielen Seiten? | Die Anthropic-Schnittstelle lehnt ab; Lumo zeigt „Das Material ist zu umfangreich. Teile es in kleinere Abschnitte auf." Die genaue Fehlermeldung von Anthropic ist in der Doku **nicht** beschrieben; der Code erkennt Muster wie „maximum of N pdf pages", ob die echte Meldung dazu passt, ist **nicht getestet**. | teils belegt, teils offen |
 | Empfehlung | Vor der Beta: Seitenlimit **50 Seiten** (serverseitig als Näherung prüfen, höchstens ca. 0,81 $ je Aufruf) plus ruhiger Hinweis; 100 Seiten erst, wenn das Tagesbudget angehoben ist (bis 1,49 $ je Aufruf). Details in 7. | Vorschlag |
 
@@ -40,7 +40,8 @@ Stand: 2026-12-06 · Code gelesen auf `main` (`0ccfe9e`) · Anthropic-Doku geles
 | Modell `claude-sonnet-4-6` | Kontext 1 Mio. Token, Ausgabe max. 128K, **3 $ / 15 $ je Mio. Token** (Modellübersicht, gelesen 2026-12-06) |
 | Hinweis der Doku | Dichte PDFs können das Kontextfenster füllen, **bevor** das Seitenlimit erreicht ist; große Anfragen können auch vorher scheitern. Empfohlen: in Abschnitte teilen. |
 | Fehlermeldung bei Überschreitung | **nicht dokumentiert** |
-| Aufschlag für sehr lange Eingaben (über 200.000 Token) bei Sonnet 4.6 | in der gelesenen Tabelle **keiner genannt**, nicht separat geprüft |
+| 1M-Kontext bei Sonnet 4.6 | **Standard, kein Beta-Header nötig**; der Code setzt auch keinen (`server/` enthält kein `betas`/`anthropic-beta`). Quelle: platform.claude.com/docs/en/build-with-claude/context-windows, gelesen 2026-12-06 |
+| Aufschlag für Eingaben über 200.000 Token bei Sonnet 4.6 | **keiner**: „Claude 4.6 and later models … include the full 1M token context window at standard pricing“ (Preisseite, gelesen 2026-12-06) |
 
 Ableitung für Lumo: Mit Sonnet 4.6 gelten 600 Seiten. **Wenn jemand `MODEL` auf ein Modell mit 200K-Kontext wechselt, gilt 100 Seiten** (und alle Kosten- und Größenwerte unten verschieben sich). Darum ist 100 Seiten auch die „sichere" Obergrenze, die modellunabhängig gilt.
 
@@ -63,8 +64,10 @@ Zum Vergleich: der Höchstwert beim eingefügten Text (32.000 Zeichen ≈ 10.700
 
 | Fall | App schätzt | Echt (Spanne aus 4) |
 |---|---|---|
-| PDF mit 7 MB | 197.136 Token → reserviert **0,71 $** | 200 Seiten: 1,02–2,86 $ |
-| PDF mit 1 MB | 29.297 Token → 0,21 $ | 10–60 Seiten: 0,17–0,95 $ |
+| PDF mit 7 MB | 197.136 Token → reserviert **0,71 $** (gerechnet) | **Annahme:** 200 Seiten → 1,02–2,86 $ |
+| PDF mit 1 MB | 29.297 Token → 0,21 $ (gerechnet) | **Annahme:** 10–60 Seiten → 0,17–0,95 $ |
+
+Die Seitenzahlen pro Dateigröße sind Annahmen (nicht gemessen); belegt ist nur, was die App schätzt.
 
 Folge: Die **Reservierung** vor dem Aufruf ist zu klein, die **Abrechnung danach** stimmt (echte Tokens). Parallele große PDFs können das Budget also kurz überlaufen (Code-Kommentar: „höchstens um einen Aufruf"; hier eher um mehrere).
 
@@ -111,7 +114,6 @@ Folge: Die **Reservierung** vor dem Aufruf ist zu klein, die **Abrechnung danach
 | Wie lange dauert eine Analyse mit 50 / 100 / 200 echten Seiten? Läuft das in die 55 s? | Messung mit 1–2 echten PDFs (je ein Aufruf, geschätzt 0,2–1 $), nur mit deiner Freigabe |
 | Wie viele Seiten haben die PDFs deiner Tester typischerweise? | du / Tester-Feedback |
 | Echte Fehlermeldung von Anthropic bei > 600 Seiten oder zu langem Prompt | ein Aufruf mit Testdatei, mit Freigabe |
-| Aufschlag für Eingaben über 200.000 Token bei Sonnet 4.6 | Preisseite im Konto gegenlesen |
 | Ob Zählen von `/Type /Page` bei den Exportprogrammen deiner Zielgruppe (Word, Preview, Scanner-Apps, Google Docs) funktioniert | Messung mit je einem Beispiel pro Programm |
 
 ## 9. Quellen
