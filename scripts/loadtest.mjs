@@ -60,6 +60,7 @@ const PROFILE = {
 };
 const ERR_OVERLOADED = Number(opt('--err', '0.05')); // 529 von Anthropic
 const HANG_DEFAULT = Number(opt('--hang', '0.02')); // hängt bis zum Server-Timeout (55 s / 90 s)
+let speedNow = SPEED; // „limits“/„abort“ zählen Gates, keine Zeiten: immer schnell (sonst Stunden)
 let ERR_HANG = HANG_DEFAULT; // in „limits“ und „abort“ aus: Die Gate-Zählung soll nicht am Timeout hängen
 const mockStats = { calls: 0, aborted: 0, maxParallel: 0, now: 0 };
 function routeOf(schema) {
@@ -84,7 +85,7 @@ srv.__setClientForTesting({
       const prof = PROFILE[route];
       mockStats.calls++; mockStats.now++; mockStats.maxParallel = Math.max(mockStats.maxParallel, mockStats.now);
       const r = rnd();
-      const ms = (prof.s[0] + rnd() * (prof.s[1] - prof.s[0])) * 1000 * SPEED;
+      const ms = (prof.s[0] + rnd() * (prof.s[1] - prof.s[0])) * 1000 * speedNow;
       const finalMessage = () => new Promise((resolve, reject) => {
         let done = false;
         const finish = (fn) => { if (!done) { done = true; mockStats.now--; clearTimeout(t); fn(); } };
@@ -170,11 +171,14 @@ async function scenario(name, fn) {
   if (ONLY !== 'all' && ONLY !== name) return;
   loop.reset(); mem.length = 0;
   ERR_HANG = ['limits', 'abort'].includes(name) ? 0 : HANG_DEFAULT;
+  speedNow = ['limits', 'abort'].includes(name) ? Math.min(SPEED, 0.02) : SPEED;
   const t0 = Date.now();
   out(`▶ ${name} …`);
   const extra = await fn();
   result[name] = { dauerS: Math.round((Date.now() - t0) / 1000), ...snap(), routen: summarize(name), ...extra };
   out(`  fertig in ${result[name].dauerS} s`);
+  out('  ' + JSON.stringify(result[name]));
+  if (OUT) (await import('node:fs')).writeFileSync(OUT, JSON.stringify({ result, records }, null, 1));
   await sleep(1000);
 }
 let ipSeq = 1;
