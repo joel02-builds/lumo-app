@@ -2,6 +2,8 @@
 
 Misst, wie gut und wie schnell Lumo Lernkarten erzeugt. Nur Skripte, kein Produktionscode.
 
+> **Stand: unvollständig – M07–M12 und V1 fehlen.** Der erste Lauf (2026-12-06) brach nach 16 von 36 Matrix-Aufrufen ab, weil das Guthaben des Test-Schlüssels leer war („credit balance too low“). Gemessen sind M01–M05 in allen drei Stimmungen und M06 nur mit Standard. Nicht gelaufen: M06 müde/gestresst, M07–M12 (auch der lange Block M12) und das gesamte Experiment V1. Die Messwerte stehen in der Beschreibung von PR #87.
+
 | Datei | Zweck |
 |---|---|
 | `golden-set-cards.json` | 12 Lernblöcke (Biologie, Geschichte, VWL, Statistik, Informatik, Psychologie, Jura, Physik, Englisch-Stichpunkte, ein langer Block) und die drei Stimmungen |
