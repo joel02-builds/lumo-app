@@ -9,6 +9,7 @@ import HighlightedText from '../../components/HighlightedText.jsx';
 import { lumoApi } from '../../api/lumo.js';
 import { BUDGET_PAUSE_MESSAGE, isBudgetPause, pauseOr } from '../../utils/budgetPause.js';
 import { answerBoxText } from '../../utils/answerBox.js';
+import { verdictOf, verdictView } from '../../utils/cardVerdict.js';
 import { startCardRequest } from '../../utils/cardRequest.js';
 import YoutubePanel from '../../components/YoutubePanel.jsx';
 import { getBlockColor } from '../../utils/subjectColors.js';
@@ -45,6 +46,8 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
   const [animating, setAnimating] = useState(false);
   const [sending, setSending] = useState(false);
   const [isGoodAnswer, setIsGoodAnswer] = useState(false);
+  // Dreistufiges Urteil (nur Anzeige): 'stimmt' | 'teilweise' | 'noch_nicht_ganz' | null (technischer Fehler)
+  const [verdict, setVerdict] = useState(null);
   const [finalFeedback, setFinalFeedback] = useState(null);
   const [finalSending, setFinalSending] = useState(false);
   const [showBreakSuggestion, setShowBreakSuggestion] = useState(false);
@@ -221,6 +224,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
   const answerBox = answerBoxText({ isGood: isGoodAnswer, evalFailed, card: currentCard });
   // Der Verweis auf die Musterantwort steht nur da, wenn die Box darunter sie auch zeigt.
   const answerHint = isGoodAnswer ? '' : unknownTerms.length > 0 ? 'Ein Begriff ist mir neu' : answerBox ? 'Vergleiche mit der Musterantwort' : '';
+  const verdictInfo = verdictView({ verdict, unknownTerms });
   const progress = cards.length > 0 ? currentIndex / cards.length : 0;
 
   // Karten-Fortschritt nach oben melden (für den SessionTimer): die Karte, die gerade dran ist
@@ -285,6 +289,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
       setMisconception(typeof result.misconception === 'string' ? result.misconception : '');
       setUnknownTerms(Array.isArray(result.unknownTerms) ? result.unknownTerms : []);
       setIsGoodAnswer(result.isGood);
+      setVerdict(verdictOf(result));
       setEvalFailed(false);
       // K-01: answerResults + weakCardQueue werden jetzt in handleRating gesetzt
       // (wenn der User eine der 4 Rating-Buttons klickt), nicht hier.
@@ -306,6 +311,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
       setMisconception('');
       setUnknownTerms([]);
       setIsGoodAnswer(null);
+      setVerdict(null);
       setEvalFailed(true);
       setRewardMessage('');
       setPhase('feedback');
@@ -435,6 +441,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
       setMisconception('');
       setUnknownTerms([]);
       setIsGoodAnswer(false);
+      setVerdict(null);
       setPhase('answering');
     } else {
       handleNext();
@@ -1853,7 +1860,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
                     fontSize: '18px',
                     flexShrink: 0,
                   }}>
-                    {isGoodAnswer ? '✓' : unknownTerms.length > 0 ? '?' : '↺'}
+                    {verdictInfo.icon}
                   </div>
                   <div>
                     <p style={{
@@ -1862,16 +1869,15 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
                       color: isGoodAnswer ? 'var(--green)' : 'var(--amber, #C47A2B)',
                       margin: '0 0 1px',
                     }}>
-                      {isGoodAnswer ? (rewardMessage || 'Gut angesetzt.') : unknownTerms.length > 0 ? 'Kurz nachgefragt' : 'Noch nicht ganz'}
+                      {verdictInfo.headline}
                     </p>
-                    {answerHint && (
+                    {(answerHint || (isGoodAnswer ? rewardMessage : '')) && (
                       <p style={{
-                        fontSize: '12px',
+                        fontSize: '13px',
                         color: 'var(--text-secondary)',
                         margin: '0',
-                        opacity: 0.8,
                       }}>
-                        {answerHint}
+                        {answerHint || rewardMessage}
                       </p>
                     )}
                   </div>

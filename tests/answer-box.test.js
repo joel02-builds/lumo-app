@@ -49,5 +49,6 @@ it('AX-04 Verweis nur mit Box', () => {
   assert.doesNotMatch(ui, /Schau dir die Musterantwort an/, 'bei guten Antworten gibt es keine Box');
   assert.equal(ui.match(/'Vergleiche mit der Musterantwort'/g)?.length, 1);
   assert.match(ui, /const answerHint = isGoodAnswer \? '' : unknownTerms\.length > 0 \? 'Ein Begriff ist mir neu' : answerBox \? 'Vergleiche mit der Musterantwort' : '';/);
-  assert.match(ui, /\{answerHint && \(/);
+  // Unter „Stimmt.“ steht stattdessen das Lob (rewardMessage); der Verweis selbst bleibt an die Box gebunden
+  assert.match(ui, /\{\(answerHint \|\| \(isGoodAnswer \? rewardMessage : ''\)\) && \(/);
 });
