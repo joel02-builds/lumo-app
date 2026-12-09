@@ -7,9 +7,13 @@
  *   Analyse   10 / Stunde je Sitzung (Cookie lumo_uid) und zusätzlich 40 / Stunde je IP.
  *             Ohne Sitzung gilt nur die IP-Grenze. Neue Cookies umgehen die Sitzungsgrenze,
  *             nicht aber die IP-Grenze; das Tagesbudget (aiBudget.js) bremst die Kosten.
- *   /api/state  120 / 15 Min je IP. Ein aktiver Lerner synct grob 3–10-mal je 15 Min
+ *   /api/state  120 / 15 Min je SITZUNG (Cookie lumo_uid); ohne Sitzung je IP. Zusätzlich eine
+ *             IP-Obergrenze von 600 / 15 Min. Ein aktiver Lerner synct grob 3–10-mal je 15 Min
  *             (2-s-Entprellung, nur bei Änderungen am gespeicherten Stand) plus 1 Abruf beim Start.
- *             120 reichen für etwa 12–40 gleichzeitig Lernende hinter einer IP.
+ *             Vorher zählte nur die IP (120): ein Hörsaal hinter einer IP teilte sich 120 Anfragen,
+ *             Lasttest #85: 15 Nutzer → 345 von 450 Anfragen 429. Jetzt hat jede Sitzung ihr eigenes
+ *             Kontingent; die IP-Obergrenze (600 ≈ 60–200 Lernende je IP) bremst nur Missbrauch, etwa
+ *             frei erfundene Cookies, die die Sitzungsgrenze umgehen würden.
  *   alles andere unter /api  200 / 15 Min je IP, ohne /api/health und ohne /api/state.
  *
  * Bei 429 bekommt der Client die Wartezeit: Header Retry-After und retryAfter (Sekunden) im Body.
@@ -27,7 +31,8 @@ const LEGACY_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-
 export const LIMITS = {
   analyzePerSession: { max: 10, windowMs: 60 * 60 * 1000 },
   analyzePerIp: { max: 40, windowMs: 60 * 60 * 1000 },
-  state: { max: 120, windowMs: 15 * 60 * 1000 },
+  state: { max: 120, windowMs: 15 * 60 * 1000 }, // je Sitzung, ohne Sitzung je IP
+  stateIp: { max: 600, windowMs: 15 * 60 * 1000 }, // Obergrenze je IP über alle Sitzungen
   api: { max: 200, windowMs: 15 * 60 * 1000 },
 };
 
@@ -88,7 +93,15 @@ export function mountRateLimits(app) {
     skip: (req) => fullPath(req) === '/api/health' || fullPath(req).startsWith('/api/state'),
   }));
 
-  app.use('/api/state', rateLimit({ ...common, ...LIMITS.state, keyGenerator: ipKey, message: body(busyText) }));
+  // Zuerst die IP-Obergrenze, dann das Kontingent der Sitzung (ohne gültiges Cookie: der IP).
+  app.use('/api/state', rateLimit({ ...common, ...LIMITS.stateIp, keyGenerator: ipKey, message: body(busyText), identifier: 'state-ip' }));
+  app.use('/api/state', rateLimit({
+    ...common,
+    ...LIMITS.state,
+    keyGenerator: (req) => sessionKey(req) ?? 'ip:' + ipKey(req),
+    message: body(busyText),
+    identifier: 'state-session',
+  }));
 
   // Zuerst die IP-Obergrenze, dann die Sitzungsgrenze (nur mit Sitzung).
   app.use('/api/analyze', rateLimit({
