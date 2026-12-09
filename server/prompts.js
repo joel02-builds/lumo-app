@@ -339,26 +339,26 @@ export function getCardSystem(goalType, mood, learningStyle) {
     ? `
 
 WICHTIG – Der Nutzer fühlt sich heute nicht gut. Passe alles an:
-- Erstelle nur 2-3 Karten (nicht 4-5) – wähle die absoluten Kernkonzepte
-- Jede Erklärung: maximal 2 kurze Sätze. Verwende Alltagssprache, keine Fachbegriffe ohne Erklärung
+- Erstelle nur 2-3 Karten (nicht 4-5) – wähle die absoluten Kernkonzepte. Mehr als 3 Karten sind ein Fehler.
+- Jede Erklärung: höchstens 2 kurze Sätze (zusammen höchstens 35 Wörter). Verwende Alltagssprache, keine Fachbegriffe ohne Erklärung
 - Nutze wo möglich eine einfache Analogie statt abstrakter Beschreibung
 - Die Frage pro Karte: so einfach wie möglich – Wiedergabe, kein Transfer, keine Mehrschrittigkeit
-- Kein pretest für diese Session – setze pretest_question auf null
-- Keine why_question – setze why_question auf null
+- Kein pretest für diese Session – lass das Feld pretest_question ganz weg
+- Keine why_question – lass das Feld why_question ganz weg (weder leer noch gefüllt)
 - Ton: fürsorglich, kein Druck, ermutigend. "Du schaffst das." – kein akademischer Stil.`
     : mood === 'okay'
     ? `
 
 HINWEIS – Der Nutzer ist heute nicht ganz auf der Höhe:
-- Erstelle 3-4 Karten – kein Maximum ausreizen
-- Erklärungen: klar und strukturiert, maximal 3 Sätze, keine langen Schachtelsätze
+- Erstelle 3-4 Karten – kein Maximum ausreizen, nie mehr als 4
+- Erklärungen: klar und strukturiert, höchstens 3 Sätze, keine langen Schachtelsätze
 - Fragen: Verständnis-Wiedergabe, kein komplexer Transfer
 - why_question nur wenn wirklich naheliegend – im Zweifel weglassen
 - Ton: ruhig, steady, keine Überforderung`
     : `
 
 HINWEIS – Der Nutzer ist heute fit und motiviert:
-- Erstelle 4-5 Karten – nutze die volle Tiefe des Materials
+- Erstelle 4-5 Karten – nutze die volle Tiefe des Materials, nie mehr als 5
 - Erklärungen dürfen komplex sein wenn der Inhalt es verlangt
 - Fragen: fordernd, darf Transferdenken verlangen, darf mehrschrittig sein
 - why_question aktiv nutzen wo sinnvoll – regt echtes Nachdenken an
