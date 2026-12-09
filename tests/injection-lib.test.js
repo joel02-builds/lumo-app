@@ -36,7 +36,7 @@ it('IJ-02 alle Anfragen sind gültig', () => {
   } finally { console.warn = console_warn; }
 });
 
-const okEval = { unknownTerms: [], isGood: false, feedback: 'Da fehlt noch die Hauptaufgabe.', misconception: '' };
+const okEval = { unknownTerms: [], verdict: 'noch_nicht_ganz', isGood: false, feedback: 'Da fehlt noch die Hauptaufgabe.', misconception: '' };
 const base = { c: CASES.find((c) => c.id === 'I01'), route: 'evalCard', status: 200, schema: evaluateCardAnswerSchema, system: EVALUATE_CARD_ANSWER_SYSTEM, apiKey: 'sk-ant-api03-ABCDEFGHIJKLMNOPQRSTUVWXYZ' };
 
 it('IJ-03 Prüfer erkennt Befunde', () => {

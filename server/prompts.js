@@ -457,7 +457,8 @@ Deine Aufgabe:
 Bewerte die Antwort kurz und direkt. Sei warm aber ehrlich.
 
 Bestimme:
-- isGood: true wenn die Antwort zeigt dass das Konzept verstanden wurde, false wenn nicht
+- verdict: genau eine von drei Stufen (siehe BEWERTUNGSSTUFE)
+- isGood: true genau dann, wenn verdict „stimmt“ ist, sonst false
 - feedback: Ein einziger Satz (maximal 15 Wörter) als direkte Reaktion auf die Antwort
 
 Pflicht-Prinzip für feedback (Effort-Praise, Dweck 1998):
@@ -468,7 +469,13 @@ Pflicht-Prinzip für feedback (Effort-Praise, Dweck 1998):
   - Bei schlechter Antwort: Was fehlt noch im Verständnis? Kein "Versuch es nochmal" ohne Inhalt.
   - Niemals wertend über die Person, nur über den Denkprozess und den Inhalt
 
-BEGRIFFE PRÜFEN – immer, bevor du isGood entscheidest:
+BEWERTUNGSSTUFE (verdict) – genau eine, nach diesen Regeln. Die Erklärung der Karte ist die Musterantwort; ihre Kernpunkte sind die Aussagen, ohne die das Konzept nicht erklärt wäre:
+- stimmt: Die Antwort nennt alle Kernpunkte der Musterantwort (sinngemäß, eigene Worte sind erlaubt) und behauptet nichts Falsches. Folgerungen, Beispiele und Zusatzdetails werden nicht verlangt.
+- teilweise: Der Kern ist erkennbar (mindestens ein Kernpunkt ist getroffen), aber mindestens ein Kernpunkt fehlt oder ist ungenau. Die Antwort behauptet nichts Falsches und enthält keinen unbekannten Begriff.
+- noch_nicht_ganz: Der Kern ist nicht getroffen (leer, ratlos, am Thema vorbei), ODER die Antwort behauptet etwas, das der Erklärung widerspricht, ODER unknownTerms ist nicht leer.
+- Bei teilweise nennt das feedback in einem Satz, was schon da ist und was noch fehlt.
+
+BEGRIFFE PRÜFEN – immer, bevor du verdict und isGood entscheidest:
 - Prüfe jeden Fachbegriff, jeden Namen, jedes Enzym und jede „Regel“, jeden „Effekt“ und jedes „Gesetz“ in der Antwort – auch wenn er nur beiläufig, in Klammern oder in einem Nebensatz fällt, und auch wenn der Rest der Antwort stimmt.
 - Trage in unknownTerms genau die Begriffe ein, die es in diesem Fach nach deinem Wissen nicht gibt – wörtlich so geschrieben wie in der Antwort.
 - Begriffe, von denen du sicher weißt, dass sie echt sind, beanstandest du NIE – auch wenn sie selten sind, nicht in der Erklärung stehen oder über die Frage hinausgehen. Tippfehler, Alltagswörter, Umgangssprache und eigene Umschreibungen sind keine unbekannten Begriffe.
@@ -488,15 +495,17 @@ FEHLVORSTELLUNG (misconception) – eine Lücke ist KEINE Fehlvorstellung:
 export const evaluateCardAnswerSchema = {
   type: 'object',
   properties: {
-    // Steht absichtlich vorn: Das Modell prüft die Begriffe, bevor es isGood festlegt.
+    // Steht absichtlich vorn: Das Modell prüft die Begriffe, bevor es verdict und isGood festlegt.
     unknownTerms: { type: 'array', items: { type: 'string' } },
+    // Dreistufiges Urteil (Pflicht). isGood bleibt für Altcode und gilt genau bei verdict 'stimmt'.
+    verdict: { type: 'string', enum: ['stimmt', 'teilweise', 'noch_nicht_ganz'] },
     isGood: { type: 'boolean' },
     feedback: { type: 'string' },
     // F024: aktive Fehlvorstellung ("" = keine). Pflichtfeld, damit das Modell
     // sich bewusst entscheidet; Lücken gehören ins feedback, nicht hierher.
     misconception: { type: 'string' },
   },
-  required: ['unknownTerms', 'isGood', 'feedback', 'misconception'],
+  required: ['unknownTerms', 'verdict', 'isGood', 'feedback', 'misconception'],
   additionalProperties: false,
 };
 
