@@ -18,7 +18,9 @@
  */
 import { writeFileSync } from 'node:fs';
 import { SET, materials, wordCount, VARIANTS, countOptional, checkCards, pct, mean, costOf, PRICES, cardsForJudge, JUDGE_SYSTEM, judgeSchema, CARDS_MAX_TOKENS, MAX_BLOCK_CHARS } from './golden-set-cards-lib.mjs';
-import { getCardSystem } from '../server/prompts.js';
+import { pathToFileURL } from 'node:url';
+import { resolve as resolvePath } from 'node:path';
+import { enforceCardRules } from '../server/cardRules.js';
 
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(n); return i === -1 ? d : args[i + 1]; };
@@ -27,13 +29,21 @@ const OUT = opt('--out', null);
 const ONLY = opt('--only', null)?.split(',');
 const MOODS = opt('--moods', null)?.split(',');
 const JUDGE_MODEL = opt('--judge-model', 'claude-haiku-4-5');
+// Vergleichsmessungen (Karten-Regeln): --prompts <Datei> nimmt einen anderen Systemprompt (z. B. den alten aus git show),
+// --runs N wiederholt jede Zelle, --no-judge spart die zweite KI, --enforce wendet server/cardRules.js auf die Antwort an
+// und prüft danach (misst, was der Nutzer nach der Erzwingung bekommt; die Rohwerte stehen in rohVerstoesse).
+const PROMPTS_FILE = opt('--prompts', null);
+const RUNS = Number(opt('--runs', '1'));
+const NO_JUDGE = args.includes('--no-judge');
+const ENFORCE = args.includes('--enforce');
+const { getCardSystem } = await import(PROMPTS_FILE ? pathToFileURL(resolvePath(PROMPTS_FILE)).href : '../server/prompts.js');
 const MODEL = 'claude-sonnet-4-6'; // wie server/index.js (MODEL); beide zusammen ändern
 const CARDS_TIMEOUT_MS = 90000;
 const PAUSE_MS = 1000;
 
 const mats = materials().filter((m) => !ONLY || ONLY.includes(m.id));
 const moods = SET.moods.filter((m) => !MOODS || MOODS.includes(m.id));
-const nMatrix = mats.length * moods.length;
+const nMatrix = mats.length * moods.length * RUNS;
 const nVariant = args.includes('--no-variant') ? 0 : mats.length;
 const EST_CALL = 0.05, EST_JUDGE = 0.008;
 console.log(`Materialien ${mats.length}, Stimmungen ${moods.length}: Matrix ${nMatrix} Aufrufe + ${nMatrix} Prüfungen, Experiment ${nVariant} Aufrufe`);
@@ -101,7 +111,15 @@ async function runOne({ phase, mat, mood, variant, withJudge }) {
   if (r.usage) tally.cost += costOf(r.usage);
   const row = { phase, material: mat.id, woerter: wordCount(mat.content), mood: mood.id, variant, nr: tally.calls, ms: r.ms, ttft: r.ttft, stopReason: r.stopReason ?? null, inTok: r.usage?.input_tokens ?? null, outTok: r.usage?.output_tokens ?? null, fehler: r.error ?? null };
   if (!r.error) {
-    const c = checkCards({ res: r, mood, schema });
+    const roh = checkCards({ res: r, mood, schema });
+    let c = roh;
+    if (ENFORCE && r.data) {
+      const e = enforceCardRules(r.data, mood.mood);
+      c = checkCards({ res: { ...r, data: e.data }, mood, schema });
+      row.erzwungen = { abgeschnitten: e.cut, geleert: e.cleared };
+      row.rohVerstoesse = roh.verstoesse;
+      row.rohKarten = roh.info.karten;
+    }
     Object.assign(row, { verstoesse: c.verstoesse, ...c.info, gueltig: c.gueltig });
     if (withJudge && r.data) { const u = await judge(mat, r.data); row.ausserhalb = u; }
   }
@@ -111,7 +129,7 @@ async function runOne({ phase, mat, mood, variant, withJudge }) {
   await new Promise((x) => setTimeout(x, PAUSE_MS));
 }
 
-for (const mat of mats) for (const mood of moods) await runOne({ phase: 'Matrix', mat, mood, variant: 'V0', withJudge: true });
+for (let run = 0; run < RUNS; run++) for (const mat of mats) for (const mood of moods) await runOne({ phase: 'Matrix', mat, mood, variant: 'V0', withJudge: !NO_JUDGE });
 if (nVariant) {
   const standard = SET.moods.find((m) => m.id === 'standard');
   for (const mat of mats) await runOne({ phase: 'Exp', mat, mood: standard, variant: 'V1', withJudge: false });
