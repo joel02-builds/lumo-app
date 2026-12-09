@@ -245,10 +245,7 @@ it('PDF + TXT → beide Inhalte gelangen in die Analyse', async () => {
     topic: 'T',
     materialText: txt,
     // kleines, aber echtes PDF-Gerüst: der Server prüft jetzt Kopf (%PDF-) und Seiten (server/pdfPages.js)
-    files: [{ base64: Buffer.from('%PDF-1.4
-1 0 obj<</Type/Catalog>>endobj
-trailer<</Root 1 0 R>>
-%%EOF').toString('base64'), mediaType: 'application/pdf', name: 's.pdf' }],
+    files: [{ base64: Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF').toString('base64'), mediaType: 'application/pdf', name: 's.pdf' }],
   });
   assert.strictEqual(status, 200);
   const content = mockState.lastRequestBody?.messages?.[0]?.content ?? [];
