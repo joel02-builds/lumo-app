@@ -244,7 +244,11 @@ it('PDF + TXT → beide Inhalte gelangen in die Analyse', async () => {
   const { status, json } = await post({
     topic: 'T',
     materialText: txt,
-    files: [{ base64: 'JVBE', mediaType: 'application/pdf', name: 's.pdf' }],
+    // kleines, aber echtes PDF-Gerüst: der Server prüft jetzt Kopf (%PDF-) und Seiten (server/pdfPages.js)
+    files: [{ base64: Buffer.from('%PDF-1.4
+1 0 obj<</Type/Catalog>>endobj
+trailer<</Root 1 0 R>>
+%%EOF').toString('base64'), mediaType: 'application/pdf', name: 's.pdf' }],
   });
   assert.strictEqual(status, 200);
   const content = mockState.lastRequestBody?.messages?.[0]?.content ?? [];
