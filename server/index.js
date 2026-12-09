@@ -83,6 +83,7 @@ import {
   GENERATE_FLASHCARDS_REQ,
   YOUTUBE_VIDEOS_REQ,
 } from './validation.js';
+import { enforceCardRules } from './cardRules.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -879,7 +880,11 @@ app.post('/api/generate-cards', async (req, res) => {
       timeoutMs: CARDS_TIMEOUT_MS,
       signal: clientAbortController.signal,
     });
-    res.json({ data });
+    // Kartenregeln je Stimmung erzwingen (server/cardRules.js): Das Modell hält Zahl und Zusatzfragen nicht
+    // zuverlässig ein. Nur Zähler im Log, kein Inhalt.
+    const { data: ruled, cut, cleared } = enforceCardRules(data, mood);
+    if (cut || cleared) console.log(`[cards] Regeln erzwungen: mood=${mood ?? '-'} abgeschnitten=${cut} geleert=${cleared}`);
+    res.json({ data: ruled });
   } catch (err) {
     // Keine Antwort senden, wenn der Client schon weg ist.
     if (!clientAborted && !res.headersSent) sendFriendlyError(res, err);
