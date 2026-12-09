@@ -13,6 +13,7 @@ import Icon from '../../components/Icon.jsx';
 import LumoMascot from '../../components/LumoMascot.jsx';
 import { readFileAsBase64, readFileAsText } from '../../utils/fileReader.js';
 import { TOPIC_MAX_CHARS } from '../../utils/topic.js';
+import { pdfProblemText } from '../../utils/pdfPages.js';
 
 // Muss zum Server passen: /api/analyze nimmt höchstens 10 MB JSON an
 // (server/index.js). base64 vergrößert Dateien um ein Drittel → 7 MB Rohdaten
@@ -157,6 +158,14 @@ export default function OnboardingScreen1({ onNext, skipIntro = false, onBack = 
     if (!allowed.includes(file.type) && !file.name.match(/\.(pdf|txt)$/i)) {
       setFileError('Nur PDF oder TXT erlaubt');
       return null;
+    }
+    // Vorprüfung: zu viele Seiten oder nicht lesbar (verschlüsselt, kein PDF) – ruhiger Hinweis sofort,
+    // statt erst nach dem Warten. Zählt vorsichtig (nie zu viel); der Server prüft verbindlich.
+    if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
+      try {
+        const problem = pdfProblemText(new Uint8Array(await file.arrayBuffer()));
+        if (problem) { setFileError(problem); return null; }
+      } catch { /* Vorprüfung nicht möglich: der Server entscheidet */ }
     }
     const [b64, txt] = await Promise.all([readFileAsBase64(file), readFileAsText(file).catch(() => '')]);
     return { name: file.name, base64: b64, mediaType: file.type || 'application/octet-stream', text: txt || '' };

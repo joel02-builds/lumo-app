@@ -67,6 +67,7 @@ import { sanitizeClientError } from './clientError.js';
 import { classifyAiError, userMessageFor, FRIENDLY_ERROR, TIMEOUT_ERROR } from './aiErrors.js';
 import { cacheControlFor, REVALIDATE_CACHE } from './cachePolicy.js';
 import { createAiBudget, limitFromEnv, costUsd, estimateInputTokens, estimateTokensFromChars } from './aiBudget.js';
+import { inspectPdf, pdfTokenEstimate, MAX_PDF_PAGES, PDF_TOO_MANY_PAGES_TEXT, PDF_UNREADABLE_TEXT } from './pdfPages.js';
 import {
   validate,
   ANALYZE_REQ,
@@ -413,7 +414,7 @@ function estimateAbortedCost({ err, startUsage, receivedChars, estimatedInput })
   return costUsd({ input_tokens: estimatedInput });
 }
 
-async function askLumo({ route, system, userContent, schema, maxTokens = 2048, signal: externalSignal, timeoutMs = CLAUDE_TIMEOUT_MS } = {}) {
+async function askLumo({ route, system, userContent, schema, maxTokens = 2048, signal: externalSignal, timeoutMs = CLAUDE_TIMEOUT_MS, knownFileTokens = null } = {}) {
   // P-BE-07: Globales Concurrency-Gate — wirft AiCapacityError wenn MAX_CONCURRENT_AI erreicht.
   if (_activeAiCalls >= MAX_CONCURRENT_AI) {
     const e = new Error('ai_at_capacity');
@@ -454,7 +455,7 @@ async function askLumo({ route, system, userContent, schema, maxTokens = 2048, s
   let startUsage = null; // aus message_start: echte Eingabe-Tokens, auch wenn der Aufruf abbricht
   let receivedChars = 0; // nur die Länge, für die Schätzung abgebrochener Antworten
   try {
-    estimatedInput = estimateInputTokens({ system, userContent, schema });
+    estimatedInput = estimateInputTokens({ system, userContent, schema, knownFileTokens });
     // Wirft AiBudgetError, bevor etwas an Anthropic geht.
     settle = aiBudget.reserve(costUsd({ input_tokens: estimatedInput, output_tokens: maxTokens }));
     // SDK-Dokumentation v0.117.1: RequestOptions.signal?: AbortSignal wird
@@ -670,6 +671,8 @@ app.post('/api/analyze',
       });
     }
 
+    // Geschätzte Eingabe-Tokens aller PDFs nach Seitenzahl (Budget-Reservierung, server/pdfPages.js)
+    let pdfFileTokens = 0;
     for (const f of filesToProcess) {
       if (f.base64 && f.mediaType === 'application/pdf') {
         // H-02/H-05: PDF-Größe vor Anthropic-Aufruf prüfen.
@@ -682,6 +685,20 @@ app.post('/api/analyze',
             error: `PDF "${f.name || 'Datei'}" ist zu groß (${mb} MB, max. 7 MB). Bitte komprimiere die Datei oder teile sie auf.`,
           });
         }
+        // Seiten und Lesbarkeit prüfen, bevor etwas an Anthropic geht (kostet nichts, zählt nicht
+        // aufs Analyse-Limit). Details und Grenzen der Zählung: server/pdfPages.js.
+        const pdf = inspectPdf(Buffer.from(f.base64, 'base64'));
+        if (!pdf.ok) {
+          refundAnalyzeAttempt(req);
+          console.log(`[analyze] PDF abgelehnt: ${pdf.reason}`);
+          return res.status(400).json({ error: PDF_UNREADABLE_TEXT });
+        }
+        if (pdf.pages !== null && pdf.pages > MAX_PDF_PAGES) {
+          refundAnalyzeAttempt(req);
+          console.log(`[analyze] PDF abgelehnt: ${pdf.pages} Seiten (max. ${MAX_PDF_PAGES})`);
+          return res.status(400).json({ error: PDF_TOO_MANY_PAGES_TEXT });
+        }
+        pdfFileTokens += pdfTokenEstimate(pdf.pages);
         userContent.push({
           type: 'document',
           source: { type: 'base64', media_type: 'application/pdf', data: f.base64 },
@@ -727,6 +744,7 @@ app.post('/api/analyze',
       schema: analyzeSchema,
       maxTokens: 8000,
       signal: clientAbortController.signal,  // H-03: Client-Abbruch weiterleiten
+      knownFileTokens: pdfFileTokens > 0 ? pdfFileTokens : null,
     });
     req.socket?.off('close', onClientClose);
 
