@@ -24,6 +24,7 @@
  */
 
 import { countProgress } from './progress.js';
+import { mergeCardLists } from './stateMerge.js';
 
 const SYNC_DEBOUNCE_MS = 2000; // 2s debounce — nicht bei jedem Keystroke speichern
 const BASE_URL = import.meta.env.VITE_API_URL || '';
@@ -123,25 +124,25 @@ export function mergeStates(localState, serverState) {
   const localProgress = countProgress(localState);
   const serverProgress = countProgress(serverState);
 
+  // F009 Variante A: Der Gewinner bleibt, wie er ist – aber Karten, die nur der andere Stand kennt,
+  // und Karten, die dort mehr Wiederholungen haben, gehen nicht mehr verloren (stateMerge.js).
+
   // Server hat mehr Fortschritt (anderes Gerät) → Server-State bevorzugen
   if (serverProgress > localProgress) {
     console.log('[Sync] Server-State hat mehr Fortschritt — Server gewinnt');
-    return serverState;
+    const cards = mergeCardLists(serverState.flashcards, localState.flashcards);
+    return cards === serverState.flashcards ? serverState : { ...serverState, flashcards: cards };
   }
 
   // Lokal hat mehr Fortschritt → Lokal-State, aber Server-Streak mergen
+  // (Gleicher Fortschritt → Lokal bevorzugen, frischer)
   if (localProgress > serverProgress) {
     console.log('[Sync] Lokaler State hat mehr Fortschritt — Lokal gewinnt');
-    // Server-Streak-Daten mergen falls vorhanden
-    return {
-      ...localState,
-      streak: mergeStreak(localState.streak, serverState.streak),
-    };
   }
-
-  // Gleicher Fortschritt → Lokal bevorzugen (frischer)
+  const cards = mergeCardLists(localState.flashcards, serverState.flashcards);
   return {
     ...localState,
+    ...(cards === localState.flashcards ? {} : { flashcards: cards }),
     streak: mergeStreak(localState.streak, serverState.streak),
   };
 }

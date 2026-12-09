@@ -31,7 +31,8 @@ let sync;
 before(async () => {
   const code = readFileSync(SRC, 'utf8')
     .replace("import.meta.env.VITE_API_URL || ''", "''")
-    .replace("'./progress.js'", `'${PROGRESS_URL}'`);
+    .replace("'./progress.js'", `'${PROGRESS_URL}'`)
+    .replace("'./stateMerge.js'", `'${new URL('../src/utils/stateMerge.js', import.meta.url).href}'`);
   assert.ok(!code.includes('import.meta'), 'Kopie enthält kein import.meta mehr (sonst hat sich serverSync.js geändert)');
   tmp = mkdtempSync(join(tmpdir(), 'lumo-sync-'));
   const file = join(tmp, 'serverSync.copy.mjs');
@@ -126,18 +127,24 @@ describe('CS-02 mergeStates: wer gewinnt', () => {
 });
 
 describe('CS-03 mergeStates: Gewinner ersetzt alles, es wird nicht feldweise gemischt', () => {
-  it('Server gewinnt: lokale Karten, die der Server nicht kennt, sind im Ergebnis nicht mehr enthalten', () => {
+  it('Teil 6 (F009 Variante A): Server gewinnt, lokale Karten, die der Server nicht kennt, bleiben erhalten', () => {
     const lokal = { blocks: [done(1)], flashcards: [{ id: 'nur-lokal', fsrs: { reps: 2 } }] };
     const server = { blocks: [done(1), done(2)], flashcards: [] };
     const r = sync.mergeStates(lokal, server);
-    assert.equal(r, server);
-    assert.deepEqual(r.flashcards, []);
+    assert.deepEqual(r.blocks, server.blocks, 'Blöcke kommen vom Gewinner');
+    assert.deepEqual(r.flashcards, [{ id: 'nur-lokal', fsrs: { reps: 2 } }]);
+    assert.deepEqual(server.flashcards, [], 'Eingabe bleibt unverändert');
   });
 
-  it('Lokal gewinnt: Server-Karten, die lokal fehlen, bleiben außen vor', () => {
+  it('Teil 6: Lokal gewinnt, Server-Karten, die lokal fehlen, werden ergänzt', () => {
     const lokal = { blocks: [done(1), done(2)], flashcards: [] };
     const server = { blocks: [done(1)], flashcards: [{ id: 'nur-server', fsrs: { reps: 1 } }] };
-    assert.deepEqual(sync.mergeStates(lokal, server).flashcards, []);
+    assert.deepEqual(sync.mergeStates(lokal, server).flashcards, [{ id: 'nur-server', fsrs: { reps: 1 } }]);
+  });
+
+  it('Teil 6: Der Server-Stand bleibt dieselbe Instanz, wenn es nichts zu ergänzen gibt', () => {
+    const server = { blocks: [done(1), done(2)], flashcards: [{ id: 'k', fsrs: { reps: 2 } }] };
+    assert.equal(sync.mergeStates({ blocks: [], flashcards: [{ id: 'k', fsrs: { reps: 1 } }] }, server), server);
   });
 
   it('Lokal gewinnt: Server-Zähler (sessionsTotal) werden nicht übernommen', () => {
@@ -146,15 +153,18 @@ describe('CS-03 mergeStates: Gewinner ersetzt alles, es wird nicht feldweise gem
     assert.equal(sync.mergeStates(lokal, server).sessionsTotal, 1);
   });
 
-  it('Der Gewinner nach Zählung kann bei Karten kippen: 3 Wiederholungen auf Gerät A, 1 fertiger Block auf Gerät B', () => {
+  it('Der Gewinner nach Zählung kann bei Karten kippen: 3 Wiederholungen auf Gerät A, 1 fertiger Block auf Gerät B – Karten ohne id lassen sich nicht zuordnen', () => {
     const a = { flashcards: [{ fsrs: { reps: 3 } }] }; // 3 Punkte
     const b = { blocks: [done(1)] };                    // 10 Punkte
     assert.equal(sync.mergeStates(a, b), b);
   });
 
-  it('Der Server-Stand wird dabei NICHT kopiert (gleiche Objekt-Identität): spätere Änderungen am Ergebnis ändern auch das Original', () => {
-    const server = { blocks: [done(1), done(2)] };
-    assert.equal(sync.mergeStates({ blocks: [] }, server), server);
+  it('Teil 6: Karte mit id von Gerät A (3 Wiederholungen) geht beim Sieg von Gerät B nicht mehr verloren', () => {
+    const a = { flashcards: [{ id: 'k', fsrs: { reps: 3 } }] };
+    const b = { blocks: [done(1)] };
+    const r = sync.mergeStates(a, b);
+    assert.deepEqual(r.flashcards, [{ id: 'k', fsrs: { reps: 3 } }]);
+    assert.deepEqual(r.blocks, b.blocks);
   });
 
   it('console.log-Hinweise je Entscheidung', () => {

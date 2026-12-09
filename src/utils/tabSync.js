@@ -21,7 +21,8 @@
  *
  * Rein und ohne Browser-Globals testbar: `storage` wird übergeben.
  */
-import { countProgress, cardReps } from './progress.js';
+import { countProgress } from './progress.js';
+import { isFurther } from './stateMerge.js';
 
 export const PROJECT_KEY = 'lumo_project';
 export const REV_KEY = 'lumo_project_rev';
@@ -48,13 +49,7 @@ function readStoredSnapshot(storage) {
   }
 }
 
-/** Ist `b` für dieselbe Karte „weiter“ als `a`? Mehr Wiederholungen, bei Gleichstand späteres lastReviewed. */
-function isFurther(a, b) {
-  const ra = cardReps(a), rb = cardReps(b);
-  if (rb !== ra) return rb > ra;
-  const ta = Date.parse(a?.lastReviewed) || 0, tb = Date.parse(b?.lastReviewed) || 0;
-  return tb > ta;
-}
+// isFurther liegt seit F009 Variante A in stateMerge.js (gemeinsam mit dem Abgleich beim Start).
 
 /**
  * Gewinner-Stand + beste Karten des Verlierers (gleiche ID).
