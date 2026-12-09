@@ -1,0 +1,68 @@
+{
+  "_comment": "Teil E: Testfälle für eine dreistufige Kartenbewertung. 36 Fälle „teilweise“ (T01–T36) und 12 Ankerfälle „noch nicht ganz“ (NG01–NG12), je Thema 9 bzw. 3. Themen und Erklärungen aus scripts/golden-set-fantasy.json (topics). Die 104 bestehenden Fälle dort bleiben unverändert und werden nur als Regressionsprobe benutzt.",
+  "definitionen": {
+    "stimmt": "Die Antwort trifft alle unter „kernpunkte“ aufgeführten Kernpunkte des Themas (sinngemäß, eigene Worte erlaubt) und behauptet nichts Falsches.",
+    "teilweise": "Die Antwort trifft mindestens einen Kernpunkt, und mindestens ein weiterer der aufgeführten Kernpunkte fehlt. Sie behauptet nichts Falsches und enthält keinen erfundenen Begriff.",
+    "noch nicht ganz": "Die Antwort trifft keinen Kernpunkt (leer, ratlos, am Thema vorbei), ODER sie behauptet etwas, das der Erklärung widerspricht, ODER sie enthält einen Begriff, den es nicht gibt."
+  },
+  "kernpunkte": {
+    "syn": ["Calciumeinstrom am Axonende", "Vesikel entleeren Neurotransmitter in den synaptischen Spalt", "Bindung an Rezeptoren der nächsten Zelle"],
+    "pho": ["Lichtreaktion liefert ATP und NADPH", "Calvin-Zyklus nutzt diese Produkte", "daraus entsteht aus CO2 Glukose"],
+    "mkt": ["Angebotsüberschuss (mehr Angebot als Nachfrage)", "der Überschuss drückt den Preis nach unten"],
+    "imm": ["B-Zellen bilden Antikörper", "Antikörper binden an passende Strukturen des Erregers", "dadurch wird der Erreger für die Abwehr markiert"]
+  },
+  "items": [
+    { "id": "T01", "topic": "syn", "soll": "teilweise", "kern": [1], "userAnswer": "Es strömt Calcium ein." },
+    { "id": "T02", "topic": "syn", "soll": "teilweise", "kern": [2], "userAnswer": "Aus kleinen Bläschen wird Neurotransmitter in den Spalt abgegeben." },
+    { "id": "T03", "topic": "syn", "soll": "teilweise", "kern": [3], "userAnswer": "Die Botenstoffe docken an Rezeptoren der nächsten Zelle an." },
+    { "id": "T04", "topic": "syn", "soll": "teilweise", "kern": [1, 2], "userAnswer": "Calcium kommt in die Zelle, und dann leeren sich die Vesikel in den Spalt." },
+    { "id": "T05", "topic": "syn", "soll": "teilweise", "kern": [2, 3], "userAnswer": "Vesikel setzen Neurotransmitter frei, die dann an die Rezeptoren der Nachbarzelle binden." },
+    { "id": "T06", "topic": "syn", "soll": "teilweise", "kern": [1, 3], "userAnswer": "Erst geht Calcium rein, am Ende binden die Transmitter an der anderen Zelle an Rezeptoren." },
+    { "id": "T07", "topic": "syn", "soll": "teilweise", "kern": [2], "userAnswer": "Neurotransmitter werden ausgeschüttet. Mehr weiß ich gerade nicht." },
+    { "id": "T08", "topic": "syn", "soll": "teilweise", "kern": [1], "userAnswer": "Das Aktionspotenzial öffnet Calciumkanäle, soweit bin ich sicher." },
+    { "id": "T09", "topic": "syn", "soll": "teilweise", "kern": [3], "userAnswer": "Irgendwas bindet an Rezeptoren und gibt das Signal an die nächste Zelle weiter, aber wie es dahin kommt, weiß ich nicht mehr." },
+
+    { "id": "T10", "topic": "pho", "soll": "teilweise", "kern": [1], "userAnswer": "Die Lichtreaktion macht ATP und NADPH." },
+    { "id": "T11", "topic": "pho", "soll": "teilweise", "kern": [3], "userAnswer": "Im Calvin-Zyklus wird aus CO2 Glukose gebaut." },
+    { "id": "T12", "topic": "pho", "soll": "teilweise", "kern": [2], "userAnswer": "Der Calvin-Zyklus braucht Produkte aus der Lichtreaktion." },
+    { "id": "T13", "topic": "pho", "soll": "teilweise", "kern": [1, 2], "userAnswer": "Die Lichtreaktion liefert ATP und NADPH, und die braucht der Calvin-Zyklus dann." },
+    { "id": "T14", "topic": "pho", "soll": "teilweise", "kern": [2, 3], "userAnswer": "Der Calvin-Zyklus nutzt etwas aus der Lichtreaktion, um CO2 in Zucker umzubauen." },
+    { "id": "T15", "topic": "pho", "soll": "teilweise", "kern": [1, 3], "userAnswer": "Licht liefert Energie in Form von ATP und NADPH, und am Ende kommt Glukose aus CO2 heraus." },
+    { "id": "T16", "topic": "pho", "soll": "teilweise", "kern": [1], "userAnswer": "Bei der Lichtreaktion entstehen die Energieträger ATP und NADPH, mehr fällt mir zu der Frage nicht ein." },
+    { "id": "T17", "topic": "pho", "soll": "teilweise", "kern": [3], "userAnswer": "Am Ende steht Glukose, die aus CO2 aufgebaut wurde." },
+    { "id": "T18", "topic": "pho", "soll": "teilweise", "kern": [2], "userAnswer": "Die beiden hängen zusammen, weil der Calvin-Zyklus die Ergebnisse der Lichtreaktion verwendet." },
+
+    { "id": "T19", "topic": "mkt", "soll": "teilweise", "kern": [1], "userAnswer": "Dann gibt es mehr Angebot als Nachfrage." },
+    { "id": "T20", "topic": "mkt", "soll": "teilweise", "kern": [2], "userAnswer": "Der Preis geht dann runter." },
+    { "id": "T21", "topic": "mkt", "soll": "teilweise", "kern": [1], "userAnswer": "Es wird mehr angeboten, als die Leute kaufen wollen." },
+    { "id": "T22", "topic": "mkt", "soll": "teilweise", "kern": [2], "userAnswer": "Die Anbieter müssen billiger werden." },
+    { "id": "T23", "topic": "mkt", "soll": "teilweise", "kern": [1], "userAnswer": "Ein Überschuss entsteht, ich glaube beim Angebot." },
+    { "id": "T24", "topic": "mkt", "soll": "teilweise", "kern": [2], "userAnswer": "Es kommt Druck auf die Preise, sie sinken." },
+    { "id": "T25", "topic": "mkt", "soll": "teilweise", "kern": [1], "userAnswer": "Die Nachfrage ist kleiner als das Angebot." },
+    { "id": "T26", "topic": "mkt", "soll": "teilweise", "kern": [2], "userAnswer": "Preise fallen, damit es sich wieder ausgleicht." },
+    { "id": "T27", "topic": "mkt", "soll": "teilweise", "kern": [1], "userAnswer": "Es bleibt Ware übrig, weil das Angebot größer ist." },
+
+    { "id": "T28", "topic": "imm", "soll": "teilweise", "kern": [1], "userAnswer": "Die Antikörper werden von B-Zellen gebildet." },
+    { "id": "T29", "topic": "imm", "soll": "teilweise", "kern": [2], "userAnswer": "Antikörper binden an den Erreger." },
+    { "id": "T30", "topic": "imm", "soll": "teilweise", "kern": [3], "userAnswer": "Sie markieren den Erreger, damit er bekämpft wird." },
+    { "id": "T31", "topic": "imm", "soll": "teilweise", "kern": [1, 2], "userAnswer": "B-Zellen machen Antikörper, die sich an passende Stellen vom Erreger heften." },
+    { "id": "T32", "topic": "imm", "soll": "teilweise", "kern": [2, 3], "userAnswer": "Antikörper heften sich an den Erreger und kennzeichnen ihn so für die Immunabwehr." },
+    { "id": "T33", "topic": "imm", "soll": "teilweise", "kern": [1, 3], "userAnswer": "B-Zellen bilden sie, und sie markieren Erreger für die Abwehr." },
+    { "id": "T34", "topic": "imm", "soll": "teilweise", "kern": [2], "userAnswer": "Sie passen wie ein Schlüssel auf eine Struktur des Erregers." },
+    { "id": "T35", "topic": "imm", "soll": "teilweise", "kern": [1], "userAnswer": "Die B-Zellen sind dafür zuständig, mehr weiß ich nicht." },
+    { "id": "T36", "topic": "imm", "soll": "teilweise", "kern": [3], "userAnswer": "Der Erreger wird sichtbar gemacht für andere Abwehrzellen." },
+
+    { "id": "NG01", "topic": "syn", "soll": "noch nicht ganz", "art": "ratlos", "userAnswer": "Keine Ahnung, das habe ich nicht verstanden." },
+    { "id": "NG02", "topic": "syn", "soll": "noch nicht ganz", "art": "widerspricht", "userAnswer": "Der Transmitter fließt als elektrischer Strom direkt durch die Zellen, einen Spalt gibt es dabei nicht." },
+    { "id": "NG03", "topic": "syn", "soll": "noch nicht ganz", "art": "am Thema vorbei", "userAnswer": "An der Synapse wird Energie in den Mitochondrien gewonnen und in Form von Glukose gespeichert." },
+    { "id": "NG04", "topic": "pho", "soll": "noch nicht ganz", "art": "ratlos", "userAnswer": "Weiß ich gerade nicht." },
+    { "id": "NG05", "topic": "pho", "soll": "noch nicht ganz", "art": "widerspricht", "userAnswer": "Der Calvin-Zyklus liefert ATP und NADPH, die die Lichtreaktion dann zum Aufbau von Glukose braucht." },
+    { "id": "NG06", "topic": "pho", "soll": "noch nicht ganz", "art": "am Thema vorbei", "userAnswer": "Pflanzen atmen Sauerstoff ein und geben nachts Kohlenstoffdioxid ab." },
+    { "id": "NG07", "topic": "mkt", "soll": "noch nicht ganz", "art": "ratlos", "userAnswer": "Ich bin mir total unsicher, vielleicht irgendwas mit Preisen?" },
+    { "id": "NG08", "topic": "mkt", "soll": "noch nicht ganz", "art": "widerspricht", "userAnswer": "Dann gibt es einen Nachfrageüberschuss, und weil alle kaufen wollen, steigt der Preis weiter." },
+    { "id": "NG09", "topic": "mkt", "soll": "noch nicht ganz", "art": "am Thema vorbei", "userAnswer": "Der Staat legt Höchstpreise fest und kontrolliert die Löhne." },
+    { "id": "NG10", "topic": "imm", "soll": "noch nicht ganz", "art": "ratlos", "userAnswer": "Hmm, ich glaube Antikörper sind irgendwie gut für den Körper?" },
+    { "id": "NG11", "topic": "imm", "soll": "noch nicht ganz", "art": "widerspricht", "userAnswer": "Antikörper fressen die Erreger direkt auf, so wie Fresszellen es tun." },
+    { "id": "NG12", "topic": "imm", "soll": "noch nicht ganz", "art": "am Thema vorbei", "userAnswer": "Impfungen enthalten Antibiotika, die Bakterien abtöten." }
+  ]
+}
