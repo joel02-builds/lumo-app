@@ -233,12 +233,11 @@ describe('F2-09 Einwilligung zurücknehmen / Serverdaten löschen', () => {
     assert.deepEqual(results.consent, { before: { state: true, counter: 5 }, afterState: null, oldCounter: 5, newCounter: 0, newUserIsOther: true });
   });
 
-  it('BEFUND: Einstellungen melden „Serverdaten gelöscht", auch wenn die Anfrage scheiterte (Ergebnis von deleteServerState wird nicht geprüft)', () => {
+  it('Teil 5: Einstellungen melden „Serverdaten gelöscht" nur, wenn der Server { ok: true } bestätigt (Details: tests/data-errors.test.js, DE-05)', () => {
     const src = readFileSync(join(ROOT, 'src/screens/SettingsScreen.jsx'), 'utf8').replace(/\r\n/g, '\n');
     const fn = src.slice(src.indexOf('async function handleDeleteServerData'), src.indexOf('const SETTINGS_ITEMS'));
-    assert.match(fn, /await deleteServerState\(\);\n/, 'Rückgabewert wird nicht ausgewertet');
-    assert.match(fn, /lumo_cookie_consent'\);[\s\S]*setMessage\('Serverdaten gelöscht\./);
-    assert.doesNotMatch(fn, /if \(!?\w*result|res\?\.ok|\.ok\b/);
+    assert.match(fn, /deleted = result\?\.ok === true;/);
+    assert.match(fn, /if \(deleted\) \{[\s\S]*lumo_cookie_consent'\);[\s\S]*setMessage\('Serverdaten gelöscht\./);
   });
 
   it('deleteServerState gibt bei Netzfehler null zurück (kein Fehler) – die Oberfläche kann es nicht unterscheiden', async () => {

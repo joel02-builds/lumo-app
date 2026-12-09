@@ -7,8 +7,8 @@
  *   v2  { _lumoExport, _version, projectData, streak }           → storage.js exportAllData (Speicher-Warnung)
  *
  *   CE-01  v1-Export: Form, Notizen-Auswahl, leerer Stand
- *   CE-02  v1-Import: Prüfungen, was geschrieben wird, BEFUND: keine Formprüfung des Projekts, beliebige Schlüssel aus „notes"
- *   CE-03  BEFUND: Ein v2-Backup (Speicher-Warnung) lässt sich in den Einstellungen NICHT importieren (und umgekehrt)
+ *   CE-02  v1-Import: Prüfungen, was geschrieben wird (Form des Projekts und Notiz-Schlüssel werden seit Teil 5 geprüft, siehe tests/data-errors.test.js)
+ *   CE-03  Ein v2-Backup (Speicher-Warnung) lässt sich in den Einstellungen importieren (Teil 5); importFromFile (v2) nimmt kein v1 und hat keinen Aufrufer
  *   CE-04  v2-Export/-Import (storage.js): Randfälle ohne IndexedDB
  *   CE-05  Fortschrittsbericht (Text): BEFUND: zählt mit Feldern, die es nicht gibt (Punkt 1 der Bekannten Fehler)
  *   CE-06  Laden: loadProjectSync/loadProjectAsync mit Altdaten und kaputtem Inhalt
@@ -143,31 +143,27 @@ describe('CE-02 v1-Import', () => {
     assert.equal(ls.getItem('lumo_import_pending'), null);
   });
 
-  it('kein JSON → „Datei konnte nicht gelesen werden."; Datei mit null → ebenfalls', async () => {
+  it('kein JSON → „Datei konnte nicht gelesen werden."; Datei mit null → „Ungültige Backup-Datei." (Teil 5)', async () => {
     const { importProject } = await loadExport();
     await assert.rejects(importProject(fileOf('das ist kein json')), /Datei konnte nicht gelesen werden\./);
-    await assert.rejects(importProject(fileOf('null')), /Datei konnte nicht gelesen werden\./);
+    await assert.rejects(importProject(fileOf('null')), /Ungültige Backup-Datei\./);
   });
 
-  it('BEFUND: Das Projekt wird nicht auf Form geprüft – {} (leer) ersetzt den gespeicherten Stand', async () => {
+  it('Teil 5: Das Projekt wird auf Form geprüft – {}, Text oder Zahl ersetzen den gespeicherten Stand nicht mehr', async () => {
     const { importProject } = await loadExport();
     ls.setItem('lumo_project', JSON.stringify(ALT));
-    await importProject(fileOf({ version: '1.0', project: {} }));
-    assert.equal(ls.getItem('lumo_project'), '{}');
-    assert.match(ls.getItem('lumo_import_pending'), /^\d+$/, 'und der nächste Start übernimmt weder IndexedDB noch Server-Stand');
+    await assert.rejects(importProject(fileOf({ version: '1.0', project: {} })), /Ungültige Backup-Datei\./);
+    await assert.rejects(importProject(fileOf({ version: 'x', project: 'irgendwas' })), /Ungültige Backup-Datei\./);
+    assert.deepEqual(JSON.parse(ls.getItem('lumo_project')), ALT);
+    assert.equal(ls.getItem('lumo_import_pending'), null);
   });
 
-  it('BEFUND: Auch Text oder eine Zahl als project werden übernommen', async () => {
+  it('Teil 5: „notes" schreibt nur lumo_note_… – lumo_cookie_consent und lumo_project bleiben unberührt', async () => {
     const { importProject } = await loadExport();
-    await importProject(fileOf({ version: 'x', project: 'irgendwas' }));
-    assert.equal(ls.getItem('lumo_project'), '"irgendwas"');
-  });
-
-  it('BEFUND: „notes" darf beliebige Schlüssel schreiben – auch lumo_cookie_consent oder lumo_project', async () => {
-    const { importProject } = await loadExport();
-    await importProject(fileOf({ version: '1.0', project: ALT, notes: { lumo_cookie_consent: 'accepted', lumo_project: 'ÜBERSCHRIEBEN' } }));
-    assert.equal(ls.getItem('lumo_cookie_consent'), 'accepted');
-    assert.equal(ls.getItem('lumo_project'), 'ÜBERSCHRIEBEN', 'Reihenfolge: erst Projekt, dann notes – notes gewinnt');
+    await importProject(fileOf({ version: '1.0', project: ALT, notes: { lumo_cookie_consent: 'accepted', lumo_project: 'ÜBERSCHRIEBEN', lumo_note_1_Zelle: 'N' } }));
+    assert.equal(ls.getItem('lumo_cookie_consent'), null);
+    assert.deepEqual(JSON.parse(ls.getItem('lumo_project')), ALT);
+    assert.equal(ls.getItem('lumo_note_1_Zelle'), 'N');
   });
 
   it('Streak aus der Datei überschreibt den vorhandenen, auch wenn er kleiner ist (kein Zusammenführen)', async () => {
@@ -199,8 +195,8 @@ describe('CE-02 v1-Import', () => {
   });
 });
 
-describe('CE-03 BEFUND: zwei Formate passen nicht zueinander', () => {
-  it('Backup aus der Speicher-Warnung (v2) wird von „Backup importieren" in den Einstellungen abgelehnt', async () => {
+describe('CE-03 zwei Formate', () => {
+  it('Backup aus der Speicher-Warnung (v2) wird seit Teil 5 von „Backup importieren" in den Einstellungen angenommen', async () => {
     const { exportAllData } = await loadStorage();
     const { importProject } = await loadExport();
     ls.setItem('lumo_project', JSON.stringify(ALT));
@@ -208,7 +204,8 @@ describe('CE-03 BEFUND: zwei Formate passen nicht zueinander', () => {
     const v2 = await lastBlobJson();
     assert.equal(v2._lumoExport, true);
     assert.equal('version' in v2, false);
-    await assert.rejects(importProject(fileOf(v2)), /Ungültige Backup-Datei\./);
+    assert.equal(await importProject(fileOf(v2)), true);
+    assert.deepEqual(JSON.parse(ls.getItem('lumo_project')), ALT);
   });
 
   it('Backup aus den Einstellungen (v1) wird von importFromFile (v2) abgelehnt; importFromFile hat in der App keinen Aufrufer', async () => {

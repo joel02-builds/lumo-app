@@ -71,7 +71,7 @@ it('DS-04 Import markiert sich als neuester Stand', async () => {
   } finally {
     globalThis.localStorage = saved.localStorage; globalThis.FileReader = saved.FileReader;
   }
-  assert.match(read('src/utils/projectExport.js'), /await saveProjectAsync\(data\.project\)/);
+  assert.match(read('src/utils/projectExport.js'), /await saveProjectAsync\(backup\.project\)/);
 });
 
 it('DS-05 Start mit Markierung überschreibt den Import nicht', () => {

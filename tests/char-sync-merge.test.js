@@ -66,12 +66,9 @@ describe('CS-01 countProgress', () => {
     assert.equal(countProgress({ blocks: 'kaputt', projects: 'x', flashcards: 5 }), 0);
   });
 
-  it('BEFUND: ein null-Eintrag in blocks bringt countProgress zum Absturz', () => {
-    assert.throws(() => countProgress({ blocks: [done(1), null] }), TypeError);
-  });
-
-  it('BEFUND: ein null-Projekt in projects bringt countProgress zum Absturz', () => {
-    assert.throws(() => countProgress({ projects: [null] }), TypeError);
+  it('Teil 5: ein null-Eintrag in blocks oder projects zählt nicht, statt countProgress abstürzen zu lassen', () => {
+    assert.equal(countProgress({ blocks: [done(1), null] }), countProgress({ blocks: [done(1)] }));
+    assert.equal(countProgress({ projects: [null] }), 0);
   });
 
   it('cardReps: fsrs.reps hat Vorrang vor reps; negativ/NaN/Text → 0', () => {
@@ -122,8 +119,9 @@ describe('CS-02 mergeStates: wer gewinnt', () => {
     assert.equal(sync.mergeStates(l, { topic: 's' }).topic, 'l');
   });
 
-  it('BEFUND: kaputter Eintrag in blocks (null) lässt mergeStates abstürzen', () => {
-    assert.throws(() => sync.mergeStates({ blocks: [null] }, { blocks: [done(1)] }), TypeError);
+  it('Teil 5: kaputter Eintrag in blocks (null) lässt mergeStates nicht mehr abstürzen', () => {
+    const server = { blocks: [done(1)] };
+    assert.equal(sync.mergeStates({ blocks: [null] }, server), server);
   });
 });
 

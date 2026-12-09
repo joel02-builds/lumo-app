@@ -111,9 +111,9 @@ describe('CU-03 getRecommendedBlock', () => {
     assert.equal(getRecommendedBlock([b(1, 'not-started')], []), undefined);
   });
 
-  it('BEFUND: ein null-Eintrag in blocks lässt die Funktion abstürzen; recommendedOrder fehlt → Absturz', () => {
-    assert.throws(() => getRecommendedBlock([null, b(1, 'not-started')], [1]), TypeError);
-    assert.throws(() => getRecommendedBlock([b(1, 'not-started')], undefined), TypeError);
+  it('Teil 5: ein null-Eintrag in blocks und eine fehlende recommendedOrder lassen die Funktion nicht mehr abstürzen', () => {
+    assert.deepEqual(getRecommendedBlock([null, b(1, 'not-started')], [1]), b(1, 'not-started'));
+    assert.equal(getRecommendedBlock([b(1, 'not-started')], undefined), undefined);
   });
 });
 

@@ -16,6 +16,7 @@
  */
 
 import { saveProjectAsync, IMPORT_PENDING_KEY } from './storage.js';
+import { parseBackup } from './backupFormat.js';
 export function exportProgressReport() {
   try {
     const projectRaw = localStorage.getItem('lumo_project');
@@ -174,26 +175,24 @@ export function importProject(file) {
     const reader = new FileReader();
     reader.onload = async (e) => {
       try {
-        const data = JSON.parse(e.target.result);
-        if (!data.version || !data.project) {
-          reject(new Error('Ungültige Backup-Datei.'));
-          return;
+        let data;
+        try { data = JSON.parse(e.target.result); } catch { throw new Error('Datei konnte nicht gelesen werden.'); }
+        // Beide Formate (v1 aus den Einstellungen, v2 aus der Speicher-Warnung), Form geprüft, bevor
+        // irgendetwas geschrieben wird (src/utils/backupFormat.js). Fehlertexte sind ruhig und deutsch.
+        let backup;
+        try { backup = parseBackup(data); } catch (err) { reject(err); return; }
+        localStorage.setItem('lumo_project', JSON.stringify(backup.project));
+        // Auch IndexedDB (primärer Speicher) – sonst lädt der nächste Start dort den alten Stand.
+        try { await saveProjectAsync(backup.project); } catch { /* IDB fehlt: Markierung unten reicht */ }
+        // Als neuesten Stand markieren: Der Start übernimmt dann weder IDB- noch Server-Stand.
+        localStorage.setItem(IMPORT_PENDING_KEY, String(Date.now()));
+        if (backup.streak) {
+          localStorage.setItem('lumo_streak', JSON.stringify(backup.streak));
         }
-        if (data.project) {
-          localStorage.setItem('lumo_project', JSON.stringify(data.project));
-          // Auch IndexedDB (primärer Speicher) – sonst lädt der nächste Start dort den alten Stand.
-          try { await saveProjectAsync(data.project); } catch { /* IDB fehlt: Markierung unten reicht */ }
-          // Als neuesten Stand markieren: Der Start übernimmt dann weder IDB- noch Server-Stand.
-          localStorage.setItem(IMPORT_PENDING_KEY, String(Date.now()));
-        }
-        if (data.streak) {
-          localStorage.setItem('lumo_streak', JSON.stringify(data.streak));
-        }
-        if (data.notes) {
-          Object.entries(data.notes).forEach(([key, value]) => {
-            localStorage.setItem(key, value);
-          });
-        }
+        // Nur bekannte Notiz-Schlüssel (lumo_note_…); alles andere aus der Datei wird nicht geschrieben.
+        Object.entries(backup.notes).forEach(([key, value]) => {
+          localStorage.setItem(key, value);
+        });
         resolve(true);
       } catch {
         reject(new Error('Datei konnte nicht gelesen werden.'));

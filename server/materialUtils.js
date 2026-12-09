@@ -245,6 +245,7 @@ export function normalizeCardMisconception(data, userAnswer) {
  *
  * Wirft spezifische Fehlercodes für bekannte Problemfälle:
  * - 'max_tokens_exceeded' → Antwort wurde abgeschnitten
+ * - 'ai_refusal'          → Das Modell hat die Antwort verweigert (stop_reason 'refusal')
  * - 'empty_response'     → Kein Text-Block in der Antwort
  * - 'json_parse_error'   → JSON konnte nicht geparst werden
  *
@@ -260,6 +261,12 @@ export function processLumoResponse(response) {
   if (response.stop_reason === 'max_tokens') {
     throw new Error('max_tokens_exceeded');
   }
+
+  // Verweigerung (stop_reason 'refusal'): kein Text-Block, kein Serverfehler. Im Injektionstest (#84)
+  // endeten zwei Fälle (unsichtbare Tag-Zeichen bei generate-cards, Base64-Anweisung bei analyze) nach
+  // ca. 1 s als „empty_response“ → HTTP 500. Vermutlich war es diese Verweigerung; belegt ist nur das
+  // Log „empty_response“, nicht der stop_reason (wurde damals nicht mitgeschrieben).
+  if (response.stop_reason === 'refusal') throw new Error('ai_refusal');
 
   const textBlock = response.content?.find((b) => b.type === 'text');
   if (!textBlock || !textBlock.text) throw new Error('empty_response');
