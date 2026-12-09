@@ -64,6 +64,22 @@ describe('CR-01 HYDRATE_FROM_STORAGE: wann wird übernommen?', () => {
     assert.deepEqual(s.blocks.map((b) => b.status), ['completed', 'completed']);
   });
 
+  it('Teil 6: späte Server-Antwort während des Lernens – laufende Sitzung bleibt, Karten des laufenden Stands gehen nicht verloren', () => {
+    const live = learning({ screen: SCREENS.SESSION, blocks: [block(1), block(2)], sessionsTotal: 0, blocksAnalyzedTotal: 0, flashcards: [{ id: 'k', fsrs: { reps: 7 } }, { id: 'neu', fsrs: { reps: 1 } }] });
+    const fremd = payload([block(1, 'completed', { confidence: 'sicher' }), block(2)], { flashcards: [{ id: 'k', fsrs: { reps: 2 } }] });
+    const s = appReducer(live, { type: 'HYDRATE_FROM_STORAGE', payload: fremd });
+    assert.equal(s.screen, SCREENS.SESSION, 'keine Umschaltung mitten in der Sitzung');
+    assert.equal(s.blocks[0].status, 'completed', 'Fortschritt vom Server kommt an');
+    assert.equal(s.flashcards.find((c) => c.id === 'k').fsrs.reps, 7, 'Wiederholungen des laufenden Stands bleiben');
+    assert.ok(s.flashcards.some((c) => c.id === 'neu'), 'neue Karte des laufenden Stands bleibt');
+  });
+
+  it('Teil 6: Stand ist weiter als der Payload (Nutzer hat inzwischen gelernt) → Payload wird abgelehnt', () => {
+    const live = learning({ screen: SCREENS.SESSION, blocks: [block(1, 'completed', { confidence: 'sicher' }), block(2, 'completed', { confidence: 'sicher' })] });
+    const alt = payload([block(1, 'completed', { confidence: 'sicher' }), block(2)], { blocksAnalyzedTotal: 2, sessionsTotal: 1 });
+    assert.equal(appReducer(live, { type: 'HYDRATE_FROM_STORAGE', payload: alt }), live);
+  });
+
   it('Teil 6: GLEICH viele Blöcke, GLEICHER Fortschritt → nichts passiert; unbekannte Karten im Payload → übernommen', () => {
     const s0 = learning();
     assert.equal(appReducer(s0, { type: 'HYDRATE_FROM_STORAGE', payload: { ...s0, blocks: s0.blocks.map((b) => ({ ...b })) } }), s0);

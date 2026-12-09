@@ -1,6 +1,6 @@
 import { topicAfterAnalysis } from '../utils/topic.js';
 import { countProgress } from '../utils/progress.js';
-import { hasNewerCards } from '../utils/stateMerge.js';
+import { hasNewerCards, mergeCardLists } from '../utils/stateMerge.js';
 
 export const SCREENS = {
   ONBOARDING: 'onboarding',
@@ -112,9 +112,15 @@ export function appReducer(state, action) {
         if (!newer) return state;
       }
 
+      // Antwortet der Server spät (Render Free schläft), kann der Nutzer schon lernen. Dann (Variante A):
+      // Karten des laufenden Stands gehen nicht verloren (je Karte die weitere), und eine laufende Sitzung
+      // wird nicht auf „Willkommen zurück“ umgeschaltet. Verglichen wird ohnehin gegen den LAUFENDEN Stand,
+      // nicht gegen den Stand beim Start (siehe Fortschrittsvergleich oben).
+      const running = !isOnboarding;
+      const nextScreen = hasBlocks ? 'welcome-back' : hasProjects ? 'projects' : state.screen;
       return {
         ...state,
-        screen: hasBlocks ? 'welcome-back' : hasProjects ? 'projects' : state.screen,
+        screen: running && state.screen === 'session' ? state.screen : nextScreen,
         topic: p.projectName || state.topic,
         fileName: p.materialName || state.fileName,
         goalType: p.goalType || state.goalType,
@@ -131,7 +137,7 @@ export function appReducer(state, action) {
         examResultAskedAt: p.examResultAskedAt || state.examResultAskedAt,
         blocksAnalyzedTotal: p.blocksAnalyzedTotal || state.blocksAnalyzedTotal,
         sessionsTotal: p.sessionsTotal || state.sessionsTotal,
-        flashcards: p.flashcards || state.flashcards,
+        flashcards: running && p.flashcards ? mergeCardLists(p.flashcards, state.flashcards) : (p.flashcards || state.flashcards),
       };
     }
 
