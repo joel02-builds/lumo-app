@@ -43,8 +43,13 @@ export function estimateTokensFromChars(chars) {
   return Math.ceil(chars / CHARS_PER_TOKEN);
 }
 
-/** Schätzt die Eingabe-Tokens aus den Längen – liest keine Inhalte aus. */
-export function estimateInputTokens({ system = '', userContent = '', schema = null }) {
+/**
+ * Schätzt die Eingabe-Tokens aus den Längen – liest keine Inhalte aus.
+ * knownFileTokens (optional): bekannte Schätzung für alle Dateien zusammen, z. B. nach Seitenzahl
+ * (server/pdfPages.js). Bytes sind bei PDFs ein schlechter Ersatz für Seiten (Text-PDF: viele Seiten
+ * je MB, Scan: wenige); eine bekannte Seitenzahl übersteuert darum die Näherung nach Base64-Länge.
+ */
+export function estimateInputTokens({ system = '', userContent = '', schema = null, knownFileTokens = null }) {
   let chars = String(system).length + (schema ? JSON.stringify(schema).length : 0);
   let fileTokens = 0;
   if (typeof userContent === 'string') {
@@ -58,6 +63,7 @@ export function estimateInputTokens({ system = '', userContent = '', schema = nu
       }
     }
   }
+  if (Number.isFinite(knownFileTokens) && knownFileTokens >= 0) fileTokens = knownFileTokens;
   return estimateTokensFromChars(chars) + fileTokens;
 }
 
