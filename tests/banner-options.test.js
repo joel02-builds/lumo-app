@@ -103,7 +103,8 @@ it('BO-04 400 zählt nicht, 200 und 500 schon', async () => {
   assert.equal(ipOnly.filter((c) => c === 200).length, 40);
   assert.equal(ipOnly[40], 429);
   const route = read('server/index.js');
-  const seg = route.slice(route.indexOf("app.post('/api/analyze',"), route.indexOf("); // end app.post('/api/analyze')"));
+  // ab dem Body-Parser: das Zugangstor davor (Warteschlange) erstattet „gerade voll“ eigens (tests/analyze-queue.test.js, AQ-06)
+  const seg = route.slice(route.indexOf('// 2. Route-spezifischer Body-Parser'), route.indexOf("); // end app.post('/api/analyze')"));
   assert.equal((seg.match(/return res\.status\(400\)/g) || []).length, (seg.match(/refundAnalyzeAttempt\(req\);/g) || []).length);
 });
 
