@@ -9,6 +9,8 @@ export default function SettingsScreen({ onBack, blocksAnalyzedTotal, onShowLega
   const [message, setMessage] = useState('');
   const [deletingServer, setDeletingServer] = useState(false);
   const [confirmDeleteServer, setConfirmDeleteServer] = useState(false);
+  // Löschen beim Server ist gescheitert: Bestätigung bleibt offen, Knopf heißt „Nochmal versuchen“.
+  const [deleteServerFailed, setDeleteServerFailed] = useState(false);
   // P1-UX-02: Zweistufige Bestätigung für Onboarding-Reset (wie bei Serverdaten-Löschen).
   // Ohne Bestätigung würde ein Tipp auf "Onboarding neu starten" sofort Daten löschen —
   // besonders kritisch weil der Button neben anderen Einstellungen liegt.
@@ -62,17 +64,27 @@ export default function SettingsScreen({ onBack, blocksAnalyzedTotal, onShowLega
       return;
     }
     setDeletingServer(true);
+    // „Gelöscht“ nur, wenn der Server es bestätigt hat ({ ok: true }). deleteServerState() wirft nie:
+    // bei Netzfehler oder Serverfehler kommt null, bei einem Fehler in der Datenbank { ok: false }.
+    let deleted = false;
     try {
-      await deleteServerState();
+      const result = await deleteServerState();
+      deleted = result?.ok === true;
+    } catch {
+      deleted = false;
+    }
+    if (deleted) {
       // Cookie-Consent zurücksetzen
       try { localStorage.removeItem('lumo_cookie_consent'); } catch {}
       setMessage('Serverdaten gelöscht. Deine lokalen Daten sind unberührt.');
-    } catch {
-      setMessage('Serverdaten konnten nicht gelöscht werden. Versuche es erneut.');
-    } finally {
-      setDeletingServer(false);
+      setDeleteServerFailed(false);
       setConfirmDeleteServer(false);
+    } else {
+      // Nichts wurde gelöscht, die Einwilligung bleibt, wie sie war. Ruhig, mit einem Weg weiter.
+      setMessage('Die Serverdaten konnten gerade nicht gelöscht werden. Es wurde nichts verändert. Versuch es gleich nochmal.');
+      setDeleteServerFailed(true);
     }
+    setDeletingServer(false);
   }
 
   const SETTINGS_ITEMS = [
@@ -323,10 +335,10 @@ export default function SettingsScreen({ onBack, blocksAnalyzedTotal, onShowLega
                     opacity: deletingServer ? 0.5 : 1,
                   }}
                 >
-                  {deletingServer ? 'Wird gelöscht …' : 'Ja, löschen'}
+                  {deletingServer ? 'Wird gelöscht …' : deleteServerFailed ? 'Nochmal versuchen' : 'Ja, löschen'}
                 </button>
                 <button
-                  onClick={() => setConfirmDeleteServer(false)}
+                  onClick={() => { setConfirmDeleteServer(false); setDeleteServerFailed(false); }}
                   style={{
                     flex: 1,
                     background: 'var(--bg-card)',

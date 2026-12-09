@@ -545,7 +545,8 @@ function sendFriendlyError(res, err) {
     // Nur in Entwicklung: exakter Fehlertext fürs Debugging im Browser sichtbar.
     payload.details = details;
   }
-  res.status(500).json(payload);
+  // Verweigerte Antwort ist keine Störung des Servers: 422 statt 500 (Client zeigt den ruhigen Text).
+  res.status(classifyAiError(err) === 'refused' ? 422 : 500).json(payload);
 }
 
 // P-BE-05: Concurrency-Limit — max. 3 parallele /api/analyze-Requests pro Node-Prozess.
