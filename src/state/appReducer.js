@@ -1,4 +1,6 @@
 import { topicAfterAnalysis } from '../utils/topic.js';
+import { countProgress } from '../utils/progress.js';
+import { hasNewerCards, mergeCardLists } from '../utils/stateMerge.js';
 
 export const SCREENS = {
   ONBOARDING: 'onboarding',
@@ -91,16 +93,34 @@ export function appReducer(state, action) {
       const hasProjects = Array.isArray(p.projects) && p.projects.length > 0;
       if (!hasBlocks && !hasProjects) return state;
 
-      // Nur hydratisieren wenn der State noch im Initialzustand ist oder
-      // wenn die IDB-Daten mehr Blöcke enthalten (neuerer Stand).
+      // Nur hydratisieren wenn der State noch im Initialzustand ist oder der Payload der neuere Stand ist.
+      // F009 Variante A: derselbe Maßstab wie mergeStates (serverSync.js), nämlich countProgress.
+      // Vorher zählte hier nur die Blockanzahl: Wählte mergeStates den Server-Stand mit mehr
+      // Fortschritt, aber gleich vielen Blöcken, lehnte der Reducer ihn ab, und das nächste Speichern
+      // überschrieb den Server mit dem älteren Stand (F2-03). Jetzt: mehr Fortschritt → übernehmen;
+      // Mehr Blöcke (z. B. größere Neu-Analyse) wurde schon immer übernommen und bleibt so. Bei gleichem
+      // Fortschritt zählen Karten, die der Stand noch nicht kennt oder die weiter sind.
       const idbBlockCount = p.blocks?.length || 0;
       const currentBlockCount = state.blocks?.length || 0;
       const isOnboarding = state.screen === 'onboarding' && state.onboardingStep === 1;
-      if (!isOnboarding && idbBlockCount <= currentBlockCount) return state;
+      if (!isOnboarding) {
+        const payloadProgress = countProgress(p);
+        const currentProgress = countProgress(state);
+        const newer = payloadProgress > currentProgress
+          || idbBlockCount > currentBlockCount
+          || (payloadProgress === currentProgress && hasNewerCards(p.flashcards, state.flashcards));
+        if (!newer) return state;
+      }
 
+      // Antwortet der Server spät (Render Free schläft), kann der Nutzer schon lernen. Dann (Variante A):
+      // Karten des laufenden Stands gehen nicht verloren (je Karte die weitere), und eine laufende Sitzung
+      // wird nicht auf „Willkommen zurück“ umgeschaltet. Verglichen wird ohnehin gegen den LAUFENDEN Stand,
+      // nicht gegen den Stand beim Start (siehe Fortschrittsvergleich oben).
+      const running = !isOnboarding;
+      const nextScreen = hasBlocks ? 'welcome-back' : hasProjects ? 'projects' : state.screen;
       return {
         ...state,
-        screen: hasBlocks ? 'welcome-back' : hasProjects ? 'projects' : state.screen,
+        screen: running && state.screen === 'session' ? state.screen : nextScreen,
         topic: p.projectName || state.topic,
         fileName: p.materialName || state.fileName,
         goalType: p.goalType || state.goalType,
@@ -117,7 +137,7 @@ export function appReducer(state, action) {
         examResultAskedAt: p.examResultAskedAt || state.examResultAskedAt,
         blocksAnalyzedTotal: p.blocksAnalyzedTotal || state.blocksAnalyzedTotal,
         sessionsTotal: p.sessionsTotal || state.sessionsTotal,
-        flashcards: p.flashcards || state.flashcards,
+        flashcards: running && p.flashcards ? mergeCardLists(p.flashcards, state.flashcards) : (p.flashcards || state.flashcards),
       };
     }
 

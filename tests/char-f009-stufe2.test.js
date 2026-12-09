@@ -14,9 +14,9 @@
  *
  *   F2-01  Wiederherstellung: lokaler Speicher leer, Server hat den Stand → kommt zurück (funktioniert)
  *   F2-02  Server hat MEHR Blöcke → wird übernommen (funktioniert)
- *   F2-03  LÜCKE: gleich viele Blöcke, Server hat mehr Fortschritt → wird verworfen und beim Speichern überschrieben
+ *   F2-03  gleich viele Blöcke, Server hat mehr Fortschritt → wird übernommen (Teil 6, Variante A; vorher verworfen und überschrieben)
  *   F2-04  LÜCKE: gleich viel Fortschritt, verschiedene Blöcke → letzter Schreiber gewinnt, der andere Fortschritt geht verloren
- *   F2-05  LÜCKE: Karten – keine Mischung pro Karte, jede Seite verliert Wiederholungen der anderen
+ *   F2-05  Karten werden je Karte gemischt, keine Seite verliert Wiederholungen (Teil 6, Variante A; vorher LÜCKE)
  *   F2-06  Lokal hat mehr Fortschritt → Server wird aktualisiert (funktioniert)
  *   F2-07  Veralteter Mount-Speicherlauf: schließt der Tab vor dem zweiten Speichern, bleibt der alte Stand auf dem Server
  *   F2-08  Import eines älteren Backups überschreibt den Server-Stand (gewollt: „neuester Stand")
@@ -43,7 +43,8 @@ before(() => {
   // serverSync.js lädt sich in Node nicht direkt (import.meta.env) → Kopie mit zwei ersetzten Stellen (siehe char-sync-merge.test.js)
   const code = readFileSync(join(ROOT, 'src/utils/serverSync.js'), 'utf8')
     .replace("import.meta.env.VITE_API_URL || ''", "''")
-    .replace("'./progress.js'", `'${pathToFileURL(join(ROOT, 'src/utils/progress.js')).href}'`);
+    .replace("'./progress.js'", `'${pathToFileURL(join(ROOT, 'src/utils/progress.js')).href}'`)
+    .replace("'./stateMerge.js'", `'${pathToFileURL(join(ROOT, 'src/utils/stateMerge.js')).href}'`);
   assert.ok(!code.includes('import.meta'));
   syncCopy = join(work, 'serverSync.copy.mjs');
   writeFileSync(syncCopy, code);
@@ -188,17 +189,17 @@ describe('F2-01/02 Das funktioniert', () => {
   });
 });
 
-describe('F2-03 LÜCKE: gleich viele Blöcke, Server ist weiter', () => {
-  it('Heute: mergeStates wählt den Server, der Reducer lehnt ab, das nächste Speichern überschreibt den Server mit dem älteren lokalen Stand', () => {
-    assert.deepEqual(results.sameCountServerAhead, { chose: 'server', adopted: false, clientDone: [1], serverDoneAfterSave: [1] });
+describe('F2-03 gleich viele Blöcke, Server ist weiter (Teil 6, F009 Variante A: behoben)', () => {
+  it('Vorher: mergeStates wählte den Server, der Reducer lehnte ab (Blockzahl), das nächste Speichern überschrieb den Server mit dem älteren Stand. Jetzt: derselbe Maßstab (countProgress) → übernommen', () => {
+    assert.deepEqual(results.sameCountServerAhead, { chose: 'server', adopted: true, clientDone: [1, 2], serverDoneAfterSave: [1, 2] });
   });
-  it('SOLL: Fortschritt aus dem Server-Stand kommt an und bleibt auf dem Server erhalten', GAP, () => {
+  it('SOLL: Fortschritt aus dem Server-Stand kommt an und bleibt auf dem Server erhalten', () => {
     assert.deepEqual(results.sameCountServerAhead.clientDone, [1, 2]);
     assert.deepEqual(results.sameCountServerAhead.serverDoneAfterSave, [1, 2]);
   });
 });
 
-describe('F2-04 LÜCKE: gleich viel Fortschritt, verschiedene Blöcke', () => {
+describe('F2-04 LÜCKE (bleibt offen, gehört zum vollen Merge C): gleich viel Fortschritt, verschiedene Blöcke', () => {
   it('Heute: lokal gewinnt, der Server wird überschrieben – Block 3 (nur auf dem Server erledigt) geht verloren', () => {
     assert.deepEqual(results.divergent, { chose: 'lokal+streak', adopted: false, clientDone: [1, 2], serverDoneAfterSave: [1, 2] });
   });
@@ -207,11 +208,11 @@ describe('F2-04 LÜCKE: gleich viel Fortschritt, verschiedene Blöcke', () => {
   });
 });
 
-describe('F2-05 LÜCKE: Karten werden nicht pro Karte gemischt', () => {
-  it('Heute: Server hat in Summe mehr Wiederholungen (7 gegen 6) → mergeStates wählt Server; Reducer lehnt ab; Speichern überschreibt: Karte y fällt von 4 auf 1', () => {
-    assert.deepEqual(results.cards, { chose: 'server', adopted: false, client: { x: 5, y: 1 }, serverAfterSave: { x: 5, y: 1 } });
+describe('F2-05 Karten werden pro Karte gemischt (Teil 6, F009 Variante A: behoben)', () => {
+  it('Vorher: Server hat in Summe mehr Wiederholungen (7 gegen 6) → Server ersetzte alles; Karte y fiel von 4 auf 1. Jetzt: Ergebnis ist ein neues, gemischtes Objekt (Skript-Bezeichnung „lokal+streak“ meint „weder Server- noch lokales Objekt“); x = 5, y = 4', () => {
+    assert.deepEqual(results.cards, { chose: 'lokal+streak', adopted: true, client: { x: 5, y: 4 }, serverAfterSave: { x: 5, y: 4 } });
   });
-  it('SOLL: je Karte der höhere Stand (FSRS-Wiederholungen nur steigend): x = 5, y = 4', GAP, () => {
+  it('SOLL: je Karte der höhere Stand (FSRS-Wiederholungen nur steigend): x = 5, y = 4', () => {
     assert.deepEqual(results.cards.serverAfterSave, { x: 5, y: 4 });
   });
 });
