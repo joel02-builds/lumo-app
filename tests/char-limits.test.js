@@ -67,11 +67,12 @@ describe('CL-01 Zeit und Texte', () => {
     assert.equal(busyText(0), 'Gerade kommen sehr viele Anfragen. In etwa 0 Minuten geht es weiter.');
   });
 
-  it('Grenzen sind wie dokumentiert (CLAUDE.md): analyse 10/h Sitzung + 40/h IP, state 120/15 min, Rest 200/15 min', () => {
+  it('Grenzen sind wie dokumentiert (CLAUDE.md): analyse 10/h Sitzung + 40/h IP, state 120/15 min je Sitzung + 600/15 min je IP, Rest 200/15 min', () => {
     assert.deepEqual(LIMITS, {
       analyzePerSession: { max: 10, windowMs: 3_600_000 },
       analyzePerIp: { max: 40, windowMs: 3_600_000 },
       state: { max: 120, windowMs: 900_000 },
+      stateIp: { max: 600, windowMs: 900_000 },
       api: { max: 200, windowMs: 900_000 },
     });
   });
