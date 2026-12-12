@@ -9,7 +9,8 @@
 import { useState } from 'react';
 import { exportProject } from '../utils/projectExport.js';
 import { deleteServerState } from '../utils/serverSync.js';
-import { deleteLocalData } from '../utils/localDataDelete.js';
+import { deleteLocalData, serverDeleteConfirmed } from '../utils/localDataDelete.js';
+import Icon from './Icon.jsx';
 
 const RELOAD_DELAY_MS = 1200;
 
@@ -26,16 +27,21 @@ export default function LocalDataDelete() {
   const [withServer, setWithServer] = useState(false);
   const [note, setNote] = useState('');
   const [problem, setProblem] = useState('');
+  const [serverFailed, setServerFailed] = useState(false); // Server hat nicht bestätigt → Knopf heißt „Nochmal versuchen“
   const consent = hasServerConsent();
 
-  function close() { setStep(0); setProblem(''); setNote(''); setWithServer(false); }
+  function close() { setStep(0); setProblem(''); setNote(''); setWithServer(false); setServerFailed(false); }
 
   async function run() {
-    setStep(3); setProblem('');
+    setStep(3); setProblem(''); setServerFailed(false);
     if (withServer && consent) {
-      try { await deleteServerState(); } catch {
+      // deleteServerState() wirft nie: null (Netz) oder { ok: false } heißt „nicht gelöscht“. Dann bleibt lokal alles.
+      let confirmed = false;
+      try { confirmed = serverDeleteConfirmed(await deleteServerState()); } catch { confirmed = false; }
+      if (!confirmed) {
         setStep(2);
-        setProblem('Die Serverdaten ließen sich gerade nicht löschen. Es wurde nichts gelöscht. Versuch es gleich nochmal.');
+        setServerFailed(true);
+        setProblem('Die Serverdaten ließen sich gerade nicht löschen. Auf diesem Gerät wurde nichts gelöscht.');
         return;
       }
     }
@@ -58,9 +64,9 @@ export default function LocalDataDelete() {
       <button
         type="button"
         onClick={() => setStep(1)}
-        style={{ width: '100%', background: 'rgba(196, 122, 43, 0.05)', border: '1px solid rgba(196, 122, 43, 0.25)', borderRadius: '14px', padding: '14px 18px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '14px', textAlign: 'left', minHeight: '44px' }}
+        style={{ width: '100%', background: 'var(--amber-soft)', border: '1px solid var(--border-gold)', borderRadius: '14px', padding: '14px 18px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '14px', textAlign: 'left', minHeight: '44px' }}
       >
-        <span aria-hidden="true" style={{ fontSize: '20px', color: 'var(--amber)', flexShrink: 0 }}>🗑</span>
+        <span aria-hidden="true" style={{ color: 'var(--amber)', flexShrink: 0, display: 'flex' }}><Icon name="trash" size={22} /></span>
         <span>
           <span style={{ display: 'block', fontSize: '15px', fontWeight: 600, color: 'var(--amber)', margin: '0 0 2px' }}>Daten auf diesem Gerät löschen</span>
           <span style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)' }}>Fächer, Fortschritt, Karteikarten und Notizen von diesem Gerät entfernen.</span>
@@ -70,7 +76,7 @@ export default function LocalDataDelete() {
   }
 
   return (
-    <div role="group" aria-label="Daten auf diesem Gerät löschen" style={{ background: 'rgba(196,122,43,0.08)', border: '1px solid rgba(196,122,43,0.3)', borderRadius: '12px', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+    <div role="group" aria-label="Daten auf diesem Gerät löschen" style={{ background: 'var(--amber-soft)', border: '1px solid var(--border-gold)', borderRadius: '12px', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
       {step === 1 && (
         <>
           <p style={{ fontSize: '15px', color: 'var(--text-primary)', margin: 0, lineHeight: 1.5 }}>
@@ -91,13 +97,13 @@ export default function LocalDataDelete() {
           </p>
           {consent && (
             <label style={{ display: 'flex', gap: '10px', alignItems: 'center', fontSize: '14px', color: 'var(--text-primary)', minHeight: '44px' }}>
-              <input type="checkbox" checked={withServer} onChange={(e) => setWithServer(e.target.checked)} style={{ width: '22px', height: '22px', flexShrink: 0 }} />
+              <input type="checkbox" checked={withServer} onChange={(e) => { setWithServer(e.target.checked); setServerFailed(false); setProblem(''); }} style={{ width: '22px', height: '22px', flexShrink: 0 }} />
               Auch meine Serverdaten löschen
             </label>
           )}
           {problem && <p role="status" style={{ fontSize: '14px', color: 'var(--text-primary)', margin: 0, lineHeight: 1.5 }}>{problem}</p>}
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            <button type="button" onClick={run} style={{ ...primary, flex: '1 1 140px' }}>Ja, löschen</button>
+            <button type="button" onClick={run} style={{ ...primary, flex: '1 1 140px' }}>{serverFailed ? 'Nochmal versuchen' : 'Ja, löschen'}</button>
             <button type="button" onClick={close} style={{ ...quiet, flex: '1 1 140px' }}>Abbrechen</button>
           </div>
         </>

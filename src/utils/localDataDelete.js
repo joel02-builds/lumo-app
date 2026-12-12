@@ -71,6 +71,12 @@ const announce = (type) => { const ch = openChannel(); try { ch?.postMessage({ t
 /**
  * @returns {Promise<{ ok: boolean, failed: string[], reason?: 'indexeddb-blocked'|'indexeddb-error' }>}
  */
+/**
+ * Hat der Server das Löschen wirklich bestätigt? deleteServerState() wirft nie: Bei Netzfehler liefert es null,
+ * bei Serverfehler { ok: false } (auch mit HTTP 200). Nur { ok: true } zählt (dieselbe Prüfung wie in den Einstellungen, #96).
+ */
+export const serverDeleteConfirmed = (result) => result?.ok === true;
+
 export async function deleteLocalData({ storage = globalThis.localStorage, session = globalThis.sessionStorage, idb = globalThis.indexedDB, timeoutMs = IDB_TIMEOUT_MS } = {}) {
   blockStorageWrites();
   announce('start');

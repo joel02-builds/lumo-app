@@ -14,7 +14,7 @@
 import { it, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { deleteIndexedDb, clearPrefixedKeys, deleteLocalData, listenForLocalDelete } from '../src/utils/localDataDelete.js';
+import { deleteIndexedDb, clearPrefixedKeys, deleteLocalData, listenForLocalDelete, serverDeleteConfirmed } from '../src/utils/localDataDelete.js';
 import { areStorageWritesBlocked, unblockStorageWrites, saveProjectSync, saveProjectAsync } from '../src/utils/storage.js';
 
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -137,12 +137,21 @@ it('LD-08 Oberfläche', () => {
   assert.match(ui, /Auch meine Serverdaten löschen/);
   const run = ui.slice(ui.indexOf('async function run()'), ui.indexOf('if (step === 0)'));
   assert.ok(run.indexOf('deleteServerState()') < run.indexOf('deleteLocalData()'), 'erst Server, dann lokal');
-  assert.match(run, /Es wurde nichts gelöscht/);
+  assert.match(run, /Auf diesem Gerät wurde nichts gelöscht\./);
+  assert.match(run, /serverDeleteConfirmed\(await deleteServerState\(\)\)/, 'nur { ok: true } zählt');
+  assert.match(ui, /serverFailed \? 'Nochmal versuchen' : 'Ja, löschen'/);
+  assert.match(ui, /<Icon name="trash"/, 'Icon statt Emoji');
+  assert.doesNotMatch(ui, /🗑|rgba\(196/, 'keine feste Farbe, kein Emoji (Dusk-Modus)');
   assert.doesNotMatch(ui, /--red|#fff\b|color: 'white'|#D4A843/);
   assert.match(ui, /minHeight: '44px'/);
   // zwei Stufen: „Weiter“ führt zu Stufe 2, gelöscht wird nur dort
   assert.match(ui, /onClick=\{\(\) => setStep\(2\)\}/);
   assert.equal((ui.match(/onClick=\{run\}/g) || []).length, 1);
+});
+
+it('LD-10 Serverantwort: nur { ok: true } bestätigt (null, { ok: false }, 200 ohne ok, Text → nicht)', () => {
+  assert.equal(serverDeleteConfirmed({ ok: true }), true);
+  for (const bad of [null, undefined, { ok: false }, {}, { ok: 'true' }, { ok: 1 }, 'ok', true, 0]) assert.equal(serverDeleteConfirmed(bad), false);
 });
 
 it('LD-09 Verdrahtung', () => {
