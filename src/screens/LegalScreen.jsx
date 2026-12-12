@@ -349,8 +349,9 @@ export default function LegalScreen({ onBack }) {
               der Verarbeitung zu widersprechen (Art. 21 DSGVO).
             </p>
             <p style={{ ...textStyle, marginTop: '8px' }}>
-              <strong style={{ color: 'var(--text-primary)' }}>Lokale Daten löschen:</strong> Das geht in den Einstellungen deines Browsers,
-              indem du die Websitedaten für Lumo löschst. In Lumo selbst gibt es dafür derzeit keinen Knopf.
+              <strong style={{ color: 'var(--text-primary)' }}>Lokale Daten löschen:</strong> Einstellungen → „Daten auf diesem Gerät löschen".
+              Das entfernt Fächer, Fortschritt, Karteikarten, Notizen und Streak von diesem Gerät; vorher kannst du ein Backup sichern.
+              Alternativ geht das in den Einstellungen deines Browsers, indem du die Websitedaten für Lumo löschst.
             </p>
             <p style={{ ...textStyle, marginTop: '8px' }}>
               <strong style={{ color: 'var(--text-primary)' }}>Server-Daten löschen:</strong> Einstellungen → „Serverdaten löschen".

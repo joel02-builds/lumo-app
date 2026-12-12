@@ -11,7 +11,8 @@ import {
   getStorageStatus,
 } from './utils/projectStorage.js';
 import { loadServerState, scheduleSyncToServer, mergeStates, syncStreak } from './utils/serverSync.js';
-import { IMPORT_PENDING_KEY } from './utils/storage.js';
+import { IMPORT_PENDING_KEY, areStorageWritesBlocked } from './utils/storage.js';
+import { listenForLocalDelete } from './utils/localDataDelete.js';
 import { resolveTopic } from './utils/topic.js';
 import { clearAllNotes } from './utils/notesStorage.js';
 import { startKeepAlive } from './utils/keepAlive.js';
@@ -316,7 +317,13 @@ export default function App() {
     };
   }, []);
 
+  // Löscht ein anderer Tab die lokalen Daten („Daten auf diesem Gerät löschen“), hört dieser Tab auf zu
+  // schreiben (sonst käme der Stand zurück) und lädt neu, sobald das Löschen fertig ist.
+  useEffect(() => listenForLocalDelete({ onDone: () => window.location.reload() }), []);
+
   useEffect(() => {
+    // Beim Löschen der lokalen Daten nichts zurückschreiben (auch nicht rev-Schlüssel oder Server-Sync)
+    if (areStorageWritesBlocked()) return;
     // Immer persistieren, auch wenn blocks/projects gerade leer sind (z. B.
     // nach dem Löschen des letzten Projekts) – loadProject() entscheidet beim
     // nächsten Start anhand des Inhalts, ob der gespeicherte Stand gültig ist.
