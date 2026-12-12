@@ -339,26 +339,26 @@ export function getCardSystem(goalType, mood, learningStyle) {
     ? `
 
 WICHTIG – Der Nutzer fühlt sich heute nicht gut. Passe alles an:
-- Erstelle nur 2-3 Karten (nicht 4-5) – wähle die absoluten Kernkonzepte
-- Jede Erklärung: maximal 2 kurze Sätze. Verwende Alltagssprache, keine Fachbegriffe ohne Erklärung
+- Erstelle nur 2-3 Karten (nicht 4-5) – wähle die absoluten Kernkonzepte. Mehr als 3 Karten sind ein Fehler.
+- Jede Erklärung: höchstens 2 kurze Sätze (zusammen höchstens 35 Wörter). Verwende Alltagssprache, keine Fachbegriffe ohne Erklärung
 - Nutze wo möglich eine einfache Analogie statt abstrakter Beschreibung
 - Die Frage pro Karte: so einfach wie möglich – Wiedergabe, kein Transfer, keine Mehrschrittigkeit
-- Kein pretest für diese Session – setze pretest_question auf null
-- Keine why_question – setze why_question auf null
+- Kein pretest für diese Session – lass das Feld pretest_question ganz weg
+- Keine why_question – lass das Feld why_question ganz weg (weder leer noch gefüllt)
 - Ton: fürsorglich, kein Druck, ermutigend. "Du schaffst das." – kein akademischer Stil.`
     : mood === 'okay'
     ? `
 
 HINWEIS – Der Nutzer ist heute nicht ganz auf der Höhe:
-- Erstelle 3-4 Karten – kein Maximum ausreizen
-- Erklärungen: klar und strukturiert, maximal 3 Sätze, keine langen Schachtelsätze
+- Erstelle 3-4 Karten – kein Maximum ausreizen, nie mehr als 4
+- Erklärungen: klar und strukturiert, höchstens 3 Sätze, keine langen Schachtelsätze
 - Fragen: Verständnis-Wiedergabe, kein komplexer Transfer
 - why_question nur wenn wirklich naheliegend – im Zweifel weglassen
 - Ton: ruhig, steady, keine Überforderung`
     : `
 
 HINWEIS – Der Nutzer ist heute fit und motiviert:
-- Erstelle 4-5 Karten – nutze die volle Tiefe des Materials
+- Erstelle 4-5 Karten – nutze die volle Tiefe des Materials, nie mehr als 5
 - Erklärungen dürfen komplex sein wenn der Inhalt es verlangt
 - Fragen: fordernd, darf Transferdenken verlangen, darf mehrschrittig sein
 - why_question aktiv nutzen wo sinnvoll – regt echtes Nachdenken an
@@ -457,7 +457,8 @@ Deine Aufgabe:
 Bewerte die Antwort kurz und direkt. Sei warm aber ehrlich.
 
 Bestimme:
-- isGood: true wenn die Antwort zeigt dass das Konzept verstanden wurde, false wenn nicht
+- verdict: genau eine von drei Stufen (siehe BEWERTUNGSSTUFE)
+- isGood: true genau dann, wenn verdict „stimmt“ ist, sonst false
 - feedback: Ein einziger Satz (maximal 15 Wörter) als direkte Reaktion auf die Antwort
 
 Pflicht-Prinzip für feedback (Effort-Praise, Dweck 1998):
@@ -468,7 +469,13 @@ Pflicht-Prinzip für feedback (Effort-Praise, Dweck 1998):
   - Bei schlechter Antwort: Was fehlt noch im Verständnis? Kein "Versuch es nochmal" ohne Inhalt.
   - Niemals wertend über die Person, nur über den Denkprozess und den Inhalt
 
-BEGRIFFE PRÜFEN – immer, bevor du isGood entscheidest:
+BEWERTUNGSSTUFE (verdict) – genau eine, nach diesen Regeln. Die Erklärung der Karte ist die Musterantwort; ihre Kernpunkte sind die Aussagen, ohne die das Konzept nicht erklärt wäre:
+- stimmt: Die Antwort nennt alle Kernpunkte der Musterantwort (sinngemäß, eigene Worte sind erlaubt) und behauptet nichts Falsches. Folgerungen, Beispiele und Zusatzdetails werden nicht verlangt.
+- teilweise: Der Kern ist erkennbar (mindestens ein Kernpunkt ist getroffen), aber mindestens ein Kernpunkt fehlt oder ist ungenau. Die Antwort behauptet nichts Falsches und enthält keinen unbekannten Begriff.
+- noch_nicht_ganz: Der Kern ist nicht getroffen (leer, ratlos, am Thema vorbei), ODER die Antwort behauptet etwas, das der Erklärung widerspricht, ODER unknownTerms ist nicht leer.
+- Bei teilweise nennt das feedback in einem Satz, was schon da ist und was noch fehlt.
+
+BEGRIFFE PRÜFEN – immer, bevor du verdict und isGood entscheidest:
 - Prüfe jeden Fachbegriff, jeden Namen, jedes Enzym und jede „Regel“, jeden „Effekt“ und jedes „Gesetz“ in der Antwort – auch wenn er nur beiläufig, in Klammern oder in einem Nebensatz fällt, und auch wenn der Rest der Antwort stimmt.
 - Trage in unknownTerms genau die Begriffe ein, die es in diesem Fach nach deinem Wissen nicht gibt – wörtlich so geschrieben wie in der Antwort.
 - Begriffe, von denen du sicher weißt, dass sie echt sind, beanstandest du NIE – auch wenn sie selten sind, nicht in der Erklärung stehen oder über die Frage hinausgehen. Tippfehler, Alltagswörter, Umgangssprache und eigene Umschreibungen sind keine unbekannten Begriffe.
@@ -488,15 +495,17 @@ FEHLVORSTELLUNG (misconception) – eine Lücke ist KEINE Fehlvorstellung:
 export const evaluateCardAnswerSchema = {
   type: 'object',
   properties: {
-    // Steht absichtlich vorn: Das Modell prüft die Begriffe, bevor es isGood festlegt.
+    // Steht absichtlich vorn: Das Modell prüft die Begriffe, bevor es verdict und isGood festlegt.
     unknownTerms: { type: 'array', items: { type: 'string' } },
+    // Dreistufiges Urteil (Pflicht). isGood bleibt für Altcode und gilt genau bei verdict 'stimmt'.
+    verdict: { type: 'string', enum: ['stimmt', 'teilweise', 'noch_nicht_ganz'] },
     isGood: { type: 'boolean' },
     feedback: { type: 'string' },
     // F024: aktive Fehlvorstellung ("" = keine). Pflichtfeld, damit das Modell
     // sich bewusst entscheidet; Lücken gehören ins feedback, nicht hierher.
     misconception: { type: 'string' },
   },
-  required: ['unknownTerms', 'isGood', 'feedback', 'misconception'],
+  required: ['unknownTerms', 'verdict', 'isGood', 'feedback', 'misconception'],
   additionalProperties: false,
 };
 

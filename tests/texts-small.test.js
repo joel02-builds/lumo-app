@@ -81,9 +81,12 @@ it('TS-05 Vorschau aus FSRS', () => {
 
 it('TS-06 „Kurz nachgefragt“ nur einmal', () => {
   const s = read('src/screens/session/CardLearningPhase.jsx');
-  const main = s.slice(s.indexOf("unknownTerms.length > 0 ? 'Kurz nachgefragt' : 'Noch nicht ganz'"), s.indexOf('Hier die Antwort', s.indexOf("unknownTerms.length > 0 ? 'Kurz nachgefragt' : 'Noch nicht ganz'")));
+  // Seit dem dreistufigen Urteil steht die Überschrift in utils/cardVerdict.js (verdictView), die Ansicht nutzt sie.
+  const start = s.indexOf('{verdictInfo.headline}');
+  const main = s.slice(start, s.indexOf('Hier die Antwort', start));
   assert.ok(main.length > 100, 'Antwort-Ansicht nicht gefunden');
-  assert.equal((main.match(/'Kurz nachgefragt'/g) || []).length, 1, 'nur die Überschrift');
+  assert.equal((main.match(/'Kurz nachgefragt'/g) || []).length, 0, 'die Ansicht selbst schreibt die Überschrift nicht noch einmal');
+  assert.equal((read('src/utils/cardVerdict.js').match(/'Kurz nachgefragt'/g) || []).length, 1, 'nur die Überschrift');
   assert.match(main, /\{unknownTerms\.length > 0 && misconception \? misconception : feedback\}/);
   assert.match(main, /\{misconception && unknownTerms\.length === 0 && \(/);
 });

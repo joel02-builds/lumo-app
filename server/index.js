@@ -6,6 +6,7 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
 import { mountRateLimits, refundAnalyzeAttempt } from './rateLimits.js';
+import { createAnalyzeGate } from './analyzeGate.js';
 import Anthropic from '@anthropic-ai/sdk';
 import {
   initDB,
@@ -67,6 +68,7 @@ import { sanitizeClientError } from './clientError.js';
 import { classifyAiError, userMessageFor, FRIENDLY_ERROR, TIMEOUT_ERROR } from './aiErrors.js';
 import { cacheControlFor, REVALIDATE_CACHE } from './cachePolicy.js';
 import { createAiBudget, limitFromEnv, costUsd, estimateInputTokens, estimateTokensFromChars } from './aiBudget.js';
+import { inspectPdf, pdfTokenEstimate, MAX_PDF_PAGES, PDF_TOO_MANY_PAGES_TEXT, PDF_UNREADABLE_TEXT } from './pdfPages.js';
 import {
   validate,
   ANALYZE_REQ,
@@ -83,6 +85,7 @@ import {
   GENERATE_FLASHCARDS_REQ,
   YOUTUBE_VIDEOS_REQ,
 } from './validation.js';
+import { enforceCardRules } from './cardRules.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -377,7 +380,8 @@ export function __setAiBudgetForTesting(b) { aiBudget = b; }
 // Nur für Integrationstests: gibt die aktuelle Anzahl aktiver /api/analyze-Anfragen zurück.
 // Ermöglicht direkte Slot-Zähler-Assertions ohne White-Box-Zugriff auf Closures.
 // In Production niemals aufrufen.
-export function __getActiveAnalyzeCountForTesting() { return _activeAnalyzeCount; }
+export function __getActiveAnalyzeCountForTesting() { return analyzeGate.active(); }
+export function __getWaitingAnalyzeCountForTesting() { return analyzeGate.waiting(); }
 
 // Eine Logzeile je KI-Antwort – NUR technische Felder (Route, stop_reason, Tokens, Dauer,
 // Fehlerklasse). Nie Inhalte, Dateinamen, IP, Cookie oder Nutzer-Kennung, auch keinen
@@ -412,7 +416,7 @@ function estimateAbortedCost({ err, startUsage, receivedChars, estimatedInput })
   return costUsd({ input_tokens: estimatedInput });
 }
 
-async function askLumo({ route, system, userContent, schema, maxTokens = 2048, signal: externalSignal, timeoutMs = CLAUDE_TIMEOUT_MS } = {}) {
+async function askLumo({ route, system, userContent, schema, maxTokens = 2048, signal: externalSignal, timeoutMs = CLAUDE_TIMEOUT_MS, knownFileTokens = null } = {}) {
   // P-BE-07: Globales Concurrency-Gate — wirft AiCapacityError wenn MAX_CONCURRENT_AI erreicht.
   if (_activeAiCalls >= MAX_CONCURRENT_AI) {
     const e = new Error('ai_at_capacity');
@@ -453,7 +457,7 @@ async function askLumo({ route, system, userContent, schema, maxTokens = 2048, s
   let startUsage = null; // aus message_start: echte Eingabe-Tokens, auch wenn der Aufruf abbricht
   let receivedChars = 0; // nur die Länge, für die Schätzung abgebrochener Antworten
   try {
-    estimatedInput = estimateInputTokens({ system, userContent, schema });
+    estimatedInput = estimateInputTokens({ system, userContent, schema, knownFileTokens });
     // Wirft AiBudgetError, bevor etwas an Anthropic geht.
     settle = aiBudget.reserve(costUsd({ input_tokens: estimatedInput, output_tokens: maxTokens }));
     // SDK-Dokumentation v0.117.1: RequestOptions.signal?: AbortSignal wird
@@ -541,15 +545,19 @@ function sendFriendlyError(res, err) {
     // Nur in Entwicklung: exakter Fehlertext fürs Debugging im Browser sichtbar.
     payload.details = details;
   }
-  res.status(500).json(payload);
+  // Verweigerte Antwort ist keine Störung des Servers: 422 statt 500 (Client zeigt den ruhigen Text).
+  res.status(classifyAiError(err) === 'refused' ? 422 : 500).json(payload);
 }
 
 // P-BE-05: Concurrency-Limit — max. 3 parallele /api/analyze-Requests pro Node-Prozess.
 // Schützt vor OOM-Kill bei simultanen 24-MB-PDF-Uploads auf Railway (512 MB–1 GB RAM).
+// Dahinter eine kurze FIFO-Warteschlange (server/analyzeGate.js): bis zu 10 Wartende, je höchstens
+// 25 s. Vorher bekam jeder weitere Nutzer sofort 429 (Lasttest #85: 15 von 20 Nutzern scheiterten).
 // Hinweis: Dieses Limit gilt pro Node-Instanz. Bei mehreren Railway-Replicas ist kein
 // globaler Koordinations-Mechanismus vorhanden — das ist dokumentiert (finding P-BE-05).
-let _activeAnalyzeCount = 0;
-const MAX_CONCURRENT_ANALYZE = 3;
+const analyzeGate = createAnalyzeGate();
+const ANALYZE_BUSY_RETRY_S = 10;
+const ANALYZE_BUSY_TEXT = 'Gerade analysiere ich schon mehrere Unterlagen. Warte kurz, dann bin ich für dich da.';
 
 // P-BE-07: Globales Limit paralleler KI-Aufrufe über alle Endpunkte.
 // Ergänzt P-BE-05 (das nur /api/analyze schützt) um einen gemeinsamen Zähler für alle
@@ -562,27 +570,31 @@ const MAX_CONCURRENT_AI = 5;
 export function __getActiveAiCallsForTesting() { return _activeAiCalls; }
 
 app.post('/api/analyze',
-  // 1. Admission Control — BEFORE Body wird eingelesen
-  (req, res, next) => {
-    if (_activeAnalyzeCount >= MAX_CONCURRENT_ANALYZE) {
-      return res.status(429).set('Retry-After', '10').json({
-        error: 'Gerade analysiere ich schon mehrere Unterlagen. Warte kurz, dann bin ich für dich da.',
-        retryAfter: 10,
+  // 1. Admission Control — BEFORE Body wird eingelesen. Freier Platz: sofort weiter. Sonst warten
+  //    (FIFO, höchstens 25 s, höchstens 10 Wartende). „Gerade voll“ ist keine Leistung des Nutzers:
+  //    die Anfrage wird dem Stundenlimit wieder gutgeschrieben.
+  async (req, res, next) => {
+    const ticket = analyzeGate.acquire();
+    const busy = () => {
+      refundAnalyzeAttempt(req);
+      return res.status(429).set('Retry-After', String(ANALYZE_BUSY_RETRY_S)).json({
+        error: ANALYZE_BUSY_TEXT,
+        retryAfter: ANALYZE_BUSY_RETRY_S,
       });
-    }
-    _activeAnalyzeCount++;
-    let _slotReleased = false;
-    const _releaseSlot = () => {
-      if (!_slotReleased) {
-        _slotReleased = true;
-        _activeAnalyzeCount--;
-      }
     };
+    if (ticket.state === 'full') return busy();
     // 'finish': Antwort vollständig gesendet (Normal, Fehler, 403, 400, etc.)
-    // 'close': Verbindung vorzeitig getrennt (Client-Abbruch vor finish)
-    res.on('finish', _releaseSlot);
-    res.on('close', _releaseSlot);
-    next();
+    // 'close': Verbindung vorzeitig getrennt (Client-Abbruch, auch während des Wartens).
+    // leave() ist mehrfach aufrufbar: gibt den Platz zurück bzw. verlässt die Warteschlange.
+    res.on('finish', ticket.leave);
+    res.on('close', ticket.leave);
+    const gotSlot = await ticket.wait;
+    if (!gotSlot) {
+      // Wartezeit abgelaufen (Client noch da) oder Client weg (dann antwortet niemand mehr).
+      if (res.writableEnded || res.destroyed) { refundAnalyzeAttempt(req); return undefined; }
+      return busy();
+    }
+    return next();
   },
   // 2. Route-spezifischer Body-Parser — nur nach erfolgreichem Slot-Erwerb
   // Limit passend zum Client: dort sind höchstens 7 MB Rohdaten insgesamt
@@ -669,6 +681,8 @@ app.post('/api/analyze',
       });
     }
 
+    // Geschätzte Eingabe-Tokens aller PDFs nach Seitenzahl (Budget-Reservierung, server/pdfPages.js)
+    let pdfFileTokens = 0;
     for (const f of filesToProcess) {
       if (f.base64 && f.mediaType === 'application/pdf') {
         // H-02/H-05: PDF-Größe vor Anthropic-Aufruf prüfen.
@@ -681,6 +695,20 @@ app.post('/api/analyze',
             error: `PDF "${f.name || 'Datei'}" ist zu groß (${mb} MB, max. 7 MB). Bitte komprimiere die Datei oder teile sie auf.`,
           });
         }
+        // Seiten und Lesbarkeit prüfen, bevor etwas an Anthropic geht (kostet nichts, zählt nicht
+        // aufs Analyse-Limit). Details und Grenzen der Zählung: server/pdfPages.js.
+        const pdf = inspectPdf(Buffer.from(f.base64, 'base64'));
+        if (!pdf.ok) {
+          refundAnalyzeAttempt(req);
+          console.log(`[analyze] PDF abgelehnt: ${pdf.reason}`);
+          return res.status(400).json({ error: PDF_UNREADABLE_TEXT });
+        }
+        if (pdf.pages !== null && pdf.pages > MAX_PDF_PAGES) {
+          refundAnalyzeAttempt(req);
+          console.log(`[analyze] PDF abgelehnt: ${pdf.pages} Seiten (max. ${MAX_PDF_PAGES})`);
+          return res.status(400).json({ error: PDF_TOO_MANY_PAGES_TEXT });
+        }
+        pdfFileTokens += pdfTokenEstimate(pdf.pages);
         userContent.push({
           type: 'document',
           source: { type: 'base64', media_type: 'application/pdf', data: f.base64 },
@@ -726,6 +754,7 @@ app.post('/api/analyze',
       schema: analyzeSchema,
       maxTokens: 8000,
       signal: clientAbortController.signal,  // H-03: Client-Abbruch weiterleiten
+      knownFileTokens: pdfFileTokens > 0 ? pdfFileTokens : null,
     });
     req.socket?.off('close', onClientClose);
 
@@ -879,7 +908,11 @@ app.post('/api/generate-cards', async (req, res) => {
       timeoutMs: CARDS_TIMEOUT_MS,
       signal: clientAbortController.signal,
     });
-    res.json({ data });
+    // Kartenregeln je Stimmung erzwingen (server/cardRules.js): Das Modell hält Zahl und Zusatzfragen nicht
+    // zuverlässig ein. Nur Zähler im Log, kein Inhalt.
+    const { data: ruled, cut, cleared } = enforceCardRules(data, mood);
+    if (cut || cleared) console.log(`[cards] Regeln erzwungen: mood=${mood ?? '-'} abgeschnitten=${cut} geleert=${cleared}`);
+    res.json({ data: ruled });
   } catch (err) {
     // Keine Antwort senden, wenn der Client schon weg ist.
     if (!clientAborted && !res.headersSent) sendFriendlyError(res, err);

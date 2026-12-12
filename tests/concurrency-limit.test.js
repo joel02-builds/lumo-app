@@ -22,6 +22,10 @@
  *   sofort – unabhängig vom Body-Stand.
  */
 
+// Seit der Warteschlange (server/analyzeGate.js) wartet ein vierter Request bis zu 25 s auf einen Platz,
+// bevor 429 kommt. Für diese Tests verkürzt: Der Server liest die Umgebungsvariable beim Import.
+process.env.ANALYZE_QUEUE_WAIT_MS = '300';
+
 import { it, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 

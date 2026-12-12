@@ -15,6 +15,7 @@
  *   budget           unser eigenes Tagesbudget ist erreicht (server/aiBudget.js), kein API-Aufruf
  *   timeout          unser 55-s-Timer oder SDK-Timeout
  *   parse            leere oder nicht lesbare Antwort
+ *   refused          das Modell hat die Antwort verweigert (stop_reason refusal): Inhalt, kein Serverfehler
  *   client_abort     der Nutzer hat verlassen (Abbruch-Signal), kein Fehler – nur fürs Log (Nr. 24)
  *   other            alles andere
  *
@@ -26,6 +27,8 @@ export const FRIENDLY_ERROR = 'Lumo hat gerade ein kleines Problem. Versuch es g
 export const TIMEOUT_ERROR = 'Lumo braucht einen Moment länger. Warte kurz oder versuch es nochmal.';
 export const INPUT_TOO_LONG_ERROR = 'Das Material ist zu umfangreich. Teile es in kleinere Abschnitte auf.';
 export const OUTPUT_TOO_LONG_ERROR = 'Lumo hat zu viel auf einmal geschrieben. Versuch es noch einmal.';
+// Kein Vorwurf, kein „verboten“: nur der Hinweis, dass dieser Text gerade nicht geht, und ein Ausweg.
+export const REFUSED_ERROR = 'Mit diesem Text kann ich gerade nicht arbeiten. Versuch einen anderen Abschnitt oder formuliere ihn in eigenen Worten.';
 export const OVERLOADED_ERROR = 'Gerade ist viel los. Versuch es in ein paar Sekunden noch einmal.';
 // Ruhig und ohne jedes Detail: Ein neuer Versuch "gleich" würde bei leerem Guthaben nicht helfen.
 export const UNAVAILABLE_ERROR = 'Lumo ist gerade nicht erreichbar. Bitte versuch es später nochmal.';
@@ -45,7 +48,7 @@ function apiText(err) {
   return `${err?.message ?? ''} ${body}`;
 }
 
-/** @returns {'input_too_long'|'output_too_long'|'overloaded'|'config'|'billing'|'budget'|'timeout'|'parse'|'client_abort'|'other'} */
+/** @returns {'input_too_long'|'output_too_long'|'overloaded'|'config'|'billing'|'budget'|'timeout'|'parse'|'refused'|'client_abort'|'other'} */
 export function classifyAiError(err) {
   if (!err) return 'other';
   if (err.name === 'AiBudgetError') return 'budget';
@@ -54,6 +57,7 @@ export function classifyAiError(err) {
   if (err.name === 'APIUserAbortError' || err.name === 'ClientAbortError') return 'client_abort';
   if (err.message === 'max_tokens_exceeded') return 'output_too_long';
   if (TIMEOUT_RE.test(err.name || '') || TIMEOUT_RE.test(err.message || '')) return 'timeout';
+  if (err.message === 'ai_refusal') return 'refused';
   if (err.message === 'json_parse_error' || err.message === 'empty_response') return 'parse';
 
   const status = err.status;
@@ -76,6 +80,7 @@ export function userMessageFor(klass, err, { isProd }) {
     case 'output_too_long': return OUTPUT_TOO_LONG_ERROR;
     case 'overloaded': return OVERLOADED_ERROR;
     case 'timeout': return TIMEOUT_ERROR;
+    case 'refused': return REFUSED_ERROR;
     case 'billing': return UNAVAILABLE_ERROR;
     case 'budget': return BUDGET_ERROR;
     case 'config': {

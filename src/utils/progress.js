@@ -21,16 +21,17 @@ export function cardReps(card) {
 export function countProgress(state) {
   if (!state) return 0;
   let count = 0;
-  // Aktiver Block-Fortschritt
+  // Aktiver Block-Fortschritt. Leere Einträge (null) kommen aus beschädigten Ständen und dürfen
+  // weder hier noch im Abgleich (mergeStates) abstürzen: sie zählen einfach nicht.
   if (Array.isArray(state.blocks)) {
-    count += state.blocks.filter(b => b.status === 'completed').length * 10;
-    count += state.blocks.filter(b => b.confidence === 'sicher').length * 5;
+    count += state.blocks.filter(b => b?.status === 'completed').length * 10;
+    count += state.blocks.filter(b => b?.confidence === 'sicher').length * 5;
   }
   // Alle Projekte
   if (Array.isArray(state.projects)) {
     state.projects.forEach(p => {
-      if (Array.isArray(p.blocks)) {
-        count += p.blocks.filter(b => b.status === 'completed').length * 10;
+      if (Array.isArray(p?.blocks)) {
+        count += p.blocks.filter(b => b?.status === 'completed').length * 10;
       }
     });
   }

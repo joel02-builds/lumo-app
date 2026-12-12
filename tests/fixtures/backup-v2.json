@@ -1,0 +1,191 @@
+{
+  "_lumoExport": true,
+  "_version": 2,
+  "_exportedAt": "2026-12-09T10:00:00.000Z",
+  "_appVersion": "1.0",
+  "projectData": {
+    "projectName": "Zellbiologie",
+    "materialName": "skript-zellbiologie.pdf",
+    "goalType": "exam",
+    "goalDate": "2026-12-20",
+    "sprintMode": false,
+    "blocks": [
+      {
+        "id": 1,
+        "title": "Aufbau der Zelle",
+        "difficulty": "mittel",
+        "estimatedMinutes": 12,
+        "content": "Aufbau der Zelle: Kerninhalt des Abschnitts in zwei Sätzen. Danach folgt ein Beispiel.",
+        "subtopics": [
+          "Grundlagen",
+          "Beispiel"
+        ],
+        "status": "completed",
+        "confidence": "sicher",
+        "selfRating": "sicher",
+        "goodPoints": [
+          "Aufbau genannt"
+        ],
+        "uncertainPoints": []
+      },
+      {
+        "id": 2,
+        "title": "Zellmembran",
+        "difficulty": "mittel",
+        "estimatedMinutes": 12,
+        "content": "Zellmembran: Kerninhalt des Abschnitts in zwei Sätzen. Danach folgt ein Beispiel.",
+        "subtopics": [
+          "Grundlagen",
+          "Beispiel"
+        ],
+        "status": "completed",
+        "confidence": "unsicher",
+        "selfRating": null,
+        "goodPoints": [
+          "Aufbau genannt"
+        ],
+        "uncertainPoints": []
+      },
+      {
+        "id": 3,
+        "title": "Mitochondrien",
+        "difficulty": "mittel",
+        "estimatedMinutes": 12,
+        "content": "Mitochondrien: Kerninhalt des Abschnitts in zwei Sätzen. Danach folgt ein Beispiel.",
+        "subtopics": [
+          "Grundlagen",
+          "Beispiel"
+        ],
+        "status": "in-progress",
+        "confidence": null,
+        "selfRating": null,
+        "goodPoints": [],
+        "uncertainPoints": []
+      },
+      {
+        "id": 4,
+        "title": "Zellkern",
+        "difficulty": "mittel",
+        "estimatedMinutes": 12,
+        "content": "Zellkern: Kerninhalt des Abschnitts in zwei Sätzen. Danach folgt ein Beispiel.",
+        "subtopics": [
+          "Grundlagen",
+          "Beispiel"
+        ],
+        "status": "not-started",
+        "confidence": null,
+        "selfRating": null,
+        "goodPoints": [],
+        "uncertainPoints": []
+      }
+    ],
+    "recommendedOrder": [
+      3,
+      4
+    ],
+    "subjectColor": "#D4A843",
+    "learningStyle": "examples",
+    "subjectHistory": [],
+    "projects": [
+      {
+        "id": "p2",
+        "projectName": "Statistik",
+        "topic": "Statistik",
+        "blocks": [
+          {
+            "id": 1,
+            "title": "Mittelwert",
+            "difficulty": "mittel",
+            "estimatedMinutes": 12,
+            "content": "Mittelwert: Kerninhalt des Abschnitts in zwei Sätzen. Danach folgt ein Beispiel.",
+            "subtopics": [
+              "Grundlagen",
+              "Beispiel"
+            ],
+            "status": "completed",
+            "confidence": "sicher",
+            "selfRating": "sicher",
+            "goodPoints": [
+              "Aufbau genannt"
+            ],
+            "uncertainPoints": []
+          },
+          {
+            "id": 2,
+            "title": "Streuung",
+            "difficulty": "mittel",
+            "estimatedMinutes": 12,
+            "content": "Streuung: Kerninhalt des Abschnitts in zwei Sätzen. Danach folgt ein Beispiel.",
+            "subtopics": [
+              "Grundlagen",
+              "Beispiel"
+            ],
+            "status": "not-started",
+            "confidence": null,
+            "selfRating": null,
+            "goodPoints": [],
+            "uncertainPoints": []
+          }
+        ],
+        "recommendedOrder": [
+          2
+        ],
+        "subjectColor": "#5B8DEF"
+      }
+    ],
+    "activeProjectId": "p1",
+    "examResult": null,
+    "examResultAskedAt": null,
+    "blocksAnalyzedTotal": 6,
+    "sessionsTotal": 5,
+    "flashcards": [
+      {
+        "id": "f1",
+        "blockId": 1,
+        "blockTitle": "Aufbau der Zelle",
+        "concept": "Zellmembran",
+        "question": "Woraus besteht die Zellmembran?",
+        "answer": "Aus einer Doppelschicht aus Phospholipiden.",
+        "hint": "Zwei Schichten",
+        "subject": "biologie",
+        "difficulty": "mittel",
+        "status": "review",
+        "createdAt": "2026-11-20T10:00:00.000Z",
+        "nextReview": "2026-12-12T09:00:00.000Z",
+        "fsrs": {
+          "due": "2026-12-12T09:00:00.000Z",
+          "stability": 4.2,
+          "difficulty": 5.1,
+          "elapsed_days": 1,
+          "scheduled_days": 3,
+          "reps": 3,
+          "lapses": 0,
+          "learning_steps": 0,
+          "state": 2,
+          "last_review": "2026-12-09T09:00:00.000Z"
+        }
+      },
+      {
+        "id": "f2",
+        "blockId": 2,
+        "blockTitle": "Zellmembran",
+        "concept": "Diffusion",
+        "question": "Was ist Diffusion?",
+        "answer": "Ausgleich eines Konzentrationsgefälles ohne Energie.",
+        "hint": "",
+        "subject": "biologie",
+        "difficulty": 4.93,
+        "status": "learning",
+        "createdAt": "2026-11-22T10:00:00.000Z",
+        "nextReview": "2026-12-10T09:00:00.000Z",
+        "easeFactor": 2.1,
+        "interval": 6,
+        "repetitions": 3
+      }
+    ]
+  },
+  "streak": {
+    "days": 4,
+    "lastDate": "2026-12-09"
+  }
+}

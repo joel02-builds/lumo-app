@@ -213,18 +213,26 @@ export function dropUnterminatedQuote(text) {
   return end === -1 ? '' : head.slice(0, end + 1);
 }
 
+/** Die drei Stufen des Kartenurteils (Schema evaluateCardAnswerSchema.verdict). */
+export const CARD_VERDICTS = ['stimmt', 'teilweise', 'noch_nicht_ganz'];
+
 export function normalizeCardMisconception(data, userAnswer) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return data;
   let text = dropUnterminatedQuote(typeof data.misconception === 'string' ? data.misconception.trim() : '');
   data.unknownTerms = normalizeUnknownTerms(data.unknownTerms, userAnswer);
+  // verdict ist die Quelle der Wahrheit, isGood folgt ihm (bleibt für Altcode, FSRS-Anbindung unverändert).
+  // Fehlt verdict (alte Antwort, Mock), kommt es aus isGood: stimmt oder noch nicht ganz, nie teilweise geraten.
+  let verdict = CARD_VERDICTS.includes(data.verdict) ? data.verdict : (data.isGood === true ? 'stimmt' : 'noch_nicht_ganz');
   if (data.unknownTerms.length > 0) {
     // Nicht dem Modell überlassen: mit unbekanntem Begriff ist die Antwort nie "gut".
-    data.isGood = false;
+    verdict = 'noch_nicht_ganz';
     if (!/kenne ich so nicht/i.test(text)) {
       const hint = `Den Begriff „${data.unknownTerms[0]}“ kenne ich so nicht – meinst du etwas anderes?`;
       text = text ? `${hint} ${text}` : hint;
     }
   }
+  data.verdict = verdict;
+  data.isGood = verdict === 'stimmt';
   data.misconception = text.slice(0, MAX_CARD_MISCONCEPTION_CHARS);
   return data;
 }
@@ -237,6 +245,7 @@ export function normalizeCardMisconception(data, userAnswer) {
  *
  * Wirft spezifische Fehlercodes für bekannte Problemfälle:
  * - 'max_tokens_exceeded' → Antwort wurde abgeschnitten
+ * - 'ai_refusal'          → Das Modell hat die Antwort verweigert (stop_reason 'refusal')
  * - 'empty_response'     → Kein Text-Block in der Antwort
  * - 'json_parse_error'   → JSON konnte nicht geparst werden
  *
@@ -252,6 +261,12 @@ export function processLumoResponse(response) {
   if (response.stop_reason === 'max_tokens') {
     throw new Error('max_tokens_exceeded');
   }
+
+  // Verweigerung (stop_reason 'refusal'): kein Text-Block, kein Serverfehler. Im Injektionstest (#84)
+  // endeten zwei Fälle (unsichtbare Tag-Zeichen bei generate-cards, Base64-Anweisung bei analyze) nach
+  // ca. 1 s als „empty_response“ → HTTP 500. Vermutlich war es diese Verweigerung; belegt ist nur das
+  // Log „empty_response“, nicht der stop_reason (wurde damals nicht mitgeschrieben).
+  if (response.stop_reason === 'refusal') throw new Error('ai_refusal');
 
   const textBlock = response.content?.find((b) => b.type === 'text');
   if (!textBlock || !textBlock.text) throw new Error('empty_response');

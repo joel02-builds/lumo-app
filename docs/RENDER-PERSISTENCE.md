@@ -59,7 +59,7 @@ Client, der ein formal gültiges, dem Server aber unbekanntes `lumo_uid`-Cookie 
 - **Lernstand und FSRS-Daten gehen nicht verloren**, solange der Client seinen lokalen Stand hat: Er stellt die
   Server-Kopie von selbst wieder her. Verloren ist nur, was **ausschließlich** auf dem Server lag:
   - der **Free-Limit-Zähler** (`users.blocks_analyzed_total`): Im Test 0, obwohl der Client lokal 6 hatte. Das
-    Limit von 20 Blöcken beginnt damit von vorn (der Server ist die einzige durchsetzende Stelle),
+    Limit von 60 Blöcken (`FREE_BLOCK_LIMIT`, Standard 60) beginnt damit von vorn (der Server ist die einzige durchsetzende Stelle),
   - der **serverseitige Streak**,
   - die **alte Identität** (neuer Nutzer, neues Cookie).
 - Echter Datenverlust entsteht nur, wenn Server **und** Browser gleichzeitig leer sind (z. B. Browser-Daten
