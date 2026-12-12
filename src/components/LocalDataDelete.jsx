@@ -6,7 +6,7 @@
  * Mit bestehender Server-Zustimmung kann die Löschung die Serverdaten gleich mitnehmen (vorhandene
  * Funktion deleteServerState); scheitert das, wird lokal NICHTS gelöscht.
  */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { exportProject } from '../utils/projectExport.js';
 import { deleteServerState } from '../utils/serverSync.js';
 import { deleteLocalData, serverDeleteConfirmed } from '../utils/localDataDelete.js';
@@ -29,6 +29,21 @@ export default function LocalDataDelete() {
   const [problem, setProblem] = useState('');
   const [serverFailed, setServerFailed] = useState(false); // Server hat nicht bestätigt → Knopf heißt „Nochmal versuchen“
   const consent = hasServerConsent();
+  const rootRef = useRef(null);
+  const firstRender = useRef(true);
+
+  // Tastatur: Beim Wechsel der Stufe verschwindet der gerade fokussierte Knopf aus dem DOM, der Fokus fiele auf
+  // <body> und der Nutzer müsste von ganz oben neu durchtabben. Darum den ersten Knopf der neuen Stufe fokussieren.
+  // Nicht beim ersten Rendern (sonst springt die Seite beim Öffnen der Einstellungen) und nicht während „löscht …“.
+  // In der endgültigen Stufe 2 landet der Fokus auf „Abbrechen“, nicht auf „Ja, löschen“: Ein zweites Enter/Leertaste
+  // direkt nach „Weiter“ darf nichts löschen.
+  useEffect(() => {
+    if (firstRender.current) { firstRender.current = false; return; }
+    if (step === 3 || step === 4) return;
+    const buttons = rootRef.current ? rootRef.current.querySelectorAll('button') : [];
+    const target = step === 0 ? rootRef.current : step === 2 ? buttons[buttons.length - 1] : buttons[0];
+    if (target && typeof target.focus === 'function') target.focus();
+  }, [step]);
 
   function close() { setStep(0); setProblem(''); setNote(''); setWithServer(false); setServerFailed(false); }
 
@@ -62,6 +77,7 @@ export default function LocalDataDelete() {
   if (step === 0) {
     return (
       <button
+        ref={rootRef}
         type="button"
         onClick={() => setStep(1)}
         style={{ width: '100%', background: 'var(--amber-soft)', border: '1px solid var(--border-gold)', borderRadius: '14px', padding: '14px 18px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '14px', textAlign: 'left', minHeight: '44px' }}
@@ -76,7 +92,7 @@ export default function LocalDataDelete() {
   }
 
   return (
-    <div role="group" aria-label="Daten auf diesem Gerät löschen" style={{ background: 'var(--amber-soft)', border: '1px solid var(--border-gold)', borderRadius: '12px', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+    <div ref={rootRef} role="group" aria-label="Daten auf diesem Gerät löschen" style={{ background: 'var(--amber-soft)', border: '1px solid var(--border-gold)', borderRadius: '12px', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
       {step === 1 && (
         <>
           <p style={{ fontSize: '15px', color: 'var(--text-primary)', margin: 0, lineHeight: 1.5 }}>

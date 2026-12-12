@@ -154,6 +154,14 @@ it('LD-10 Serverantwort: nur { ok: true } bestätigt (null, { ok: false }, 200 o
   for (const bad of [null, undefined, { ok: false }, {}, { ok: 'true' }, { ok: 1 }, 'ok', true, 0]) assert.equal(serverDeleteConfirmed(bad), false);
 });
 
+it('LD-11 Tastatur: Fokus folgt der Stufe (nicht auf <body> fallen lassen)', () => {
+  const ui = read('src/components/LocalDataDelete.jsx');
+  assert.match(ui, /useEffect\(\(\) => \{[\s\S]*?target\.focus\(\)[\s\S]*?\}, \[step\]\);/);
+  assert.match(ui, /if \(step === 3 \|\| step === 4\) return;/, 'während des Löschens kein Fokus-Sprung');
+  assert.match(ui, /step === 2 \? buttons\[buttons\.length - 1\]/, 'Stufe 2: Fokus auf „Abbrechen“, nie auf „Ja, löschen“');
+  assert.equal((ui.match(/ref=\{rootRef\}/g) || []).length, 2, 'Knopf (Stufe 0) und Gruppe (Stufe 1–2)');
+});
+
 it('LD-09 Verdrahtung', () => {
   assert.match(read('src/screens/SettingsScreen.jsx'), /<LocalDataDelete \/>/);
   const app = read('src/App.jsx');
