@@ -64,10 +64,10 @@ describe('Kartenurteil: Server-Normalisierung', () => {
     assert.deepEqual(evaluateCardAnswerSchema.required, ['unknownTerms', 'verdict', 'isGood', 'feedback', 'misconception']);
     assert.equal(evaluateCardAnswerSchema.additionalProperties, false);
     assert.equal(evaluateCardAnswerSchema.properties.isGood.type, 'boolean');
-    assert.match(EVALUATE_CARD_ANSWER_SYSTEM, /stimmt: Die Antwort nennt alle Kernpunkte der Musterantwort/);
-    assert.match(EVALUATE_CARD_ANSWER_SYSTEM, /Folgerungen, Beispiele und Zusatzdetails werden nicht verlangt/);
-    assert.match(EVALUATE_CARD_ANSWER_SYSTEM, /teilweise: Der Kern ist erkennbar .* mindestens ein Kernpunkt fehlt oder ist ungenau/);
-    assert.match(EVALUATE_CARD_ANSWER_SYSTEM, /noch_nicht_ganz: Der Kern ist nicht getroffen/);
+    assert.match(EVALUATE_CARD_ANSWER_SYSTEM, /stimmt: Die Antwort trifft alle Kernpunkte der Erklärung/);
+    // Wortlaut des gemessenen Experiments (verdict-eval, 2026-12-06: „teilweise“ 90 %, keine Verwechslung); nicht ohne neue Messung ändern
+    assert.match(EVALUATE_CARD_ANSWER_SYSTEM, /teilweise: Die Antwort trifft mindestens einen Kernpunkt der Erklärung, und mindestens ein weiterer Kernpunkt fehlt/);
+    assert.match(EVALUATE_CARD_ANSWER_SYSTEM, /noch_nicht_ganz: Die Antwort trifft keinen Kernpunkt/);
     assert.match(EVALUATE_CARD_ANSWER_SYSTEM, /isGood: true genau dann, wenn verdict „stimmt“ ist/);
   });
 });
