@@ -7,6 +7,7 @@ import { getBlockColor, pickerColors, COLOR_NAMES } from '../../utils/subjectCol
 import { FREE_BLOCK_LIMIT, getRemainingFreeBlocks, isFreeLimitReached, isApproachingLimit } from '../../utils/planLimits.js';
 import { getDueCards } from '../../utils/fsrs.js';
 import { daysUntilDate } from '../../utils/examDays.js';
+import { plural, blocksOf } from '../../utils/countTexts.js';
 import InstallBanner from '../../components/InstallBanner.jsx';
 
 function getDaysUntilExam(goalDate) {
@@ -323,6 +324,12 @@ export default function DashboardScreen({ blocks, recommendedOrder, goalType, go
             Warum: 10 grüne Dots zeigen keinen Beweis für Wachstum. "47 Konzepte
             gemeistert" schon. */}
         {totalMasteredConcepts > 0 && (
+          <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          {/* Die Kacheln zählen über alle Fächer, der Balken darunter nur dieses. Ohne Überschrift wirkte
+              „0 % erledigt“ neben „1 Block verstanden“ widersprüchlich. */}
+          <p style={{ fontSize: '11px', fontWeight: '700', letterSpacing: '1.5px', textTransform: 'uppercase', color: 'var(--text-secondary)', textAlign: 'center', margin: 0 }}>
+            Über alle Fächer
+          </p>
           <div style={{
             display: 'flex',
             gap: '12px',
@@ -341,7 +348,7 @@ export default function DashboardScreen({ blocks, recommendedOrder, goalType, go
                 {totalMasteredConcepts}
               </div>
               <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '4px', fontWeight: '500' }}>
-                Konzepte gemeistert
+                {plural(totalMasteredConcepts, 'Konzept', 'Konzepte')} gemeistert
               </div>
             </div>
             <div style={{
@@ -356,14 +363,14 @@ export default function DashboardScreen({ blocks, recommendedOrder, goalType, go
                 {allCompletedBlocks.length}
               </div>
               <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '4px', fontWeight: '500' }}>
-                Blöcke verstanden
+                {plural(allCompletedBlocks.length, 'Block', 'Blöcke')} verstanden
               </div>
             </div>
             {dueCount > 0 && (
               /* P1-A11Y-01: div→button für Tastatur- und Screenreader-Zugänglichkeit */
               <button
                 onClick={onViewFlashcards}
-                aria-label={`${dueCount} Karteikarten fällig – jetzt wiederholen`}
+                aria-label={`${dueCount} ${plural(dueCount, 'Karteikarte', 'Karteikarten')} fällig – jetzt wiederholen`}
                 title="Fällige Karten mit Spaced Repetition wiederholen"
                 style={{
                   flex: 1,
@@ -385,7 +392,7 @@ export default function DashboardScreen({ blocks, recommendedOrder, goalType, go
                   {dueCount}
                 </div>
                 <div style={{ fontSize: '11px', color: 'var(--gold)', marginTop: '4px', fontWeight: '700' }}>
-                  Karten fällig
+                  {plural(dueCount, 'Karte', 'Karten')} fällig
                 </div>
                 {/* Pulsierender Dot als Aufmerksamkeits-Signal */}
                 <div aria-hidden="true" style={{
@@ -400,6 +407,7 @@ export default function DashboardScreen({ blocks, recommendedOrder, goalType, go
                 }} />
               </button>
             )}
+          </div>
           </div>
         )}
 
@@ -429,7 +437,7 @@ export default function DashboardScreen({ blocks, recommendedOrder, goalType, go
             aria-valuenow={percent}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-label={`${completed} von ${total} Blöcken abgeschlossen`}
+            aria-label={`${blocksOf(completed, total)} abgeschlossen`}
             style={{
               height: '12px',
               background: 'var(--bg-card)',
@@ -480,7 +488,7 @@ export default function DashboardScreen({ blocks, recommendedOrder, goalType, go
             fontWeight: percent >= 50 ? '600' : '400',
           }}>
             {percent === 100
-              ? `Alle ${total} Blöcke durchgearbeitet. Stark.`
+              ? (total === 1 ? 'Dein Block ist durchgearbeitet. Stark.' : `Alle ${total} Blöcke durchgearbeitet. Stark.`)
               : percent >= 75
               ? `${completed} von ${total} – du bist fast durch.`
               : percent >= 50

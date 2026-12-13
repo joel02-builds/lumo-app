@@ -17,6 +17,7 @@
 
 import { saveProjectAsync, IMPORT_PENDING_KEY } from './storage.js';
 import { parseBackup } from './backupFormat.js';
+import { plural, blocksOf } from './countTexts.js';
 export function exportProgressReport() {
   try {
     const projectRaw = localStorage.getItem('lumo_project');
@@ -55,8 +56,8 @@ export function exportProgressReport() {
       '──────────────────────────────────────',
       '',
       `  ${bar}  ${pct}%`,
-      `  ${done.length} von ${blocks.length} Blöcken abgeschlossen`,
-      `  ${blocksAnalyzedTotal} Blöcke insgesamt analysiert`,
+      `  ${blocksOf(done.length, blocks.length)} abgeschlossen`,
+      `  ${blocksAnalyzedTotal} ${plural(blocksAnalyzedTotal, 'Block', 'Blöcke')} insgesamt analysiert`,
       '',
     ];
 
