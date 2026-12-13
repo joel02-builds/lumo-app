@@ -13,7 +13,7 @@ const TRANSITION_MS = 1500;
 // Nach 3 User-Nachrichten: Lumo schlägt sanft vor, zum Verständnis-Check zu wechseln.
 const CLOSURE_SUGGESTION_AFTER = 3;
 
-export default function ExplainChatPhase({ block, depth, onDone, onExit }) {
+export default function ExplainChatPhase({ block, depth, onDone, onExit, timeRow }) {
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
@@ -83,7 +83,7 @@ export default function ExplainChatPhase({ block, depth, onDone, onExit }) {
   const handleVoiceResult = useCallback((transcript) => {
     setQuestion((prev) => prev ? `${prev} ${transcript}` : transcript);
   }, []);
-  const { isListening, isSupported: voiceSupported, startListening, stopListening } = useSpeechInput({ onResult: handleVoiceResult });
+  const { isListening, isSupported: voiceSupported, hint: voiceHint, startListening, stopListening } = useSpeechInput({ onResult: handleVoiceResult });
 
   async function sendMessage(rawText) {
     const text = rawText.trim();
@@ -181,6 +181,8 @@ export default function ExplainChatPhase({ block, depth, onDone, onExit }) {
           onClick={onExit}
           style={{
             marginLeft: 'auto',
+            minWidth: '44px',
+            minHeight: '44px',
             background: 'none',
             border: 'none',
             color: 'var(--text-secondary)',
@@ -192,6 +194,8 @@ export default function ExplainChatPhase({ block, depth, onDone, onExit }) {
           Pause
         </button>
       </div>
+
+      {timeRow}
 
       {/* Chat Log */}
       <div
@@ -438,6 +442,9 @@ export default function ExplainChatPhase({ block, depth, onDone, onExit }) {
             →
           </button>
         </div>
+        {voiceHint && (
+          <p role="status" style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '8px 0 0' }}>{voiceHint}</p>
+        )}
 
         <button
           className={canFinish ? 'lumo-btn lumo-btn--primary lumo-btn--ready' : 'lumo-btn lumo-btn--waiting'}

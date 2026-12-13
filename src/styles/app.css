@@ -854,16 +854,19 @@
 }
 
 /* ---------- Session-Timer ---------- */
-.session-timer {
-  position: fixed;
-  top: 24px;
-  right: 24px;
-  font-size: 15px;
+.session-time-row {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  width: 100%;
+  padding: 6px 20px 0;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
-  color: rgba(255, 255, 255, 0.3);
-  z-index: 9;
-  pointer-events: none;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  flex-shrink: 0;
 }
+.session-time-row__long { color: var(--gold); font-weight: 600; }
 
 /* ---------- Pause-Empfehlung (nicht-modaler Toast) ---------- */
 .break-toast {

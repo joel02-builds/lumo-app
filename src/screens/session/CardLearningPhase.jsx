@@ -8,6 +8,7 @@ import CardVisual from '../../components/CardVisual.jsx';
 import HighlightedText from '../../components/HighlightedText.jsx';
 import { lumoApi } from '../../api/lumo.js';
 import { BUDGET_PAUSE_MESSAGE, isBudgetPause, pauseOr } from '../../utils/budgetPause.js';
+import { whyEvaluationPayload } from '../../utils/whyEvaluation.js';
 import { answerBoxText } from '../../utils/answerBox.js';
 import { verdictOf, verdictView } from '../../utils/cardVerdict.js';
 import { startCardRequest } from '../../utils/cardRequest.js';
@@ -25,7 +26,7 @@ const SHORT_RETRY_MAX_S = 30;
 // Technischer Fehler bei der Bewertung: kein Urteil über die Antwort, nur der Weg zum Selbstvergleich.
 const EVAL_FAILED_TEXT = 'Die Bewertung klappt gerade nicht. Vergleiche selbst mit der Antwort.';
 
-export default function CardLearningPhase({ block, goalType, mood, learningStyle, elapsedSeconds, onDone, onExit, onAskFreely, onCardsReady, onCardProgress }) {
+export default function CardLearningPhase({ block, goalType, mood, learningStyle, elapsedSeconds, onDone, onExit, onAskFreely, onCardsReady, onCardProgress, timeRow }) {
   const subjectColor = getBlockColor(block);
   const [cards, setCards] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -732,6 +733,8 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
               fontSize: '14px',
               cursor: 'pointer',
               padding: '8px',
+              minWidth: '44px',
+              minHeight: '44px',
             }}
           >
             Pause
@@ -754,6 +757,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
           </div>
           </div>
         </div>
+        {timeRow}
 
         {/* Karten-Inhalt */}
         <div style={{
@@ -952,6 +956,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
         background: 'var(--bg)',
         gap: '24px',
       }}>
+        {timeRow}
         <LumoMascot state={finalFeedback ? (finalFeedback.isGood ? 'cheer' : 'learning') : 'idle'} />
 
         <div style={{ textAlign: 'center', maxWidth: '560px' }}>
@@ -1189,12 +1194,12 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
           if (cards.length < 3) return null;
           const ratio = currentIndex / (cards.length - 1);
           if (ratio >= 0.45 && ratio <= 0.6) return (
-            <span style={{ fontSize: '11px', color: 'var(--text-secondary)', whiteSpace: 'nowrap', opacity: 0.7 }}>
+            <span style={{ fontSize: '11px', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
               Halbzeit ✓
             </span>
           );
           if (ratio > 0.8) return (
-            <span style={{ fontSize: '11px', color: 'var(--gold)', whiteSpace: 'nowrap', opacity: 0.85, fontWeight: '600' }}>
+            <span style={{ fontSize: '11px', color: 'var(--gold)', whiteSpace: 'nowrap', fontWeight: '600' }}>
               Fast fertig
             </span>
           );
@@ -1207,10 +1212,14 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
           fontSize: '14px',
           cursor: 'pointer',
           padding: '8px',
+          minWidth: '44px',
+          minHeight: '44px',
         }}>
           Pause
         </button>
       </div>
+
+      {timeRow}
 
       {/* Hauptbereich */}
       <div style={{
@@ -1236,7 +1245,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
         }}>
 
           {phase === 'reading' && !shouldShowPretest() && (
-            <div style={{ position: 'absolute', top: '12px', right: '12px' }}>
+            <div style={{ position: 'absolute', top: '-8px', right: 0 }}>
               <button
                 onClick={() => setShowCardMenu((v) => !v)}
                 aria-label="Mehr Optionen"
@@ -1248,6 +1257,8 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
                   fontSize: '18px',
                   cursor: 'pointer',
                   padding: '4px 8px',
+                  minWidth: '44px',
+                  minHeight: '44px',
                   lineHeight: 1,
                   letterSpacing: '2px',
                 }}
@@ -1257,7 +1268,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
               {showCardMenu && (
                 <div style={{
                   position: 'absolute',
-                  top: '36px',
+                  top: '48px',
                   right: '0',
                   background: 'var(--bg-elevated)',
                   border: '1px solid var(--border)',
@@ -2048,12 +2059,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
                       if (!whyAnswer.trim() || whySending) return;
                       setWhySending(true);
                       try {
-                        const result = await lumoApi.evaluateCardAnswer({
-                          concept: currentCard.concept,
-                          explanation: currentCard.why_question,
-                          question: currentCard.why_question,
-                          userAnswer: whyAnswer,
-                        });
+                        const result = await lumoApi.evaluateCardAnswer(whyEvaluationPayload(currentCard, whyAnswer));
                         setWhyFeedback(result.feedback);
                       } catch (err) {
                         // Kein erfundenes Feedback bei API-Fehler (wie bei den
