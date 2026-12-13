@@ -491,8 +491,13 @@ async function askLumo({ route, system, userContent, schema, maxTokens = 2048, s
     clearTimeout(timeoutId);
     // Noch nicht abgerechnet, also keine fertige Antwort: schätzen (settle zählt nur einmal).
     settle?.(estimateAbortedCost({ err, startUsage, receivedChars, estimatedInput }));
-    // Fehler (auch max_tokens aus processLumoResponse) mit Klasse loggen; bei Timeout: unsere Klasse
-    logAiCall({ route, startedAt, response, firstTokenMs, err: timedOut ? new Error('request_timeout') : err });
+    // Fehler (auch max_tokens aus processLumoResponse) mit Klasse loggen; bei Timeout: unsere Klasse.
+    // Ist der Nutzer gegangen, zählt das Signal, nicht der Fehler: Das SDK wirft APIUserAbortError mit
+    // name „Error“, das Log zeigte darum „other“.
+    let loggedErr = err;
+    if (timedOut) loggedErr = new Error('request_timeout');
+    else if (externalSignal?.aborted) loggedErr = Object.assign(new Error('client_aborted'), { name: 'ClientAbortError' });
+    logAiCall({ route, startedAt, response, firstTokenMs, err: loggedErr });
     // Nur wenn unser eigener Timer den Abbruch ausgelöst hat, einen
     // Timeout-Fehler werfen — nicht bei Client-Abbruch oder API-Fehlern.
     if (timedOut) {

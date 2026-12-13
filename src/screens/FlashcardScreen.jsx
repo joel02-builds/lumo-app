@@ -11,6 +11,7 @@ import {
 } from '../utils/fsrs.js';
 import { displayDifficulty, difficultyRank } from '../utils/cardDifficulty.js';
 import { formatUntil } from '../utils/reviewPreview.js';
+import { dueTomorrowText } from '../utils/countTexts.js';
 
 const DIFFICULTY_COLORS = {
   leicht: '#3D9E6E',
@@ -622,7 +623,7 @@ export default function FlashcardScreen({ flashcards, onUpdateFlashcard, onRemov
             </p>
             <p style={{ color: 'var(--text-secondary)', fontSize: '13px', marginTop: '8px' }}>
               {dueCards.length > 0
-                ? `${dueCards.length} Karten sind morgen wieder fällig.`
+                ? dueTomorrowText(dueCards.length)
                 : 'Alle Karten sind auf dem neuesten Stand. 🎉'}
             </p>
           </div>

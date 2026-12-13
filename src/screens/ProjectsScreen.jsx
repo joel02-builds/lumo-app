@@ -2,6 +2,7 @@ import { useState } from 'react';
 import LumoMascot from '../components/LumoMascot.jsx';
 import { getSubjectColor } from '../utils/subjectColors.js';
 import Icon from '../components/Icon.jsx';
+import { plural } from '../utils/countTexts.js';
 
 function getStreakDays() {
   try {
@@ -143,7 +144,7 @@ export default function ProjectsScreen({ projects, onLoad, onNew, onDelete }) {
                       fontSize: '12px',
                       color: 'var(--text-secondary)',
                     }}>
-                      {done}/{total} Blöcke
+                      {done}/{total} {plural(total, 'Block', 'Blöcke')}
                     </span>
                     {isComplete && (
                       <span style={{

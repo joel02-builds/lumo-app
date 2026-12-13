@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Icon from '../../components/Icon.jsx';
 import LumoMascot from '../../components/LumoMascot.jsx';
+import { blocksOf } from '../../utils/countTexts.js';
 
 // ─── Huberman Focus Protocol (in-session breath primer) ───────────────────
 //
@@ -393,7 +394,7 @@ export default function FocusRitualPhase({ onDone, block, allBlocks, sessionStat
               <p style={{ color: 'var(--text-secondary)', fontSize: '16px', lineHeight: '1.5' }}>
                 {isFirstBlock
                   ? 'Ich hab alles vorbereitet. Du musst nur anfangen.'
-                  : `Du hast ${completedCount} von ${totalCount} Blöcken geschafft.`}
+                  : `Du hast ${blocksOf(completedCount, totalCount)} geschafft.`}
               </p>
               {isFirstBlock && (
                 <p style={{
