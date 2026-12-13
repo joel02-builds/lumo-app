@@ -61,3 +61,78 @@ export function hasNewerCards(payloadCards, stateCards) {
     return mine === undefined || isFurther(mine, c);
   });
 }
+
+// ─── Nichts verlieren: erledigte Blöcke, Fächer und Sitzungszähler ────────────
+// Der Gewinner bleibt die Grundlage. Alles, was nur der andere Stand an Fortschritt hat, wird ergänzt
+// (nie entfernt). Damit hat das Ergebnis immer mindestens so viel Fortschritt wie beide Seiten, und der
+// Server nimmt es an. Gelöschtes kann dabei zurückkommen – absichtliches Löschen läuft deshalb nicht
+// über den Abgleich (syncController.js, markReplace).
+
+/** Ein Block ist derselbe, wenn Nummer UND Titel passen (Nummern allein beginnen je Analyse bei 1). */
+export const blockKey = (b) => `${b?.id}|${b?.title}`;
+const list = (v) => (Array.isArray(v) ? v.filter(Boolean) : []);
+const containers = (s) => [list(s?.blocks), ...list(s?.projects).map((p) => list(p.blocks))];
+
+export function isEmptyState(s) {
+  return !s || (list(s.blocks).length === 0 && list(s.projects).length === 0 && list(s.flashcards).length === 0);
+}
+
+/** Liegt in `local` vorne ein Fach, von dem `other` keinen einzigen Block kennt? */
+export function isUnknownSubject(local, other) {
+  const active = list(local?.blocks);
+  if (active.length === 0) return false;
+  const known = new Set(containers(other).flat().map(blockKey));
+  return active.every((b) => !known.has(blockKey(b)));
+}
+
+export function keepProgress(winner, loser) {
+  if (!winner || !loser) return winner || loser;
+  const done = new Map();
+  for (const blocks of containers(loser)) for (const b of blocks) if (b.status === 'completed') done.set(blockKey(b), b);
+
+  let changed = false;
+  const fill = (blocks) => {
+    if (!Array.isArray(blocks)) return blocks;
+    let touched = false;
+    const next = blocks.map((b) => {
+      const other = b && b.status !== 'completed' ? done.get(blockKey(b)) : undefined;
+      if (!other) return b;
+      touched = true;
+      return other;
+    });
+    if (touched) changed = true;
+    return touched ? next : blocks;
+  };
+
+  const blocks = fill(winner.blocks);
+  let projects = list(winner.projects).map((p) => {
+    const next = fill(p.blocks);
+    return next === p.blocks ? p : { ...p, blocks: next };
+  });
+
+  // Was jetzt noch fehlt, kommt als eigenes Fach dazu (Fächer, die nur der andere Stand kennt).
+  const known = new Set(containers({ blocks, projects }).flat().map(blockKey));
+  const ids = new Set(projects.map((p) => p.id));
+  const extra = [];
+  const addSubject = (project) => {
+    if (!list(project.blocks).some((b) => !known.has(blockKey(b)))) return;
+    let id = project.id || 'sync';
+    while (ids.has(id)) id = `${id}-sync`;
+    ids.add(id);
+    list(project.blocks).forEach((b) => known.add(blockKey(b)));
+    extra.push({ ...project, id });
+  };
+  list(loser.projects).forEach(addSubject);
+  addSubject({
+    id: loser.activeProjectId || null, topic: loser.projectName || '', goalType: loser.goalType || null,
+    blocks: loser.blocks, recommendedOrder: loser.recommendedOrder || [], subject: list(loser.blocks)[0]?.subject || null,
+    subjectColor: loser.subjectColor || null, examResult: loser.examResult || null,
+    examResultAskedAt: loser.examResultAskedAt || null, savedAt: new Date().toISOString(),
+  });
+  if (extra.length) { projects = [...projects, ...extra]; changed = true; }
+
+  const sessionsTotal = Math.max(winner.sessionsTotal || 0, loser.sessionsTotal || 0);
+  if (sessionsTotal !== (winner.sessionsTotal || 0)) changed = true;
+
+  return changed ? { ...winner, blocks, projects, sessionsTotal } : winner;
+}

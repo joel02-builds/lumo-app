@@ -24,12 +24,10 @@
  */
 
 import { countProgress } from './progress.js';
-import { mergeCardLists } from './stateMerge.js';
+import { isEmptyState, isUnknownSubject, keepProgress, mergeCardLists } from './stateMerge.js';
 
-const SYNC_DEBOUNCE_MS = 2000; // 2s debounce — nicht bei jedem Keystroke speichern
 const BASE_URL = import.meta.env.VITE_API_URL || '';
 
-let syncTimer = null;
 let lastSyncedAt = null;
 
 // ─── Server-Kommunikation ─────────────────────────────────────────────────
@@ -62,32 +60,32 @@ export async function loadServerState() {
 }
 
 /**
- * Speichert den State zum Server (debounced).
- * Wird bei jedem State-Update aufgerufen.
- * @param {object} state - Aktueller App-State
- * @param {function} [onError] - Optionaler Callback bei Sync-Fehler (z. B. 413 / Netzwerkfehler)
+ * Speichert den State sofort. Entprellt und freigegeben wird in syncController.js.
+ * replace: absichtlich verringerter Stand (Fach/Karte gelöscht, Backup importiert) → eigener Pfad.
+ * @returns {Promise<'ok'|'stale'|'fail'>}  stale = der Server hat mehr und hat abgelehnt
  */
-export function scheduleSyncToServer(state, onError) {
-  if (syncTimer) clearTimeout(syncTimer);
-  syncTimer = setTimeout(async () => {
-    const ok = await syncToServer(state);
-    if (!ok) onError?.();
-  }, SYNC_DEBOUNCE_MS);
+export async function sendServerState(state, { replace = false } = {}) {
+  // Materialdaten nicht senden (zu groß)
+  const { fileBase64, materialText, ...syncState } = state;
+  try {
+    const res = await fetch(`${BASE_URL}${replace ? '/api/state/replace' : '/api/state'}`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ state: syncState }),
+    });
+    if (res.status === 409) return 'stale';
+    const body = res.ok ? await res.json() : null;
+    if (!body?.ok) return 'fail';
+    lastSyncedAt = Date.now();
+    return 'ok';
+  } catch {
+    return 'fail';
+  }
 }
 
 export async function syncToServer(state) {
-  // Materialdaten nicht senden (zu groß)
-  const { fileBase64, materialText, ...syncState } = state;
-
-  const result = await fetchWithCookies('/api/state', {
-    method: 'POST',
-    body: JSON.stringify({ state: syncState }),
-  });
-
-  if (result?.ok) {
-    lastSyncedAt = Date.now();
-  }
-  return result?.ok || false;
+  return (await sendServerState(state)) === 'ok';
 }
 
 /**
@@ -120,6 +118,11 @@ export async function deleteServerState() {
 export function mergeStates(localState, serverState) {
   if (!serverState) return localState;
   if (!localState) return serverState;
+  // Leerer oder frischer lokaler Stand: nie gegen einen vorhandenen Server-Stand gewinnen.
+  if (isEmptyState(localState) && !isEmptyState(serverState)) {
+    console.log('[Sync] Lokaler Stand ist leer — Server gewinnt');
+    return serverState;
+  }
 
   const localProgress = countProgress(localState);
   const serverProgress = countProgress(serverState);
@@ -127,11 +130,12 @@ export function mergeStates(localState, serverState) {
   // F009 Variante A: Der Gewinner bleibt, wie er ist – aber Karten, die nur der andere Stand kennt,
   // und Karten, die dort mehr Wiederholungen haben, gehen nicht mehr verloren (stateMerge.js).
 
-  // Server hat mehr Fortschritt (anderes Gerät) → Server-State bevorzugen
-  if (serverProgress > localProgress) {
+  // Server hat mehr Fortschritt → Server-State bevorzugen. Ausnahme: Hier liegt ein Fach vorne, das der
+  // Server noch gar nicht kennt (gerade angelegt) – dann bleibt es vorne und das vom Server kommt dazu.
+  if (serverProgress > localProgress && !isUnknownSubject(localState, serverState)) {
     console.log('[Sync] Server-State hat mehr Fortschritt — Server gewinnt');
     const cards = mergeCardLists(serverState.flashcards, localState.flashcards);
-    return cards === serverState.flashcards ? serverState : { ...serverState, flashcards: cards };
+    return keepProgress(cards === serverState.flashcards ? serverState : { ...serverState, flashcards: cards }, localState);
   }
 
   // Lokal hat mehr Fortschritt → Lokal-State, aber Server-Streak mergen
@@ -140,11 +144,11 @@ export function mergeStates(localState, serverState) {
     console.log('[Sync] Lokaler State hat mehr Fortschritt — Lokal gewinnt');
   }
   const cards = mergeCardLists(localState.flashcards, serverState.flashcards);
-  return {
+  return keepProgress({
     ...localState,
     ...(cards === localState.flashcards ? {} : { flashcards: cards }),
     streak: mergeStreak(localState.streak, serverState.streak),
-  };
+  }, serverState);
 }
 
 // countProgress liegt seit F009 in progress.js (gemeinsam mit dem Tab-Abgleich genutzt).

@@ -34,7 +34,7 @@ it('DS-01 Server-Wert übernehmen', () => {
   assert.equal(s1.blocksAnalyzedTotal, 6);
   assert.equal(appReducer(s1, { type: 'SERVER_BLOCKS_TOTAL', total: 6 }), s1, 'zweimal ausgeführt: gleicher State');
   for (const bad of [undefined, null, -1, 2.5, '7']) assert.equal(appReducer(s1, { type: 'SERVER_BLOCKS_TOTAL', total: bad }), s1, String(bad));
-  assert.match(read('src/App.jsx'), /dispatch\(\{ type: 'SERVER_BLOCKS_TOTAL', total: serverResult\.state\.blocksAnalyzedTotal \}\)/);
+  assert.match(read('src/App.jsx'), /onServerState: \(s\) => dispatch\(\{ type: 'SERVER_BLOCKS_TOTAL', total: s\.blocksAnalyzedTotal \}\)/);
 });
 
 it('DS-02 Einstellungen: Server-Wert nur mit Zustimmung', () => {
@@ -80,7 +80,8 @@ it('DS-05 Start mit Markierung überschreibt den Import nicht', () => {
   assert.match(init, /const importPending = .*localStorage\.getItem\(IMPORT_PENDING_KEY\)/);
   assert.match(init, /if \(importPending\) \{ try \{ localStorage\.removeItem\(IMPORT_PENDING_KEY\)/);
   assert.match(init, /if \(!importPending\) \{\n\s*try \{\n\s*const idbData = await loadProjectAsync\(\);/);
-  assert.match(init, /const merged = importPending \? localData : mergeStates\(localData, serverResult\.state\);/);
+  // Server: der Import ersetzt den Stand dort (eigener Pfad), statt mit ihm gemischt zu werden
+  assert.match(init, /if \(importPending\) syncRef\.current\.markReplace\(\{ force: true \}\);/);
 });
 
 it('DS-06 Hinweis, wenn nichts gespeichert werden kann', async () => {

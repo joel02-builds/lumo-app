@@ -147,10 +147,10 @@ describe('CS-03 mergeStates: Gewinner ersetzt alles, es wird nicht feldweise gem
     assert.equal(sync.mergeStates({ blocks: [], flashcards: [{ id: 'k', fsrs: { reps: 1 } }] }, server), server);
   });
 
-  it('Lokal gewinnt: Server-Zähler (sessionsTotal) werden nicht übernommen', () => {
+  it('Lokal gewinnt: der höhere Sitzungszähler vom Server bleibt trotzdem (sonst lehnt der Server das Speichern ab)', () => {
     const lokal = { blocks: [done(1), done(2)], sessionsTotal: 1 };
     const server = { blocks: [done(1)], sessionsTotal: 3 };
-    assert.equal(sync.mergeStates(lokal, server).sessionsTotal, 1);
+    assert.equal(sync.mergeStates(lokal, server).sessionsTotal, 3);
   });
 
   it('Der Gewinner nach Zählung kann bei Karten kippen: 3 Wiederholungen auf Gerät A, 1 fertiger Block auf Gerät B – Karten ohne id lassen sich nicht zuordnen', () => {
@@ -272,53 +272,29 @@ describe('CS-05 Netzwerkseite (fetch ersetzt)', () => {
   });
 });
 
-describe('CS-06 scheduleSyncToServer', () => {
+describe('CS-06 sendServerState (Entprellen und Freigabe: syncController.js, tests/sync-guard.test.js)', () => {
   const realFetch = globalThis.fetch;
-  const flush = () => new Promise((r) => setImmediate(r));
-  let bodies;
-  beforeEach(() => {
-    bodies = [];
-    mock.timers.enable({ apis: ['setTimeout'] });
-    globalThis.fetch = async (url, opts) => { bodies.push(JSON.parse(opts.body)); return { ok: true, json: async () => ({ ok: true }) }; };
-  });
-  afterEach(() => { mock.timers.reset(); globalThis.fetch = realFetch; });
+  let calls;
+  const answer = (res) => { calls = []; globalThis.fetch = async (url, opts) => { calls.push({ url, body: JSON.parse(opts.body) }); if (res instanceof Error) throw res; return res; }; };
+  after(() => { globalThis.fetch = realFetch; });
 
-  it('nach 2 s genau ein Aufruf mit dem letzten Stand; vorher nichts', async () => {
-    sync.scheduleSyncToServer({ n: 1 });
-    mock.timers.tick(1999);
-    await flush();
-    assert.equal(bodies.length, 0);
-    sync.scheduleSyncToServer({ n: 2 }); // setzt die Uhr zurück
-    mock.timers.tick(1999);
-    await flush();
-    assert.equal(bodies.length, 0, 'wieder bei 0 gestartet');
-    mock.timers.tick(1);
-    await flush();
-    assert.deepEqual(bodies.map((b) => b.state.n), [2], 'nur der letzte Stand');
+  it('ok → „ok“; Material (materialText, fileBase64) bleibt hier', async () => {
+    answer({ ok: true, json: async () => ({ ok: true }) });
+    assert.equal(await sync.sendServerState({ n: 1, materialText: 'x', fileBase64: 'y' }), 'ok');
+    assert.deepEqual(calls, [{ url: '/api/state', body: { state: { n: 1 } } }]);
   });
-
-  it('Fehlschlag → onError genau einmal; Erfolg → onError nie', async () => {
-    let errors = 0;
-    globalThis.fetch = async () => ({ ok: false, status: 500, json: async () => ({}) });
-    sync.scheduleSyncToServer({}, () => { errors += 1; });
-    mock.timers.tick(2000);
-    await flush();
-    assert.equal(errors, 1);
-    globalThis.fetch = async () => ({ ok: true, json: async () => ({ ok: true }) });
-    sync.scheduleSyncToServer({}, () => { errors += 1; });
-    mock.timers.tick(2000);
-    await flush();
-    assert.equal(errors, 1);
+  it('replace: true → eigener Pfad', async () => {
+    answer({ ok: true, json: async () => ({ ok: true }) });
+    await sync.sendServerState({ n: 1 }, { replace: true });
+    assert.equal(calls[0].url, '/api/state/replace');
   });
-
-  it('BEFUND (klein): Die Entprellung ist modulweit – ein zweiter Aufruf mit anderem onError ersetzt den ersten ganz', async () => {
-    let a = 0; let b = 0;
-    globalThis.fetch = async () => ({ ok: false, json: async () => ({}) });
-    sync.scheduleSyncToServer({}, () => { a += 1; });
-    sync.scheduleSyncToServer({}, () => { b += 1; });
-    mock.timers.tick(2000);
-    await flush();
-    assert.deepEqual([a, b], [0, 1]);
+  it('409 → „stale“; 500, { ok: false } und Netzfehler → „fail“', async () => {
+    answer({ ok: false, status: 409, json: async () => ({}) });
+    assert.equal(await sync.sendServerState({}), 'stale');
+    for (const res of [{ ok: false, status: 500, json: async () => ({}) }, { ok: true, json: async () => ({ ok: false }) }, new TypeError('offline')]) {
+      answer(res);
+      assert.equal(await sync.sendServerState({}), 'fail');
+    }
   });
 });
 

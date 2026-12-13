@@ -29,6 +29,7 @@ import { pathToFileURL } from 'node:url';
 import { countProgress, cardReps } from '../src/utils/progress.js';
 import { appReducer, initialState, SCREENS } from '../src/state/appReducer.js';
 import { mergeCardLists } from '../src/utils/stateMerge.js';
+import { lostProgress } from '../server/progressGuard.js';
 
 const u = (p) => new URL('../' + p, import.meta.url);
 let tmp; let sync;
@@ -140,11 +141,11 @@ describe('PM-01…06 mergeStates mit zufälligen Ständen', () => {
       }
       // PM-03 Fortschritt
       assert.ok(countProgress(res) >= Math.max(countProgress(local), countProgress(server)), `${ctx}: Fortschritt gesunken`);
-      // PM-04 Gewinner behält erledigte Blöcke (Gleichstand: lokal)
-      const winner = countProgress(server) > countProgress(local) ? server : local;
-      const doneW = winner.blocks.filter((b) => b.status === 'completed').map((b) => b.id);
-      const doneR = res.blocks.filter((b) => b.status === 'completed').map((b) => b.id);
-      assert.deepEqual(doneR, doneW, `${ctx}: Blöcke des Gewinners verändert`);
+      // PM-04 Erledigtes bleibt: jeder auf einer Seite erledigte Block ist es im Ergebnis
+      const doneIn = (s) => [s.blocks, ...(s.projects || []).map((p) => p.blocks)].flat().filter((b) => b?.status === 'completed').map((b) => `${b.id}|${b.title}`);
+      for (const key of [...doneIn(local), ...doneIn(server)]) assert.ok(doneIn(res).includes(key), `${ctx}: erledigter Block ${key} fehlt`);
+      // PM-04b Der Server nimmt das Ergebnis an (sonst Dauerschleife aus 409)
+      for (const side of [local, server]) assert.equal(lostProgress(side, res), null, `${ctx}: Ergebnis hat weniger als eine Seite`);
     }
   });
 
@@ -159,6 +160,7 @@ describe('PM-01…06 mergeStates mit zufälligen Ständen', () => {
         const cands = [byId(local, id), byId(server, id)].filter(Boolean);
         assert.ok(cands.some((c) => JSON.stringify(c) === JSON.stringify(byId(res, id))), `Lauf ${i}: Karte ${id} verändert`);
       }
+      for (const side of [local, server]) assert.equal(lostProgress(side, res), null, `Lauf ${i}: Ergebnis hat weniger als eine Seite`);
     }
   });
 
@@ -234,7 +236,7 @@ describe('PM-07 Reducer: Ergebnis des Abgleichs auf den lokalen Stand anwenden',
 
 describe('PM-08 Cookie-Identität und Server-Schema bleiben unberührt', () => {
   const src = (p) => readFileSync(u(p), 'utf8').replace(/\r\n/g, '\n');
-  it('SCHEMA_VERSION bleibt 4; serverSync.js sendet weiter denselben Aufruf (kein baseRev, kein neues Feld)', () => {
+  it('SCHEMA_VERSION bleibt 4; serverSync.js sendet weiter denselben Körper (kein baseRev, kein neues Feld)', () => {
     assert.match(src('server/db.js'), /const SCHEMA_VERSION = 4;/);
     const s = src('src/utils/serverSync.js');
     assert.doesNotMatch(s, /baseRev|\brev\b/);

@@ -54,6 +54,7 @@ before(() => {
     const dbm = await import(${JSON.stringify(pathToFileURL(join(ROOT, 'server/db.js')).href)});
     const { appReducer, createInitialState } = await import(${JSON.stringify(pathToFileURL(join(ROOT, 'src/state/appReducer.js')).href)});
     const { mergeStates } = await import(${JSON.stringify(pathToFileURL(syncCopy).href)});
+    const { lostProgress } = await import(${JSON.stringify(pathToFileURL(join(ROOT, 'server/progressGuard.js')).href)});
     console.log = () => {}; // mergeStates schreibt Hinweise
     if (dbm.initDB() !== true) throw new Error('DB');
 
@@ -70,25 +71,31 @@ before(() => {
 
     // GET /api/state (S-07: Zähler kommt vom Server)
     const serverGet = (uid) => { const s = dbm.loadUserState(uid); return s ? { ...s, blocksAnalyzedTotal: dbm.getBlocksAnalyzedTotal(uid) } : null; };
-    // POST /api/state (Route entfernt blocksAnalyzedTotal)
-    const serverPost = (uid, snapshot) => { const { blocksAnalyzedTotal, ...rest } = snapshot; return dbm.saveUserState(uid, rest); };
+    // POST /api/state (Route entfernt blocksAnalyzedTotal und lehnt weniger Fortschritt ab; /replace nicht)
+    const serverPost = (uid, snapshot, { replace = false } = {}) => {
+      const { blocksAnalyzedTotal, ...rest } = snapshot;
+      if (!replace && lostProgress(dbm.loadUserState(uid), rest)) return false;
+      return dbm.saveUserState(uid, rest);
+    };
 
-    // Start eines Clients wie in App.jsx (initStorage): lokal laden → IDB-Hydration → Server holen → mergeStates → ggf. HYDRATE
+    // Start eines Clients wie in App.jsx: lokal laden → IDB-Hydration → erst dann Server holen → mergeStates →
+    // ggf. APPLY_SERVER_STATE (syncController.js; bei Import wird nicht gemischt, sondern ersetzt)
     function start(local, uid, { importPending = false } = {}) {
       const localData = hasData(local) ? local : null;       // loadProject()/loadProjectAsync() geben null ohne Blöcke/Projekte
       let state = createInitialState(localData);
       let adoptedFromServer = false;
       if (!importPending && localData) state = appReducer(state, { type: 'HYDRATE_FROM_STORAGE', payload: localData });
       let mergeChose = null;
-      if (uid) {
+      if (uid && !importPending) {
         const server = serverGet(uid);
         if (server) {
           state = appReducer(state, { type: 'SERVER_BLOCKS_TOTAL', total: server.blocksAnalyzedTotal });
-          const merged = importPending ? localData : mergeStates(localData, server);
-          mergeChose = merged === server ? 'server' : merged === localData ? 'lokal' : 'lokal+streak';
-          if (merged && JSON.stringify(merged) !== JSON.stringify(localData)) {
+          const current = buildSnapshot(state);
+          const merged = mergeStates(current, server);
+          mergeChose = merged === server ? 'server' : merged === current ? 'lokal' : 'lokal+streak';
+          if (merged && JSON.stringify(merged) !== JSON.stringify(current)) {
             const before = state;
-            state = appReducer(state, { type: 'HYDRATE_FROM_STORAGE', payload: merged });
+            state = appReducer(state, { type: 'APPLY_SERVER_STATE', payload: merged });
             adoptedFromServer = state !== before;
           }
         }
@@ -151,7 +158,7 @@ before(() => {
     { const u = newUser(); serverPost(u, snap([B(1, 'completed'), B(2, 'completed'), B(3, 'completed')], { sessionsTotal: 3 }));
       const backup = snap([B(1, 'completed'), B(2), B(3)], { sessionsTotal: 1 });
       const r = start(backup, u, { importPending: true });
-      serverPost(u, buildSnapshot(r.state));
+      serverPost(u, buildSnapshot(r.state), { replace: true });
       out.importOld = { clientDone: done(r.state), serverDoneAfterSave: doneIn(serverGet(u)), sessions: serverGet(u).sessionsTotal }; }
 
     // F2-09 Einwilligung zurückgenommen / Daten löschen
@@ -200,10 +207,10 @@ describe('F2-03 gleich viele Blöcke, Server ist weiter (Teil 6, F009 Variante A
 });
 
 describe('F2-04 LÜCKE (bleibt offen, gehört zum vollen Merge C): gleich viel Fortschritt, verschiedene Blöcke', () => {
-  it('Heute: lokal gewinnt, der Server wird überschrieben – Block 3 (nur auf dem Server erledigt) geht verloren', () => {
-    assert.deepEqual(results.divergent, { chose: 'lokal+streak', adopted: false, clientDone: [1, 2], serverDoneAfterSave: [1, 2] });
+  it('Behoben: beide Seiten bleiben – Block 3 (nur auf dem Server erledigt) kommt dazu', () => {
+    assert.deepEqual(results.divergent.clientDone, [1, 2, 3]);
   });
-  it('SOLL: Vereinigung – Blöcke 1, 2 und 3 gelten als erledigt', GAP, () => {
+  it('SOLL: Vereinigung – Blöcke 1, 2 und 3 gelten als erledigt', () => {
     assert.deepEqual(results.divergent.serverDoneAfterSave, [1, 2, 3]);
   });
 });
@@ -218,8 +225,8 @@ describe('F2-05 Karten werden pro Karte gemischt (Teil 6, F009 Variante A: behob
 });
 
 describe('F2-07 Mount-Speicherlauf', () => {
-  it('Heute: Der beim Start geplante Speicherlauf sendet den lokalen (älteren) Stand nach 2 s; kommt das Server-Ergebnis erst danach an und der Tab wird geschlossen, bleibt der ältere Stand auf dem Server', () => {
-    assert.deepEqual(results.staleMount, { getResponseDone: [1, 2], serverDoneAfterMountPost: [1] });
+  it('Behoben: Auch wenn ein alter Stand vor der Auswertung ankäme, lehnt der Server ihn ab; er behält [1, 2]', () => {
+    assert.deepEqual(results.staleMount, { getResponseDone: [1, 2], serverDoneAfterMountPost: [1, 2] });
   });
 });
 
@@ -263,10 +270,11 @@ describe('F2-10 Der Spiegel von buildSnapshot stimmt mit App.jsx überein', () =
     assert.equal(body.includes('streak'), false, 'der Client sendet kein Feld "streak" (siehe char-db-state CD-04)');
   });
 
-  it('Start-Ablauf in App.jsx ist wie nachgespielt: IDB-Hydration, dann (nur mit Einwilligung) Server → mergeStates → HYDRATE', () => {
+  it('Start-Ablauf in App.jsx ist wie nachgespielt: IDB-Hydration, dann (nur mit Einwilligung) Abgleich über den Controller', () => {
     const app = readFileSync(join(ROOT, 'src/App.jsx'), 'utf8').replace(/\r\n/g, '\n');
-    assert.match(app, /const merged = importPending \? localData : mergeStates\(localData, serverResult\.state\);/);
-    assert.match(app, /if \(merged && JSON\.stringify\(merged\) !== JSON\.stringify\(localData\)\) \{[\s\S]*?dispatch\(\{ type: 'HYDRATE_FROM_STORAGE', payload: merged \}\);/);
-    assert.match(app, /if \(cookieConsent === 'accepted'\) \{\n\s*scheduleSyncToServer\(snapshot/);
+    assert.match(app, /if \(importPending\) syncRef\.current\.markReplace\(\{ force: true \}\);[\s\S]{0,200}setLocalLoaded\(true\);/);
+    assert.match(app, /if \(localLoaded && consent === 'accepted'\) syncRef\.current\.connect\(\);/);
+    assert.match(app, /merge: mergeStates,/);
+    assert.match(app, /apply: \(merged\) => dispatch\(\{ type: 'APPLY_SERVER_STATE', payload: merged \}\)/);
   });
 });

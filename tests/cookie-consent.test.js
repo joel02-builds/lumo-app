@@ -13,6 +13,8 @@
  *   CC-05  Vorhandenes gültiges Cookie wird auf anderen Routen nicht ersetzt
  *   CC-06  Unbekanntes Token auf einer KI-Route erzeugt keine neue Session
  *   CC-07  Client: jeder Sync-Aufruf in App.jsx hängt an der Einwilligung
+ *          (Abgleich und Speichern laufen über syncController.js; dessen allowed() prüft sie –
+ *          das Verhalten ohne Einwilligung prüft tests/sync-guard.test.js)
  */
 import { it, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -104,15 +106,15 @@ describe('lumo_uid wird nur auf Sync-Routen gesetzt', () => {
 
 describe('Client ruft Sync-Routen nur mit Einwilligung auf', () => {
   it('CC-07 jeder Sync-Aufruf in App.jsx hängt an der Einwilligung', () => {
-    const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
-    for (const fn of ['loadServerState(', 'scheduleSyncToServer(', 'syncStreak(']) {
-      const at = app.indexOf(fn, app.indexOf('export default function App'));
-      assert.ok(at > 0, `${fn} nicht gefunden`);
-      const before = app.slice(Math.max(0, at - 400), at);
-      assert.ok(
-        before.includes("cookieConsent === 'accepted'"),
-        `${fn} wird ohne Einwilligungs-Prüfung aufgerufen`
-      );
-    }
+    const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+    // Laden und Speichern: nur über den Controller, und der fragt allowed()
+    assert.match(app, /allowed: \(\) => \{[\s\S]*?localStorage\.getItem\('lumo_cookie_consent'\) === 'accepted'/);
+    assert.equal(app.match(/loadServerState/g).length, 2, 'nur Import und load: des Controllers');
+    assert.equal(app.match(/sendServerState/g).length, 2, 'nur Import und send: des Controllers');
+    assert.match(app, /consent === 'accepted'\) syncRef\.current\.connect\(\)/);
+    // Streak: eigener Aufruf, weiter direkt geprüft
+    const at = app.indexOf('syncStreak(', app.indexOf('export default function App'));
+    assert.ok(at > 0, 'syncStreak( nicht gefunden');
+    assert.ok(app.slice(Math.max(0, at - 400), at).includes("cookieConsent === 'accepted'"), 'syncStreak ohne Einwilligungs-Prüfung');
   });
 });

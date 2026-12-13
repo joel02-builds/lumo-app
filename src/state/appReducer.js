@@ -141,6 +141,17 @@ export function appReducer(state, action) {
       };
     }
 
+    // Abgeglichener Server-Stand (syncController.js): nur Daten übernehmen, wie beim Tab-Abgleich.
+    // Die Ansicht wechselt allein dann, wenn hier noch gar nichts lag (wiederhergestellter Stand) –
+    // niemand wird aus Lerneinheit, Karteikarten oder Formular geholt. Idempotent.
+    case 'APPLY_SERVER_STATE': {
+      const next = appReducer(state, { type: 'ADOPT_SNAPSHOT', payload: action.payload });
+      const wasEmpty = !state.blocks?.length && !state.projects?.length && !state.flashcards?.length;
+      if (!wasEmpty || state.screen !== SCREENS.ONBOARDING || next === state) return next;
+      if (next.blocks?.length) return { ...next, screen: SCREENS.WELCOME_BACK };
+      return next.projects?.length ? { ...next, screen: SCREENS.PROJECTS } : next;
+    }
+
     // F009: Ein anderer Tab (oder die PWA) hat einen neueren Stand gespeichert → Daten
     // übernehmen. Anders als HYDRATE_FROM_STORAGE ohne Blockanzahl-Bedingung (ein
     // abgeschlossener Block ändert die Anzahl nicht) und ohne Screen-Wechsel – der Nutzer

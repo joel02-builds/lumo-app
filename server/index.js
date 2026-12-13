@@ -65,6 +65,7 @@ import {
   youtubeSearchSchema,
 } from './prompts.js';
 import { sanitizeClientError } from './clientError.js';
+import { lostProgress } from './progressGuard.js';
 import { classifyAiError, userMessageFor, FRIENDLY_ERROR, TIMEOUT_ERROR } from './aiErrors.js';
 import { cacheControlFor, REVALIDATE_CACHE } from './cachePolicy.js';
 import { createAiBudget, limitFromEnv, costUsd, estimateInputTokens, estimateTokensFromChars } from './aiBudget.js';
@@ -272,7 +273,7 @@ app.use(cookieParser());
 // Die Route-Handler bringen ihren eigenen route-spezifischen Parser mit.
 app.use((req, res, next) => {
   if (req.method === 'POST' && req.path === '/api/analyze') return next();
-  if (req.method === 'POST' && req.path === '/api/state') return next();
+  if (req.method === 'POST' && (req.path === '/api/state' || req.path === '/api/state/replace')) return next();
   express.json({ limit: '100kb' })(req, res, next);
 });
 
@@ -1207,7 +1208,7 @@ function hasDangerousKeys(obj) {
  * Eigener Parser mit 1 MB Limit — State kann bis zu 1 MB groß sein
  * (viele Projekte, FSRS-Karten etc.). Globaler Parser überspringt diese Route.
  */
-app.post('/api/state', express.json({ limit: '1mb' }), (req, res) => {
+const saveStateRoute = ({ replace }) => (req, res) => {
   try {
     const { state } = req.body || {};
 
@@ -1242,13 +1243,21 @@ app.post('/api/state', express.json({ limit: '1mb' }), (req, res) => {
     // Client darf ihn nicht überschreiben — das wäre das primäre Angriffsvektor.
     const { blocksAnalyzedTotal: _stripped, ...sanitizedState } = state;
 
+    // Nie mit weniger Fortschritt überschreiben (progressGuard.js) – außer beim absichtlichen Löschen.
+    if (!replace && lostProgress(loadUserState(req.userId), sanitizedState)) {
+      return res.status(409).json({ error: 'Auf dem Server liegt ein neuerer Lernstand.', code: 'less_progress' });
+    }
+
     const ok = saveUserState(req.userId, sanitizedState);
     res.json({ ok }); // S-08: userId nie in API-Antworten exponieren
   } catch (err) {
     console.error('[State] Save-Fehler:', err.message);
     res.json({ ok: false });
   }
-});
+};
+app.post('/api/state', express.json({ limit: '1mb' }), saveStateRoute({ replace: false }));
+/** POST /api/state/replace — nur für absichtlich verringerte Stände (Fach/Karte gelöscht, Backup importiert). */
+app.post('/api/state/replace', express.json({ limit: '1mb' }), saveStateRoute({ replace: true }));
 
 /**
  * DELETE /api/state — Löscht den State (Nutzer-Reset).
