@@ -258,17 +258,13 @@ export default function SessionScreen({ block, blocks, flashcards, goalType, spr
     );
   }
 
+  // Zeit und Kartennummer als eigene Zeile: Jede Phase setzt sie unter ihren Kopf.
+  const timeRow = timerActive ? (
+    <SessionTimer seconds={elapsedSeconds} totalCards={cardProgress.total} completedCards={cardProgress.current} />
+  ) : null;
+
   return (
     <>
-      {timerActive && (
-        <SessionTimer
-          seconds={elapsedSeconds}
-          totalCards={cardProgress.total}
-          completedCards={cardProgress.current}
-          estimatedMin={block?.estimatedMinutes}
-        />
-      )}
-
       {phase === PHASES.CARDS && (
         <CardLearningPhase
           block={block}
@@ -276,6 +272,7 @@ export default function SessionScreen({ block, blocks, flashcards, goalType, spr
           mood={sessionMood}
           learningStyle={learningStyle}
           elapsedSeconds={elapsedSeconds}
+          timeRow={timeRow}
           onDone={handleCardsDone}
           onExit={onPause}
           onAskFreely={() => setPhase(PHASES.DEPTH_CHOICE)}
@@ -290,11 +287,11 @@ export default function SessionScreen({ block, blocks, flashcards, goalType, spr
       )}
 
       {phase === PHASES.EXPLAIN && (
-        <ExplainChatPhase block={block} depth={depth} onDone={handleExplainDone} onExit={onPause} />
+        <ExplainChatPhase block={block} depth={depth} onDone={handleExplainDone} onExit={onPause} timeRow={timeRow} />
       )}
 
       {phase === PHASES.CHECK && (
-        <CheckUnderstandingPhase block={block} onDone={handleCheckDone} onExit={onPause} />
+        <CheckUnderstandingPhase block={block} onDone={handleCheckDone} onExit={onPause} timeRow={timeRow} />
       )}
 
       {showBreakSuggestion && (

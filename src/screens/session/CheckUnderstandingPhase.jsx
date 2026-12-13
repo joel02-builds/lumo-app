@@ -14,7 +14,7 @@ import { lumoApi } from '../../api/lumo.js';
 const MAX_EXPLANATION_CHARS = 2000;
 const SHOW_COUNTER_FROM = 1800;
 
-export default function CheckUnderstandingPhase({ block, onDone, onExit }) {
+export default function CheckUnderstandingPhase({ block, onDone, onExit, timeRow }) {
   const [answer, setAnswer] = useState('');
   const [hint, setHint] = useState('');
   const [hintLoading, setHintLoading] = useState(false);
@@ -76,12 +76,13 @@ export default function CheckUnderstandingPhase({ block, onDone, onExit }) {
   const handleVoiceResult = useCallback((transcript) => {
     setAnswer((prev) => (prev ? `${prev} ${transcript}` : transcript).slice(0, MAX_EXPLANATION_CHARS));
   }, []);
-  const { isListening, isSupported: voiceSupported, startListening, stopListening } = useSpeechInput({ onResult: handleVoiceResult });
+  const { isListening, isSupported: voiceSupported, hint: voiceHint, startListening, stopListening } = useSpeechInput({ onResult: handleVoiceResult });
 
   if (result) {
     return (
       <div className="screen" key="check-result">
         <div className="screen-content">
+          {timeRow}
           <LumoMascot state={result.status === 'sicher' ? 'cheer' : 'learning'} />
           <p className="feedback-text" role="heading" aria-level={1}>{result.summaryText}</p>
 
@@ -276,6 +277,7 @@ export default function CheckUnderstandingPhase({ block, onDone, onExit }) {
   return (
     <div className="screen" key="check-asking">
       <div className="screen-content">
+        {timeRow}
         <LumoMascot state="learning" />
         <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '0 0 4px' }}>
           Lumo hört zu. Kein Zurückschauen.
@@ -330,6 +332,9 @@ export default function CheckUnderstandingPhase({ block, onDone, onExit }) {
           )}
         </div>
 
+        {voiceHint && (
+          <p role="status" style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: 0 }}>{voiceHint}</p>
+        )}
         {answer.length >= SHOW_COUNTER_FROM && (
           <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '-4px 0 0', alignSelf: 'flex-end' }}>
             {answer.length.toLocaleString('de-DE')} / {MAX_EXPLANATION_CHARS.toLocaleString('de-DE')} Zeichen
