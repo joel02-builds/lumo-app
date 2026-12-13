@@ -17,6 +17,7 @@ import { pathToFileURL } from 'node:url';
 import { lostProgress } from '../server/progressGuard.js';
 import { createSyncController, REPLACE_KEY } from '../src/utils/syncController.js';
 import { appReducer, initialState, SCREENS } from '../src/state/appReducer.js';
+import { calculateNextReview } from '../src/utils/fsrs.js';
 
 const u = (p) => new URL('../' + p, import.meta.url);
 let tmp; let sync; const realLog = console.log;
@@ -301,6 +302,31 @@ describe('SG-05 Echte Routen (eigene Datenbank)', () => {
 });
 
 describe('SG-06 FSRS bleibt unverändert', () => {
+  const review = (c, quality, at) => ({ ...c, ...calculateNextReview(c, quality), lastReviewed: at });
+  const later = '2027-01-10T08:00:00.000Z';
+
+  it('Wiederholung einer echten SM-2-Altkarte (repetitions) und einer FSRS-Karte: der Server nimmt sie an, der Abgleich behält sie', () => {
+    const legacy = { id: 'b', difficulty: 'leicht', repetitions: 3, interval: 6, easeFactor: 2.5, nextReview: '2026-12-09T08:00:00.000Z', lastReviewed: '2026-12-03T08:00:00.000Z' };
+    for (const c of [legacy, { ...card('a', 4), lastReviewed: '2026-12-03T08:00:00.000Z' }]) {
+      const done = review(c, 2, later);
+      assert.equal(lostProgress({ flashcards: [c] }, { flashcards: [done] }), null, c.id);
+      assert.deepEqual(sync.mergeStates(snap([B(1)], { flashcards: [done] }), snap([B(1)], { flashcards: [c] })).flashcards, [done], c.id);
+    }
+  });
+
+  it('defekte Karte (FSRS verwirft die Zählung) und Karte nur mit reps: die neue Wiederholung wird angenommen', () => {
+    const broken = { id: 'k', fsrs: { reps: 5, state: 9 }, lastReviewed: '2026-12-03T08:00:00.000Z' };
+    const repsOnly = { id: 'r', reps: 3, interval: 6, easeFactor: 2.5, lastReviewed: '2026-12-03T08:00:00.000Z' };
+    for (const c of [broken, repsOnly]) assert.equal(lostProgress({ flashcards: [c] }, { flashcards: [review(c, 2, later)] }), null, c.id);
+  });
+
+  it('Gegenprobe: älterer Stand mit weniger Wiederholungen bleibt ein Verlust', () => {
+    const stored = { ...card('a', 4), lastReviewed: '2026-12-09T08:00:00.000Z' };
+    const older = { ...card('a', 1), lastReviewed: '2026-12-03T08:00:00.000Z' };
+    assert.equal(lostProgress({ flashcards: [stored] }, { flashcards: [older] }), 'karten');
+    assert.equal(lostProgress({ flashcards: [stored] }, { flashcards: [{ ...card('a', 2), lastReviewed: later }] }), 'karten');
+  });
+
   it('Abgleich übernimmt jede Karte als Ganzes; FSRS-Werte, Fälligkeit und Alt-Formate sind bitgleich', () => {
     const fsrsCard = card('a', 4);
     const legacy = { id: 'b', difficulty: 4.93, reps: 3, interval: 6, nextReview: '2026-12-09T08:00:00.000Z' };
