@@ -226,17 +226,19 @@ export default function LegalScreen({ onBack }) {
               <strong style={{ color: 'var(--text-primary)' }}>a) Lokal in deinem Browser</strong> (IndexedDB/localStorage):
               Dein Lernthema, der Dateiname deines Materials, deine Lernblöcke mit den KI-Kurzfassungen,
               dein Lernfortschritt, Karteikarten, Notizen und Streak. Das passiert auch ohne Zustimmung zur
-              Server-Synchronisation. Den Text oder die Datei, die du hochlädst, speichert Lumo dabei nicht.
+              Server-Sicherung. Den Text oder die Datei, die du hochlädst, speichert Lumo dabei nicht.
               Trotzdem verlassen Inhalte dein Gerät: Für die KI-Funktionen gehen sie über unseren Server an
               die KI von Anthropic (Abschnitt 4). Wenn du zustimmst, speichern wir außerdem deinen
               Lernstand auf unserem Server (siehe b).
             </p>
             <p style={{ ...textStyle, marginTop: '10px' }}>
               <strong style={{ color: 'var(--text-primary)' }}>b) Auf unserem Server</strong> (wenn du dem zustimmst):
-              Um deinen Lernfortschritt geräteübergreifend zu synchronisieren, speichern wir deinen Lernstand
-              auf unserem Server. Dazu wird ein Cookie
+              Wir speichern auf unserem Server eine Sicherung deines Lernstands. Dazu wird ein Cookie
               (<code style={{ background: 'var(--bg-card)', borderRadius: '4px', padding: '1px 5px', fontSize: '12px' }}>lumo_uid</code>)
               gesetzt, der einen zufällig generierten Code enthält — keine personenbezogenen Daten.
+              Die Sicherung ist an diesen Browser gebunden: Ein Wechsel auf ein anderes Gerät funktioniert
+              derzeit nicht. Löschst du die Cookies, kommst du nicht mehr an sie heran. Zum Umziehen kannst du
+              in den Einstellungen ein Backup exportieren und es auf dem anderen Gerät importieren.
             </p>
             <p style={{ ...textStyle, marginTop: '10px' }}>
               Das ist mehr als ein Fortschrittszähler. Gespeichert werden: Projektname, Dateiname deines
@@ -259,7 +261,7 @@ export default function LegalScreen({ onBack }) {
 
             <h4 aria-level={3} style={subHeadingStyle}>3. Cookie — lumo_uid</h4>
             <p style={textStyle}>
-              Wenn du der Server-Synchronisation zustimmst, setzen wir den Cookie <code style={{ background: 'var(--bg-card)', borderRadius: '4px', padding: '1px 5px', fontSize: '12px' }}>lumo_uid</code>.
+              Wenn du der Server-Sicherung zustimmst, setzen wir den Cookie <code style={{ background: 'var(--bg-card)', borderRadius: '4px', padding: '1px 5px', fontSize: '12px' }}>lumo_uid</code>.
             </p>
             <div style={{
               marginTop: '10px',
@@ -270,7 +272,7 @@ export default function LegalScreen({ onBack }) {
             }}>
               {[
                 ['Name', 'lumo_uid'],
-                ['Zweck', 'Anonyme Nutzeridentifikation für Server-Synchronisation'],
+                ['Zweck', 'Anonyme Nutzeridentifikation für die Server-Sicherung'],
                 ['Inhalt', 'Zufälliger Code (64 Zeichen), keine personenbezogenen Daten; der Server speichert davon nur einen Hash'],
                 ['Gültigkeit', '1 Jahr'],
                 ['Anbieter', 'Dieser Dienst (First-Party-Cookie)'],
@@ -362,7 +364,7 @@ export default function LegalScreen({ onBack }) {
             </p>
             <p style={{ ...textStyle, marginTop: '8px' }}>
               <strong style={{ color: 'var(--text-primary)' }}>Einwilligung widerrufen:</strong> Eine erteilte Zustimmung
-              kannst du jederzeit mit Wirkung für die Zukunft widerrufen. Für die Server-Synchronisation geht das über
+              kannst du jederzeit mit Wirkung für die Zukunft widerrufen. Für die Server-Sicherung geht das über
               Einstellungen → „Serverdaten löschen".
             </p>
             <p style={{ ...textStyle, marginTop: '8px' }}>
