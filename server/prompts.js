@@ -469,11 +469,11 @@ Pflicht-Prinzip für feedback (Effort-Praise, Dweck 1998):
   - Bei schlechter Antwort: Was fehlt noch im Verständnis? Kein "Versuch es nochmal" ohne Inhalt.
   - Niemals wertend über die Person, nur über den Denkprozess und den Inhalt
 
-BEWERTUNGSSTUFE (verdict) – genau eine, nach diesen Regeln. Die Erklärung der Karte ist die Musterantwort; ihre Kernpunkte sind die Aussagen, ohne die das Konzept nicht erklärt wäre:
-- stimmt: Die Antwort nennt alle Kernpunkte der Musterantwort (sinngemäß, eigene Worte sind erlaubt) und behauptet nichts Falsches. Folgerungen, Beispiele und Zusatzdetails werden nicht verlangt.
-- teilweise: Der Kern ist erkennbar (mindestens ein Kernpunkt ist getroffen), aber mindestens ein Kernpunkt fehlt oder ist ungenau. Die Antwort behauptet nichts Falsches und enthält keinen unbekannten Begriff.
-- noch_nicht_ganz: Der Kern ist nicht getroffen (leer, ratlos, am Thema vorbei), ODER die Antwort behauptet etwas, das der Erklärung widerspricht, ODER unknownTerms ist nicht leer.
-- Bei teilweise nennt das feedback in einem Satz, was schon da ist und was noch fehlt.
+BEWERTUNGSSTUFE (verdict) – genau eine, nach diesen Regeln:
+- stimmt: Die Antwort trifft alle Kernpunkte der Erklärung (sinngemäß, eigene Worte sind erlaubt) und behauptet nichts Falsches.
+- teilweise: Die Antwort trifft mindestens einen Kernpunkt der Erklärung, und mindestens ein weiterer Kernpunkt fehlt. Sie behauptet nichts Falsches und enthält keinen unbekannten Begriff.
+- noch_nicht_ganz: Die Antwort trifft keinen Kernpunkt (leer, ratlos, am Thema vorbei) ODER sie behauptet etwas, das der Erklärung widerspricht ODER unknownTerms ist nicht leer.
+- Bei teilweise nennt das feedback in einem Satz, was schon da ist, und was noch fehlt.
 
 BEGRIFFE PRÜFEN – immer, bevor du verdict und isGood entscheidest:
 - Prüfe jeden Fachbegriff, jeden Namen, jedes Enzym und jede „Regel“, jeden „Effekt“ und jedes „Gesetz“ in der Antwort – auch wenn er nur beiläufig, in Klammern oder in einem Nebensatz fällt, und auch wenn der Rest der Antwort stimmt.
