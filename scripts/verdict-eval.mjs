@@ -38,8 +38,10 @@ const MODEL = 'claude-sonnet-4-6'; // wie server/index.js (MODEL)
 const { newItems, oldItems } = loadItems({ kontrolle: KONTROLLE });
 const jobs = [];
 const add = (cond, items, run) => items.forEach((it) => jobs.push({ cond, it, run }));
-add('verdict', newItems, 1); add('base', newItems, 1);
-add('verdict', oldItems, 1); add('base', oldItems, 1);
+// --no-base: nur die Variante messen (z. B. --variant-ref main, um den gemergten Prompt zu prüfen; „base“ wäre dann dasselbe)
+const NO_BASE = args.includes('--no-base');
+add('verdict', newItems, 1); if (!NO_BASE) add('base', newItems, 1);
+add('verdict', oldItems, 1); if (!NO_BASE) add('base', oldItems, 1);
 for (let r = 2; r <= RUNS; r++) add('verdict', newItems, r);
 const EST = 0.0085;
 console.log(`Neue Fälle ${newItems.length} (36 teilweise, 12 noch nicht ganz), alte Fälle ${oldItems.length} (18 erfundene Begriffe, ${KONTROLLE} Kontrolle)`);
