@@ -1,5 +1,7 @@
 # F009 Stufe 2 – Abgleich mit dem Server: Analyse und Entwurf
 
+**Nachtrag 2026-12-09 (Entwurfs-PR „Variante A“):** Szenarien 5 und 9 sind im Branch `fix/f009-variante-a` behoben (gemeinsamer Maßstab `countProgress` in Reducer und `mergeStates`; Karten werden je Karte gemischt, `src/utils/stateMerge.js`). Szenario 6 (verschiedene Blöcke bei gleichem Fortschritt), 8, 10, 12 bleiben offen (voller Merge C). Beleg: `tests/merge-property.test.js`, F2-03/F2-05 in `tests/char-f009-stufe2.test.js`.
+
 Stand: 2026-12-06 · Nur Analyse und Entwurf. **Kein Produktionscode geändert.** Beleg-Tests: `tests/char-f009-stufe2.test.js` (Zwei-Clients-Szenarien gegen den echten Server-Speicher, echten Reducer und echtes `mergeStates`).
 
 Sicherheit der Aussagen: **belegt** = Code gelesen und Test läuft grün · **wahrscheinlich** = aus Code und Dokumentation abgeleitet, nicht live geprüft · **offen** = nicht geprüft.

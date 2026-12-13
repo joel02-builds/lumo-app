@@ -10,7 +10,8 @@ import {
   requestPersistentStorage,
   getStorageStatus,
 } from './utils/projectStorage.js';
-import { loadServerState, scheduleSyncToServer, mergeStates, syncStreak } from './utils/serverSync.js';
+import { loadServerState, sendServerState, mergeStates, syncStreak } from './utils/serverSync.js';
+import { createSyncController } from './utils/syncController.js';
 import { IMPORT_PENDING_KEY, areStorageWritesBlocked } from './utils/storage.js';
 import { listenForLocalDelete } from './utils/localDataDelete.js';
 import { resolveTopic } from './utils/topic.js';
@@ -116,6 +117,14 @@ function buildSnapshot(state) {
   };
 }
 
+/** Ansichten, in denen neue Daten niemanden stören. Alles andere (Lerneinheit, Karteikarten, Analyse,
+ *  Bestätigung, Prüfungsergebnis, Formular mit eigenem Stand) wartet. */
+const CALM_SCREENS = [SCREENS.DASHBOARD, SCREENS.WELCOME_BACK, SCREENS.PROJECTS, SCREENS.SETTINGS, SCREENS.WEAK_SPOTS];
+function canApplyServerState(s) {
+  if (CALM_SCREENS.includes(s.screen)) return true;
+  return s.screen === SCREENS.ONBOARDING && !s.blocks?.length && !s.projects?.length && !s.flashcards?.length;
+}
+
 export default function App() {
   const [state, dispatch] = useReducer(appReducer, null, () => createInitialState(loadProject()));
 
@@ -194,6 +203,28 @@ export default function App() {
   const storageBlockedShownRef = useRef(false);
   const lastLocalSaveOkRef = useRef(true);
   const idbHydrated = useRef(false);
+  const [localLoaded, setLocalLoaded] = useState(false); // IndexedDB gelesen → erst dann mit dem Server abgleichen
+
+  const syncRef = useRef(null);
+  if (syncRef.current === null) {
+    syncRef.current = createSyncController({
+      load: loadServerState,
+      send: sendServerState,
+      merge: mergeStates,
+      getSnapshot: () => buildSnapshot(stateRef.current),
+      canApply: () => canApplyServerState(stateRef.current),
+      apply: (merged) => dispatch({ type: 'APPLY_SERVER_STATE', payload: merged }),
+      // Zähler-Anzeige = Server-Wert (zählt auch Neu-Analysen), unabhängig vom Abgleich
+      onServerState: (s) => dispatch({ type: 'SERVER_BLOCKS_TOTAL', total: s.blocksAnalyzedTotal }),
+      onError: () => setSyncError(true),
+      // Nur mit Einwilligung (ePrivacy) und nie, während lokale Daten gelöscht werden
+      allowed: () => {
+        if (areStorageWritesBlocked()) return false;
+        try { return localStorage.getItem('lumo_cookie_consent') === 'accepted'; } catch { return false; }
+      },
+      storage: { getItem: (k) => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v), removeItem: (k) => localStorage.removeItem(k) },
+    });
+  }
   const idbDebounceRef = useRef(null); // P-FE-01: Debounce für IDB-Write
 
   // Beim ersten Render:
@@ -230,26 +261,10 @@ export default function App() {
           }
         }
 
-        // Server-State laden — NUR wenn Cookie-Consent erteilt (ePrivacy)
-        // Consent-Status direkt aus localStorage lesen (nicht aus React-State, da async)
-        const cookieConsent = (() => { try { return localStorage.getItem('lumo_cookie_consent'); } catch { return null; } })();
-        if (cookieConsent === 'accepted') {
-          try {
-            const serverResult = await loadServerState();
-            if (!cancelled && serverResult?.state) {
-              // Zähler-Anzeige = Server-Wert (zählt auch Neu-Analysen), unabhängig vom Abgleich unten
-              dispatch({ type: 'SERVER_BLOCKS_TOTAL', total: serverResult.state.blocksAnalyzedTotal });
-              const localData = await loadProjectAsync();
-              const merged = importPending ? localData : mergeStates(localData, serverResult.state);
-              if (merged && JSON.stringify(merged) !== JSON.stringify(localData)) {
-                console.log('[Sync] Server-State übernommen (anderes Gerät/Browser)');
-                dispatch({ type: 'HYDRATE_FROM_STORAGE', payload: merged });
-              }
-            }
-          } catch {
-            // Server nicht erreichbar — kein Problem, lokal läuft alles
-          }
-        }
+        // Gerade importiertes Backup: Es ist der neue Stand, auch auf dem Server.
+        if (importPending) syncRef.current.markReplace({ force: true });
+        // Der Server-Abgleich folgt im Effekt unten (erst nach Einwilligung).
+        setLocalLoaded(true);
       }
 
       // Storage-Status für Warning Banner
@@ -264,6 +279,16 @@ export default function App() {
     initStorage();
     return () => { cancelled = true; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Server-Abgleich: erst laden und auswerten, dann darf geschrieben werden. Läuft beim Start und auch,
+  // wenn die Einwilligung erst später kommt (z. B. nach verlorenem lokalem Speicher).
+  useEffect(() => { if (localLoaded && consent === 'accepted') syncRef.current.connect(); }, [localLoaded, consent]);
+  useEffect(() => { syncRef.current.screenChanged(); }, [state.screen]);
+  useEffect(() => {
+    const onOnline = () => syncRef.current.online();
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, []);
 
   useEffect(() => {
     const interval = startKeepAlive();
@@ -358,11 +383,8 @@ export default function App() {
         });
     }, 300);
 
-    // Server-Sync — nur bei erteiletem Cookie-Consent (ePrivacy)
-    const cookieConsent = (() => { try { return localStorage.getItem('lumo_cookie_consent'); } catch { return null; } })();
-    if (cookieConsent === 'accepted') {
-      scheduleSyncToServer(snapshot, () => setSyncError(true));
-    }
+    // Server-Sync — der Controller prüft die Einwilligung und ob schon abgeglichen ist.
+    syncRef.current.save(snapshot);
   }, [state.topic, state.fileName, state.goalType, state.goalDate, state.sprintMode, state.blocks, state.recommendedOrder, state.subjectColor, state.learningStyle, state.subjectHistory, state.projects, state.activeProjectId, state.examResult, state.examResultAskedAt, state.blocksAnalyzedTotal, state.sessionsTotal, state.flashcards]);
 
   // ── Abgeleitete Werte — VOR allen useCallbacks, die sie referenzieren ────
@@ -751,7 +773,7 @@ export default function App() {
           flashcards={state.flashcards}
           onUpdateFlashcard={(id, updates) => dispatch({ type: 'UPDATE_FLASHCARD', payload: { id, updates } })}
           onUpdateFlashcardsBatch={(updates) => dispatch({ type: 'UPDATE_FLASHCARDS_BATCH', payload: updates })}
-          onRemoveFlashcard={(id) => dispatch({ type: 'REMOVE_FLASHCARD', payload: id })}
+          onRemoveFlashcard={(id) => { syncRef.current.markReplace(); dispatch({ type: 'REMOVE_FLASHCARD', payload: id }); }}
           onBack={() => dispatch({ type: 'RETURN_TO_DASHBOARD' })}
         />
       )}
@@ -770,7 +792,7 @@ export default function App() {
           projects={projectsForDisplay}
           onLoad={(id) => dispatch({ type: 'LOAD_PROJECT', payload: id })}
           onNew={handleStartFreshProject}
-          onDelete={(id) => dispatch({ type: 'DELETE_PROJECT', payload: id })}
+          onDelete={(id) => { syncRef.current.markReplace(); dispatch({ type: 'DELETE_PROJECT', payload: id }); }}
         />
       )}
 

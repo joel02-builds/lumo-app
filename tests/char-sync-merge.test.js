@@ -31,7 +31,8 @@ let sync;
 before(async () => {
   const code = readFileSync(SRC, 'utf8')
     .replace("import.meta.env.VITE_API_URL || ''", "''")
-    .replace("'./progress.js'", `'${PROGRESS_URL}'`);
+    .replace("'./progress.js'", `'${PROGRESS_URL}'`)
+    .replace("'./stateMerge.js'", `'${new URL('../src/utils/stateMerge.js', import.meta.url).href}'`);
   assert.ok(!code.includes('import.meta'), 'Kopie enthält kein import.meta mehr (sonst hat sich serverSync.js geändert)');
   tmp = mkdtempSync(join(tmpdir(), 'lumo-sync-'));
   const file = join(tmp, 'serverSync.copy.mjs');
@@ -126,35 +127,44 @@ describe('CS-02 mergeStates: wer gewinnt', () => {
 });
 
 describe('CS-03 mergeStates: Gewinner ersetzt alles, es wird nicht feldweise gemischt', () => {
-  it('Server gewinnt: lokale Karten, die der Server nicht kennt, sind im Ergebnis nicht mehr enthalten', () => {
+  it('Teil 6 (F009 Variante A): Server gewinnt, lokale Karten, die der Server nicht kennt, bleiben erhalten', () => {
     const lokal = { blocks: [done(1)], flashcards: [{ id: 'nur-lokal', fsrs: { reps: 2 } }] };
     const server = { blocks: [done(1), done(2)], flashcards: [] };
     const r = sync.mergeStates(lokal, server);
-    assert.equal(r, server);
-    assert.deepEqual(r.flashcards, []);
+    assert.deepEqual(r.blocks, server.blocks, 'Blöcke kommen vom Gewinner');
+    assert.deepEqual(r.flashcards, [{ id: 'nur-lokal', fsrs: { reps: 2 } }]);
+    assert.deepEqual(server.flashcards, [], 'Eingabe bleibt unverändert');
   });
 
-  it('Lokal gewinnt: Server-Karten, die lokal fehlen, bleiben außen vor', () => {
+  it('Teil 6: Lokal gewinnt, Server-Karten, die lokal fehlen, werden ergänzt', () => {
     const lokal = { blocks: [done(1), done(2)], flashcards: [] };
     const server = { blocks: [done(1)], flashcards: [{ id: 'nur-server', fsrs: { reps: 1 } }] };
-    assert.deepEqual(sync.mergeStates(lokal, server).flashcards, []);
+    assert.deepEqual(sync.mergeStates(lokal, server).flashcards, [{ id: 'nur-server', fsrs: { reps: 1 } }]);
   });
 
-  it('Lokal gewinnt: Server-Zähler (sessionsTotal) werden nicht übernommen', () => {
+  it('Teil 6: Der Server-Stand bleibt dieselbe Instanz, wenn es nichts zu ergänzen gibt', () => {
+    const server = { blocks: [done(1), done(2)], flashcards: [{ id: 'k', fsrs: { reps: 2 } }] };
+    assert.equal(sync.mergeStates({ blocks: [], flashcards: [{ id: 'k', fsrs: { reps: 1 } }] }, server), server);
+  });
+
+  it('Lokal gewinnt: der höhere Sitzungszähler vom Server bleibt trotzdem (sonst lehnt der Server das Speichern ab)', () => {
     const lokal = { blocks: [done(1), done(2)], sessionsTotal: 1 };
     const server = { blocks: [done(1)], sessionsTotal: 3 };
-    assert.equal(sync.mergeStates(lokal, server).sessionsTotal, 1);
+    assert.equal(sync.mergeStates(lokal, server).sessionsTotal, 3);
   });
 
-  it('Der Gewinner nach Zählung kann bei Karten kippen: 3 Wiederholungen auf Gerät A, 1 fertiger Block auf Gerät B', () => {
+  it('Der Gewinner nach Zählung kann bei Karten kippen: 3 Wiederholungen auf Gerät A, 1 fertiger Block auf Gerät B – Karten ohne id lassen sich nicht zuordnen', () => {
     const a = { flashcards: [{ fsrs: { reps: 3 } }] }; // 3 Punkte
     const b = { blocks: [done(1)] };                    // 10 Punkte
     assert.equal(sync.mergeStates(a, b), b);
   });
 
-  it('Der Server-Stand wird dabei NICHT kopiert (gleiche Objekt-Identität): spätere Änderungen am Ergebnis ändern auch das Original', () => {
-    const server = { blocks: [done(1), done(2)] };
-    assert.equal(sync.mergeStates({ blocks: [] }, server), server);
+  it('Teil 6: Karte mit id von Gerät A (3 Wiederholungen) geht beim Sieg von Gerät B nicht mehr verloren', () => {
+    const a = { flashcards: [{ id: 'k', fsrs: { reps: 3 } }] };
+    const b = { blocks: [done(1)] };
+    const r = sync.mergeStates(a, b);
+    assert.deepEqual(r.flashcards, [{ id: 'k', fsrs: { reps: 3 } }]);
+    assert.deepEqual(r.blocks, b.blocks);
   });
 
   it('console.log-Hinweise je Entscheidung', () => {
@@ -262,53 +272,29 @@ describe('CS-05 Netzwerkseite (fetch ersetzt)', () => {
   });
 });
 
-describe('CS-06 scheduleSyncToServer', () => {
+describe('CS-06 sendServerState (Entprellen und Freigabe: syncController.js, tests/sync-guard.test.js)', () => {
   const realFetch = globalThis.fetch;
-  const flush = () => new Promise((r) => setImmediate(r));
-  let bodies;
-  beforeEach(() => {
-    bodies = [];
-    mock.timers.enable({ apis: ['setTimeout'] });
-    globalThis.fetch = async (url, opts) => { bodies.push(JSON.parse(opts.body)); return { ok: true, json: async () => ({ ok: true }) }; };
-  });
-  afterEach(() => { mock.timers.reset(); globalThis.fetch = realFetch; });
+  let calls;
+  const answer = (res) => { calls = []; globalThis.fetch = async (url, opts) => { calls.push({ url, body: JSON.parse(opts.body) }); if (res instanceof Error) throw res; return res; }; };
+  after(() => { globalThis.fetch = realFetch; });
 
-  it('nach 2 s genau ein Aufruf mit dem letzten Stand; vorher nichts', async () => {
-    sync.scheduleSyncToServer({ n: 1 });
-    mock.timers.tick(1999);
-    await flush();
-    assert.equal(bodies.length, 0);
-    sync.scheduleSyncToServer({ n: 2 }); // setzt die Uhr zurück
-    mock.timers.tick(1999);
-    await flush();
-    assert.equal(bodies.length, 0, 'wieder bei 0 gestartet');
-    mock.timers.tick(1);
-    await flush();
-    assert.deepEqual(bodies.map((b) => b.state.n), [2], 'nur der letzte Stand');
+  it('ok → „ok“; Material (materialText, fileBase64) bleibt hier', async () => {
+    answer({ ok: true, json: async () => ({ ok: true }) });
+    assert.equal(await sync.sendServerState({ n: 1, materialText: 'x', fileBase64: 'y' }), 'ok');
+    assert.deepEqual(calls, [{ url: '/api/state', body: { state: { n: 1 } } }]);
   });
-
-  it('Fehlschlag → onError genau einmal; Erfolg → onError nie', async () => {
-    let errors = 0;
-    globalThis.fetch = async () => ({ ok: false, status: 500, json: async () => ({}) });
-    sync.scheduleSyncToServer({}, () => { errors += 1; });
-    mock.timers.tick(2000);
-    await flush();
-    assert.equal(errors, 1);
-    globalThis.fetch = async () => ({ ok: true, json: async () => ({ ok: true }) });
-    sync.scheduleSyncToServer({}, () => { errors += 1; });
-    mock.timers.tick(2000);
-    await flush();
-    assert.equal(errors, 1);
+  it('replace: true → eigener Pfad', async () => {
+    answer({ ok: true, json: async () => ({ ok: true }) });
+    await sync.sendServerState({ n: 1 }, { replace: true });
+    assert.equal(calls[0].url, '/api/state/replace');
   });
-
-  it('BEFUND (klein): Die Entprellung ist modulweit – ein zweiter Aufruf mit anderem onError ersetzt den ersten ganz', async () => {
-    let a = 0; let b = 0;
-    globalThis.fetch = async () => ({ ok: false, json: async () => ({}) });
-    sync.scheduleSyncToServer({}, () => { a += 1; });
-    sync.scheduleSyncToServer({}, () => { b += 1; });
-    mock.timers.tick(2000);
-    await flush();
-    assert.deepEqual([a, b], [0, 1]);
+  it('409 → „stale“; 500, { ok: false } und Netzfehler → „fail“', async () => {
+    answer({ ok: false, status: 409, json: async () => ({}) });
+    assert.equal(await sync.sendServerState({}), 'stale');
+    for (const res of [{ ok: false, status: 500, json: async () => ({}) }, { ok: true, json: async () => ({ ok: false }) }, new TypeError('offline')]) {
+      answer(res);
+      assert.equal(await sync.sendServerState({}), 'fail');
+    }
   });
 });
 

@@ -149,7 +149,7 @@ describe('Leere Blockeinträge', () => {
     assert.equal(getRecommendedBlock([{ id: 1, status: 'completed' }], undefined), undefined);
 
     // mergeStates liegt in serverSync.js (nutzt import.meta.env) → in einer Kopie laden wie in den Char-Tests
-    const src = read('src/utils/serverSync.js').replace("import.meta.env.VITE_API_URL || ''", "''").replace("from './progress.js'", `from '${new URL('../src/utils/progress.js', import.meta.url).href}'`);
+    const src = read('src/utils/serverSync.js').replace("import.meta.env.VITE_API_URL || ''", "''").replace("from './progress.js'", `from '${new URL('../src/utils/progress.js', import.meta.url).href}'`).replace("from './stateMerge.js'", `from '${new URL('../src/utils/stateMerge.js', import.meta.url).href}'`);
     const { mergeStates } = await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'));
     const local = { blocks: [null, { status: 'completed' }], projects: [null] };
     const server = { blocks: [{ status: 'completed' }, { status: 'completed' }, null], projects: [{ blocks: [null] }] };
@@ -176,7 +176,7 @@ describe('Serverdaten löschen', () => {
   });
 
   it('DE-05b was deleteServerState liefert: Erfolg { ok: true }, alles andere ist kein Erfolg', async () => {
-    const src = read('src/utils/serverSync.js').replace("import.meta.env.VITE_API_URL || ''", "''").replace("from './progress.js'", `from '${new URL('../src/utils/progress.js', import.meta.url).href}'`);
+    const src = read('src/utils/serverSync.js').replace("import.meta.env.VITE_API_URL || ''", "''").replace("from './progress.js'", `from '${new URL('../src/utils/progress.js', import.meta.url).href}'`).replace("from './stateMerge.js'", `from '${new URL('../src/utils/stateMerge.js', import.meta.url).href}'`);
     const { deleteServerState } = await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64') + '#' + Date.now());
     const real = globalThis.fetch;
     const answer = (status, body) => async () => new Response(body === undefined ? null : JSON.stringify(body), { status });
