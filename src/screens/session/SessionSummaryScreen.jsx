@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import Icon from '../../components/Icon.jsx';
 import LumoMascot from '../../components/LumoMascot.jsx';
 import { getBlockColor } from '../../utils/subjectColors.js';
+import { blocksOf } from '../../utils/countTexts.js';
 
 // Berechnet wann die Karten eines Blocks das nächste Mal fällig sind.
 // Gibt Median-Intervall in Tagen zurück, oder null wenn keine Daten.
@@ -121,7 +122,7 @@ export default function SessionSummaryScreen({ block, evaluation, onContinue, on
             {isGood ? 'Block verstanden.' : 'Block abgeschlossen.'}
           </h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: '15px' }}>
-            {completedCount} von {totalCount} Blöcken geschafft.
+            {blocksOf(completedCount, totalCount)} geschafft.
           </p>
         </div>
 

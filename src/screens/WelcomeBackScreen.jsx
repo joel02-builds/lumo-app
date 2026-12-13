@@ -4,6 +4,7 @@ import Button from '../components/Button.jsx';
 import { getRecommendedBlock } from '../utils/blockProgress.js';
 import { getDueCards } from '../utils/fsrs.js';
 import { daysUntilDate } from '../utils/examDays.js';
+import { plural } from '../utils/countTexts.js';
 
 // FSRS-gestützte Fälligkeitserkennung: gruppiert fällige Karten nach Block.
 // Gibt { blockId: dueCount } zurück, nur für Blöcke mit ≥1 fälliger Karte.
@@ -220,7 +221,7 @@ export default function WelcomeBackScreen({ blocks, flashcards, recommendedOrder
             </h1>
             <p style={{ color: 'var(--text-secondary)', fontSize: '15px', margin: '0', lineHeight: '1.5' }}>
               {allDone
-                ? `Du hast alle ${total} Blöcke gemeistert.`
+                ? (total === 1 ? 'Du hast deinen Block gemeistert.' : `Du hast alle ${total} Blöcke gemeistert.`)
                 : absenceInfo
                 ? 'Schön dass du wieder da bist.'
                 : completed > 0
@@ -414,7 +415,7 @@ export default function WelcomeBackScreen({ blocks, flashcards, recommendedOrder
               </p>
               {hasFsrsData && (
                 <p style={{ fontSize: '11px', color: 'var(--text-secondary)', margin: '0', opacity: 0.6 }}>
-                  {Object.values(dueCardsByBlock).reduce((s, n) => s + n, 0)} Karten
+                  {Object.values(dueCardsByBlock).reduce((s, n) => s + n, 0)} {plural(Object.values(dueCardsByBlock).reduce((s, n) => s + n, 0), 'Karte', 'Karten')}
                 </p>
               )}
             </div>
