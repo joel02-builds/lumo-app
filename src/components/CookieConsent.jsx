@@ -6,7 +6,7 @@
  * – DSGVO Art. 7 (Consent muss informiert, freiwillig, eindeutig sein)
  *
  * Lumo setzt einen nicht-essentiellen Cookie (`lumo_uid`) zur
- * anonymen Server-Synchronisation. Dieser ist kein technisch notwendiger
+ * anonymen Server-Sicherung. Dieser ist kein technisch notwendiger
  * Cookie (das App würde ohne ihn funktionieren — nur mit lokalem Storage),
  * daher ist Consent erforderlich.
  *
@@ -113,7 +113,7 @@ export default function CookieConsent({ onAccept, onDecline }) {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
           <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: 0, lineHeight: '1.5', flex: 1, minWidth: '180px' }}>
             <span style={{ fontWeight: '700', color: 'var(--text-primary)' }}>Fortschritt speichern?</span>
-            {' '}Anonymer Cookie für geräteübergreifenden Lernstand.
+            {' '}Anonymer Cookie: Unser Server sichert deinen Lernstand, nur für diesen Browser.
           </p>
           <div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
             <button

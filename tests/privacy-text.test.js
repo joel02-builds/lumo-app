@@ -15,6 +15,7 @@
  *   PT-13  Impressum enthält keine Selbsteinstufung („kein kommerzielles Angebot", „privates … Projekt")
  *   PT-14  Nutzungsbedingungen: Abschnitt 1 nennt die kostenlose Beta statt „kein kommerzielles Angebot"
  *   PT-15  Nutzungsbedingungen: Stand Dezember 2026; Abschnitt 8 verspricht keine Benachrichtigung, die die App nicht kann
+ *   PT-16  Kein Versprechen von Geräte-Sync; Sicherung an diesen Browser gebunden, Umzug nur über Backup
  *   PT-11  Einzige Kontaktadresse ist lumo.perceive@gmail.com; Name und Anschrift unverändert
  */
 import { it } from 'node:test';
@@ -193,4 +194,20 @@ it('PT-15 Nutzungsbedingungen: Stand und ehrliche Änderungsklausel', () => {
     const row = doc.find((l) => l.startsWith('| ' + id + ' |'));
     assert.ok(row?.includes('rechtlich zu prüfen') && row.includes('keine Rechtsberatung'), id);
   }
+});
+
+it('PT-16 kein Geräte-Sync versprochen (Datenschutz und Cookie-Banner; rechtlich zu prüfen, keine Rechtsberatung)', () => {
+  const promises = /geräteübergreifend|auf allen (deinen )?Geräten|zwischen (deinen )?Geräten|Geräten? synchron|Synchronisation/i;
+  const banner = read('src/components/CookieConsent.jsx');
+  const bannerText = banner.slice(banner.indexOf('export default function')).replace(/\s+/g, ' ');
+  for (const file of execFileSync('git', ['ls-files', 'src/screens', 'src/components'], { cwd: new URL('../', import.meta.url), encoding: 'utf8' }).split('\n').filter((f) => f.endsWith('.jsx'))) {
+    const visible = read(file).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    assert.doesNotMatch(visible, promises, file);
+  }
+  assert.match(text, /Die Sicherung ist an diesen Browser gebunden: Ein Wechsel auf ein anderes Gerät funktioniert derzeit nicht\./);
+  assert.match(text, /ein Backup exportieren und es auf dem anderen Gerät importieren/);
+  assert.match(bannerText, /Unser Server sichert deinen Lernstand, nur für diesen Browser\./);
+  const doc = read('docs/ENTWURF-datenschutz-F006-F007.md').split(String.fromCharCode(10));
+  const row = doc.find((l) => l.startsWith('| 26 |'));
+  assert.ok(row?.includes('rechtlich zu prüfen') && row.includes('keine Rechtsberatung'));
 });
