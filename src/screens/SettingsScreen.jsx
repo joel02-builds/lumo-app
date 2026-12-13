@@ -371,7 +371,7 @@ export default function SettingsScreen({ onBack, blocksAnalyzedTotal, onShowLega
                 textAlign: 'left',
               }}
             >
-              <span style={{ fontSize: '20px', color: 'var(--amber)', flexShrink: 0 }}>🗑</span>
+              <span style={{ color: 'var(--amber)', flexShrink: 0, display: 'flex' }}><Icon name="trash" size={20} /></span>
               <div>
                 <p style={{ fontSize: '15px', fontWeight: '600', color: 'var(--amber)', margin: '0 0 2px' }}>
                   Serverdaten löschen
