@@ -284,21 +284,21 @@ describe('CE-05 Fortschrittsbericht (Text)', () => {
     assert.equal(text, null);
   });
 
-  it('BEFUND (Punkt 1): erledigte Blöcke (status "completed") zählen nicht → „0 von 2", 0 %', async () => {
+  it('erledigte Blöcke (status "completed") zählen (früher: „0 von 2", 0 %)', async () => {
     const { res, text } = await run({ topic: 'Bio', goalType: 'exam', blocks: ALT.blocks });
+    const done = ALT.blocks.filter((x) => x.status === 'completed').length;
+    assert.ok(done > 0, 'Voraussetzung: das Beispiel hat einen erledigten Block');
     assert.equal(res.success, true);
-    assert.match(text, /0 von 2 Blöcken abgeschlossen/);
-    assert.match(text, /░{10}  0%/);
+    assert.match(text, new RegExp(`${done} von 2 Blöcken abgeschlossen`));
     assert.match(text, /Prüfung bestehen/);
   });
 
-  it('BEFUND (Punkt 1): „Thema" kommt aus project.topic – gespeichert wird aber projectName → „Mein Thema"', async () => {
+  it('„Thema" kommt aus projectName (früher: immer „Mein Thema")', async () => {
     const { text } = await run({ projectName: 'Biologie', blocks: [] });
-    assert.match(text, /Thema:   Mein Thema/);
-    assert.equal(text.includes('Biologie'), false);
+    assert.match(text, /Thema:   Biologie/);
   });
 
-  it('Felder, die der Bericht kennt (completed / completionCount), würden zählen – gespeichert werden sie nirgends', async () => {
+  it('alte Felder (completed / completionCount) zählen weiter', async () => {
     const { text } = await run({ topic: 'X', blocks: [{ title: 'A', completed: true }, { title: 'B', completionCount: 2 }, { title: 'C' }] });
     assert.match(text, /2 von 3 Blöcken abgeschlossen/);
     assert.match(text, /✓  A/);
@@ -310,7 +310,7 @@ describe('CE-05 Fortschrittsbericht (Text)', () => {
     assert.match((await run({ topic: 'X', blocks: [] }, { days: 1 })).text, /1 Tag am Stück/);
   });
 
-  it('Ziel „essay" → „Hausarbeit schreiben" (so ein goalType wird nirgends gespeichert; erlaubt sind exam, homework, understand)', async () => {
+  it('altes Ziel „essay" → „Hausarbeit schreiben"', async () => {
     assert.match((await run({ goalType: 'essay', blocks: [] })).text, /Hausarbeit schreiben/);
   });
 });

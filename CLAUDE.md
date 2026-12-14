@@ -247,7 +247,7 @@ node scripts/golden-set-eval.mjs --quick --yes   # 10 REAL Claude calls (~5 cent
 
 Check each still exists before relying on it. Do not fix them unasked, but do not copy the pattern either.
 
-1. `exportProgressReport` in `utils/projectExport.js` reads `project.topic`, `b.completed`, `b.completionCount` and goal `'essay'`. None exist in saved data, so the report shows 0 %.
+1. Fixed (Dec 2026): „Fortschritt teilen“ reads the saved shape (`projectName`, block `status: 'completed'`, goal `'homework'`) and still accepts `topic`, `completed`, `completionCount`, `'essay'` (`tests/export-report.test.js`).
 2. Fixed (Dec 2026): "Nochmal versuchen" and "Neu analysieren" now pass `sprintMode`. A backup import sets `lumo_import_pending` so the next start keeps the imported state (no IDB or server override).
 3. Streak logic exists in `App.jsx`, `WelcomeBackScreen`, `DashboardScreen`, `ProjectsScreen` and `server/db.js`. `WelcomeBackScreen` writes the streak on mount.
 4. Notes use two schemes (`lumo_notes` and `lumo_note_<block>_<concept>`). Export and "clear" each cover only one.
