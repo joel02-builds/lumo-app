@@ -382,10 +382,23 @@ export function appReducer(state, action) {
       return { ...state, screen: SCREENS.SETTINGS };
 
     // [BETA] Onboarding neu starten ohne Datenverlust — vor Public-Launch entfernen
-    case 'RESET_TO_ONBOARDING':
+    case 'RESET_TO_ONBOARDING': {
+      // Das aktuelle Fach wird zuerst unverändert gespeichert und der Arbeitsstand geleert. Vorher blieb
+      // beides stehen: Die nächste Analyse ersetzte die Blöcke, und „Alle Fächer“ überschrieb danach unter
+      // der alten activeProjectId auch den gespeicherten Stand.
+      // Die Einwilligung bleibt: Sie hier still zu löschen, stoppte die Server-Sicherung ohne Hinweis.
       try { localStorage.removeItem('lumo_onboarding_done'); } catch {}
-      try { localStorage.removeItem('lumo_cookie_consent'); } catch {}
-      return { ...state, screen: SCREENS.ONBOARDING, onboardingStep: 1 };
+      const hasBlocks = (state.blocks || []).some(Boolean);
+      const saved = hasBlocks
+        ? appReducer({ ...state, projects: (state.projects || []).filter(Boolean) }, { type: 'SAVE_CURRENT_PROJECT' })
+        : state;
+      // Fach-übergreifendes (Lernstil, Fächer-Verlauf) bleibt, anders als bei „Neues Fach“.
+      return {
+        ...appReducer(saved, { type: 'START_NEW_PROJECT' }),
+        learningStyle: state.learningStyle,
+        subjectHistory: state.subjectHistory,
+      };
+    }
 
     case 'ADD_FLASHCARDS': {
       // P-FE-04: Set-basierte Deduplication (O(n+m) statt O(n*m)).

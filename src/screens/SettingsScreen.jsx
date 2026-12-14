@@ -225,8 +225,8 @@ export default function SettingsScreen({ onBack, blocksAnalyzedTotal, onShowLega
                 Onboarding wirklich neu starten?
               </p>
               <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: 0, lineHeight: '1.5' }}>
-                Deine Lernblöcke und dein Fortschritt bleiben erhalten.
-                Nur das Onboarding wird zurückgesetzt.
+                Dein aktuelles Fach bleibt mit Fortschritt unter „Meine Fächer“ gespeichert.
+                Karteikarten und Streak bleiben auch.
               </p>
               <div style={{ display: 'flex', gap: '8px' }}>
                 <button
@@ -281,7 +281,7 @@ export default function SettingsScreen({ onBack, blocksAnalyzedTotal, onShowLega
               <span style={{ fontSize: '20px', color: 'var(--gold)', flexShrink: 0 }}>↩</span>
               <div>
                 <p style={{ fontSize: '15px', fontWeight: '600', color: 'var(--text-primary)', margin: '0 0 2px' }}>Onboarding neu starten</p>
-                <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '0' }}>Setzt das Onboarding zurück — Lernfortschritt bleibt erhalten.</p>
+                <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '0' }}>Zeigt den Einstieg noch einmal – dein Fach bleibt gespeichert.</p>
               </div>
             </button>
           )}

@@ -160,6 +160,10 @@ export default function App() {
   // sonst mit der fixed positionierten LumoWordmark kollidieren würde.
   const [sessionHasOwnHeader, setSessionHasOwnHeader] = useState(false);
 
+  // „Onboarding neu starten“: das Intro trotz gespeicherter Fächer noch einmal zeigen (wird nicht gespeichert).
+  const [replayIntro, setReplayIntro] = useState(false);
+  useEffect(() => { if (state.screen !== SCREENS.ONBOARDING) setReplayIntro(false); }, [state.screen]);
+
   // Impressum/Datenschutz — overlay über allem anderen, kein eigener Screen-State nötig
   const [showLegal, setShowLegal] = useState(false);
 
@@ -398,6 +402,7 @@ export default function App() {
   // Material-Payload kommt direkt aus OnboardingScreen1 und setzt
   // onboardingStep → 3 (überspringt den alten Screen 2).
   const handleMaterial = useCallback((payload) => {
+    setReplayIntro(false);
     dispatch({ type: 'SET_MATERIAL', ...payload });
   }, []);
 
@@ -707,7 +712,7 @@ export default function App() {
         <OnboardingScreen1
           onNext={handleMaterial}
           onShowLegal={() => setShowLegal(true)}
-          skipIntro={state.projects.length > 0}
+          skipIntro={state.projects.length > 0 && !replayIntro}
           onBack={state.projects.length > 0 ? () => dispatch({ type: 'BACK_TO_STEP2' }) : null}
         />
       )}
@@ -781,7 +786,7 @@ export default function App() {
       {state.screen === SCREENS.SETTINGS && (
         <SettingsScreen
           onBack={() => dispatch({ type: 'RETURN_TO_DASHBOARD' })}
-          onResetOnboarding={() => dispatch({ type: 'RESET_TO_ONBOARDING' })}
+          onResetOnboarding={() => { setReplayIntro(true); dispatch({ type: 'RESET_TO_ONBOARDING' }); }}
           blocksAnalyzedTotal={state.blocksAnalyzedTotal}
           onShowLegal={() => setShowLegal(true)}
         />

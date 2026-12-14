@@ -253,7 +253,7 @@ Check each still exists before relying on it. Do not fix them unasked, but do no
 4. Notes use two schemes (`lumo_notes` and `lumo_note_<block>_<concept>`). Export and "clear" each cover only one.
 5. `SAVE_CURRENT_PROJECT` / `LOAD_PROJECT` do not carry `goalDate`, `sprintMode`, `learningStyle`; switching subjects keeps the previous subject's values.
 6. The card prompt for mood `bad` says "set `pretest_question` to null", but the schema type is `string`.
-7. The reducer writes to `localStorage` in `CONFIRM_MATERIAL` and `RESET_TO_ONBOARDING`.
+7. The reducer writes to `localStorage` in `CONFIRM_MATERIAL` and `RESET_TO_ONBOARDING` (only `lumo_onboarding_done`; the consent key is never removed there).
 8. Removed as proven dead (F034): `LumoMascot.css`, `OnboardingScreen2.jsx`, `apiCostEstimate.js`, `PRETEST_SYSTEM`/`pretestSchema`, reducer actions `GO_TO_STEP2`/`BACK_TO_STEP1`, the `.png` mascot files. Still unused but kept on purpose (FSRS, sync, database): the SM-2 `calculateNextReview`/`isDueForReview`/`getDueCards` in `sm2.js`, `getUpcomingCards` in `fsrs.js`, `getLastSyncedAt` in `serverSync.js`, `getOrCreateUser` in `server/db.js`. Prop `blockCount` of `AnalyzingScreen` is never passed (its result branch is unreachable).
 9. Users who chose "Nur lokal" have no server identity, so the server-side free-block limit (S-07) cannot apply to them; only the IP rate limit does. Owner decision pending.
 10. `syncStreak()` returns an object, but `App.jsx` checks `typeof serverStreak === 'number'`, so the server streak is never written back.

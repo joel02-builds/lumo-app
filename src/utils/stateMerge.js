@@ -85,10 +85,34 @@ export function isUnknownSubject(local, other) {
   return active.every((b) => !known.has(blockKey(b)));
 }
 
+// Wie oft ist ein Block erledigt, je Fach gezählt (das aktive Fach und sein gespeicherter Stand sind eines)?
+function completedCounts(s) {
+  const bySubject = new Map();
+  const add = (id, blocks) => {
+    const keys = bySubject.get(id) || new Set();
+    for (const b of list(blocks)) if (b.status === 'completed') keys.add(blockKey(b));
+    bySubject.set(id, keys);
+  };
+  add(s?.activeProjectId || '', s?.blocks);
+  for (const p of list(s?.projects)) add(p.id, p.blocks);
+  const counts = new Map();
+  for (const keys of bySubject.values()) for (const k of keys) counts.set(k, (counts.get(k) || 0) + 1);
+  return counts;
+}
+
 export function keepProgress(winner, loser) {
   if (!winner || !loser) return winner || loser;
+  // Ergänzt wird nur, was dem Gewinner wirklich fehlt. Sonst würde ein zweites Fach mit gleichen Blocktiteln
+  // (gleiches Material neu angelegt) beim Abgleich „erledigt“, selbst bei zwei gleichen Ständen.
+  const mine = completedCounts(winner);
+  const theirs = completedCounts(loser);
   const done = new Map();
-  for (const blocks of containers(loser)) for (const b of blocks) if (b.status === 'completed') done.set(blockKey(b), b);
+  for (const blocks of containers(loser)) {
+    for (const b of blocks) {
+      const k = blockKey(b);
+      if (b.status === 'completed' && theirs.get(k) > (mine.get(k) || 0)) done.set(k, b);
+    }
+  }
 
   let changed = false;
   const fill = (blocks) => {
