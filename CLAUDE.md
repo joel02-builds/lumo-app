@@ -56,6 +56,7 @@ Side path from cards: "frei nachfragen" → `DEPTH_CHOICE` → `EXPLAIN` (chat) 
 - `mood`: `FocusRitualPhase.jsx` sends `'focused' | 'tired' | 'stressed' | 'overwhelmed' | 'good'`. `toSessionMood()` in `src/utils/sessionMood.js` translates that to `'good' | 'okay' | 'bad'`, the only values `getCardSystem()` and `CardLearningPhase.jsx` understand. Add a new mood in both places.
 - Mascot `state`: see `MASCOT_IMAGES` in `LumoMascot.jsx`
 - Flashcard `status`: `'new' | 'learning' | 'review' | 'mastered'`; rating quality `0–3` (Again, Hard, Good, Easy)
+- Flashcard `id`: new cards get `newFlashcardId()` (`src/utils/flashcardId.js`); older cards keep `<block>-<number>`. Never rename existing ids: sync merge and `progressGuard` match cards by id. The id says nothing about the subject.
 - Flashcard `difficulty`: the display level `'leicht' | 'mittel' | 'schwer'`. The FSRS number lives only in `fsrs.difficulty`. Cards saved before Dec 2026 may still hold a number in `difficulty`: read it with `displayDifficulty()` (`src/utils/cardDifficulty.js`), never rewrite it.
 - Exam/deadline dates (`goalDate`, `YYYY-MM-DD`): count days only with `daysUntilDate()` (`src/utils/examDays.js`, local calendar days). `new Date('YYYY-MM-DD')` is UTC and is off by one day in Germany.
 - Field names that come from the AI schema are snake_case (`visual_type`, `visual_data`, `pretest_question`, `why_question`, `subject_color`). Everything else is camelCase. The saved snapshot uses `projectName` / `materialName`, while state uses `topic` / `fileName`.

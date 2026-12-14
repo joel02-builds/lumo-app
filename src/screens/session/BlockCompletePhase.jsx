@@ -5,6 +5,7 @@ import Button from '../../components/Button.jsx';
 import LernzettelInline from '../../components/LernzettelInline.jsx';
 import { lumoApi } from '../../api/lumo.js';
 import { pauseOr } from '../../utils/budgetPause.js';
+import { newFlashcardId } from '../../utils/flashcardId.js';
 
 // P2-CODE-01: Benannte Konstanten statt Magic Numbers.
 const CONFETTI_SECOND_BURST_DELAY_MS = 400;
@@ -84,11 +85,8 @@ export default function BlockCompletePhase({ block, result, cards, goalType, onC
         if (validCards.length) {
           onAddFlashcards?.(validCards.map((card, i) => ({
             ...card,
-            // Die vom Modell vergebene id ist nur innerhalb dieses einen Aufrufs
-            // eindeutig (z. B. "1", "2", …) – mit blockId namespacen, sonst würde
-            // ADD_FLASHCARDS eine gleich benannte Karte aus einem anderen Block
-            // fälschlich als Duplikat verwerfen.
-            id: `${block.id}-${card.id || i}`,
+            // Die id des Modells ("1", "2", …) wird ersetzt, siehe flashcardId.js.
+            id: newFlashcardId(block.id, i),
             blockId: block.id,
             blockTitle: block.title,
             subject: block.subject,
