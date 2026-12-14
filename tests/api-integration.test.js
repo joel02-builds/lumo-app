@@ -24,6 +24,7 @@
 
 import { it, before, after, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import Anthropic from '@anthropic-ai/sdk';
 
 // ─── Konstanten (dupliziert für Assertions) ──────────────────────────────────
 const TIMEOUT_ERROR  = 'Lumo braucht einen Moment länger. Warte kurz oder versuch es nochmal.';
@@ -87,7 +88,7 @@ function createMockAnthropicClient(state) {
 
             // Bereits abgebrochen?
             if (abortSignal?.aborted) {
-              const e = new Error('Request was aborted.'); e.name = 'AbortError'; throw e;
+              throw new Anthropic.APIUserAbortError();
             }
 
             // ── Verhalten nach behavior ──────────────────────────────────────
@@ -98,7 +99,7 @@ function createMockAnthropicClient(state) {
               return new Promise((_, reject) => {
                 const onAbort = () => {
                   state.socketClosedCount++;
-                  const e = new Error('Request was aborted.'); e.name = 'AbortError'; reject(e);
+                  reject(new Anthropic.APIUserAbortError());
                 };
                 if (abortSignal?.aborted) { onAbort(); return; }
                 if (abortSignal) abortSignal.addEventListener('abort', onAbort, { once: true });

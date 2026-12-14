@@ -15,6 +15,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import Anthropic from '@anthropic-ai/sdk';
 
 const PAUSE = 'Lumo macht für heute Pause. Morgen geht es weiter.';
 const USAGE = { input_tokens: 100_000, output_tokens: 20_000 }; // 0,30 $ + 0,30 $ = 0,60 $
@@ -49,7 +50,7 @@ const mockClient = {
               emit({ type: 'message_start', message: { usage: { input_tokens: 40_000, output_tokens: 1 } } });
               emit({ type: 'content_block_delta', delta: { type: 'text_delta', text: 'x'.repeat(3000) } });
             }
-            options.signal.addEventListener('abort', () => reject(Object.assign(new Error('Request was aborted.'), { name: 'APIUserAbortError' })), { once: true });
+            options.signal.addEventListener('abort', () => reject(new Anthropic.APIUserAbortError()), { once: true });
           });
         },
       };
