@@ -18,6 +18,10 @@
 import { saveProjectAsync, IMPORT_PENDING_KEY } from './storage.js';
 import { parseBackup } from './backupFormat.js';
 import { plural, blocksOf } from './countTexts.js';
+// Gespeichert wird `status: 'completed'`; `completed`/`completionCount` und `topic` bleiben als alte Form gültig.
+const isDone = (b) => b?.status === 'completed' || Boolean(b?.completed) || (b?.completionCount || 0) > 0;
+const GOAL_LABELS = { exam: 'Prüfung bestehen', homework: 'Hausarbeit schreiben', essay: 'Hausarbeit schreiben' };
+
 export function exportProgressReport() {
   try {
     const projectRaw = localStorage.getItem('lumo_project');
@@ -27,10 +31,9 @@ export function exportProgressReport() {
 
     if (!project) return { success: false, reason: 'Kein Lernprojekt gefunden.' };
 
-    const blocks = project.blocks || [];
-    const done = blocks.filter(b => b.completed || b.completionCount > 0);
-    const topic = project.topic || 'Mein Thema';
-    const goalType = project.goalType || 'verstehen';
+    const blocks = (project.blocks || []).filter(Boolean);
+    const done = blocks.filter(isDone);
+    const topic = project.projectName || project.topic || 'Mein Thema';
     const date = new Date().toLocaleDateString('de-DE', {
       day: 'numeric', month: 'long', year: 'numeric',
     });
@@ -48,7 +51,7 @@ export function exportProgressReport() {
       '╚══════════════════════════════════════╝',
       '',
       `📚 Thema:   ${topic}`,
-      `🎯 Ziel:    ${goalType === 'exam' ? 'Prüfung bestehen' : goalType === 'essay' ? 'Hausarbeit schreiben' : 'Thema verstehen'}`,
+      `🎯 Ziel:    ${GOAL_LABELS[project.goalType] || 'Thema verstehen'}`,
       `📅 Stand:   ${date}`,
       '',
       '──────────────────────────────────────',
@@ -72,8 +75,7 @@ export function exportProgressReport() {
       lines.push('──────────────────────────────────────');
       lines.push('');
       blocks.forEach(b => {
-        const isDone = b.completed || (b.completionCount || 0) > 0;
-        const icon = isDone ? '✓' : '○';
+        const icon = isDone(b) ? '✓' : '○';
         const subject = b.subject ? ` [${b.subject}]` : '';
         lines.push(`  ${icon}  ${b.title || 'Block'}${subject}`);
       });

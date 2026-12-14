@@ -117,7 +117,7 @@ describe('Export „Fortschritt teilen“', () => {
     return out;
   };
   it('bei 1: „von 1 Block“ und „1 Block insgesamt“', async () => {
-    const out = await share([block(1, { completed: true })], 1);
+    const out = await share([block(1)], 1);
     assert.match(out, /1 von 1 Block abgeschlossen/);
     assert.match(out, /1 Block insgesamt analysiert/);
   });
