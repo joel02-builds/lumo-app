@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { formatUntil } from '../src/utils/reviewPreview.js';
 import { SUBJECT_COLORS, getSubjectColor, pickerColors, COLOR_NAMES } from '../src/utils/subjectColors.js';
 import { classifyAiError } from '../server/aiErrors.js';
+import Anthropic from '@anthropic-ai/sdk';
 
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const srcFiles = (dir) => readdirSync(dir).flatMap((f) => { const p = join(dir, f); return statSync(p).isDirectory() ? srcFiles(p) : /\.(jsx?|html)$/.test(f) ? [p] : []; });
@@ -114,8 +115,10 @@ it('TS-08 Theme-Farbe gleich', () => {
 });
 
 it('TS-09 Log-Klasse client_abort', () => {
-  assert.equal(classifyAiError(Object.assign(new Error('Request was aborted.'), { name: 'APIUserAbortError' })), 'client_abort');
+  // Echte SDK-Klasse: Am Fehler allein ist „gegangen“ nicht zu erkennen, darüber entscheidet askLumo am Signal
+  // (client-abort-log.test.js).
+  assert.equal(classifyAiError(new Anthropic.APIUserAbortError()), 'other');
   assert.equal(classifyAiError(Object.assign(new Error('client_aborted'), { name: 'ClientAbortError' })), 'client_abort');
   assert.equal(classifyAiError(new Error('request_timeout')), 'timeout');
-  assert.equal(classifyAiError(Object.assign(new Error('Request timed out.'), { name: 'APIConnectionTimeoutError' })), 'timeout');
+  assert.equal(classifyAiError(new Anthropic.APIConnectionTimeoutError()), 'timeout');
 });

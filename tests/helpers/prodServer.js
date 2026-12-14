@@ -40,17 +40,21 @@ export function makeDist() {
  */
 export function runProd({ frontendUrl = 'https://erlaubt.example', distDir }, probes) {
   const dbDir = mkdtempSync(join(tmpdir(), 'lumo-db-'));
+  // Die Proben kommen aus einer Datei: Als Teil der Befehlszeile sprengen viele Proben die Windows-Grenze.
+  const probeFile = join(dbDir, 'probes.json');
+  writeFileSync(probeFile, JSON.stringify(probes));
   const script = `
+    const { readFileSync } = await import('node:fs');
     const { app } = await import('./server/index.js');
     const srv = await new Promise((r) => { const s = app.listen(0, '127.0.0.1', () => r(s)); });
     const base = 'http://127.0.0.1:' + srv.address().port;
     const out = [];
-    for (const p of ${JSON.stringify(probes)}) {
+    for (const p of JSON.parse(readFileSync(process.env.PROBE_FILE, 'utf8'))) {
       const headers = { 'Content-Type': 'application/json', ...(p.origin ? { Origin: p.origin } : {}), ...(p.headers || {}) };
       // cache: 'no-cache' = Revalidierung wie im Browser (Cache-Control: max-age=0). Ohne das hängt Nodes fetch bei
       // eigenem If-None-Match "Cache-Control: no-cache" an, und Express antwortet darauf bewusst mit 200 statt 304.
       const res = await fetch(base + p.path, { method: p.method || 'GET', headers, body: p.body, redirect: 'manual', cache: 'no-cache' });
-      out.push({ ...p, status: res.status, cc: res.headers.get('cache-control'), etag: res.headers.get('etag'), ct: res.headers.get('content-type'), acao: res.headers.get('access-control-allow-origin'), acac: res.headers.get('access-control-allow-credentials') });
+      out.push({ ...p, body: undefined, text: (await res.text()).slice(0, 300), status: res.status, cc: res.headers.get('cache-control'), etag: res.headers.get('etag'), ct: res.headers.get('content-type'), acao: res.headers.get('access-control-allow-origin'), acac: res.headers.get('access-control-allow-credentials') });
     }
     console.log('RESULT:' + JSON.stringify(out));
     process.exit(0);
@@ -58,7 +62,8 @@ export function runProd({ frontendUrl = 'https://erlaubt.example', distDir }, pr
   return new Promise((resolve, reject) => {
     execFile(process.execPath, ['--input-type=module', '-e', script], {
       cwd: ROOT,
-      env: { ...process.env, NODE_ENV: 'production', ANTHROPIC_API_KEY: 'test-key', DB_PATH: dbDir, FRONTEND_URL: frontendUrl, LUMO_DIST_PATH: distDir },
+      env: { ...process.env, NODE_ENV: 'production', ANTHROPIC_API_KEY: 'test-key', DB_PATH: dbDir, FRONTEND_URL: frontendUrl, LUMO_DIST_PATH: distDir, PROBE_FILE: probeFile },
+      maxBuffer: 16 * 1024 * 1024,
     }, (_e, so) => {
       try { rmSync(dbDir, { recursive: true, force: true }); } catch { /* ignore */ }
       const line = String(so).split('\n').find((l) => l.startsWith('RESULT:'));

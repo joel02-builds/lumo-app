@@ -17,11 +17,14 @@
  *   parse            leere oder nicht lesbare Antwort
  *   refused          das Modell hat die Antwort verweigert (stop_reason refusal): Inhalt, kein Serverfehler
  *   client_abort     der Nutzer hat verlassen (Abbruch-Signal), kein Fehler – nur fürs Log (Nr. 24)
+ *   network          Verbindung zur API nicht zustande gekommen oder unterwegs abgerissen
  *   other            alles andere
  *
- * Die Zuordnung liest nur technische Felder (status, name, Fehlertyp, Meldung der API) –
- * keine Nutzerinhalte.
+ * Die Zuordnung liest nur technische Felder (Fehlerklasse des SDK, status, name, Fehlertyp,
+ * Meldung der API) – keine Nutzerinhalte.
  */
+
+import Anthropic from '@anthropic-ai/sdk';
 
 export const FRIENDLY_ERROR = 'Lumo hat gerade ein kleines Problem. Versuch es gleich nochmal.';
 export const TIMEOUT_ERROR = 'Lumo braucht einen Moment länger. Warte kurz oder versuch es nochmal.';
@@ -41,6 +44,9 @@ const INPUT_TOO_LONG_RE = /prompt is too long|too long|too large|maximum of \d+ 
 const TIMEOUT_RE = /timeout|timed out/i;
 // Auch das selbst gesetzte Konto-/Workspace-Limit (HTTP 400): Zugriff kommt erst Tage später zurück.
 const BILLING_RE = /credit balance|billing|reached your specified (workspace )?API usage limits/i;
+// Abriss nach Antwortbeginn: Dafür hat das SDK keine eigene Klasse, nur diese Meldungen (Version 0.117.1,
+// tests/ai-network.test.js wird rot, wenn sie sich ändern).
+const STREAM_CUT_RE = /^(terminated$|stream ended without producing a Message|request ended without sending any chunks)/;
 
 /** Meldungstext der Anthropic-API (aus err.message und dem Fehlerkörper), nur zum Zuordnen. */
 function apiText(err) {
@@ -48,15 +54,17 @@ function apiText(err) {
   return `${err?.message ?? ''} ${body}`;
 }
 
-/** @returns {'input_too_long'|'output_too_long'|'overloaded'|'config'|'billing'|'budget'|'timeout'|'parse'|'refused'|'client_abort'|'other'} */
+/** @returns {'input_too_long'|'output_too_long'|'overloaded'|'config'|'billing'|'budget'|'timeout'|'parse'|'refused'|'client_abort'|'network'|'other'} */
 export function classifyAiError(err) {
   if (!err) return 'other';
   if (err.name === 'AiBudgetError') return 'budget';
-  // Verlassen (Ausweg im Warte-Bildschirm): Das SDK meldet APIUserAbortError, askLumo ClientAbortError.
+  // Verlassen (Ausweg im Warte-Bildschirm): Ob der Nutzer gegangen ist, weiß askLumo am Abbruch-Signal und
+  // meldet ClientAbortError. Am SDK-Fehler selbst ist es nicht zu erkennen (name „Error“).
   // Unser eigener Timeout kommt vorher als request_timeout an und bleibt „timeout“.
-  if (err.name === 'APIUserAbortError' || err.name === 'ClientAbortError') return 'client_abort';
+  if (err.name === 'ClientAbortError') return 'client_abort';
   if (err.message === 'max_tokens_exceeded') return 'output_too_long';
-  if (TIMEOUT_RE.test(err.name || '') || TIMEOUT_RE.test(err.message || '')) return 'timeout';
+  // Vor „network“: Der Timeout des SDK ist eine Unterklasse des Verbindungsfehlers.
+  if (err instanceof Anthropic.APIConnectionTimeoutError || TIMEOUT_RE.test(err.name || '') || TIMEOUT_RE.test(err.message || '')) return 'timeout';
   if (err.message === 'ai_refusal') return 'refused';
   if (err.message === 'json_parse_error' || err.message === 'empty_response') return 'parse';
 
@@ -67,6 +75,8 @@ export function classifyAiError(err) {
   if (status === 400 && INPUT_TOO_LONG_RE.test(apiText(err))) return 'input_too_long';
   if (status === 429 || status === 529 || type === 'overloaded_error' || type === 'rate_limit_error') return 'overloaded';
   if (status === 401 || status === 403 || status === 404) return 'config';
+  if (err instanceof Anthropic.APIConnectionError) return 'network';
+  if (err instanceof Anthropic.AnthropicError && STREAM_CUT_RE.test(err.message || '')) return 'network';
   return 'other';
 }
 

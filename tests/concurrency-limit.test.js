@@ -28,6 +28,7 @@ process.env.ANALYZE_QUEUE_WAIT_MS = '300';
 
 import { it, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import Anthropic from '@anthropic-ai/sdk';
 
 // ─── Mock-Payload ─────────────────────────────────────────────────────────────
 const MOCK_OK = {
@@ -70,7 +71,7 @@ function createMockClient(state) {
               // Hängt bis AbortSignal feuert (simuliert laufenden Anthropic-Aufruf)
               return new Promise((_, reject) => {
                 const onAbort = () => {
-                  const e = new Error('Aborted'); e.name = 'AbortError'; reject(e);
+                  reject(new Anthropic.APIUserAbortError());
                 };
                 if (signal?.aborted) return onAbort();
                 signal?.addEventListener('abort', onAbort, { once: true });
