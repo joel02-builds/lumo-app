@@ -18,6 +18,7 @@ import { join } from 'node:path';
 import { appReducer, initialState } from '../src/state/appReducer.js';
 import { lumoApi } from '../src/api/lumo.js';
 import { startCardRequest } from '../src/utils/cardRequest.js';
+import Anthropic from '@anthropic-ai/sdk';
 
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -86,7 +87,7 @@ before(async () => {
       stream(_args, options) {
         signals.push(options?.signal);
         return { finalMessage: () => new Promise((_res, reject) => {
-          options.signal.addEventListener('abort', () => reject(Object.assign(new Error('Request was aborted.'), { name: 'APIUserAbortError' })), { once: true });
+          options.signal.addEventListener('abort', () => reject(new Anthropic.APIUserAbortError()), { once: true });
           setTimeout(() => reject(new Error('nie abgebrochen')), 3000).unref();
         }) };
       },

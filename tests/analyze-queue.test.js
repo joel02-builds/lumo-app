@@ -22,6 +22,7 @@ import { readFileSync } from 'node:fs';
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import { createAnalyzeGate, analyzeGateConfig } from '../server/analyzeGate.js';
+import Anthropic from '@anthropic-ai/sdk';
 
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -103,7 +104,7 @@ const mockClient = {
           mockState.calls++;
           if (behavior === 'hang') {
             return new Promise((_, reject) => {
-              options?.signal?.addEventListener('abort', () => reject(Object.assign(new Error('Aborted'), { name: 'AbortError' })), { once: true });
+              options?.signal?.addEventListener('abort', () => reject(new Anthropic.APIUserAbortError()), { once: true });
             });
           }
           return { stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(MOCK_OK) }] };

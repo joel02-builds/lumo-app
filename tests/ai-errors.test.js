@@ -20,6 +20,7 @@ import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import Anthropic from '@anthropic-ai/sdk';
 
 const FRIENDLY = 'Lumo hat gerade ein kleines Problem. Versuch es gleich nochmal.';
 const TIMEOUT = 'Lumo braucht einen Moment länger. Warte kurz oder versuch es nochmal.';
@@ -125,7 +126,7 @@ describe('Fehlerklassen', () => {
   });
 
   it('AE-06 Unverändert: Timeout, Parse-Fehler, Unbekanntes', async () => {
-    behavior = { error: Object.assign(new Error('Request timed out.'), { name: 'APIConnectionTimeoutError' }) };
+    behavior = { error: new Anthropic.APIConnectionTimeoutError() };
     assert.equal((await card()).json.error, TIMEOUT);
     behavior = { response: { stop_reason: 'end_turn', usage: {}, content: [{ type: 'text', text: 'kein json' }] } };
     assert.equal((await card()).json.error, FRIENDLY);
@@ -236,7 +237,7 @@ describe('Klassifizierung (rein)', () => {
       [sdkError(403, 'permission_error', 'x'), 'config'],
       [sdkError(404, 'not_found_error', 'x'), 'config'],
       [new Error('request_timeout'), 'timeout'],
-      [Object.assign(new Error('Request timed out.'), { name: 'APIConnectionTimeoutError' }), 'timeout'],
+      [new Anthropic.APIConnectionTimeoutError(), 'timeout'],
       [new Error('json_parse_error'), 'parse'],
       [new Error('empty_response'), 'parse'],
       [sdkError(400, 'invalid_request_error', 'schema ungültig'), 'other'],

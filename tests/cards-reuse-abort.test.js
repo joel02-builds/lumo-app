@@ -11,6 +11,7 @@ import { it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import http from 'node:http';
+import Anthropic from '@anthropic-ai/sdk';
 
 const mod = await import('../src/utils/savedCards.js').catch(() => ({}));
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
@@ -54,7 +55,7 @@ before(async () => {
             if (mode === 'ok') return Promise.resolve({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify({ cards: [card(1)] }) }] });
             // hängt, bis der Server abbricht
             return new Promise((_res, reject) => {
-              options.signal.addEventListener('abort', () => reject(Object.assign(new Error('Request was aborted.'), { name: 'APIUserAbortError' })), { once: true });
+              options.signal.addEventListener('abort', () => reject(new Anthropic.APIUserAbortError()), { once: true });
               setTimeout(() => reject(new Error('nie abgebrochen')), 3000).unref();
             });
           },
