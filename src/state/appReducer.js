@@ -1,4 +1,5 @@
 import { topicAfterAnalysis } from '../utils/topic.js';
+import { pickNewCards } from '../utils/cardLimits.js';
 import { countProgress } from '../utils/progress.js';
 import { hasNewerCards, mergeCardLists } from '../utils/stateMerge.js';
 
@@ -401,16 +402,10 @@ export function appReducer(state, action) {
     }
 
     case 'ADD_FLASHCARDS': {
-      // P-FE-04: Set-basierte Deduplication (O(n+m) statt O(n*m)).
-      // seenIds wächst während des Filterns: verhindert Duplikate sowohl
-      // gegenüber gespeicherten Karten als auch innerhalb desselben Payloads.
-      // Bei mehrfacher neuer ID gewinnt die erste Stelle im Payload.
-      const seenIds = new Set(state.flashcards.map(c => c.id));
-      const newCards = action.payload.filter(newCard => {
-        if (seenIds.has(newCard.id)) return false;
-        seenIds.add(newCard.id);
-        return true;
-      });
+      // P-FE-04: Duplikate (gleiche id, auch innerhalb des Schubs) und die Regeln gegen Karteninflation
+      // (gleiche Frage im selben Block, höchstens N neue Karten je Abschluss) in cardLimits.js.
+      // Bestehende Karten bleiben unberührt; die Aktion darf zweimal laufen.
+      const { cards: newCards } = pickNewCards(state.flashcards, action.payload);
       return { ...state, flashcards: [...state.flashcards, ...newCards] };
     }
 
