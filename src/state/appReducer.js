@@ -274,8 +274,15 @@ export function appReducer(state, action) {
       // P1-STATE-02: Zähler erst jetzt erhöhen – User hat Material bestätigt
       // P2-PERF-01: File-Daten (Base64 etc.) nach Analyse aus dem State entfernen
       //             – Blöcke sind analysiert, die Rohdaten werden nicht mehr gebraucht
+      // Fach-Nummer früh vergeben (docs/PLAN-KARTE-FACH.md, Schritt 1), damit neue Karten sich ihr Fach merken
+      // können. Bestehende Nummern bleiben. Zeigt activeProjectId noch auf ein anderes Fach mit erledigten
+      // Blöcken (altes Onboarding-Problem, siehe projectGuard.js), gilt das neue Material als neues Fach.
+      const storedFach = state.projects.find((p) => p?.id === state.activeProjectId);
+      const lostBlocks = storedFach ? countLostCompletedBlocks(storedFach.blocks, state.blocks) : 0;
+      if (lostBlocks > 0) reportProjectGuard(lostBlocks);
       return {
         ...state,
+        activeProjectId: !state.activeProjectId || lostBlocks > 0 ? freshProjectId(state.projects) : state.activeProjectId,
         screen: SCREENS.DASHBOARD,
         blocksAnalyzedTotal: (state.blocksAnalyzedTotal || 0) + state.blocks.length,
         files: [],
@@ -407,7 +414,12 @@ export function appReducer(state, action) {
       // (gleiche Frage im selben Block, höchstens N neue Karten je Abschluss) in cardLimits.js.
       // Bestehende Karten bleiben unberührt; die Aktion darf zweimal laufen.
       const { cards: newCards } = pickNewCards(state.flashcards, action.payload);
-      return { ...state, flashcards: [...state.flashcards, ...newCards] };
+      if (newCards.length === 0) return { ...state, flashcards: [...state.flashcards] };
+      // Neue Karten merken sich ihr Fach (projectId); ist noch keins vergeben (Altbestand), jetzt. Alte Karten
+      // und alle Nummern bleiben unverändert, ältere App-Versionen ignorieren das zusätzliche Feld.
+      const projectId = state.activeProjectId || freshProjectId(state.projects);
+      const stamped = newCards.map((c) => (c.projectId ? c : { ...c, projectId }));
+      return { ...state, activeProjectId: projectId, flashcards: [...state.flashcards, ...stamped] };
     }
 
     // P-FE-05: findIndex statt .map() – erzeugt nur 1 neues Objekt (die geänderte Karte)
