@@ -104,6 +104,17 @@ describe('KS-02 Fach-Nummer früh', () => {
     assert.ok(withCards.flashcards.slice(1).every((c) => c.projectId === s.activeProjectId && c.projectId !== 'p-bio'));
   });
 
+  it('schon bestätigtes Material auf einem Gerät mit dem alten Fehler: auch beim Anlegen der Karten gilt eine neue Nummer', () => {
+    const old = fach('p-bio', 'Bio', [block(1, 'Zelle', 'completed'), block(2, 'Membran')]);
+    const start = createInitialState({ projectName: 'Geschichte', blocks: [block(1, 'Generalstände'), block(2, 'Bastille')], projects: [old], activeProjectId: 'p-bio' });
+    const s = appReducer(start, { type: 'ADD_FLASHCARDS', payload: fromModel(1, 'Generalstände', 2, 'N') });
+    assert.notEqual(s.activeProjectId, 'p-bio');
+    assert.ok(s.flashcards.every((c) => c.projectId === s.activeProjectId));
+    assert.equal(JSON.stringify(s.projects[0]), JSON.stringify(old));
+    const again = appReducer(s, { type: 'ADD_FLASHCARDS', payload: fromModel(2, 'Bastille', 1, 'M') });
+    assert.equal(again.flashcards[2].projectId, s.activeProjectId, 'zweiter Abschluss: dieselbe neue Nummer, kein weiterer Wechsel');
+  });
+
   it('Neu analysieren ohne Fortschritt behält die Nummer (wie bisher)', () => {
     const p = fach('p-bio', 'Bio', [block(1, 'Zelle'), block(2, 'Membran')]);
     const start = createInitialState({ projectName: 'Bio', blocks: [], projects: [p], activeProjectId: 'p-bio' });

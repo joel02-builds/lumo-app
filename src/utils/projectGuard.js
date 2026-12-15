@@ -28,6 +28,18 @@ export function freshProjectId(projects) {
 }
 
 /**
+ * Zu welchem Fach gehört die Arbeit im Arbeitsstand? Die vorhandene Nummer, sonst (oder wenn sie noch auf ein
+ * ANDERES Fach mit erledigten Blöcken zeigt, die dem Arbeitsstand fehlen) eine neue. Schreibt nichts.
+ * @returns {{ id: string, lostBlocks: number }}
+ */
+export function activeIdForWork(state) {
+  const id = state.activeProjectId;
+  const stored = id ? (state.projects || []).find((p) => p?.id === id) : null;
+  const lostBlocks = stored ? countLostCompletedBlocks(stored.blocks, state.blocks) : 0;
+  return { id: !id || lostBlocks > 0 ? freshProjectId(state.projects) : id, lostBlocks };
+}
+
+/**
  * Eine Logzeile ohne Inhalte: feste Wörter und eine Zahl, kein Fachname, kein Blocktitel, keine Datei.
  * Läuft über denselben Weg wie alle Client-Fehler (POST /api/client-error, höchstens 5 je Seitenaufruf,
  * gleiche Meldung nur einmal).
