@@ -11,7 +11,8 @@
  *   /api/explain-chat         ExplainChatPhase.jsx:36, :97 (data.reply)
  *   /api/understanding-hint   CheckUnderstandingPhase.jsx:54, CardLearningPhase.jsx:328 (data.hint)
  *   /api/evaluate-understanding  CheckUnderstandingPhase.jsx:35 (goodPoints.length, uncertainPoints.length)
- *   /api/generate-cards       CardLearningPhase.jsx:179 (data.cards)
+ *   /api/generate-cards       CardLearningPhase.jsx:179 (data.cards), CardVisual.jsx (items, steps, markers)
+ *   gespeicherte Karten       savedCards.js getReusableCards (laufen nicht durch lumoApi)
  *   /api/evaluate-card-answer CardLearningPhase.jsx:283, :459, :554, :2062 (result.feedback)
  *   /api/generate-lernzettel  LernzettelScreen.jsx:179, LernzettelInline.jsx:107 (points.map)
  *   /api/reexplain            CardLearningPhase.jsx:1688 (result.reply)
@@ -23,6 +24,7 @@ import assert from 'node:assert/strict';
 import * as schemas from '../server/prompts.js';
 import { lumoApi } from '../src/api/lumo.js';
 import { requestLernzettel } from '../src/utils/lernzettelRequest.js';
+import { getReusableCards } from '../src/utils/savedCards.js';
 
 const CALM = 'Hier ist gerade etwas schiefgelaufen. Lass es uns nochmal versuchen.';
 
@@ -134,6 +136,50 @@ describe('Einzelne Felder fehlen oder sind leer', () => {
 
   it('Bewertung einer Karte ohne Rückmeldung ist Fehler, nie „gut“', async () => {
     await rejects({ isGood: true, verdict: 'stimmt', unknownTerms: [], misconception: '' }, by('evaluateCardAnswer').call);
+  });
+
+  it('Bewertung einer Karte ohne gültiges Urteil ist Fehler (sonst stünde still „noch nicht ganz“)', async () => {
+    const base = v(by('evaluateCardAnswer'));
+    await rejects({ feedback: 'Nur Text.' }, by('evaluateCardAnswer').call);
+    await rejects({ ...base, verdict: 'super', isGood: 'ja' }, by('evaluateCardAnswer').call);
+    // Eines von beiden reicht, so wie cardVerdict.js es liest.
+    await withAnswer({ feedback: 'ok', isGood: true }, by('evaluateCardAnswer').call);
+    await withAnswer({ feedback: 'ok', verdict: 'teilweise' }, by('evaluateCardAnswer').call);
+  });
+
+  it('Bild-Daten einer Karte: falsche Typen fallen weg, die Karte bleibt', async () => {
+    const card = v(by('generateCards')).cards[0];
+    const broken = [
+      { ...card, visual_type: 'comparison', visual_data: { items: 'ein Text', left_label: 'A' } },
+      { ...card, visual_type: 'spectrum', visual_data: { markers: [null, { label: 'x', position: 40 }, 'y'] } },
+      { ...card, visual_type: 'process', visual_data: { steps: [{ a: 1 }, 'Schritt 1', null] } },
+      { ...card, visual_type: 'list', visual_data: 'Text statt Objekt' },
+    ];
+    const got = await withAnswer({ cards: broken }, by('generateCards').call);
+    assert.equal(got.cards.length, 4);
+    assert.deepEqual(got.cards[0].visual_data.items, []);
+    assert.equal(got.cards[0].visual_data.left_label, 'A');
+    assert.deepEqual(got.cards[1].visual_data.markers, [{ label: 'x', position: 40 }]);
+    assert.deepEqual(got.cards[2].visual_data.steps, ['Schritt 1']);
+    assert.equal(got.cards[3].visual_type, 'none');
+  });
+
+  it('Bild-Daten in Ordnung: dieselbe Karte, nichts kopiert', async () => {
+    const good = v(by('generateCards'));
+    const same = { ...good.cards[0], visual_type: 'list', visual_data: { items: ['a', 'b'], title: 'T' } };
+    const got = await withAnswer({ cards: [same] }, by('generateCards').call);
+    assert.deepEqual(got.cards[0], same);
+  });
+
+  it('gespeicherte Karten: Bild-Daten werden abgesichert, vollständige Karten bleiben dieselbe Liste', () => {
+    const card = { concept: 'a', explanation: 'b', question: 'c' };
+    const clean = [{ ...card, visual_type: 'list', visual_data: { items: ['x'] } }, card];
+    assert.equal(getReusableCards({ cards: clean }), clean, 'nichts zu ändern: gleiche Liste');
+    const stored = [{ ...card, visual_type: 'spectrum', visual_data: { markers: [null] } }];
+    const got = getReusableCards({ cards: stored });
+    assert.deepEqual(got[0].visual_data.markers, []);
+    assert.deepEqual(stored[0].visual_data.markers, [null], 'der Speicherstand selbst bleibt unberührt');
+    assert.equal(getReusableCards({ cards: [{ concept: 'a' }] }), null, 'unvollständige Karten: neu erzeugen');
   });
 
   it('Zusammenhangskarte: ohne Knoten Fehler, Kanten zu unbekannten Knoten fallen weg', async () => {
