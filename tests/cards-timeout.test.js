@@ -139,7 +139,8 @@ it('CT-05 App-Timeouts je Route', async () => {
   globalThis.fetch = async () => new Response(JSON.stringify({ data: {} }), { status: 200, headers: { 'Content-Type': 'application/json' } });
   spyTimers();
   try {
-    const timerFor = async (fn) => { longTimers.length = 0; await fn(); return [...longTimers]; };
+    // Die leere Attrappen-Antwort lehnt der Client inzwischen ab (utils/aiResponse.js); hier zählt nur der Wecker.
+    const timerFor = async (fn) => { longTimers.length = 0; await fn().catch(() => {}); return [...longTimers]; };
     assert.deepEqual(await timerFor(() => lumoApi.generateCards(cardsBody('good'))), [95_000]);
     // analyze: 25 s Warteschlange (server/analyzeGate.js) + 55 s Analyse + 5 s Reserve
     assert.deepEqual(await timerFor(() => lumoApi.analyzeMaterial({})), [85_000]);

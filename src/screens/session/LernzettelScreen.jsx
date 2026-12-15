@@ -176,7 +176,7 @@ export default function LernzettelScreen({ block, cards, goalType, onDone, subje
           // macht den Zettel kompakter und leichter zu scannen (Gestalt: Nähe).
           gap: '12px',
         }}>
-          {lernzettel?.points.map((point, i) => (
+          {(lernzettel?.points || []).map((point, i) => (
             <div key={i} style={{
               display: 'flex',
               gap: '12px',

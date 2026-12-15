@@ -1,4 +1,7 @@
 import { limitCards, limitTexts } from '../utils/requestLimits.js';
+import {
+  checkAnalysis, checkCardAnswer, checkCards, checkConceptMap, checkHint, checkLernzettel, checkReply, checkTerm, checkUnderstanding,
+} from '../utils/aiResponse.js';
 
 const NETWORK_ERROR = 'Lumo kommt gerade nicht durch. Prüf kurz deine Internetverbindung und versuch es nochmal.';
 const GENERIC_ERROR = 'Hier ist gerade etwas schiefgelaufen. Lass es uns nochmal versuchen.';
@@ -11,7 +14,8 @@ const CARDS_TIMEOUT_MS = 95000; // nur generate-cards (server-seitig 90s)
 // bis zu 55 s analysieren. 25 + 55 + 5 s Reserve; unter Cloudflares 125 s Lesezeitgrenze.
 const ANALYZE_TIMEOUT_MS = 85000;
 
-async function post(path, body, timeoutMs = TIMEOUT_MS, externalSignal) {
+// check: prüft die Form der Antwort (utils/aiResponse.js). Leer oder fehlerhaft → ruhige Standardmeldung.
+async function post(path, body, timeoutMs = TIMEOUT_MS, externalSignal, check) {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     throw new Error(OFFLINE_ERROR);
   }
@@ -66,20 +70,23 @@ async function post(path, body, timeoutMs = TIMEOUT_MS, externalSignal) {
   } catch {
     throw new Error(GENERIC_ERROR);
   }
-  return json.data;
+  if (!check) return json.data;
+  const checked = check(json?.data);
+  if (checked == null) throw new Error(GENERIC_ERROR);
+  return checked;
 }
 
 export const lumoApi = {
-  analyzeMaterial: (payload, { signal } = {}) => post('/api/analyze', payload, ANALYZE_TIMEOUT_MS, signal),
-  explainChat: (payload) => post('/api/explain-chat', payload),
-  getUnderstandingHint: (payload) => post('/api/understanding-hint', payload),
-  evaluateUnderstanding: (payload) => post('/api/evaluate-understanding', payload),
-  generateCards: (payload, { signal } = {}) => post('/api/generate-cards', payload, CARDS_TIMEOUT_MS, signal),
-  evaluateCardAnswer: (payload) => post('/api/evaluate-card-answer', payload),
-  generateLernzettel: (payload) => post('/api/generate-lernzettel', { ...payload, cards: limitCards(payload.cards) }),
-  reexplain: (payload) => post('/api/reexplain', payload),
-  explainTerm: (payload) => post('/api/explain-term', payload),
-  generateConceptMap: (payload) => post('/api/generate-concept-map', { ...payload, cards: limitCards(payload.cards) }),
+  analyzeMaterial: (payload, { signal } = {}) => post('/api/analyze', payload, ANALYZE_TIMEOUT_MS, signal, checkAnalysis),
+  explainChat: (payload) => post('/api/explain-chat', payload, TIMEOUT_MS, undefined, checkReply),
+  getUnderstandingHint: (payload) => post('/api/understanding-hint', payload, TIMEOUT_MS, undefined, checkHint),
+  evaluateUnderstanding: (payload) => post('/api/evaluate-understanding', payload, TIMEOUT_MS, undefined, checkUnderstanding),
+  generateCards: (payload, { signal } = {}) => post('/api/generate-cards', payload, CARDS_TIMEOUT_MS, signal, checkCards),
+  evaluateCardAnswer: (payload) => post('/api/evaluate-card-answer', payload, TIMEOUT_MS, undefined, checkCardAnswer),
+  generateLernzettel: (payload) => post('/api/generate-lernzettel', { ...payload, cards: limitCards(payload.cards) }, TIMEOUT_MS, undefined, checkLernzettel),
+  reexplain: (payload) => post('/api/reexplain', payload, TIMEOUT_MS, undefined, checkReply),
+  explainTerm: (payload) => post('/api/explain-term', payload, TIMEOUT_MS, undefined, checkTerm),
+  generateConceptMap: (payload) => post('/api/generate-concept-map', { ...payload, cards: limitCards(payload.cards) }, TIMEOUT_MS, undefined, checkConceptMap),
   generateFlashcards: ({ blockTitle, uncertainConcepts, blockContent }) =>
     post('/api/generate-flashcards', { blockTitle, uncertainConcepts: limitTexts(uncertainConcepts), blockContent }),
   getYoutubeVideos: ({ concept, blockTitle }) =>
