@@ -86,6 +86,16 @@ describe('PG-02 normaler Weg bleibt wie bisher', () => {
     assert.equal(sent.length, 0, 'keine Logzeile');
   });
 
+  it('Block wiederholen (START_BLOCK auf erledigtem Block), pausieren, „Meine Fächer“: gleiche Nummer, kein zweites Fach', () => {
+    const start = createInitialState({ projectName: 'GEHEIMTHEMA', blocks: oldProject().blocks, projects: [oldProject()], activeProjectId: 'p-bio' });
+    let s = appReducer(start, { type: 'START_BLOCK', blockId: 1 });
+    assert.equal(s.blocks[0].status, 'completed', 'Wiederholen stuft nie herunter');
+    s = appReducer(s, { type: 'SAVE_CURRENT_PROJECT' });
+    assert.equal(s.projects.length, 1);
+    assert.equal(s.activeProjectId, 'p-bio');
+    assert.equal(sent.length, 0);
+  });
+
   it('gespeichertes Fach ohne erledigten Block wird wie bisher ersetzt', () => {
     const p = { ...oldProject(), blocks: [block(1, 'Zelle'), block(2, 'Membran')] };
     const s = appReducer(createInitialState({ projectName: 'Anders', blocks: [block(1, 'Neu')], projects: [p], activeProjectId: 'p-bio' }), { type: 'SAVE_CURRENT_PROJECT' });
