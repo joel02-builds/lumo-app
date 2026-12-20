@@ -812,6 +812,7 @@ export default function App() {
       {state.screen === SCREENS.PROJECTS && (
         <ProjectsScreen
           projects={projectsForDisplay}
+          allCards={state.flashcards}
           onLoad={(id) => dispatch({ type: 'LOAD_PROJECT', payload: id })}
           onNew={handleStartFreshProject}
           onDelete={(id) => { syncRef.current.markReplace(); dispatch({ type: 'DELETE_PROJECT', payload: id }); }}

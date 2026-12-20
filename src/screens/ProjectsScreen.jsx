@@ -3,6 +3,7 @@ import LumoMascot from '../components/LumoMascot.jsx';
 import { getSubjectColor } from '../utils/subjectColors.js';
 import Icon from '../components/Icon.jsx';
 import { plural } from '../utils/countTexts.js';
+import { getDueCards } from '../utils/fsrs.js';
 
 function getStreakDays() {
   try {
@@ -18,9 +19,11 @@ function getStreakDays() {
   } catch { return 0; }
 }
 
-export default function ProjectsScreen({ projects, onLoad, onNew, onDelete }) {
+export default function ProjectsScreen({ projects, allCards, onLoad, onNew, onDelete }) {
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const streak = getStreakDays();
+  // Fällige Karten aller Fächer; je Zeile zählen nur die mit dieser projectId (alte Karten ohne Fach nicht).
+  const dueCards = getDueCards((allCards || []).filter(Boolean));
 
   function handleDeleteClick(id) {
     setConfirmDeleteId(id);
@@ -107,6 +110,7 @@ export default function ProjectsScreen({ projects, onLoad, onNew, onDelete }) {
           const total = p.blocks.length;
           const pct = total ? Math.round((done / total) * 100) : 0;
           const isComplete = pct === 100;
+          const waiting = dueCards.filter(c => c.projectId === p.id).length;
 
           return (
             <div
@@ -183,6 +187,12 @@ export default function ProjectsScreen({ projects, onLoad, onNew, onDelete }) {
                   ✕
                 </button>
               </div>
+
+              {waiting > 0 && (
+                <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: 0 }}>
+                  {waiting} {plural(waiting, 'Karte wartet', 'Karten warten')}
+                </p>
+              )}
 
               {/* Progress Bar */}
               <div style={{ height: '3px', background: 'var(--bg-elevated)', borderRadius: '4px', overflow: 'hidden' }}>
