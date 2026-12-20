@@ -122,3 +122,10 @@ it('TS-09 Log-Klasse client_abort', () => {
   assert.equal(classifyAiError(new Error('request_timeout')), 'timeout');
   assert.equal(classifyAiError(new Anthropic.APIConnectionTimeoutError()), 'timeout');
 });
+
+it('Karteikarten: die Zeile „Reihenfolge“ bricht um (ohne Umbruch war die Seite bei 375 px 484 px breit)', () => {
+  const fs = read('src/screens/FlashcardScreen.jsx');
+  const row = fs.match(/<div style=\{\{([^}]*)\}\}>\s*<span[^>]*>Reihenfolge:<\/span>/);
+  assert.ok(row, 'Zeile gefunden');
+  assert.match(row[1], /flexWrap: 'wrap'/);
+});
