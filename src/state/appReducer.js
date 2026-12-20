@@ -1,6 +1,6 @@
 import { topicAfterAnalysis } from '../utils/topic.js';
 import { pickNewCards } from '../utils/cardLimits.js';
-import { countLostCompletedBlocks, freshProjectId } from '../utils/projectGuard.js';
+import { activeIdForWork, countLostCompletedBlocks, freshProjectId } from '../utils/projectGuard.js';
 import { countProgress } from '../utils/progress.js';
 import { hasNewerCards, mergeCardLists } from '../utils/stateMerge.js';
 
@@ -268,14 +268,19 @@ export function appReducer(state, action) {
       };
     }
 
-    case 'CONFIRM_MATERIAL':
+    case 'CONFIRM_MATERIAL': {
       // Onboarding abgeschlossen → InstallBanner kann auf iOS jetzt erscheinen
       try { localStorage.setItem('lumo_onboarding_done', '1'); } catch {}
       // P1-STATE-02: Zähler erst jetzt erhöhen – User hat Material bestätigt
       // P2-PERF-01: File-Daten (Base64 etc.) nach Analyse aus dem State entfernen
       //             – Blöcke sind analysiert, die Rohdaten werden nicht mehr gebraucht
+      // Fach-Nummer früh vergeben (docs/PLAN-KARTE-FACH.md, Schritt 1), damit neue Karten sich ihr Fach merken
+      // können. Bestehende Nummern bleiben. Zeigt activeProjectId noch auf ein anderes Fach mit erledigten
+      // Blöcken (altes Onboarding-Problem, siehe projectGuard.js), gilt das neue Material als neues Fach.
+      const work = activeIdForWork(state);
       return {
         ...state,
+        activeProjectId: work.id,
         screen: SCREENS.DASHBOARD,
         blocksAnalyzedTotal: (state.blocksAnalyzedTotal || 0) + state.blocks.length,
         files: [],
@@ -283,6 +288,7 @@ export function appReducer(state, action) {
         fileMediaType: null,
         materialText: '',
       };
+    }
 
     case 'UPDATE_BLOCKS_ORDER':
       return {
@@ -407,7 +413,15 @@ export function appReducer(state, action) {
       // (gleiche Frage im selben Block, höchstens N neue Karten je Abschluss) in cardLimits.js.
       // Bestehende Karten bleiben unberührt; die Aktion darf zweimal laufen.
       const { cards: newCards } = pickNewCards(state.flashcards, action.payload);
-      return { ...state, flashcards: [...state.flashcards, ...newCards] };
+      if (newCards.length === 0) return { ...state, flashcards: [...state.flashcards] };
+      // Neue Karten merken sich ihr Fach (projectId); ist noch keins vergeben (Altbestand), jetzt. Alte Karten
+      // und alle Nummern bleiben unverändert, ältere App-Versionen ignorieren das zusätzliche Feld.
+      // Zeigt activeProjectId noch auf ein anderes Fach (altes Onboarding-Problem, schon bestätigtes Material),
+      // gilt auch hier eine neue Nummer (projectGuard.js).
+      const work = activeIdForWork(state);
+      const projectId = work.id;
+      const stamped = newCards.map((c) => (c.projectId ? c : { ...c, projectId }));
+      return { ...state, activeProjectId: projectId, flashcards: [...state.flashcards, ...stamped] };
     }
 
     // P-FE-05: findIndex statt .map() – erzeugt nur 1 neues Objekt (die geänderte Karte)

@@ -421,7 +421,7 @@ export default function App() {
     if (blocks) {
       dispatch({ type: 'UPDATE_BLOCKS_ORDER', payload: blocks });
     }
-    dispatch({ type: 'CONFIRM_MATERIAL' });
+    dispatchGuarded({ type: 'CONFIRM_MATERIAL' });
   }, []);
 
   // Laufende Analyse: Abbruch-Funktion und die Werte von vorher (für „Zurück“ im Warte-Bildschirm).
@@ -837,7 +837,7 @@ export default function App() {
           sprintMode={state.sprintMode}
           learningStyle={state.learningStyle}
           onTrackSubject={(subject) => dispatch({ type: 'TRACK_SUBJECT', payload: subject })}
-          onAddFlashcards={(cards) => dispatch({ type: 'ADD_FLASHCARDS', payload: cards })}
+          onAddFlashcards={(cards) => dispatchGuarded({ type: 'ADD_FLASHCARDS', payload: cards })}
           onRecordCompletion={handleRecordCompletion}
           onSaveCardResults={handleSaveCardResults}
           onSaveCards={(cards) => dispatch({ type: 'SAVE_BLOCK_CARDS', payload: { blockId: currentBlock.id, cards } })}

@@ -4,6 +4,7 @@
 // docs/PLAN-KARTE-FACH.md, Schritt 0). Der Maßstab ist derselbe wie im Server (server/progressGuard.js):
 // ein erledigter Block zählt über Nummer + Titel.
 import { reportClientError } from './errorReport.js';
+import { pickNewCards } from './cardLimits.js';
 
 const completedKeys = (blocks) => new Set(
   (Array.isArray(blocks) ? blocks : []).filter((b) => b?.status === 'completed').map((b) => `${b.id}|${b.title}`),
@@ -27,16 +28,37 @@ export function freshProjectId(projects) {
   return `${base}-${n}`;
 }
 
+/** Wie viele erledigte Blöcke des Fachs unter activeProjectId fehlen dem Arbeitsstand? */
+function lostFromStored(state) {
+  const stored = state.activeProjectId ? (state.projects || []).find((p) => p?.id === state.activeProjectId) : null;
+  return stored ? countLostCompletedBlocks(stored.blocks, state.blocks) : 0;
+}
+
+/**
+ * Zu welchem Fach gehört die Arbeit im Arbeitsstand? Die vorhandene Nummer, sonst (oder wenn sie noch auf ein
+ * ANDERES Fach mit erledigten Blöcken zeigt, die dem Arbeitsstand fehlen) eine neue. Schreibt nichts.
+ * @returns {{ id: string, lostBlocks: number }}
+ */
+export function activeIdForWork(state) {
+  const id = state.activeProjectId;
+  const lostBlocks = lostFromStored(state);
+  return { id: !id || lostBlocks > 0 ? freshProjectId(state.projects) : id, lostBlocks };
+}
+
 /**
  * Wie viele erledigte Blöcke schützt diese Aktion gerade? 0 = der Schutz greift nicht. Bildet die frühen
  * Ausstiege des Reducers nach, damit die Logzeile nie von einem neuen Fach spricht, das nicht entsteht.
  * `state` ist der Stand VOR der Aktion.
  */
 export function guardedBlocksFor(state, action) {
-  if (action?.type !== 'SAVE_CURRENT_PROJECT' && action?.type !== 'RESET_TO_ONBOARDING') return 0;
+  const type = action?.type;
+  // CONFIRM_MATERIAL und ADD_FLASHCARDS vergeben die Fach-Nummer über activeIdForWork (oben).
+  if (type === 'CONFIRM_MATERIAL') return lostFromStored(state);
+  // Ohne neue Karte steigt der Reducer früh aus und legt kein Fach an.
+  if (type === 'ADD_FLASHCARDS') return pickNewCards(state.flashcards, action.payload).cards.length ? lostFromStored(state) : 0;
+  if (type !== 'SAVE_CURRENT_PROJECT' && type !== 'RESET_TO_ONBOARDING') return 0;
   if (!(state.blocks || []).some(Boolean)) return 0; // leerer Arbeitsstand: es wird nichts gespeichert
-  const stored = state.activeProjectId ? (state.projects || []).find((p) => p?.id === state.activeProjectId) : null;
-  return stored ? countLostCompletedBlocks(stored.blocks, state.blocks) : 0;
+  return lostFromStored(state);
 }
 
 let sentThisPage = false;
