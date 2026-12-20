@@ -1,6 +1,8 @@
 # Plan: Lernkarte, Karteikarte und Fach stabil verknüpfen
 
-Stand 20.12.2026, `main` bb4aae1. **Nur ein Plan, noch kein Code.** Keine Messung aus diesem Plan wurde ausgeführt.
+Stand 20.12.2026, `main` 361fc66. **Bereit.** Die Entscheidungen sind getroffen (siehe „Entschieden 20.12.2026“). Keine Messung aus diesem Plan wurde ausgeführt.
+
+**Umsetzungsreihenfolge** (die Nummern der Schritte bleiben): zuerst Schritt 2 und 3 zusammen, dabei nur die Begriffe der vorhandenen **Karteikarten** in den Prompt, nicht die der Lernkarten. Dann Schritt 1, der die Lernkarten-Liste ergänzt (mehr wortgleiche Begriffe treffen ohne `rateTarget.js` öfter die falsche Karte). Dann Schritt 4.
 
 ## Worum es geht
 
@@ -23,7 +25,7 @@ Daraus folgen drei Probleme:
 
 ## Regeln für alle Schritte
 
-- Vorhandene Karten werden weder geändert noch gelöscht oder zusammengelegt. Nummern und FSRS-Werte bleiben.
+- Vorhandene Karten werden weder geändert noch gelöscht oder zusammengelegt. Nummern und FSRS-Werte bleiben. Einzige Ausnahme: das ausdrückliche Löschen eines Fachs (Schritt 4).
 - Ein neues Feld muss fehlen dürfen (alte Karten, ältere App-Versionen).
 - Keine Lerninhalte ins Log.
 
@@ -33,7 +35,7 @@ Daraus folgen drei Probleme:
 - `projectId` = aktuelles Fach (`<nummer>` und `<nummer>-sync` gelten als dasselbe, solange das Original fehlt), oder
 - ohne `projectId` (alt): `blockTitle` passt zum Blocktitel. Gibt es eine Karte mit passendem `projectId`, zählen alte nicht.
 
-**Genau einer → bewerten, sonst nichts.** Nie über Fächer hinweg. Sobald Schritt 2 da ist, zählen dabei nur Kandidaten mit `aspect` „verstehen“ oder ohne `aspect`.
+**Nur offene Karten** (`status` ungleich `mastered`) sind Kandidaten. **Genau einer → bewerten, sonst nichts.** Mehrdeutige alte Karten werden nicht bewertet und bleiben normal fällig. Nie über Fächer hinweg. Sobald Schritt 2 da ist, zählen dabei nur Kandidaten mit `aspect` „verstehen“ oder ohne `aspect`.
 
 **Erster Durchgang eines Blocks.** Zum Zeitpunkt der Bewertung gibt es seine Karteikarten noch nicht: kein Ziel, nichts wird geändert, die neuen Karten starten als „neu“. Ab dem zweiten Durchgang trifft die Bewertung die Karte aus dem früheren Abschluss desselben Blocks und Fachs.
 
@@ -43,7 +45,7 @@ Daraus folgen drei Probleme:
 |---|---|
 | Dateien | neu `src/utils/rateTarget.js` (reine Funktion), `src/App.jsx` |
 | FSRS-Risiko für Bestandsdaten | null: gespeicherte Werte werden nicht angefasst. **Künftige** Bewertungen treffen andere und weniger Karten als heute. Falsch zugeordnete Bewertungen aus der Vergangenheit lassen sich nicht zurückholen |
-| Tests | zwei Fächer mit gleichem Begriff; alte Karten; mehrdeutig → nichts; 200 zufällige Stände: alle Nicht-Ziele byte-gleich |
+| Tests | zwei Fächer mit gleichem Begriff; alte Karten; mehrdeutig → nichts; gemeisterte plus neue offene Karte zum selben Begriff → nur die offene wird bewertet; 200 zufällige Stände: alle Nicht-Ziele byte-gleich |
 | Messung | Trefferquote: 3 Blöcke, je 1× `generate-cards` und 1× `generate-flashcards`, zählen, wie viele Begriffe übereinstimmen. 3 × (etwa 0,05 $ + 0,012 $) ≈ 0,19 $ (`generate-cards` ist **nicht gemessen**: bis 0,0375 $ allein für 2.500 Ausgabe-Tokens, dazu die Eingabe) |
 
 ## Schritt 2: vorhandene Begriffe in den Prompt, Karten-Art (Teile a und c)
@@ -80,12 +82,37 @@ Eine neue Karte entsteht nicht, wenn es im selben Fach und Block schon eine **of
 
 Reihenfolge: 1, 2, 3. Schritt 3 vor Schritt 2 würde eine Anwendungskarte zum selben Begriff verbieten. Messungen zusammen: etwa 0,41 $, mit ausgeschöpftem Budget in Schritt 2 etwa 0,49 $.
 
-## Offene Entscheidungen
+## Schritt 4: Fach löschen entfernt die Karteikarten des Fachs mit
 
-1. Ein Begriff ist **gemeistert** und taucht wieder als Lücke auf. Die alte Karte zurückzusetzen wäre ein Eingriff in FSRS und ist ausgeschlossen. Empfehlung: neue Karte erlauben (die Sperre prüft nur offene Karten).
-2. Reichen zwei Arten („verstehen“, „anwenden“)?
-3. Ist es in Ordnung, dass die Sitzung alte, mehrdeutige Karten nicht mehr bewertet?
-4. Sollen die Bewertungen der Sitzung nach dem Anlegen auch auf die **gerade neu erzeugten** Karten angewendet werden? Das berührt keine bestehenden FSRS-Werte, wirkt aber erst, wenn nach Schritt 2 die Begriffe übereinstimmen.
+Heute entfernt `DELETE_PROJECT` nur das Fach, seine Karteikarten bleiben gespeichert und in der Sicherung (Live-Test 20.12.2026: 7 Karten).
+
+**Regel.** Beim Löschen eines Fachs gehen genau die Karten mit dessen `projectId` mit. Karten ohne `projectId` und Karten anderer Fächer bleiben byte-gleich. Bereits verwaiste Karten werden nicht automatisch aufgeräumt. Der Löschweg bleibt `markReplace` und `/api/state/replace`.
+
+| Punkt | Inhalt |
+|---|---|
+| Dateien | `src/state/appReducer.js` |
+| FSRS-Risiko für Bestandsdaten | **nicht null:** Die Karten des gelöschten Fachs verlieren ihre FSRS-Werte, weil der Nutzer das Fach löscht. Alle anderen Karten bleiben byte-gleich |
+| Tests | Fach mit und ohne Karten; fremde und alte Karten byte-gleich; `progressGuard`: dieselbe Löschung 409 über `/api/state`, 200 über `/api/state/replace` |
+| Messung | keine KI. Im Browser: Kartenzahl vor dem Löschen, danach und nach dem Neuladen |
+
+## Messkriterien (Schritte 2 und 3)
+
+Ausgangswert aus dem Live-Test vom 20.12.2026: erster Abschluss **4 Karten für 2 Lücken** (3 davon um Chlorophyll), zweiter Abschluss **3 Karten, alle 3 umformulierte Doppelte**, der Textfilter erkannte **0 von 3**.
+
+| | Frage | Wie gezählt wird |
+|---|---|---|
+| (a) | Wie viele Karten entstehen beim ersten und beim zweiten Abschluss desselben Blocks, und wie viele davon sind umformulierte Doppelte? | Zahl vom Skript; Doppelte mit gleichem normalisiertem Begriff vom Skript, alle anderen von Hand gelesen |
+| (b) | Vergibt das Modell die Art ehrlich, oder etikettiert es Umformulierungen als „anwenden“? | jede „anwenden“-Karte neben ihrer „verstehen“-Karte von Hand lesen. **Risiko:** ein falsches „anwenden“ lässt ein Doppel an der Sperre vorbei. Schwelle: offen, vor dem Lauf festlegen |
+| (c) | Stimmen die Kartenzahlen mit den Lücken? | Karten je Abschluss gegen Zahl der Lücken |
+
+**Grenze der Sperre:** Sie erkennt nur **gleiche normalisierte Begriffe**. Ob die drei Chlorophyll-Karten denselben Begriff trugen, ist nicht bekannt; eine Senkung von 3 auf 1 wird daher nicht vorhergesagt.
+
+## Entschieden 20.12.2026
+
+1. Ein **gemeisterter** Begriff, der wieder eine Lücke ist, bekommt eine neue Karte. Die Sperre und die Bewertungsregel zählen nur offene Karten. Die alte Karte wird nicht zurückgesetzt.
+2. Zwei Arten: „verstehen“ und „anwenden“.
+3. Mehrdeutige alte Karten werden nicht bewertet (`rateTarget.js`); sie bleiben normal fällig.
+4. Die Bewertungen der Sitzung werden **nicht** auf gerade erzeugte Karten angewendet.
 
 ## Belegt und Annahmen
 
