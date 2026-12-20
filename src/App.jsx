@@ -84,6 +84,7 @@ function LazyFallback() {
   return <div style={{ position: 'fixed', inset: 0, background: '#0E0C09' }} />;
 }
 import { setReportScreen } from './utils/errorReport.js';
+import { cardsOfSubject } from './utils/cardsOfSubject.js';
 import { calculateNextReview } from './utils/fsrs.js';
 import { useChronoBias } from './hooks/useChronoBias.js';
 import { createTabSync } from './utils/tabSync.js';
@@ -506,6 +507,13 @@ export default function App() {
     );
   }, [state.projects, state.blocks, state.activeProjectId]);
 
+  // Anzeigen zeigen nur die Karten des aktuellen Fachs (utils/cardsOfSubject.js). Gespeichert, abgeglichen
+  // und bewertet wird weiter über state.flashcards.
+  const subjectCards = useMemo(
+    () => cardsOfSubject(state.flashcards, state.activeProjectId, state.projects),
+    [state.flashcards, state.activeProjectId, state.projects]
+  );
+
   const otherProjects = useMemo(
     () => state.projects.filter(p => p.id !== state.activeProjectId),
     [state.projects, state.activeProjectId]
@@ -689,7 +697,8 @@ export default function App() {
       {state.screen === SCREENS.WELCOME_BACK && (
         <WelcomeBackScreen
           blocks={state.blocks}
-          flashcards={state.flashcards}
+          flashcards={subjectCards}
+          activeProjectId={state.activeProjectId}
           recommendedOrder={state.recommendedOrder}
           subjectHistory={state.subjectHistory}
           goalType={state.goalType}
@@ -762,8 +771,8 @@ export default function App() {
           onViewProjects={handleViewProjects}
           onSettings={handleViewSettings}
           blocksAnalyzedTotal={state.blocksAnalyzedTotal}
-          flashcardsCount={state.flashcards.length}
-          flashcards={state.flashcards}
+          flashcardsCount={subjectCards.length}
+          flashcards={subjectCards}
           // Aktives Projekt ausnehmen: seine Blöcke kommen schon über `blocks`,
           // sonst zählt das Dashboard sie in den Gesamtwerten doppelt.
           projects={otherProjects}
@@ -775,7 +784,7 @@ export default function App() {
 
       {state.screen === SCREENS.FLASHCARDS && (
         <FlashcardScreen
-          flashcards={state.flashcards}
+          flashcards={subjectCards}
           onUpdateFlashcard={(id, updates) => dispatch({ type: 'UPDATE_FLASHCARD', payload: { id, updates } })}
           onUpdateFlashcardsBatch={(updates) => dispatch({ type: 'UPDATE_FLASHCARDS_BATCH', payload: updates })}
           onRemoveFlashcard={(id) => { syncRef.current.markReplace(); dispatch({ type: 'REMOVE_FLASHCARD', payload: id }); }}
@@ -811,7 +820,7 @@ export default function App() {
       {state.screen === SCREENS.WEAK_SPOTS && (
         <WeakSpotsScreen
           blocks={state.blocks}
-          flashcards={state.flashcards}
+          flashcards={subjectCards}
           onBack={() => dispatch({ type: 'RETURN_TO_DASHBOARD' })}
           onStartBlock={(blockId) => dispatch({ type: 'START_BLOCK', blockId })}
           onViewFlashcards={handleViewFlashcards}
@@ -824,7 +833,8 @@ export default function App() {
           key={currentBlock.id}
           block={currentBlock}
           blocks={state.blocks}
-          flashcards={state.flashcards}
+          flashcards={subjectCards}
+          activeProjectId={state.activeProjectId}
           goalType={state.goalType}
           sprintMode={state.sprintMode}
           learningStyle={state.learningStyle}

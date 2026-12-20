@@ -3,6 +3,7 @@ import LumoMascot from '../components/LumoMascot.jsx';
 import Button from '../components/Button.jsx';
 import { getRecommendedBlock } from '../utils/blockProgress.js';
 import { getDueCards } from '../utils/fsrs.js';
+import { cardsOfBlock } from '../utils/cardsOfSubject.js';
 import { daysUntilDate } from '../utils/examDays.js';
 import { plural } from '../utils/countTexts.js';
 
@@ -12,14 +13,13 @@ import { plural } from '../utils/countTexts.js';
 // Retention signifikant gegenüber fixen Intervallen. FSRS berechnet
 // individuell angepasste Intervalle pro Karte; dieser Screen macht das
 // erstmals sichtbar statt einer groben Confidence-Heuristik.
-function getDueCardsByBlock(flashcards) {
+function getDueCardsByBlock(flashcards, blocks, activeProjectId) {
   if (!flashcards?.length) return {};
   const due = getDueCards(flashcards);
   const byBlock = {};
-  for (const card of due) {
-    const bid = card.blockId || card.block_id;
-    if (!bid) continue;
-    byBlock[bid] = (byBlock[bid] || 0) + 1;
+  for (const block of blocks || []) {
+    const count = cardsOfBlock(due, block, activeProjectId).length;
+    if (count > 0) byBlock[block.id] = count;
   }
   return byBlock;
 }
@@ -91,7 +91,7 @@ function getLernzeitHinweis() {
   return { show: false, text: '' };
 }
 
-export default function WelcomeBackScreen({ blocks, flashcards, recommendedOrder, subjectHistory, goalType, goalDate, sprintMode, examResult, examResultAskedAt, onStartBlock, onGoToDashboard, onNewProject, onAskExamResult }) {
+export default function WelcomeBackScreen({ blocks, flashcards, activeProjectId, recommendedOrder, subjectHistory, goalType, goalDate, sprintMode, examResult, examResultAskedAt, onStartBlock, onGoToDashboard, onNewProject, onAskExamResult }) {
   const safeBlocks = (blocks || []).filter(Boolean);
   const total = safeBlocks.length;
   const completed = safeBlocks.filter((b) => b.status === 'completed').length;
@@ -175,8 +175,8 @@ export default function WelcomeBackScreen({ blocks, flashcards, recommendedOrder
   // Due-Pile: FSRS-gestützt (Cepeda 2006), Fallback auf Heuristik wenn keine Karten vorhanden
   // Nur ohne Abwesenheit zeigen – bei Rückkehr nach Pause zählt erstmal Wiedereinstieg
   const dueCardsByBlock = useMemo(
-    () => absenceInfo ? {} : getDueCardsByBlock(flashcards),
-    [flashcards, absenceInfo]
+    () => absenceInfo ? {} : getDueCardsByBlock(flashcards, blocks, activeProjectId),
+    [flashcards, blocks, activeProjectId, absenceInfo]
   );
   const hasFsrsData = flashcards?.some(c => c.stability > 0 || c.difficulty > 0);
   // Blocks mit fälligen FSRS-Karten (primär) oder heuristische Fälligkeit (Fallback)
