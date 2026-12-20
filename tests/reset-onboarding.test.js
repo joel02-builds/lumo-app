@@ -199,6 +199,6 @@ describe('RS-05 Oberfläche', () => {
   it('das Intro läuft nach dem Zurücksetzen wieder, obwohl es gespeicherte Fächer gibt', () => {
     const app = read('src/App.jsx');
     assert.match(app, /skipIntro=\{state\.projects\.length > 0 && !replayIntro\}/);
-    assert.match(app, /setReplayIntro\(true\);\s*dispatch\(\{ type: 'RESET_TO_ONBOARDING' \}\)/);
+    assert.match(app, /setReplayIntro\(true\);\s*dispatchGuarded\(\{ type: 'RESET_TO_ONBOARDING' \}\)/);
   });
 });

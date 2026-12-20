@@ -7,12 +7,14 @@
  *   PG-02  Normales Weiterlernen und Fächer ohne Fortschritt: speichern wie bisher (gleiche Nummer)
  *   PG-03  Leerer Arbeitsstand ersetzt nichts
  *   PG-04  100 zufällige Stände: nichts geht verloren, Karten und FSRS byte-gleich, Nummern eindeutig
- *   PG-05  Logzeile: nur feste Wörter und eine Zahl, höchstens einmal
+ *   PG-05  Logzeile: kommt aus App.jsx (Reducer ohne Netzwerk), nur feste Wörter und eine Zahl, einmal je Seitenaufruf
  */
 import { describe, it, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { appReducer, createInitialState } from '../src/state/appReducer.js';
-import { __resetReportStateForTesting } from '../src/utils/errorReport.js';
+import { readFileSync } from 'node:fs';
+import { __resetReportStateForTesting, setReportScreen } from '../src/utils/errorReport.js';
+import { guardedBlocksFor, reportProjectGuard, __resetProjectGuardForTesting } from '../src/utils/projectGuard.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const rng = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -24,6 +26,7 @@ let clock = 1_800_000_000_000;
 beforeEach(() => {
   sent = [];
   __resetReportStateForTesting();
+  __resetProjectGuardForTesting();
   globalThis.fetch = async (url, opts) => { sent.push({ url, body: JSON.parse(opts.body) }); return new Response('{}'); };
   globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
   mock.method(Date, 'now', () => ++clock);
@@ -83,7 +86,7 @@ describe('PG-02 normaler Weg bleibt wie bisher', () => {
     assert.equal(s.projects.length, 1);
     assert.equal(s.projects[0].id, 'p-bio');
     assert.equal(s.projects[0].blocks[1].status, 'completed');
-    assert.equal(sent.length, 0, 'keine Logzeile');
+    assert.equal(guardedBlocksFor(start, { type: 'SAVE_CURRENT_PROJECT' }), 0, 'keine Logzeile');
   });
 
   it('Block wiederholen (START_BLOCK auf erledigtem Block), pausieren, „Meine Fächer“: gleiche Nummer, kein zweites Fach', () => {
@@ -93,7 +96,7 @@ describe('PG-02 normaler Weg bleibt wie bisher', () => {
     s = appReducer(s, { type: 'SAVE_CURRENT_PROJECT' });
     assert.equal(s.projects.length, 1);
     assert.equal(s.activeProjectId, 'p-bio');
-    assert.equal(sent.length, 0);
+    assert.equal(guardedBlocksFor(start, { type: 'SAVE_CURRENT_PROJECT' }), 0);
   });
 
   it('gespeichertes Fach ohne erledigten Block wird wie bisher ersetzt', () => {
@@ -155,18 +158,59 @@ describe('PG-04 zufällige Stände: nichts geht verloren', () => {
   }
 });
 
-describe('PG-05 Logzeile ohne Inhalte', () => {
-  it('feste Wörter und eine Zahl; weder Fachname noch Blocktitel noch Datei; höchstens einmal', async () => {
+describe('PG-05 Logzeile (App.jsx, nicht im Reducer)', () => {
+  const flush = () => new Promise((r) => setTimeout(r, 10));
+  const save = { type: 'SAVE_CURRENT_PROJECT' };
+  /** Wie dispatchGuarded in App.jsx. */
+  const dispatchGuarded = (state, action) => { reportProjectGuard(guardedBlocksFor(state, action)); return appReducer(state, action); };
+
+  it('der Reducer selbst sendet nichts (auch wenn der Schutz greift)', async () => {
+    const start = buggyDevice();
+    const s = appReducer(start, save);
+    appReducer(start, { type: 'RESET_TO_ONBOARDING' });
+    await flush();
+    assert.equal(s.projects.length, 2, 'Schutz hat gegriffen');
+    assert.equal(sent.length, 0);
+  });
+
+  it('die Zahl stimmt mit dem Reducer überein: Speichern, Zurücksetzen, leerer Stand, ohne Fach-Nummer', () => {
+    const start = buggyDevice();
+    assert.equal(guardedBlocksFor(start, save), 1);
+    assert.equal(guardedBlocksFor(start, { type: 'RESET_TO_ONBOARDING' }), 1);
+    assert.equal(appReducer(start, { type: 'RESET_TO_ONBOARDING' }).projects.length, 2);
+    assert.equal(guardedBlocksFor({ ...start, blocks: [] }, save), 0);
+    assert.equal(guardedBlocksFor({ ...start, activeProjectId: null }, save), 0);
+    assert.equal(guardedBlocksFor(start, { type: 'VIEW_PROJECTS' }), 0);
+  });
+
+  it('genau einmal je Seitenaufruf, auch mit anderem Screen und anderer Zahl; feste Wörter, keine Namen', async () => {
     const start = { ...buggyDevice(), fileName: 'Geheim-Skript.pdf' };
-    appReducer(start, { type: 'SAVE_CURRENT_PROJECT' });
-    appReducer(start, { type: 'SAVE_CURRENT_PROJECT' });
-    await new Promise((r) => setTimeout(r, 10));
-    assert.equal(sent.length, 1, 'gleiche Meldung nur einmal');
+    setReportScreen('projects');
+    dispatchGuarded(start, save);
+    setReportScreen('session');
+    reportProjectGuard(2);
+    dispatchGuarded(start, { type: 'RESET_TO_ONBOARDING' });
+    await flush();
+    assert.equal(sent.length, 1);
     const { url, body } = sent[0];
     assert.equal(url, '/api/client-error');
     assert.deepEqual(Object.keys(body).sort(), ['message', 'screen', 'type']);
     assert.match(body.message, /^Fach-Schutz: \d+ erledigte Blöcke nicht überschrieben, neues Fach angelegt$/);
     const all = JSON.stringify(sent);
     for (const secret of ['GEHEIMTHEMA', 'Neues Thema', 'Zelle', 'Membran', 'Geheim-Skript']) assert.ok(!all.includes(secret), secret);
+    __resetProjectGuardForTesting();
+    __resetReportStateForTesting();
+    dispatchGuarded(start, save); // nächster Seitenaufruf
+    await flush();
+    assert.equal(sent.length, 2);
+  });
+
+  it('App.jsx: jeder dieser Dispatches läuft über dispatchGuarded', () => {
+    const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+    for (const type of ['SAVE_CURRENT_PROJECT', 'RESET_TO_ONBOARDING']) {
+      assert.ok(app.includes(`dispatchGuarded({ type: '${type}'`), type);
+      assert.equal(app.split(`dispatch({ type: '${type}'`).length - 1, 0, `${type} ohne Schutz-Meldung`);
+    }
+    assert.match(app, /reportProjectGuard\(guardedBlocksFor\(stateRef\.current, action\)\);\s*dispatch\(action\)/);
   });
 });

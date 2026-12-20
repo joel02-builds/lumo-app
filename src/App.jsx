@@ -85,6 +85,7 @@ function LazyFallback() {
 }
 import { setReportScreen } from './utils/errorReport.js';
 import { cardsOfSubject } from './utils/cardsOfSubject.js';
+import { guardedBlocksFor, reportProjectGuard } from './utils/projectGuard.js';
 import { calculateNextReview } from './utils/fsrs.js';
 import { useChronoBias } from './hooks/useChronoBias.js';
 import { createTabSync } from './utils/tabSync.js';
@@ -135,6 +136,13 @@ export default function App() {
   if (tabSyncRef.current === null) tabSyncRef.current = createTabSync();
   const stateRef = useRef(state);
   stateRef.current = state;
+
+  // Fach-Schutz (utils/projectGuard.js): Die Logzeile entsteht hier, der Reducer bleibt ohne Netzwerk.
+  // Stabil (leere Abhängigkeiten) und liest den aktuellen Stand aus stateRef.
+  const dispatchGuarded = useCallback((action) => {
+    reportProjectGuard(guardedBlocksFor(stateRef.current, action));
+    dispatch(action);
+  }, []);
 
   // Chronobiology-basierter Dusk-Modus: ab 20:00 Uhr → Amber-Palette
   // Basis: Bijlenga et al. 2019 — DSPS bei 73% der ADHS-Erwachsenen
@@ -414,7 +422,7 @@ export default function App() {
     if (blocks) {
       dispatch({ type: 'UPDATE_BLOCKS_ORDER', payload: blocks });
     }
-    dispatch({ type: 'CONFIRM_MATERIAL' });
+    dispatchGuarded({ type: 'CONFIRM_MATERIAL' });
   }, []);
 
   // Laufende Analyse: Abbruch-Funktion und die Werte von vorher (für „Zurück“ im Warte-Bildschirm).
@@ -477,7 +485,7 @@ export default function App() {
   // Projekte, zeigt das die Projektübersicht statt sofort zu löschen.
   const handleNewProject = useCallback(() => {
     if (state.blocks.length > 0) {
-      dispatch({ type: 'SAVE_CURRENT_PROJECT' });
+      dispatchGuarded({ type: 'SAVE_CURRENT_PROJECT' });
     }
     if (state.projects.length > 0 || state.blocks.length > 0) {
       dispatch({ type: 'VIEW_PROJECTS' });
@@ -488,7 +496,7 @@ export default function App() {
 
   const handleViewProjects = useCallback(() => {
     if (state.blocks.length > 0) {
-      dispatch({ type: 'SAVE_CURRENT_PROJECT' });
+      dispatchGuarded({ type: 'SAVE_CURRENT_PROJECT' });
     }
     dispatch({ type: 'VIEW_PROJECTS' });
   }, [state.blocks.length]);
@@ -795,7 +803,7 @@ export default function App() {
       {state.screen === SCREENS.SETTINGS && (
         <SettingsScreen
           onBack={() => dispatch({ type: 'RETURN_TO_DASHBOARD' })}
-          onResetOnboarding={() => { setReplayIntro(true); dispatch({ type: 'RESET_TO_ONBOARDING' }); }}
+          onResetOnboarding={() => { setReplayIntro(true); dispatchGuarded({ type: 'RESET_TO_ONBOARDING' }); }}
           blocksAnalyzedTotal={state.blocksAnalyzedTotal}
           onShowLegal={() => setShowLegal(true)}
         />
@@ -839,7 +847,7 @@ export default function App() {
           sprintMode={state.sprintMode}
           learningStyle={state.learningStyle}
           onTrackSubject={(subject) => dispatch({ type: 'TRACK_SUBJECT', payload: subject })}
-          onAddFlashcards={(cards) => dispatch({ type: 'ADD_FLASHCARDS', payload: cards })}
+          onAddFlashcards={(cards) => dispatchGuarded({ type: 'ADD_FLASHCARDS', payload: cards })}
           onRecordCompletion={handleRecordCompletion}
           onSaveCardResults={handleSaveCardResults}
           onSaveCards={(cards) => dispatch({ type: 'SAVE_BLOCK_CARDS', payload: { blockId: currentBlock.id, cards } })}
