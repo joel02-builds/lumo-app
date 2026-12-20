@@ -33,7 +33,9 @@ Daraus folgen drei Probleme:
 - `projectId` = aktuelles Fach (`<nummer>` und `<nummer>-sync` gelten als dasselbe, solange das Original fehlt), oder
 - ohne `projectId` (alt): `blockTitle` passt zum Blocktitel. Gibt es eine Karte mit passendem `projectId`, zählen alte nicht.
 
-Von den Kandidaten zählen die mit `aspect` „verstehen“ oder ohne `aspect` (siehe Schritt 2). **Genau einer → bewerten, sonst nichts.** Nie über Fächer hinweg.
+**Genau einer → bewerten, sonst nichts.** Nie über Fächer hinweg. Sobald Schritt 2 da ist, zählen dabei nur Kandidaten mit `aspect` „verstehen“ oder ohne `aspect`.
+
+**Erster Durchgang eines Blocks.** Zum Zeitpunkt der Bewertung gibt es seine Karteikarten noch nicht: kein Ziel, nichts wird geändert, die neuen Karten starten als „neu“. Ab dem zweiten Durchgang trifft die Bewertung die Karte aus dem früheren Abschluss desselben Blocks und Fachs.
 
 **Folge für alte Karten.** Ohne `blockTitle` oder `blockId`, oder bei mehreren gleichen, bewertet die Sitzung sie nicht mehr. Im Karteikarten-Bildschirm lassen sie sich weiter bewerten.
 
@@ -42,7 +44,7 @@ Von den Kandidaten zählen die mit `aspect` „verstehen“ oder ohne `aspect` (
 | Dateien | neu `src/utils/rateTarget.js` (reine Funktion), `src/App.jsx` |
 | FSRS-Risiko für Bestandsdaten | null: gespeicherte Werte werden nicht angefasst. **Künftige** Bewertungen treffen andere und weniger Karten als heute. Falsch zugeordnete Bewertungen aus der Vergangenheit lassen sich nicht zurückholen |
 | Tests | zwei Fächer mit gleichem Begriff; alte Karten; mehrdeutig → nichts; 200 zufällige Stände: alle Nicht-Ziele byte-gleich |
-| Messung | Trefferquote: 3 Blöcke, je 1× `generate-cards` und 1× `generate-flashcards`, zählen, wie viele Begriffe übereinstimmen. **Höchstens** 3 × (0,04 $ + 0,012 $) ≈ 0,16 $ (0,04 $ ist die Obergrenze aus 2.500 Ausgabe-Tokens, nicht gemessen) |
+| Messung | Trefferquote: 3 Blöcke, je 1× `generate-cards` und 1× `generate-flashcards`, zählen, wie viele Begriffe übereinstimmen. 3 × (etwa 0,05 $ + 0,012 $) ≈ 0,19 $ (`generate-cards` ist **nicht gemessen**: bis 0,0375 $ allein für 2.500 Ausgabe-Tokens, dazu die Eingabe) |
 
 ## Schritt 2: vorhandene Begriffe in den Prompt, Karten-Art (Teile a und c)
 
@@ -76,13 +78,14 @@ Eine neue Karte entsteht nicht, wenn es im selben Fach und Block schon eine **of
 | Messung | die drei Läufe vom 20.12. erneut durch die neue Funktion: erwartet 3 statt 8 Karten. 0 $ |
 | Möglich, spart wenig | den bezahlten Aufruf auslassen, wenn jede Lücke schon wortgleich als offene Karte existiert. Greift nur bei identischem Wortlaut |
 
-Reihenfolge: 1, 2, 3. Schritt 3 vor Schritt 2 würde eine Anwendungskarte zum selben Begriff verbieten. Messungen zusammen: höchstens etwa 0,45 $.
+Reihenfolge: 1, 2, 3. Schritt 3 vor Schritt 2 würde eine Anwendungskarte zum selben Begriff verbieten. Messungen zusammen: etwa 0,41 $, mit ausgeschöpftem Budget in Schritt 2 etwa 0,49 $.
 
 ## Offene Entscheidungen
 
 1. Ein Begriff ist **gemeistert** und taucht wieder als Lücke auf. Die alte Karte zurückzusetzen wäre ein Eingriff in FSRS und ist ausgeschlossen. Empfehlung: neue Karte erlauben (die Sperre prüft nur offene Karten).
 2. Reichen zwei Arten („verstehen“, „anwenden“)?
 3. Ist es in Ordnung, dass die Sitzung alte, mehrdeutige Karten nicht mehr bewertet?
+4. Sollen die Bewertungen der Sitzung nach dem Anlegen auch auf die **gerade neu erzeugten** Karten angewendet werden? Das berührt keine bestehenden FSRS-Werte, wirkt aber erst, wenn nach Schritt 2 die Begriffe übereinstimmen.
 
 ## Belegt und Annahmen
 
