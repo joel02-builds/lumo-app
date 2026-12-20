@@ -1,6 +1,6 @@
 import { topicAfterAnalysis } from '../utils/topic.js';
 import { pickNewCards } from '../utils/cardLimits.js';
-import { countLostCompletedBlocks, freshProjectId, reportProjectGuard } from '../utils/projectGuard.js';
+import { countLostCompletedBlocks, freshProjectId } from '../utils/projectGuard.js';
 import { countProgress } from '../utils/progress.js';
 import { hasNewerCards, mergeCardLists } from '../utils/stateMerge.js';
 
@@ -466,7 +466,6 @@ export function appReducer(state, action) {
       const stored = state.projects.find((p) => p?.id === wantedId);
       const lostBlocks = stored ? countLostCompletedBlocks(stored.blocks, state.blocks) : 0;
       if (lostBlocks > 0 && !(state.blocks || []).some(Boolean)) return state; // nichts zu speichern, das Fach bleibt wie es ist
-      if (lostBlocks > 0) reportProjectGuard(lostBlocks);
       const current = {
         id: lostBlocks > 0 ? freshProjectId(state.projects) : wantedId,
         topic: state.topic,

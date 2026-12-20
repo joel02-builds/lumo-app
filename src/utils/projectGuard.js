@@ -28,10 +28,31 @@ export function freshProjectId(projects) {
 }
 
 /**
- * Eine Logzeile ohne Inhalte: feste Wörter und eine Zahl, kein Fachname, kein Blocktitel, keine Datei.
- * Läuft über denselben Weg wie alle Client-Fehler (POST /api/client-error, höchstens 5 je Seitenaufruf,
- * gleiche Meldung nur einmal).
+ * Wie viele erledigte Blöcke schützt diese Aktion gerade? 0 = der Schutz greift nicht. Bildet die frühen
+ * Ausstiege des Reducers nach, damit die Logzeile nie von einem neuen Fach spricht, das nicht entsteht.
+ * `state` ist der Stand VOR der Aktion.
+ */
+export function guardedBlocksFor(state, action) {
+  if (action?.type !== 'SAVE_CURRENT_PROJECT' && action?.type !== 'RESET_TO_ONBOARDING') return 0;
+  if (!(state.blocks || []).some(Boolean)) return 0; // leerer Arbeitsstand: es wird nichts gespeichert
+  const stored = state.activeProjectId ? (state.projects || []).find((p) => p?.id === state.activeProjectId) : null;
+  return stored ? countLostCompletedBlocks(stored.blocks, state.blocks) : 0;
+}
+
+let sentThisPage = false;
+
+/**
+ * Eine Logzeile ohne Inhalte, höchstens einmal je Seitenaufruf: feste Wörter und eine Zahl, kein Fachname,
+ * kein Blocktitel, keine Datei. Läuft über denselben Weg wie alle Client-Fehler (POST /api/client-error).
+ * Aufgerufen von App.jsx, nicht aus dem Reducer (CLAUDE.md §9 Punkt 7).
  */
 export function reportProjectGuard(lostBlocks) {
+  if (sentThisPage || !(lostBlocks > 0)) return;
+  sentThisPage = true;
   reportClientError('error', `Fach-Schutz: ${lostBlocks} erledigte Blöcke nicht überschrieben, neues Fach angelegt`);
+}
+
+/** Nur für Tests. */
+export function __resetProjectGuardForTesting() {
+  sentThisPage = false;
 }
