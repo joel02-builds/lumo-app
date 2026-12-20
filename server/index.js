@@ -86,7 +86,7 @@ import {
   GENERATE_FLASHCARDS_REQ,
   YOUTUBE_VIDEOS_REQ,
 } from './validation.js';
-import { flashcardUserContent } from './flashcardPrompt.js';
+import { flashcardUserContent, applyCoverage } from './flashcardPrompt.js';
 import { enforceCardRules } from './cardRules.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -388,7 +388,7 @@ export function __getWaitingAnalyzeCountForTesting() { return analyzeGate.waitin
 // Eine Logzeile je KI-Antwort – NUR technische Felder (Route, stop_reason, Tokens, Dauer,
 // Fehlerklasse). Nie Inhalte, Dateinamen, IP, Cookie oder Nutzer-Kennung, auch keinen
 // Fehlertext der API. Dient dazu, bei "es war so langsam / Fehler" zu sehen, was passiert ist.
-function logAiCall({ route, startedAt, response = null, err = null, firstTokenMs = null }) {
+function logAiCall({ route, startedAt, response = null, err = null, firstTokenMs = null, extra = null }) {
   const entry = {
     route: route || null,
     stop_reason: response?.stop_reason ?? null,
@@ -399,6 +399,8 @@ function logAiCall({ route, startedAt, response = null, err = null, firstTokenMs
     ms_first_token: firstTokenMs,
     klass: err ? classifyAiError(err) : null,
     status: Number.isInteger(err?.status) ? err.status : null,
+    // Zusatz einer Route, nur Zahlen (z. B. invalid_covers).
+    ...extra,
   };
   console.log('[AI]', JSON.stringify(entry));
 }
@@ -418,7 +420,7 @@ function estimateAbortedCost({ err, startUsage, receivedChars, estimatedInput })
   return costUsd({ input_tokens: estimatedInput });
 }
 
-async function askLumo({ route, system, userContent, schema, maxTokens = 2048, signal: externalSignal, timeoutMs = CLAUDE_TIMEOUT_MS, knownFileTokens = null } = {}) {
+async function askLumo({ route, system, userContent, schema, maxTokens = 2048, signal: externalSignal, timeoutMs = CLAUDE_TIMEOUT_MS, knownFileTokens = null, finish = null } = {}) {
   // P-BE-07: Globales Concurrency-Gate — wirft AiCapacityError wenn MAX_CONCURRENT_AI erreicht.
   if (_activeAiCalls >= MAX_CONCURRENT_AI) {
     const e = new Error('ai_at_capacity');
@@ -485,8 +487,10 @@ async function askLumo({ route, system, userContent, schema, maxTokens = 2048, s
     response = await stream.finalMessage();
     clearTimeout(timeoutId);
     settle(costUsd(response?.usage));
-    const data = processLumoResponse(response);
-    logAiCall({ route, startedAt, response, firstTokenMs });
+    // finish: Nachbearbeitung einer Route vor der Logzeile, damit es bei EINER [AI]-Zeile je Antwort bleibt.
+    const parsed = processLumoResponse(response);
+    const { data, log } = finish ? finish(parsed) : { data: parsed };
+    logAiCall({ route, startedAt, response, firstTokenMs, extra: log });
     return data;
   } catch (err) {
     clearTimeout(timeoutId);
@@ -1029,6 +1033,11 @@ app.post('/api/generate-flashcards', async (req, res) => {
       userContent: flashcardUserContent(req.body || {}),
       schema: flashcardSchema,
       maxTokens: 1200,
+      finish: (parsed) => {
+        if (!Array.isArray(parsed?.flashcards)) return { data: parsed };
+        const { flashcards, invalid } = applyCoverage(parsed.flashcards, req.body.existingCards);
+        return { data: { ...parsed, flashcards }, log: { invalid_covers: invalid } };
+      },
     });
     res.json({ data });
   } catch (err) {

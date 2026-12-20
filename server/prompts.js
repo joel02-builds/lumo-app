@@ -651,6 +651,7 @@ Für jede Karteikarte:
 Steht in der Anfrage eine Liste vorhandener Karteikarten:
 - Gehört eine Lücke zu einem dieser Begriffe, übernimm den Begriff wortgleich in concept.
 - Eine weitere Karte zu einem Begriff ist nur sinnvoll, wenn sie eine andere Art prüft als die vorhandene.
+- covers_concept: Prüft deine neue Karte inhaltlich dasselbe Wissen wie einer der Begriffe in der Liste, auch wenn die Lücke anders formuliert ist, schreib diesen Begriff wortgleich hinein, ohne die Art in Klammern. Prüft sie etwas Neues, lass das Feld leer (""). Nie ein Begriff, der nicht in der Liste steht.
 
 Die Karteikarten sollen das Konzept wirklich prüfen – nicht nur Definitionen abfragen.`;
 
@@ -669,6 +670,7 @@ export const flashcardSchema = {
           hint: { type: 'string' },
           difficulty: { type: 'string', enum: ['leicht', 'mittel', 'schwer'] },
           aspect: { type: 'string', enum: ['verstehen', 'anwenden'] },
+          covers_concept: { type: 'string' },
         },
         required: ['id', 'concept', 'question', 'answer', 'hint', 'difficulty', 'aspect'],
         additionalProperties: false,
