@@ -4,6 +4,7 @@ import LumoMascot from '../../components/LumoMascot.jsx';
 import { getBlockColor } from '../../utils/subjectColors.js';
 import { blocksOf } from '../../utils/countTexts.js';
 import { reviewNotice } from '../../utils/reviewText.js';
+import { cardsOfBlock } from '../../utils/cardsOfSubject.js';
 
 // Sleep-Consolidation Hinweise – Walker 2009, Stickgold 2005
 // Hippocampus konsolidiert Gedächtnisspuren während des Schlafs.
@@ -28,7 +29,7 @@ function isEvening() {
   return h >= 18 || h < 5;
 }
 
-export default function SessionSummaryScreen({ block, evaluation, onContinue, onPause, allBlocks, flashcards, sessionMinutes }) {
+export default function SessionSummaryScreen({ block, evaluation, onContinue, onPause, allBlocks, flashcards, activeProjectId, sessionMinutes }) {
   const subjectColor = getBlockColor(block);
   const completedCount = allBlocks?.filter(b => b.status === 'completed').length || 0;
   const totalCount = allBlocks?.length || 0;
@@ -47,8 +48,8 @@ export default function SessionSummaryScreen({ block, evaluation, onContinue, on
   // Wann kommen die Karten dieses Blocks wieder? (utils/reviewText.js, gleiche Fälligkeitsregel wie im Dashboard)
   // Bjork & Bjork (1992): Prospective Memory Effect – Wissen um nächstes Review verbessert initiales Encoding.
   const notice = useMemo(
-    () => (block?.id ? reviewNotice((flashcards || []).filter((c) => (c.blockId || c.block_id) === block.id)) : null),
-    [flashcards, block?.id]
+    () => reviewNotice(cardsOfBlock(flashcards, block, activeProjectId)),
+    [flashcards, block, activeProjectId]
   );
 
   return (
