@@ -810,7 +810,8 @@ export default function FlashcardScreen({ flashcards, onUpdateFlashcard, onRemov
 
         {/* Sort */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', width: '100%' }}>
-          <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+          {/* Umbrechen: in einer Zeile waren die Knöpfe bei 375 px 141 px breiter als der Platz. */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
             <span style={{ fontSize: '12px', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Reihenfolge:</span>
             {[
               { id: 'interleaved', label: 'Gemischt ✦' },
