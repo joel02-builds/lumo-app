@@ -214,23 +214,33 @@ describe('Vorhandene Begriffe gehen an die Kartenerzeugung', () => {
 describe('Messskript (nur mit nachgestellter KI)', () => {
   const client = (seen) => ({ messages: { stream: (params) => { seen.push(params); return { finalMessage: async () => ({ usage: { input_tokens: 1500, output_tokens: 500 }, content: [{ type: 'text', text: JSON.stringify({ flashcards: modelCards(2) }) }] }) }; } } });
 
-  it('18 Aufrufe, Liste nur im Lauf „mit“ und erst ab dem zweiten Abschluss; die echte Sperre zählt', async () => {
+  it('20 Aufrufe, Liste nur im Lauf „mit“ und erst ab dem zweiten Abschluss; die echte Sperre zählt', async () => {
     const { run, CALLS } = await import('../scripts/flashcard-concepts-eval.mjs');
     const seen = [];
     const out = await run(client(seen), { limit: 1 });
-    assert.equal(CALLS, 18);
-    assert.equal(seen.length, 18);
-    assert.equal(seen.filter((p) => p.messages[0].content.includes('Vorhandene Karteikarten')).length, 6);
+    assert.equal(CALLS, 20);
+    assert.equal(seen.length, 20);
+    assert.equal(seen.filter((p) => p.messages[0].content.includes('Vorhandene Karteikarten')).length, 8);
+    assert.deepEqual(out.results.filter((r) => r.newGap).map((r) => [r.call, r.block, r.withList]), [[4, 'F1', true], [8, 'G1', true]]);
+    assert.deepEqual(out.results[1].cards.map((c) => c.decision), ['blockiert (Frage)', 'blockiert (Frage)']);
+    assert.deepEqual(out.results.map((r) => r.withList), [...Array(11).fill(true), ...Array(9).fill(false)], 'erst mit Liste');
     assert.deepEqual(out.results.slice(0, 3).map((r) => [r.fromModel, r.created, r.knownConceptReused]), [[2, 2, 0], [2, 0, 2], [2, 0, 2]]);
-    assert.ok(Math.abs(out.cost - 18 * 0.012) < 1e-9);
+    assert.ok(Math.abs(out.cost - 20 * 0.012) < 1e-9);
   });
   it('die Kostengrenze bricht vor dem Überschreiten ab; die Schätzung rechnet gegen die Konsolen-Zahl', async () => {
     const { run, estimate } = await import('../scripts/flashcard-concepts-eval.mjs');
     const seen = [];
     const out = await run(client(seen), { limit: 0.05 });
-    assert.equal(out.aborted, true);
+    assert.equal(out.aborted, 'Kostengrenze');
     assert.ok(out.cost <= 0.05 * 0.95, String(out.cost));
     const e = estimate({ limit: 0.3, consoleUsed: 8.1, consoleLimit: 10 });
-    assert.deepEqual([e.calls, +e.expected.toFixed(3), +e.after.toFixed(3), +e.atMost.toFixed(3)], [18, 0.216, 8.316, 8.385]);
+    assert.deepEqual([e.calls, +e.expected.toFixed(3), +e.after.toFixed(3), +e.atMost.toFixed(3)], [20, 0.24, 8.34, 8.385]);
+  });
+  it('ein API-Fehler (Guthaben) bricht sofort ab, ohne weitere Aufrufe', async () => {
+    const { run } = await import('../scripts/flashcard-concepts-eval.mjs');
+    let n = 0;
+    const failing = { messages: { stream: () => ({ finalMessage: async () => { n += 1; throw Object.assign(new Error('credit balance is too low'), { status: 400 }); } }) } };
+    const out = await run(failing, { limit: 1 });
+    assert.deepEqual([n, out.calls, out.results.length, out.aborted], [1, 0, 0, 'Fehlerklasse billing (HTTP 400)']);
   });
 });
