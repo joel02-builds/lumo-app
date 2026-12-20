@@ -1,6 +1,6 @@
 import { topicAfterAnalysis } from '../utils/topic.js';
 import { pickNewCards } from '../utils/cardLimits.js';
-import { activeIdForWork, countLostCompletedBlocks, freshProjectId, reportProjectGuard } from '../utils/projectGuard.js';
+import { activeIdForWork, countLostCompletedBlocks, freshProjectId } from '../utils/projectGuard.js';
 import { countProgress } from '../utils/progress.js';
 import { hasNewerCards, mergeCardLists } from '../utils/stateMerge.js';
 
@@ -278,7 +278,6 @@ export function appReducer(state, action) {
       // können. Bestehende Nummern bleiben. Zeigt activeProjectId noch auf ein anderes Fach mit erledigten
       // Blöcken (altes Onboarding-Problem, siehe projectGuard.js), gilt das neue Material als neues Fach.
       const work = activeIdForWork(state);
-      if (work.lostBlocks > 0) reportProjectGuard(work.lostBlocks);
       return {
         ...state,
         activeProjectId: work.id,
@@ -420,7 +419,6 @@ export function appReducer(state, action) {
       // Zeigt activeProjectId noch auf ein anderes Fach (altes Onboarding-Problem, schon bestätigtes Material),
       // gilt auch hier eine neue Nummer (projectGuard.js).
       const work = activeIdForWork(state);
-      if (work.lostBlocks > 0) reportProjectGuard(work.lostBlocks);
       const projectId = work.id;
       const stamped = newCards.map((c) => (c.projectId ? c : { ...c, projectId }));
       return { ...state, activeProjectId: projectId, flashcards: [...state.flashcards, ...stamped] };
@@ -482,7 +480,6 @@ export function appReducer(state, action) {
       const stored = state.projects.find((p) => p?.id === wantedId);
       const lostBlocks = stored ? countLostCompletedBlocks(stored.blocks, state.blocks) : 0;
       if (lostBlocks > 0 && !(state.blocks || []).some(Boolean)) return state; // nichts zu speichern, das Fach bleibt wie es ist
-      if (lostBlocks > 0) reportProjectGuard(lostBlocks);
       const current = {
         id: lostBlocks > 0 ? freshProjectId(state.projects) : wantedId,
         topic: state.topic,
