@@ -214,18 +214,26 @@ describe('Vorhandene Begriffe gehen an die Kartenerzeugung', () => {
 describe('Messskript (nur mit nachgestellter KI)', () => {
   const client = (seen) => ({ messages: { stream: (params) => { seen.push(params); return { finalMessage: async () => ({ usage: { input_tokens: 1500, output_tokens: 500 }, content: [{ type: 'text', text: JSON.stringify({ flashcards: modelCards(2) }) }] }) }; } } });
 
-  it('20 Aufrufe, Liste nur im Lauf „mit“ und erst ab dem zweiten Abschluss; die echte Sperre zählt', async () => {
+  it('21 Aufrufe, die wichtigsten zuerst; Zuordnung und Sperre wie in der App', async () => {
     const { run, CALLS } = await import('../scripts/flashcard-concepts-eval.mjs');
     const seen = [];
     const out = await run(client(seen), { limit: 1 });
-    assert.equal(CALLS, 20);
-    assert.equal(seen.length, 20);
-    assert.equal(seen.filter((p) => p.messages[0].content.includes('Vorhandene Karteikarten')).length, 8);
-    assert.deepEqual(out.results.filter((r) => r.newGap).map((r) => [r.call, r.block, r.withList]), [[4, 'F1', true], [8, 'G1', true]]);
-    assert.deepEqual(out.results[1].cards.map((c) => c.decision), ['blockiert (Frage)', 'blockiert (Frage)']);
-    assert.deepEqual(out.results.map((r) => r.withList), [...Array(11).fill(true), ...Array(9).fill(false)], 'erst mit Liste');
-    assert.deepEqual(out.results.slice(0, 3).map((r) => [r.fromModel, r.created, r.knownConceptReused]), [[2, 2, 0], [2, 0, 2], [2, 0, 2]]);
-    assert.ok(Math.abs(out.cost - 20 * 0.012) < 1e-9);
+    assert.equal(CALLS, 21);
+    assert.equal(seen.length, 21);
+    assert.equal(seen.filter((p) => p.messages[0].content.includes('Vorhandene Karteikarten')).length, 15, 'jede Wiederholung mit Liste');
+    assert.deepEqual(out.results.filter((r) => r.newGap).map((r) => [r.call, r.block, r.variant]), [[8, 'F1', 'b'], [12, 'G1', 'b']]);
+    assert.deepEqual(out.results.filter((r) => r.extra).map((r) => [r.call, r.block, r.completion]), [[4, 'Z1', 4]]);
+    assert.deepEqual(out.results[1].cards.map((c) => c.decision), ['gesperrt: Frage', 'gesperrt: Frage']);
+    assert.ok(Math.abs(out.cost - 21 * 0.012) < 1e-9);
+  });
+  it('die Zuordnung des Modells zählt wie in der Route: gleiche Art gesperrt, ungültige gezählt', async () => {
+    const { run } = await import('../scripts/flashcard-concepts-eval.mjs');
+    let n = 0;
+    const answers = [[{ concept: 'Alt', question: 'A?', aspect: 'verstehen' }], [{ concept: 'Neu', question: 'B?', aspect: 'verstehen', covers_concept: 'ALT' }, { concept: 'Anders', question: 'C?', aspect: 'anwenden', covers_concept: 'Alt' }, { concept: 'Fremd', question: 'D?', aspect: 'verstehen', covers_concept: 'gibt es nicht' }]];
+    const mock = { messages: { stream: () => ({ finalMessage: async () => ({ usage: { input_tokens: 1, output_tokens: 1 }, content: [{ type: 'text', text: JSON.stringify({ flashcards: answers[n++] ?? [] }) }] }) }) } };
+    const second = (await run(mock, { limit: 1 })).results[1];
+    assert.deepEqual(second.cards.map((c) => [c.coverage, c.decision, c.storedConcept]), [['gültig', 'gesperrt: Zuordnung', null], ['gültig', 'angelegt', 'Alt'], ['ungültig', 'angelegt', 'Fremd']]);
+    assert.deepEqual([second.delivered, second.invalid, second.created], [3, 1, 2]);
   });
   it('die Kostengrenze bricht vor dem Überschreiten ab; die Schätzung rechnet gegen die Konsolen-Zahl', async () => {
     const { run, estimate } = await import('../scripts/flashcard-concepts-eval.mjs');
@@ -234,7 +242,7 @@ describe('Messskript (nur mit nachgestellter KI)', () => {
     assert.equal(out.aborted, 'Kostengrenze');
     assert.ok(out.cost <= 0.05 * 0.95, String(out.cost));
     const e = estimate({ limit: 0.3, consoleUsed: 8.1, consoleLimit: 10 });
-    assert.deepEqual([e.calls, +e.expected.toFixed(3), +e.after.toFixed(3), +e.atMost.toFixed(3)], [20, 0.24, 8.34, 8.385]);
+    assert.deepEqual([e.calls, +e.expected.toFixed(3), +e.after.toFixed(3), +e.atMost.toFixed(3)], [21, 0.252, 8.352, 8.385]);
   });
   it('ein API-Fehler (Guthaben) bricht sofort ab, ohne weitere Aufrufe', async () => {
     const { run } = await import('../scripts/flashcard-concepts-eval.mjs');
