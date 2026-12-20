@@ -6,6 +6,7 @@ import LernzettelInline from '../../components/LernzettelInline.jsx';
 import { lumoApi } from '../../api/lumo.js';
 import { pauseOr } from '../../utils/budgetPause.js';
 import { newFlashcardId } from '../../utils/flashcardId.js';
+import { aspectOf } from '../../utils/cardLimits.js';
 
 // P2-CODE-01: Benannte Konstanten statt Magic Numbers.
 const CONFETTI_SECOND_BURST_DELAY_MS = 400;
@@ -46,7 +47,7 @@ function randomMessage(status) {
   return list[Math.floor(Math.random() * list.length)];
 }
 
-export default function BlockCompletePhase({ block, result, cards, goalType, onContinue, onPause, onAddFlashcards, sprintMode, allBlocks }) {
+export default function BlockCompletePhase({ block, result, cards, existingCards, goalType, onContinue, onPause, onAddFlashcards, sprintMode, allBlocks }) {
   const status = result?.status || 'unsicher';
   // Nr. 12: einmal auswählen, nicht bei jedem Neuzeichnen (vorher wechselte der Satz z. B. beim Aufklappen)
   const headline = useMemo(() => randomMessage(status), [status]);
@@ -74,6 +75,7 @@ export default function BlockCompletePhase({ block, result, cards, goalType, onC
       blockTitle: block.title,
       uncertainConcepts: result.uncertainPoints,
       blockContent: block.content,
+      existingCards,
     }).then(data => {
       if (data?.flashcards?.length) {
         // P2-BUG-04: Nur Karten mit vollständigen Pflichtfeldern übernehmen.
@@ -85,6 +87,7 @@ export default function BlockCompletePhase({ block, result, cards, goalType, onC
         if (validCards.length) {
           onAddFlashcards?.(validCards.map((card, i) => ({
             ...card,
+            aspect: aspectOf(card),
             // Die id des Modells ("1", "2", …) wird ersetzt, siehe flashcardId.js.
             id: newFlashcardId(block.id, i),
             blockId: block.id,

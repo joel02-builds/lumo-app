@@ -86,6 +86,7 @@ import {
   GENERATE_FLASHCARDS_REQ,
   YOUTUBE_VIDEOS_REQ,
 } from './validation.js';
+import { flashcardUserContent } from './flashcardPrompt.js';
 import { enforceCardRules } from './cardRules.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -1023,10 +1024,9 @@ app.post('/api/generate-flashcards', async (req, res) => {
     const _gfCheck = validate(GENERATE_FLASHCARDS_REQ, req.body);
     if (!_gfCheck.ok) return res.status(400).json({ error: _gfCheck.error });
 
-    const { blockTitle, uncertainConcepts, blockContent } = req.body || {};
     const data = await askLumo({ route: '/api/generate-flashcards',
       system: FLASHCARD_SYSTEM,
-      userContent: `Block: ${blockTitle}\nNoch unsichere Konzepte:\n${(uncertainConcepts || []).map((c, i) => `${i + 1}. ${c}`).join('\n')}\nKontext: ${blockContent?.slice(0, 1000) || ''}`,
+      userContent: flashcardUserContent(req.body || {}),
       schema: flashcardSchema,
       maxTokens: 1200,
     });

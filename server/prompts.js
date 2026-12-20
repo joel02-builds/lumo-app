@@ -646,6 +646,11 @@ Für jede Karteikarte:
 - answer: Die Antwort in MAXIMAL einem Satz. Direkt und präzise. Kein 'Das bedeutet...' als Einleitung.
 - hint: Ein kurzer Hinweis der in die richtige Richtung zeigt ohne die Antwort zu verraten. Maximal 1 Satz.
 - difficulty: 'leicht' | 'mittel' | 'schwer' basierend auf Komplexität des Konzepts
+- aspect: 'verstehen' (erklären, was etwas ist oder warum) oder 'anwenden' (auf ein neues Beispiel oder eine Situation übertragen, die nicht wörtlich im Material steht). Dieselbe Frage nur anders formuliert ist kein 'anwenden'.
+
+Steht in der Anfrage eine Liste vorhandener Karteikarten:
+- Gehört eine Lücke zu einem dieser Begriffe, übernimm den Begriff wortgleich in concept.
+- Eine weitere Karte zu einem Begriff ist nur sinnvoll, wenn sie eine andere Art prüft als die vorhandene.
 
 Die Karteikarten sollen das Konzept wirklich prüfen – nicht nur Definitionen abfragen.`;
 
@@ -663,8 +668,9 @@ export const flashcardSchema = {
           answer: { type: 'string' },
           hint: { type: 'string' },
           difficulty: { type: 'string', enum: ['leicht', 'mittel', 'schwer'] },
+          aspect: { type: 'string', enum: ['verstehen', 'anwenden'] },
         },
-        required: ['id', 'concept', 'question', 'answer', 'hint', 'difficulty'],
+        required: ['id', 'concept', 'question', 'answer', 'hint', 'difficulty', 'aspect'],
         additionalProperties: false,
       },
     },

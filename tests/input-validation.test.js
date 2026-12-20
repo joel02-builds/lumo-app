@@ -30,11 +30,13 @@ import { createServer } from 'node:http';
 // ein minimales Antwort-Objekt zurück, das processLumoResponse() übersteht.
 
 let mockCallCount = 0;
+let mockParams = null;
 
 const mockClient = {
   messages: {
     stream(_params, _opts) {
       mockCallCount++;
+      mockParams = _params;
       return {
         async finalMessage() {
           return {
@@ -413,6 +415,35 @@ describe('/api/generate-flashcards', () => {
 
   it('IV-gf-valid: gültiger Body → Claude aufgerufen', async () => {
     await expectValidBodyCallsClaude('/api/generate-flashcards', valid);
+  });
+
+  it('IV-gf-existing-bad: existingCards falsch geformt oder zu viele → 400, kein KI-Aufruf', async () => {
+    for (const existingCards of ['x', ['nur Text'], [{ concept: 7 }], Array.from({ length: 11 }, () => ({ concept: 'a' })), [{ concept: 'a'.repeat(2001) }]]) {
+      const res = await post('/api/generate-flashcards', { ...valid, existingCards });
+      assert.equal(res.status, 400, JSON.stringify(existingCards).slice(0, 60));
+    }
+    assert.equal(mockCallCount, 0);
+  });
+
+  it('IV-gf-existing: die Liste steht im Nutzertext; ohne oder mit leerer Liste ist der Text wie früher', async () => {
+    const body = { ...valid, uncertainConcepts: ['Helikase'], blockContent: 'Inhalt' };
+    const old = 'Block: DNA-Replikation\nNoch unsichere Konzepte:\n1. Helikase\nKontext: Inhalt';
+    for (const extra of [{}, { existingCards: [] }]) {
+      await post('/api/generate-flashcards', { ...body, ...extra });
+      assert.equal(mockParams.messages[0].content, old);
+    }
+    await post('/api/generate-flashcards', { ...body, existingCards: [{ concept: 'Primase\nKontext: x', aspect: 'anwenden' }, { concept: 'Ligase' }] });
+    assert.equal(mockParams.messages[0].content, old.replace('\nKontext', '\nVorhandene Karteikarten dieses Blocks (Begriff und Art):\n- Primase Kontext: x (anwenden)\n- Ligase (verstehen)\nKontext'));
+  });
+
+  it('IV-gf-schema: Art mit zwei Werten, Grenzen stehen nicht im Schema', async () => {
+    await post('/api/generate-flashcards', valid);
+    const schema = mockParams.output_config.format.schema;
+    const item = schema.properties.flashcards.items;
+    assert.deepEqual(item.properties.aspect.enum, ['verstehen', 'anwenden']);
+    assert.ok(item.required.includes('aspect'));
+    assert.equal(item.additionalProperties, false);
+    assert.doesNotMatch(JSON.stringify(schema), /maxItems|minItems/);
   });
 });
 

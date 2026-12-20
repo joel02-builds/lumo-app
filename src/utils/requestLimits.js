@@ -15,6 +15,20 @@ export function limitCards(cards) {
     });
 }
 
+/** Vorhandene Karteikarten: nur Begriff und Art, jedes Paar einmal, die zuletzt angelegten zuerst gekürzt. */
+export function limitExisting(cards) {
+  const seen = new Map();
+  for (const c of Array.isArray(cards) ? cards : []) {
+    const concept = String(c?.concept ?? '').slice(0, MAX_CONCEPT_CHARS).trim();
+    if (!concept) continue;
+    const aspect = c.aspect === 'anwenden' ? 'anwenden' : 'verstehen';
+    const key = `${concept.toLowerCase()}|${aspect}`;
+    seen.delete(key); // spätere Karte zählt als neuer
+    seen.set(key, { concept, aspect });
+  }
+  return [...seen.values()].slice(-MAX_LIST_ITEMS);
+}
+
 export function limitTexts(texts) {
   return (Array.isArray(texts) ? texts : [])
     .filter((t) => typeof t === 'string')

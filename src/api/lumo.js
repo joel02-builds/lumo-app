@@ -1,4 +1,4 @@
-import { limitCards, limitTexts } from '../utils/requestLimits.js';
+import { limitCards, limitTexts, limitExisting } from '../utils/requestLimits.js';
 import {
   checkAnalysis, checkCardAnswer, checkCards, checkConceptMap, checkHint, checkLernzettel, checkReply, checkTerm, checkUnderstanding,
 } from '../utils/aiResponse.js';
@@ -87,8 +87,8 @@ export const lumoApi = {
   reexplain: (payload) => post('/api/reexplain', payload, TIMEOUT_MS, undefined, checkReply),
   explainTerm: (payload) => post('/api/explain-term', payload, TIMEOUT_MS, undefined, checkTerm),
   generateConceptMap: (payload) => post('/api/generate-concept-map', { ...payload, cards: limitCards(payload.cards) }, TIMEOUT_MS, undefined, checkConceptMap),
-  generateFlashcards: ({ blockTitle, uncertainConcepts, blockContent }) =>
-    post('/api/generate-flashcards', { blockTitle, uncertainConcepts: limitTexts(uncertainConcepts), blockContent }),
+  generateFlashcards: ({ blockTitle, uncertainConcepts, blockContent, existingCards }) =>
+    post('/api/generate-flashcards', { blockTitle, uncertainConcepts: limitTexts(uncertainConcepts), blockContent, existingCards: limitExisting(existingCards) }),
   getYoutubeVideos: ({ concept, blockTitle }) =>
     post('/api/youtube-videos', { concept, blockTitle }),
 };

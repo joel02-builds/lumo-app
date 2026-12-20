@@ -14,6 +14,7 @@ import SessionTimer from '../../components/SessionTimer.jsx';
 import BreakSuggestionToast from '../../components/BreakSuggestionToast.jsx';
 import { getBlockColor } from '../../utils/subjectColors.js';
 import { toSessionMood } from '../../utils/sessionMood.js';
+import { openCardsOfBlock } from '../../utils/cardLimits.js';
 
 const PHASES = {
   FOCUS_RITUAL: 'focus-ritual',
@@ -212,6 +213,7 @@ export default function SessionScreen({ block, blocks, flashcards, activeProject
         goalType={goalType}
         result={result}
         cards={sessionCards}
+        existingCards={openCardsOfBlock(flashcards, block, activeProjectId)}
         onAddFlashcards={onAddFlashcards}
         sprintMode={sprintMode}
         allBlocks={blocks}
