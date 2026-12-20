@@ -118,3 +118,32 @@ describe('CS-04 Verdrahtung in App.jsx', () => {
     assert.match(app, /state\.flashcards\.find\(/);
   });
 });
+
+describe('CS-05 „Meine Fächer“: wartende Karten je Fach, und der Hinweis zum Export', () => {
+  const root = fileURLToPath(new URL('..', import.meta.url));
+  let vite, Screen;
+  before(async () => {
+    vite = await createServer({ configFile: false, root, logLevel: 'silent', appType: 'custom', server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] } });
+    ({ default: Screen } = await vite.ssrLoadModule('/src/screens/ProjectsScreen.jsx'));
+  });
+  after(() => vite.close());
+  const subjects = [{ ...PA, topic: 'Biologie' }, { ...PB, topic: 'Geschichte' }];
+  const lines = (allCards) => renderToString(createElement(Screen, { projects: subjects, allCards, onLoad() {}, onNew() {}, onDelete() {} }))
+    .replace(/<!-- -->/g, '').replace(/<[^>]+>/g, '\n').split('\n').filter((l) => /wartet|warten/.test(l));
+
+  it('Fach mit fälligen Karten bekommt eine Zeile, ein Fach ohne keine', () => {
+    assert.deepEqual(lines([card('1', 1, 'Zelle', 'p-a'), card('2', 2, 'Membran', 'p-a'), card('3', 1, 'Revolution', 'p-b', { status: 'review', fsrs: { due: at(20) } })]), ['2 Karten warten']);
+    assert.deepEqual(lines([card('1', 1, 'Revolution', 'p-b')]), ['1 Karte wartet']);
+    assert.deepEqual(lines([]), []);
+  });
+  it('alte Karten ohne Fach, gemeisterte und Karten fremder Nummern zählen nicht; nichts wird geändert', () => {
+    const all = [card('alt', 1, 'Zelle'), card('fertig', 1, 'Zelle', 'p-a', { status: 'mastered' }), card('waise', 1, 'Weg', 'p-geloescht')];
+    const before_ = JSON.stringify(all);
+    assert.deepEqual(lines(all), []);
+    assert.equal(JSON.stringify(all), before_);
+  });
+  it('App.jsx gibt der Fächer-Liste alle Karten; der Karteikarten-Bildschirm sagt, was der Export enthält', () => {
+    assert.match(readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8'), /allCards={state\.flashcards}/);
+    assert.match(readFileSync(new URL('../src/screens/FlashcardScreen.jsx', import.meta.url), 'utf8'), /Karten dieses Fachs und ältere Karten ohne Fach/);
+  });
+});

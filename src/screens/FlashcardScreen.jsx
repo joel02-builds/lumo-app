@@ -732,6 +732,9 @@ export default function FlashcardScreen({ flashcards, onUpdateFlashcard, onRemov
             ↓ Export
           </button>
         </div>
+        <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: '-6px 0 0', width: '100%', textAlign: 'right' }}>
+          Im Export: Karten dieses Fachs und ältere Karten ohne Fach.
+        </p>
 
         {/* Stats Row */}
         <div style={{
