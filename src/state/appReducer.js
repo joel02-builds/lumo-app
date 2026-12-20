@@ -1,5 +1,6 @@
 import { topicAfterAnalysis } from '../utils/topic.js';
 import { pickNewCards } from '../utils/cardLimits.js';
+import { countLostCompletedBlocks, freshProjectId } from '../utils/projectGuard.js';
 import { countProgress } from '../utils/progress.js';
 import { hasNewerCards, mergeCardLists } from '../utils/stateMerge.js';
 
@@ -457,8 +458,16 @@ export function appReducer(state, action) {
       return { ...state, examResultAskedAt: new Date().toISOString() };
 
     case 'SAVE_CURRENT_PROJECT': {
+      // Schutz vor Überschreiben (docs/PLAN-KARTE-FACH.md, Schritt 0): Würde das gespeicherte Fach unter
+      // dieser Nummer einen erledigten Block verlieren (z. B. weil nach neuem Material activeProjectId noch
+      // auf das alte Fach zeigt), wird der aktuelle Stand als NEUES Fach abgelegt. Nichts wird entfernt,
+      // darum braucht das kein markReplace und keinen /replace-Aufruf.
+      const wantedId = state.activeProjectId || Date.now().toString();
+      const stored = state.projects.find((p) => p?.id === wantedId);
+      const lostBlocks = stored ? countLostCompletedBlocks(stored.blocks, state.blocks) : 0;
+      if (lostBlocks > 0 && !(state.blocks || []).some(Boolean)) return state; // nichts zu speichern, das Fach bleibt wie es ist
       const current = {
-        id: state.activeProjectId || Date.now().toString(),
+        id: lostBlocks > 0 ? freshProjectId(state.projects) : wantedId,
         topic: state.topic,
         goalType: state.goalType,
         blocks: state.blocks,

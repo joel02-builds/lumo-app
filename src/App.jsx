@@ -84,6 +84,7 @@ function LazyFallback() {
   return <div style={{ position: 'fixed', inset: 0, background: '#0E0C09' }} />;
 }
 import { setReportScreen } from './utils/errorReport.js';
+import { guardedBlocksFor, reportProjectGuard } from './utils/projectGuard.js';
 import { calculateNextReview } from './utils/fsrs.js';
 import { useChronoBias } from './hooks/useChronoBias.js';
 import { createTabSync } from './utils/tabSync.js';
@@ -134,6 +135,13 @@ export default function App() {
   if (tabSyncRef.current === null) tabSyncRef.current = createTabSync();
   const stateRef = useRef(state);
   stateRef.current = state;
+
+  // Fach-Schutz (utils/projectGuard.js): Die Logzeile entsteht hier, der Reducer bleibt ohne Netzwerk.
+  // Stabil (leere Abhängigkeiten) und liest den aktuellen Stand aus stateRef.
+  const dispatchGuarded = useCallback((action) => {
+    reportProjectGuard(guardedBlocksFor(stateRef.current, action));
+    dispatch(action);
+  }, []);
 
   // Chronobiology-basierter Dusk-Modus: ab 20:00 Uhr → Amber-Palette
   // Basis: Bijlenga et al. 2019 — DSPS bei 73% der ADHS-Erwachsenen
@@ -476,7 +484,7 @@ export default function App() {
   // Projekte, zeigt das die Projektübersicht statt sofort zu löschen.
   const handleNewProject = useCallback(() => {
     if (state.blocks.length > 0) {
-      dispatch({ type: 'SAVE_CURRENT_PROJECT' });
+      dispatchGuarded({ type: 'SAVE_CURRENT_PROJECT' });
     }
     if (state.projects.length > 0 || state.blocks.length > 0) {
       dispatch({ type: 'VIEW_PROJECTS' });
@@ -487,7 +495,7 @@ export default function App() {
 
   const handleViewProjects = useCallback(() => {
     if (state.blocks.length > 0) {
-      dispatch({ type: 'SAVE_CURRENT_PROJECT' });
+      dispatchGuarded({ type: 'SAVE_CURRENT_PROJECT' });
     }
     dispatch({ type: 'VIEW_PROJECTS' });
   }, [state.blocks.length]);
@@ -786,7 +794,7 @@ export default function App() {
       {state.screen === SCREENS.SETTINGS && (
         <SettingsScreen
           onBack={() => dispatch({ type: 'RETURN_TO_DASHBOARD' })}
-          onResetOnboarding={() => { setReplayIntro(true); dispatch({ type: 'RESET_TO_ONBOARDING' }); }}
+          onResetOnboarding={() => { setReplayIntro(true); dispatchGuarded({ type: 'RESET_TO_ONBOARDING' }); }}
           blocksAnalyzedTotal={state.blocksAnalyzedTotal}
           onShowLegal={() => setShowLegal(true)}
         />
