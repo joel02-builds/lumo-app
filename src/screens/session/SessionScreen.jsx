@@ -74,6 +74,9 @@ export default function SessionScreen({ block, blocks, flashcards, activeProject
   const [result, setResult] = useState(null);
   const [sessionCards, setSessionCards] = useState([]);
   const [sessionStartTime] = useState(() => Date.now());
+  // Wiederholung? Jetzt merken: Beim Betreten von COMPLETE wird der Block erledigt gesetzt (F003), danach
+  // sähe auch der erste Abschluss wie eine Wiederholung aus.
+  const [isRepeat] = useState(() => block?.status === 'completed');
   const [sessionMood, setSessionMood] = useState(null);
   const [cardProgress, setCardProgress] = useState({ current: 0, total: 0 });
 
@@ -214,6 +217,8 @@ export default function SessionScreen({ block, blocks, flashcards, activeProject
         result={result}
         cards={sessionCards}
         existingCards={openCardsOfBlock(flashcards, block, activeProjectId)}
+        allCards={flashcards}
+        isRepeat={isRepeat}
         onAddFlashcards={onAddFlashcards}
         sprintMode={sprintMode}
         allBlocks={blocks}
