@@ -55,7 +55,7 @@ export function guardedBlocksFor(state, action) {
   // CONFIRM_MATERIAL und ADD_FLASHCARDS vergeben die Fach-Nummer über activeIdForWork (oben).
   if (type === 'CONFIRM_MATERIAL') return lostFromStored(state);
   // Ohne neue Karte steigt der Reducer früh aus und legt kein Fach an.
-  if (type === 'ADD_FLASHCARDS') return pickNewCards(state.flashcards, action.payload).cards.length ? lostFromStored(state) : 0;
+  if (type === 'ADD_FLASHCARDS') return pickNewCards(state.flashcards, action.payload, activeIdForWork(state).id).cards.length ? lostFromStored(state) : 0;
   if (type !== 'SAVE_CURRENT_PROJECT' && type !== 'RESET_TO_ONBOARDING') return 0;
   if (!(state.blocks || []).some(Boolean)) return 0; // leerer Arbeitsstand: es wird nichts gespeichert
   return lostFromStored(state);

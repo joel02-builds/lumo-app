@@ -410,15 +410,16 @@ export function appReducer(state, action) {
 
     case 'ADD_FLASHCARDS': {
       // P-FE-04: Duplikate (gleiche id, auch innerhalb des Schubs) und die Regeln gegen Karteninflation
-      // (gleiche Frage im selben Block, höchstens N neue Karten je Abschluss) in cardLimits.js.
+      // (gleiche Frage oder gleicher Begriff im selben Block, höchstens N neue Karten je Abschluss) in cardLimits.js.
       // Bestehende Karten bleiben unberührt; die Aktion darf zweimal laufen.
-      const { cards: newCards } = pickNewCards(state.flashcards, action.payload);
+      // Die Fach-Nummer steht vor der Auswahl fest: Die Begriffs-Sperre gilt nur innerhalb dieses Fachs.
+      const work = activeIdForWork(state);
+      const { cards: newCards } = pickNewCards(state.flashcards, action.payload, work.id);
       if (newCards.length === 0) return { ...state, flashcards: [...state.flashcards] };
       // Neue Karten merken sich ihr Fach (projectId); ist noch keins vergeben (Altbestand), jetzt. Alte Karten
       // und alle Nummern bleiben unverändert, ältere App-Versionen ignorieren das zusätzliche Feld.
       // Zeigt activeProjectId noch auf ein anderes Fach (altes Onboarding-Problem, schon bestätigtes Material),
       // gilt auch hier eine neue Nummer (projectGuard.js).
-      const work = activeIdForWork(state);
       const projectId = work.id;
       const stamped = newCards.map((c) => (c.projectId ? c : { ...c, projectId }));
       return { ...state, activeProjectId: projectId, flashcards: [...state.flashcards, ...stamped] };

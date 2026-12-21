@@ -203,6 +203,8 @@ export const GENERATE_FLASHCARDS_REQ = {
   blockTitle:        { type: 'string', required: true, nonEmpty: true, maxLength: 500 },
   blockContent:      { type: 'string', maxLength: 20000 },
   uncertainConcepts: { type: 'array', maxItems: MAX_LIST_ITEMS, item: { type: 'string', maxLength: MAX_ITEM_CHARS } },
+  // Offene Karteikarten des Blocks. Fehlt bei älteren App-Versionen.
+  existingCards:     { type: 'array', maxItems: MAX_LIST_ITEMS, item: { type: 'object', fields: ['concept', 'aspect'], maxLength: MAX_ITEM_CHARS } },
 };
 
 /** POST /api/youtube-videos */
