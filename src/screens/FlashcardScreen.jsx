@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import LumoMascot from '../components/LumoMascot.jsx';
+import ConfirmDeleteCard from '../components/ConfirmDeleteCard.jsx';
 import { getSubjectColor } from '../utils/subjectColors.js';
 import {
   calculateNextReview,
@@ -195,6 +196,7 @@ function FlashCard({ card, onRate, onRemove, subjectColor }) {
               </button>
             )}
             <button
+              aria-label="Karte löschen"
               onClick={(e) => { e.stopPropagation(); onRemove(card.id); }}
               style={{
                 background: 'none', border: 'none',
@@ -444,6 +446,7 @@ export default function FlashcardScreen({ flashcards, onUpdateFlashcard, onRemov
   const [ratedCount, setRatedCount] = useState(0);
   const [queueIds, setQueueIds] = useState([]);
   // Interleaving Transition: zeigt Übergangs-Karte bei Fach-Wechsel
+  const [confirmRemoveId, setConfirmRemoveId] = useState(null); // Karte, für die „Karte löschen?“ offen ist
   const [subjectTransition, setSubjectTransition] = useState(null); // {from, to, color} | null
 
   // SM-2 → FSRS Migration beim ersten Laden
@@ -705,6 +708,17 @@ export default function FlashcardScreen({ flashcards, onUpdateFlashcard, onRemov
     );
   }
 
+  // Erst nach „Löschen“ im Dialog wird die Karte entfernt; der Weg dahin (App: markReplace, REMOVE_FLASHCARD) bleibt wie er war.
+  function removeConfirmed() {
+    const id = confirmRemoveId;
+    setConfirmRemoveId(null);
+    if (id === null) return;
+    onRemoveFlashcard(id);
+    if (currentIndex >= activeQueue.length - 1 && currentIndex > 0) {
+      setCurrentIndex(i => i - 1);
+    }
+  }
+
   // Gruppierung nach Subject für Sidebar
   const subjectGroups = [...new Set(flashcards.map(c => c.subject).filter(Boolean))];
 
@@ -886,12 +900,7 @@ export default function FlashcardScreen({ flashcards, onUpdateFlashcard, onRemov
             key={currentCard.id}
             card={currentCard}
             onRate={handleRate}
-            onRemove={(id) => {
-              onRemoveFlashcard(id);
-              if (currentIndex >= activeQueue.length - 1 && currentIndex > 0) {
-                setCurrentIndex(i => i - 1);
-              }
-            }}
+            onRemove={setConfirmRemoveId}
           />
         ) : !subjectTransition ? (
           <div style={{ textAlign: 'center', padding: '40px 0' }}>
@@ -914,6 +923,9 @@ export default function FlashcardScreen({ flashcards, onUpdateFlashcard, onRemov
         ) : null}
 
       </div>
+      {confirmRemoveId !== null && (
+        <ConfirmDeleteCard onCancel={() => setConfirmRemoveId(null)} onConfirm={removeConfirmed} />
+      )}
     </div>
   );
 }
