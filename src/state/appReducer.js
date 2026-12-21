@@ -523,6 +523,12 @@ export function appReducer(state, action) {
 
     case 'DELETE_PROJECT': {
       const projects = state.projects.filter(p => p.id !== action.payload);
+      // Die Karteikarten des Fachs gehen mit (docs/PLAN-KARTEN-IDENTITAET.md, Schritt 4) – vorher blieben sie
+      // unsichtbar gespeichert, auch in der Sicherung. Nur exakt diese projectId: Karten ohne projectId
+      // und Karten anderer Fächer bleiben unberührt.
+      const flashcards = action.payload
+        ? state.flashcards.filter(c => c?.projectId !== action.payload)
+        : state.flashcards;
       // Wird gerade das aktive Projekt gelöscht, muss auch der Arbeitsstand
       // geleert werden – sonst "lebt" es beim nächsten Aufruf von
       // 'Alle Projekte' (SAVE_CURRENT_PROJECT) sofort wieder auf.
@@ -530,6 +536,7 @@ export function appReducer(state, action) {
         return {
           ...state,
           projects,
+          flashcards,
           blocks: [],
           recommendedOrder: [],
           topic: '',
@@ -541,7 +548,7 @@ export function appReducer(state, action) {
           examResultAskedAt: null,
         };
       }
-      return { ...state, projects };
+      return { ...state, projects, flashcards };
     }
 
     case 'START_NEW_PROJECT': {

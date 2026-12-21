@@ -14,6 +14,7 @@ import { createServer } from 'vite';
 import { renderToString } from 'react-dom/server';
 import { createElement } from 'react';
 import { cardsOfSubject, cardsOfBlock } from '../src/utils/cardsOfSubject.js';
+import { appReducer, initialState } from '../src/state/appReducer.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const rng = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -145,5 +146,41 @@ describe('CS-05 „Meine Fächer“: wartende Karten je Fach, und der Hinweis zu
   it('App.jsx gibt der Fächer-Liste alle Karten; der Karteikarten-Bildschirm sagt, was der Export enthält', () => {
     assert.match(readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8'), /allCards={state\.flashcards}/);
     assert.match(readFileSync(new URL('../src/screens/FlashcardScreen.jsx', import.meta.url), 'utf8'), /Karten dieses Fachs und ältere Karten ohne Fach/);
+  });
+});
+
+describe('CS-06 Fach löschen nimmt genau die Karten dieses Fachs mit', () => {
+  const fsrs = { reps: 3, state: 2, due: at(5), stability: 3.2, difficulty: 5.1 };
+  const cards = [
+    card('a1', 1, 'Zelle', 'p-a', { fsrs }), card('a2', 2, 'Membran', 'p-a'),
+    card('b1', 1, 'Revolution', 'p-b', { fsrs }),
+    card('alt-a', 1, 'Zelle', undefined, { fsrs }), card('alt-b', 1, 'Revolution'),
+    card('waise', 1, 'Weg', 'p-geloescht'), card('sync', 1, 'Zelle', 'p-a-sync'),
+  ];
+  const state = () => clone({ ...initialState, projects: [PA, PB], activeProjectId: 'p-b', blocks: PB.blocks, flashcards: cards });
+  const del = (s, id) => appReducer(s, { type: 'DELETE_PROJECT', payload: id });
+  const rest = (without) => JSON.stringify(cards.filter((c) => !without.includes(c.id)));
+
+  it('anderes Fach gelöscht: nur dessen Karten fehlen, alle anderen byte-gleich, Arbeitsstand bleibt', () => {
+    const s0 = state();
+    const s = del(s0, 'p-a');
+    assert.equal(JSON.stringify(s.flashcards), rest(['a1', 'a2']));
+    assert.deepEqual(ids(s.projects), ['p-b']);
+    assert.equal(s.blocks, s0.blocks);
+    assert.equal(JSON.stringify(s0.flashcards), JSON.stringify(cards), 'Eingabe unverändert');
+    assert.equal(JSON.stringify(del(s, 'p-a').flashcards), JSON.stringify(s.flashcards), 'zweimal ausführen ändert nichts');
+  });
+  it('aktives Fach gelöscht: dessen Karten fehlen, alte Karten ohne Fach bleiben', () => {
+    const s = del(state(), 'p-b');
+    assert.equal(JSON.stringify(s.flashcards), rest(['b1']));
+    assert.deepEqual(s.blocks, []);
+    assert.equal(s.activeProjectId, null);
+  });
+  it('Fach ohne Karten: keine Karte ändert sich', () => {
+    const s = del({ ...state(), projects: [PA, PB, { id: 'p-leer', blocks: [] }] }, 'p-leer');
+    assert.equal(JSON.stringify(s.flashcards), JSON.stringify(cards));
+  });
+  it('ohne Fach-Nummer im Auftrag: keine Karte wird entfernt', () => {
+    for (const id of [undefined, null, '']) assert.equal(JSON.stringify(del(state(), id).flashcards), JSON.stringify(cards), String(id));
   });
 });
