@@ -16,6 +16,10 @@ const CONFETTI_SECOND_BURST_DELAY_MS = 400;
 // ein leeres concept/question/answer würde die FlashcardScreen-Darstellung brechen.
 const REQUIRED_FLASHCARD_FIELDS = ['concept', 'question', 'answer', 'hint'];
 
+const CARDS_PENDING_TEXT = 'Lumo erstellt Karteikarten für deine Lücken.';
+const NOTHING_NEW_TEXT = 'Dazu hast du schon Karten.';
+const newCardsText = (n) => `${n} neue ${n === 1 ? 'Karteikarte' : 'Karteikarten'} angelegt.`;
+
 // Effort-Praise statt Ability-Praise (Dweck 1998):
 // Loben WAS der Nutzer GETAN hat – nicht was er IST.
 // "Du hast durchgehalten" > "Du bist gut"
@@ -47,7 +51,7 @@ function randomMessage(status) {
   return list[Math.floor(Math.random() * list.length)];
 }
 
-export default function BlockCompletePhase({ block, result, cards, existingCards, goalType, onContinue, onPause, onAddFlashcards, sprintMode, allBlocks }) {
+export default function BlockCompletePhase({ block, result, cards, existingCards, allCards, isRepeat = false, goalType, onContinue, onPause, onAddFlashcards, sprintMode, allBlocks }) {
   const status = result?.status || 'unsicher';
   // Nr. 12: einmal auswählen, nicht bei jedem Neuzeichnen (vorher wechselte der Satz z. B. beim Aufklappen)
   const headline = useMemo(() => randomMessage(status), [status]);
@@ -68,15 +72,24 @@ export default function BlockCompletePhase({ block, result, cards, existingCards
   const [showLernzettel, setShowLernzettel] = useState(false);
   // P2-BUG-01: Fehler beim Generieren sichtbar machen statt still schlucken.
   const [flashcardError, setFlashcardError] = useState('');
+  // Wiederholung eines erledigten Blocks: Karten erst auf Knopfdruck (Entscheidung 21.12.2026). Grund: Die
+  // Doppel-Sperre erkennt umformulierte Lücken nicht zuverlässig (docs/MESSUNG-2026-12-20-2.md).
+  const [requested, setRequested] = useState(false);
+  const [sentIds, setSentIds] = useState(null); // Nummern der gemeldeten Karten, sobald die Antwort da ist
+  const busyRef = useRef(false); // sofort gesetzt: Doppeltippen löst keinen zweiten (bezahlten) Aufruf aus
 
-  useEffect(() => {
-    if (status === 'sicher' || !result?.uncertainPoints?.length) return;
+  function createCards() {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setRequested(true);
+    setFlashcardError('');
     lumoApi.generateFlashcards({
       blockTitle: block.title,
       uncertainConcepts: result.uncertainPoints,
       blockContent: block.content,
       existingCards,
     }).then(data => {
+      let sent = [];
       if (data?.flashcards?.length) {
         // P2-BUG-04: Nur Karten mit vollständigen Pflichtfeldern übernehmen.
         // Modell-Antworten können trotz Schema gelegentlich leere Felder enthalten;
@@ -85,7 +98,7 @@ export default function BlockCompletePhase({ block, result, cards, existingCards
           REQUIRED_FLASHCARD_FIELDS.every(field => card[field])
         );
         if (validCards.length) {
-          onAddFlashcards?.(validCards.map((card, i) => ({
+          sent = validCards.map((card, i) => ({
             ...card,
             aspect: aspectOf(card),
             // Die id des Modells ("1", "2", …) wird ersetzt, siehe flashcardId.js.
@@ -97,17 +110,34 @@ export default function BlockCompletePhase({ block, result, cards, existingCards
             createdAt: new Date().toISOString(),
             status: 'new', // new | learning | mastered
             reviewCount: 0,
-          })));
+          }));
+          onAddFlashcards?.(sent);
         }
       }
+      // Wiederholung: „Dazu hast du schon Karten“ nur, wenn das stimmen kann. Eine unbrauchbare Antwort oder
+      // eine leere Liste bei einem Block ohne jede Karte ist ein Fehlversuch, kein Ergebnis.
+      const blockHasCards = (allCards || []).some((c) => c?.blockId === block.id && (c.blockTitle ?? '') === (block.title ?? ''));
+      const unusable = !Array.isArray(data?.flashcards) || (data.flashcards.length ? !sent.length : !blockHasCards);
+      if (isRepeat && unusable) throw new Error('flashcards_unusable');
+      setSentIds(sent.map((c) => c.id));
     }).catch(err => {
+      busyRef.current = false;
       // P2-BUG-01: Fehler loggen und dem Nutzer dezent anzeigen.
       // Kein harter Fehler – die Session läuft weiter; Lücken bleiben im Ergebnis sichtbar.
       console.warn('[Lumo] Flashcard generation failed:', err);
       setFlashcardError(pauseOr(err, 'Karteikarten konnten nicht erstellt werden – Lücken sind oben gespeichert.'));
     });
+  }
+
+  useEffect(() => {
+    if (!isRepeat && hasGaps) createCards();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Wie viele der gemeldeten Karten die Sperre wirklich angelegt hat, steht im Kartenbestand selbst.
+  const added = sentIds && sentIds.filter((id) => (allCards || []).some((c) => c?.id === id)).length;
+  const cardsMessage = flashcardError
+    || (isRepeat && sentIds ? (added ? newCardsText(added) : NOTHING_NEW_TEXT) : CARDS_PENDING_TEXT);
 
   useEffect(() => {
     if (firedRef.current) return;
@@ -257,8 +287,8 @@ export default function BlockCompletePhase({ block, result, cards, existingCards
         </div>
       )}
 
-      {hasGaps && (
-        <p style={{
+      {hasGaps && (!isRepeat || requested) && (
+        <p role="status" style={{
           fontSize: '13px',
           color: 'var(--text-secondary)',
           fontStyle: 'italic',
@@ -268,8 +298,15 @@ export default function BlockCompletePhase({ block, result, cards, existingCards
         }}>
           {/* P2-BUG-01: Dezenter Hinweis wenn Karteikarten nicht erstellt werden konnten.
               Kein Fehlerblock – Session-Abschluss bleibt das Wichtigste auf dieser Seite. */}
-          {flashcardError || 'Lumo erstellt Karteikarten für deine Lücken.'}
+          {cardsMessage}
         </p>
+      )}
+
+      {/* Wiederholung: leiser Link, „Weiter“ bleibt die Hauptaktion. Nach einem Fehler noch einmal nutzbar. */}
+      {hasGaps && isRepeat && (!requested || flashcardError) && (
+        <button type="button" className="text-link" onClick={createCards} style={{ alignSelf: 'center', margin: '-8px 0 0' }}>
+          Karteikarten für diese Lücken erstellen
+        </button>
       )}
 
       {/* Lernzettel – aufklappbar */}
