@@ -334,9 +334,23 @@ export function appReducer(state, action) {
         activeProjectId: activeIdForWork(state).id,
         currentBlockId: action.blockId,
         screen: SCREENS.SESSION,
+        // „Jetzt starten“ nimmt das Material an wie CONFIRM_MATERIAL: Der Zähler steigt auch hier, einmal je Analyse
+        // (danach ist die Analyse-Ansicht verlassen).
+        ...(state.screen === SCREENS.MATERIAL_CONFIRMATION
+          ? { blocksAnalyzedTotal: (state.blocksAnalyzedTotal || 0) + state.blocks.length }
+          : {}),
         blocks: state.blocks.map((b) =>
           b.id === action.blockId && b.status === 'not-started' ? { ...b, status: 'in-progress' } : b
         ),
+      };
+
+    // Kartenphase fertig und bewertet: Nach einer Pause geht es bei CHECK weiter statt bei Karte 1 – sonst würden
+    // dieselben Karteikarten ein zweites Mal bewertet. Steht am Block (reist mit Fach, Speicher und Abgleich mit);
+    // fehlt das Feld (alte Stände), beginnt der Block wie bisher vorn. BLOCK_FINISHED entfernt es.
+    case 'CARDS_DONE':
+      return {
+        ...state,
+        blocks: state.blocks.map((b) => (b?.id === action.blockId && !b.cardsDone ? { ...b, cardsDone: true } : b)),
       };
 
     case 'BLOCK_FINISHED': {
@@ -347,12 +361,13 @@ export function appReducer(state, action) {
       const alreadyCompleted = state.blocks.some(
         (b) => b.id === action.blockId && b.status === 'completed'
       );
+      const withoutMarker = ({ cardsDone, ...rest }) => rest; // „Nochmal lernen“ beginnt wieder vorn
       return {
         ...state,
         blocks: state.blocks.map((b) =>
           b.id === action.blockId
             ? {
-                ...b,
+                ...withoutMarker(b),
                 status: 'completed',
                 confidence: action.status,
                 goodPoints: action.goodPoints || [],

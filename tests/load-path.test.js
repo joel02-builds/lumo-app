@@ -5,6 +5,7 @@
  *   LP-01  Nur noch Karten oder Zähler im Stand: bleibt erhalten (vorher galt er als leer und wurde überschrieben)
  *   LP-02  Neuladen, bevor IndexedDB geschrieben ist: Gelöschtes kommt nicht zurück
  *   LP-03  Der Merker schadet nie: ohne ihn, bei leerem oder älterem localStorage gilt IndexedDB wie bisher
+ *   LP-05  Pause nach den Karten: Der Merker am Block überlebt das Neuladen
  *   LP-04  Alte Kartenformen und 200 Zufallsstände byte-gleich, Reducer zweimal gleich
  */
 import { describe, it, beforeEach, after } from 'node:test';
@@ -225,5 +226,30 @@ describe('LP-04 Karten unverändert', () => {
       assert.deepEqual(appReducer(once, { type: 'HYDRATE_FROM_STORAGE', payload }), once);
       assert.equal(JSON.stringify(once.flashcards), JSON.stringify(payload.flashcards));
     }
+  });
+});
+
+describe('LP-05 Pause nach den Karten (cardsDone)', () => {
+  const paused = (page) => page.state.blocks[0].cardsDone;
+  const learning = () => saved({ blocks: [block(1, 'A1', 'in-progress')], projects: [subject('A', [block(1, 'A1', 'in-progress')])] });
+  it('bleibt beim Neuladen, sofort und nach dem Schreiben von IndexedDB', async () => {
+    seed(learning());
+    let page = await open();
+    page.dispatch({ type: 'CARDS_DONE', blockId: 1 });
+    page = await open(); // IndexedDB ist noch nicht geschrieben
+    assert.equal(paused(page), true);
+    await page.saveIdb();
+    page = await open();
+    assert.equal(paused(page), true);
+    assert.equal(JSON.stringify(page.state.flashcards), JSON.stringify(learning().flashcards));
+    page.dispatch({ type: 'BLOCK_FINISHED', blockId: 1, status: 'sicher' });
+    page = await open();
+    assert.equal(page.state.blocks[0].status, 'completed');
+    assert.equal('cardsDone' in page.state.blocks[0], false);
+  });
+  it('alte Stände ohne das Feld laden unverändert', async () => {
+    seed(learning());
+    const page = await open();
+    assert.equal(JSON.stringify(page.state.blocks), JSON.stringify(learning().blocks));
   });
 });

@@ -15,6 +15,7 @@ import BreakSuggestionToast from '../../components/BreakSuggestionToast.jsx';
 import { getBlockColor } from '../../utils/subjectColors.js';
 import { toSessionMood } from '../../utils/sessionMood.js';
 import { openCardsOfBlock } from '../../utils/cardLimits.js';
+import { getReusableCards } from '../../utils/savedCards.js';
 
 const PHASES = {
   FOCUS_RITUAL: 'focus-ritual',
@@ -68,11 +69,15 @@ function getBreakIntervalSeconds(block) {
 
 // Owns the full flow for exactly one block. Mount with key={block.id} from
 // the parent so a new block always starts with a clean phase state.
-export default function SessionScreen({ block, blocks, flashcards, activeProjectId, goalType, sprintMode, learningStyle, onRecordCompletion, onSaveCards, onTrackSubject, onAddFlashcards, onSaveCardResults, onPause, onHeaderVisibilityChange }) {
-  const [phase, setPhase] = useState(PHASES.FOCUS_RITUAL);
+export default function SessionScreen({ block, blocks, flashcards, activeProjectId, goalType, sprintMode, learningStyle, onRecordCompletion, onSaveCards, onTrackSubject, onAddFlashcards, onSaveCardResults, onCardsDone, onPause, onHeaderVisibilityChange }) {
+  // Pause nach den Karten: Der Merker am Block (CARDS_DONE) führt direkt zu CHECK. Beim Einhängen gemerkt,
+  // weil er während der Sitzung gesetzt und beim Abschluss entfernt wird.
+  const [resumed] = useState(() => Boolean(block?.cardsDone));
+  const [phase, setPhase] = useState(resumed ? PHASES.CHECK : PHASES.FOCUS_RITUAL);
   const [depth, setDepth] = useState('simple');
   const [result, setResult] = useState(null);
-  const [sessionCards, setSessionCards] = useState([]);
+  // Beim Wiedereinstieg gibt es keine Kartenphase, die die Karten meldet: Lernzettel und Abschluss brauchen sie trotzdem.
+  const [sessionCards, setSessionCards] = useState(() => (resumed && getReusableCards(block)) || []);
   const [sessionStartTime] = useState(() => Date.now());
   // Wiederholung? Jetzt merken: Beim Betreten von COMPLETE wird der Block erledigt gesetzt (F003), danach
   // sähe auch der erste Abschluss wie eine Wiederholung aus.
@@ -139,15 +144,18 @@ export default function SessionScreen({ block, blocks, flashcards, activeProject
   // würden dadurch jede Sekunde abgebrochen und neu gestartet, bevor sie je
   // ablaufen können. Stabile Referenzen sind hier kein Stil, sondern nötig.
   const handleExplainDone = useCallback(() => setPhase(PHASES.CHECK), []);
+  const cardsRatedRef = useRef(resumed); // schon bewertet („Karten nochmal ansehen“): nicht noch einmal speichern
   const handleCardsDone = useCallback((answerResults, retryResults = {}) => {
     // Session→FSRS Bridge: Lernergebnisse an App weitergeben, damit FSRS-Karten
     // aktualisiert werden (isGood=true → Rating.Good, false → Rating.Again).
     // retryResults ({ [concept]: 'right'|'wrong'|'skipped' }) wird nicht persistiert.
-    if (answerResults && Object.keys(answerResults).length > 0) {
+    if (!cardsRatedRef.current && answerResults && Object.keys(answerResults).length > 0) {
       onSaveCardResults?.(answerResults, retryResults);
     }
+    cardsRatedRef.current = true;
+    onCardsDone?.();
     setPhase(PHASES.CHECK);
-  }, [onSaveCardResults]);
+  }, [onSaveCardResults, onCardsDone]);
   const handleCheckDone = useCallback((r) => {
     setResult(r);
     setPhase(PHASES.COMPLETE);
@@ -300,7 +308,13 @@ export default function SessionScreen({ block, blocks, flashcards, activeProject
       )}
 
       {phase === PHASES.CHECK && (
-        <CheckUnderstandingPhase block={block} onDone={handleCheckDone} onExit={onPause} timeRow={timeRow} />
+        <CheckUnderstandingPhase
+          block={block}
+          onDone={handleCheckDone}
+          onExit={onPause}
+          onReviewCards={resumed ? () => setPhase(PHASES.CARDS) : undefined}
+          timeRow={timeRow}
+        />
       )}
 
       {showBreakSuggestion && (

@@ -37,6 +37,23 @@ it('DS-01 Server-Wert übernehmen', () => {
   assert.match(read('src/App.jsx'), /onServerState: \(s\) => dispatch\(\{ type: 'SERVER_BLOCKS_TOTAL', total: s\.blocksAnalyzedTotal \}\)/);
 });
 
+it('DS-01b „Blöcke analysiert“ steigt genau einmal je Analyse, auch über „Jetzt starten“', () => {
+  const blocks = [1, 2, 3].map((id) => ({ id, title: `T${id}` }));
+  const analysed = (s) => appReducer(s, { type: 'ANALYSIS_SUCCESS', data: { blocks, recommendedOrder: [1, 2, 3], subject: 'bio' } });
+  const view = analysed({ ...initialState, blocksAnalyzedTotal: 4, files: [] });
+  assert.equal(view.blocksAnalyzedTotal, 4, 'erst wenn das Material genommen wird');
+  const go = { type: 'START_BLOCK', blockId: 1 };
+  const direct = appReducer(view, go);
+  assert.equal(direct.blocksAnalyzedTotal, 7);
+  assert.equal(JSON.stringify(appReducer(view, go)), JSON.stringify(direct), 'zweimal ausgeführt: gleich');
+  const later = [{ type: 'RETURN_TO_DASHBOARD' }, go, { type: 'RETURN_TO_DASHBOARD' }, { type: 'START_BLOCK', blockId: 2 }].reduce(appReducer, direct);
+  assert.equal(later.blocksAnalyzedTotal, 7, 'weitere Blöcke zählen nicht noch einmal');
+  const list = [{ type: 'CONFIRM_MATERIAL' }, go].reduce(appReducer, view);
+  assert.equal(list.blocksAnalyzedTotal, 7, 'erst Übersicht, dann Start: auch nur einmal');
+  assert.equal(appReducer(analysed({ ...direct, files: [] }), go).blocksAnalyzedTotal, 10, 'neue Analyse zählt wieder');
+  assert.equal(appReducer(direct, { type: 'SERVER_BLOCKS_TOTAL', total: 5 }).blocksAnalyzedTotal, 5, 'der Server-Wert behält Vorrang');
+});
+
 it('DS-02 Einstellungen: Server-Wert nur mit Zustimmung', () => {
   const s = read('src/screens/SettingsScreen.jsx');
   const effect = s.slice(s.indexOf('useEffect(() => {'), s.indexOf('const shownBlocksTotal'));

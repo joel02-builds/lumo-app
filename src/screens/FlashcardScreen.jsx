@@ -12,7 +12,7 @@ import {
 } from '../utils/fsrs.js';
 import { displayDifficulty, difficultyRank } from '../utils/cardDifficulty.js';
 import { formatUntil } from '../utils/reviewPreview.js';
-import { dueTomorrowText } from '../utils/countTexts.js';
+import { dueTodayText, dueTomorrowText } from '../utils/countTexts.js';
 
 const DIFFICULTY_COLORS = {
   leicht: '#3D9E6E',
@@ -322,7 +322,7 @@ function FlashCard({ card, onRate, onRemove, subjectColor }) {
                 style={{
                   background: opt.bg,
                   color: opt.color,
-                  border: `1px solid ${opt.color}44`,
+                  border: `1px solid color-mix(in srgb, ${opt.color} 27%, transparent)`,
                   borderRadius: '12px',
                   padding: '10px 12px',
                   fontSize: '14px',
@@ -415,7 +415,7 @@ function SubjectTransitionCard({ fromSubject, toSubject, subjectColor, onContinu
         margin: '0 0 20px',
         fontStyle: 'italic',
       }}>
-        Zwischen verschiedenen Themen zu wechseln stärkt das Langzeitgedächtnis.
+        Zwischen Themen zu wechseln kann beim Behalten helfen.
       </p>
 
       <button
@@ -608,12 +608,11 @@ export default function FlashcardScreen({ flashcards, onUpdateFlashcard, onRemov
   if (sessionDone) {
     // Nur Karten dieser Runde (activeQueue) – vorher standen hier Zahlen über alle Karten.
     const masteredCount = activeQueue.filter(c => c.status === 'mastered').length;
-    const endOfTomorrow = new Date();
-    endOfTomorrow.setDate(endOfTomorrow.getDate() + 1);
-    endOfTomorrow.setHours(23, 59, 59, 999);
-    const dueTomorrowCount = activeQueue.filter(c =>
-      c.status !== 'mastered' && new Date(c.fsrs?.due || c.nextReview || 0) <= endOfTomorrow
-    ).length;
+    // Kalendertage: Was heute noch dran ist (z. B. in 10 Minuten), ist nicht „morgen“ fällig.
+    const midnight = (days) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(0, 0, 0, 0); return d; };
+    const dues = activeQueue.filter(c => c.status !== 'mastered').map(c => new Date(c.fsrs?.due || c.nextReview || 0));
+    const dueTodayCount = dues.filter(d => d < midnight(1)).length;
+    const dueTomorrowCount = dues.filter(d => d >= midnight(1) && d < midnight(2)).length;
     const goodRate = Math.round((ratedCount / Math.max(1, total)) * 100);
 
     // WeakSpots: Karten, die als "Keine Ahnung" oder "Schwer" bewertet wurden
@@ -644,13 +643,12 @@ export default function FlashcardScreen({ flashcards, onUpdateFlashcard, onRemov
               {masteredCount > 0 && ` ${masteredCount} gemeistert.`}
             </p>
             <p style={{ color: 'var(--text-secondary)', fontSize: '13px', marginTop: '8px' }}>
-              {dueTomorrowCount > 0
-                ? dueTomorrowText(dueTomorrowCount)
-                : 'Alle Karten dieser Runde sind auf dem neuesten Stand. 🎉'}
+              {[dueTodayCount > 0 && dueTodayText(dueTodayCount), dueTomorrowCount > 0 && dueTomorrowText(dueTomorrowCount)].filter(Boolean).join(' ')
+                || 'Alle Karten dieser Runde sind auf dem neuesten Stand. 🎉'}
             </p>
           </div>
 
-          {/* WeakSpots CTA — prominent, wenn Karten mit niedrigem Retention vorhanden */}
+          {/* WeakSpots CTA — prominent, wenn wackelige Karten vorhanden */}
           {hasWeakCards && (
             <div style={{
               width: '100%',
@@ -669,10 +667,10 @@ export default function FlashcardScreen({ flashcards, onUpdateFlashcard, onRemov
                     color: 'var(--amber)',
                     margin: '0 0 4px',
                   }}>
-                    {struggleCards.length} Karte{struggleCards.length !== 1 ? 'n' : ''} mit niedrigem Retention
+                    {struggleCards.length} {struggleCards.length === 1 ? 'Karte sitzt' : 'Karten sitzen'} noch wackelig
                   </p>
                   <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '0', lineHeight: '1.4' }}>
-                    Jetzt sofort nochmal üben stärkt die Erinnerung am meisten.
+                    Eine kurze zweite Runde kann jetzt helfen.
                   </p>
                 </div>
               </div>

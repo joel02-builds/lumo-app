@@ -251,7 +251,7 @@ export default function WelcomeBackScreen({ blocks, flashcards, activeProjectId,
                   color: 'var(--gold)',
                   margin: '0 0 4px',
                 }}>
-                  {absenceInfo ? 'Lumo hat gewählt' : 'Als nächstes'}
+                  {absenceInfo ? 'Lumo hat gewählt' : 'Als Nächstes'}
                 </p>
                 <p style={{
                   fontSize: '17px',

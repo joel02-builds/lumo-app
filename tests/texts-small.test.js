@@ -51,7 +51,7 @@ it('TS-03 kein Englisch', () => {
 it('TS-04 Einzahl', () => {
   const dash = read('src/screens/dashboard/DashboardScreen.jsx');
   assert.ok(dash.includes("${dueCount} ${dueCount === 1 ? 'Karte' : 'Karten'} heute fällig"));
-  assert.ok(dash.includes("${flashcardsCount === 1 ? 'Karte wartet' : 'Karten warten'} auf dich"));
+  assert.ok(dash.includes("'Gerade ist keine fällig.'")); // „Karten warten“ steht nur noch bei fälligen Karten
   assert.ok(dash.includes("${total === 1 ? 'Block wartet' : 'Blöcke warten'}"));
   assert.ok(read('src/screens/FlashcardScreen.jsx').includes("{ratedCount} {ratedCount === 1 ? 'Karte' : 'Karten'} bewertet."));
   assert.ok(read('src/screens/WeakSpotsScreen.jsx').includes("{pendingFlashcards === 1 ? 'Karteikarte wartet' : 'Karteikarten warten'}"));

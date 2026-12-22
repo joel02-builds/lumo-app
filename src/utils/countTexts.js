@@ -6,3 +6,4 @@ export const plural = (n, one, many) => (n === 1 ? one : many);
 export const blocksOf = (done, total) => `${done} von ${total} ${plural(total, 'Block', 'Blöcken')}`;
 
 export const dueTomorrowText = (n) => `${n} ${plural(n, 'Karte ist', 'Karten sind')} morgen wieder fällig.`;
+export const dueTodayText = (n) => `${n} ${plural(n, 'Karte ist', 'Karten sind')} heute nochmal dran.`;
