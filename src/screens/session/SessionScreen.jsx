@@ -219,6 +219,7 @@ export default function SessionScreen({ block, blocks, flashcards, activeProject
         existingCards={openCardsOfBlock(flashcards, block, activeProjectId)}
         allCards={flashcards}
         isRepeat={isRepeat}
+        projectId={activeProjectId}
         onAddFlashcards={onAddFlashcards}
         sprintMode={sprintMode}
         allBlocks={blocks}

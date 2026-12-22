@@ -51,7 +51,7 @@ function randomMessage(status) {
   return list[Math.floor(Math.random() * list.length)];
 }
 
-export default function BlockCompletePhase({ block, result, cards, existingCards, allCards, isRepeat = false, goalType, onContinue, onPause, onAddFlashcards, sprintMode, allBlocks }) {
+export default function BlockCompletePhase({ block, result, cards, existingCards, allCards, isRepeat = false, goalType, onContinue, onPause, onAddFlashcards, projectId, sprintMode, allBlocks }) {
   const status = result?.status || 'unsicher';
   // Nr. 12: einmal auswählen, nicht bei jedem Neuzeichnen (vorher wechselte der Satz z. B. beim Aufklappen)
   const headline = useMemo(() => randomMessage(status), [status]);
@@ -111,7 +111,8 @@ export default function BlockCompletePhase({ block, result, cards, existingCards
             status: 'new', // new | learning | mastered
             reviewCount: 0,
           }));
-          onAddFlashcards?.(sent);
+          // projectId steht seit dem Start des Aufrufs fest, auch wenn inzwischen ein anderes Fach aktiv ist.
+          onAddFlashcards?.(sent, projectId);
         }
       }
       // Wiederholung: „Dazu hast du schon Karten“ nur, wenn das stimmen kann. Eine unbrauchbare Antwort oder

@@ -1,6 +1,6 @@
 import { topicAfterAnalysis } from '../utils/topic.js';
 import { pickNewCards } from '../utils/cardLimits.js';
-import { activeIdForWork, countLostCompletedBlocks, freshProjectId } from '../utils/projectGuard.js';
+import { activeIdForWork, countLostCompletedBlocks, freshProjectId, lateSubject } from '../utils/projectGuard.js';
 import { countProgress, hasSavedValue } from '../utils/progress.js';
 import { hasNewerCards, mergeCardLists } from '../utils/stateMerge.js';
 
@@ -413,7 +413,11 @@ export function appReducer(state, action) {
       // (gleiche Frage oder gleicher Begriff im selben Block, höchstens N neue Karten je Abschluss) in cardLimits.js.
       // Bestehende Karten bleiben unberührt; die Aktion darf zweimal laufen.
       // Die Fach-Nummer steht vor der Auswahl fest: Die Begriffs-Sperre gilt nur innerhalb dieses Fachs.
-      const work = activeIdForWork(state);
+      // Verspätete Antwort (projectGuard.js): Karten ins ursprüngliche Fach, der Arbeitsstand bleibt, wie er ist.
+      // Gibt es das Fach nicht mehr, entstehen keine Karten: Sie gehen mit ihm, wie beim Löschen des Fachs.
+      const late = lateSubject(state, action);
+      if (late && !late.exists) return state;
+      const work = late || activeIdForWork(state);
       const { cards: newCards } = pickNewCards(state.flashcards, action.payload, work.id);
       if (newCards.length === 0) return { ...state, flashcards: [...state.flashcards] };
       // Neue Karten merken sich ihr Fach (projectId); ist noch keins vergeben (Altbestand), jetzt. Alte Karten
@@ -422,7 +426,7 @@ export function appReducer(state, action) {
       // gilt auch hier eine neue Nummer (projectGuard.js).
       const projectId = work.id;
       const stamped = newCards.map((c) => (c.projectId ? c : { ...c, projectId }));
-      return { ...state, activeProjectId: projectId, flashcards: [...state.flashcards, ...stamped] };
+      return { ...state, activeProjectId: late ? state.activeProjectId : projectId, flashcards: [...state.flashcards, ...stamped] };
     }
 
     // P-FE-05: findIndex statt .map() – erzeugt nur 1 neues Objekt (die geänderte Karte)

@@ -63,6 +63,7 @@ describe('MK-projectGuard', () => {
     assert.equal(guardedBlocksFor(start, { type: 'ADD_FLASHCARDS', payload: known }), 0);
     assert.equal(appReducer(start, { type: 'ADD_FLASHCARDS', payload: known }).activeProjectId, 'p-bio', 'ohne neue Karte kein neues Fach');
     let s = dispatchGuarded(start, { type: 'CONFIRM_MATERIAL' });
+    assert.equal(guardedBlocksFor(start, { type: 'ADD_FLASHCARDS', payload: neu(), projectId: 'p-anders' }), 0, 'verspätete Karten legen kein Fach an');
     s = dispatchGuarded(s, { type: 'ADD_FLASHCARDS', payload: neu() });
     await flush();
     assert.equal(sent.length, 1);
