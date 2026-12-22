@@ -84,7 +84,7 @@ export default function AnalyzingScreen({ blockCount, onLeave, leaveLabel = 'Zur
                   ? 'Einer reicht. Fang einfach an.'
                   : blockCount <= 3
                   ? 'Das schaffst du heute locker.'
-                  : 'Mach so viel du magst — auch einer zählt.'}
+                  : 'Mach so viel, wie du magst – auch einer zählt.'}
               </p>
             </div>
           ) : (

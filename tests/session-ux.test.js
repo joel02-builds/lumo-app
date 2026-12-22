@@ -46,7 +46,8 @@ describe('Quelltext-Schutz', () => {
   it('SU-04 F025: Wiederholungsrunde hat Pause, Lösung und Retry', () => {
     const cards = read('../src/screens/session/CardLearningPhase.jsx');
     const at = cards.indexOf("phase === 'repeat-card' && repeatMode");
-    const repeatScreen = cards.slice(at, cards.indexOf("phase === 'final-recall'", at));
+    const repeatScreen = cards.slice(at, cards.indexOf("if (phase === 'done')", at));
+    assert.ok(repeatScreen.length > 1000, 'Abschnitt nicht gefunden');
     assert.ok(repeatScreen.includes('onClick={onExit}'), 'kein Pause-Knopf');
     assert.ok(repeatScreen.includes('Hier die Antwort'), 'keine Lösung');
     assert.ok(repeatScreen.includes('handleRepeatRetry'), 'kein Retry');

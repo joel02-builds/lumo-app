@@ -44,7 +44,9 @@ There is **no TypeScript, no router, no state library, no CSS framework, no comp
 
 ### One learning session (`src/screens/session/SessionScreen.jsx`)
 
-`FOCUS_RITUAL` (mood check, optional breathing) → `ELABORATION` (what do you already know?) → `CARDS` (`CardLearningPhase`: read, answer, feedback, self-rating, in-session repeat, final recall) → `CHECK` (explain the whole block; AI grades it) → `COMPLETE` (block is marked done **here**, on entering) → `LERNZETTEL` → optional `CONCEPT_MAP` → `SESSION_SUMMARY`.
+`FOCUS_RITUAL` (mood check, optional breathing) → `ELABORATION` (what do you already know?) → `CARDS` (`CardLearningPhase`: read, answer, feedback, self-rating, in-session repeat) → `CHECK` (explain the whole block; AI grades it) → `COMPLETE` (block is marked done **here**, on entering) → `LERNZETTEL` → optional `CONCEPT_MAP` → `SESSION_SUMMARY`.
+
+The former extra step „Gesamtblock“ (explain the whole block at the end of `CARDS`) is gone: it asked for the same explanation as `CHECK`. `CardLearningPhase` reports the card ratings exactly once, in an effect on `phase === 'done'` (never call `onDone` from a handler or a state updater: values would be stale or saved twice; `tests/session-flow.test.js`). `CHECK` has a quiet „Pause machen“ while asking (block stays open, ratings are already saved), not after grading, because that would throw the result away.
 
 Side path from cards: "frei nachfragen" → `DEPTH_CHOICE` → `EXPLAIN` (chat) → `CHECK`.
 
@@ -67,6 +69,7 @@ Side path from cards: "frei nachfragen" → `DEPTH_CHOICE` → `EXPLAIN` (chat) 
 - Overwrite guard (`src/utils/projectGuard.js`, used by `SAVE_CURRENT_PROJECT`, `CONFIRM_MATERIAL` and `ADD_FLASHCARDS`): if saving under `activeProjectId` would drop a completed block (id + title) of the stored subject, the current state is saved as a NEW subject instead (new id, nothing removed, so no `markReplace`) and one calm log line goes to `/api/client-error` (fixed words and a number, never a name, at most once per page load). The line is sent from `App.jsx` (`dispatchGuarded`), not from the reducer: every dispatch of `SAVE_CURRENT_PROJECT` / `RESET_TO_ONBOARDING` / `CONFIRM_MATERIAL` / `ADD_FLASHCARDS` must go through it. Same yardstick as `server/progressGuard.js`.
 - Card subject (`projectId`, new cards only): `ADD_FLASHCARDS` stamps `state.activeProjectId` on each new card (assigning one first if empty). `BlockCompletePhase` passes the subject the AI call started in (`action.projectId`): if another subject is active when the answer arrives (`lateSubject()` in `projectGuard.js`), the cards go to the original subject and `activeProjectId` stays; if that subject was deleted, no cards are created. Callers without `projectId` get the active subject as before (`tests/repeat-cards.test.js`). `CONFIRM_MATERIAL` assigns the id early (a fresh one if `activeProjectId` still points to a subject that has completed blocks the new material lacks). Old cards stay without the field; displays filter by it (next line). `mergeCardLists` returns the winning copy whole, so a copy without the field winning drops it (card survives, FSRS untouched; `tests/card-subject-id.test.js` KS-04).
 - Cards per subject (`src/utils/cardsOfSubject.js`): displays get `subjectCards` from `App.jsx`; a card is hidden only if its `projectId` belongs to another saved subject (old and orphaned cards stay visible). Block counters additionally require a matching `blockTitle` for cards without the active `projectId`. Saving, sync and rating use `state.flashcards` unchanged. `DELETE_PROJECT` also removes the cards with exactly that `projectId` (never cards without one; already orphaned cards are not cleaned up). „Meine Fächer“ gets all cards and shows due cards per subject by `projectId` only (cards without it are not counted).
+- Counters in `FlashcardScreen.jsx`: tiles, „1 / N“, queue and due cards all come from one list (`baseCards` = all cards, or only the subject of the tapped chip; tapping again clears it; „Alle“ includes mastered cards). The end screen only counts cards of this round (`activeQueue`). „N Karteikarten warten“ in `WeakSpotsScreen.jsx` counts due cards only. The AI's intro card „Überblick“ is not a learned concept: displays count with `learnedConcepts()` (`src/utils/learnedConcepts.js`), stored cards are unchanged (`tests/display-counts.test.js`).
 - Flashcard `difficulty`: the display level `'leicht' | 'mittel' | 'schwer'`. The FSRS number lives only in `fsrs.difficulty`. Cards saved before Dec 2026 may still hold a number in `difficulty`: read it with `displayDifficulty()` (`src/utils/cardDifficulty.js`), never rewrite it.
 - Exam/deadline dates (`goalDate`, `YYYY-MM-DD`): count days only with `daysUntilDate()` (`src/utils/examDays.js`, local calendar days). `new Date('YYYY-MM-DD')` is UTC and is off by one day in Germany.
 - Field names that come from the AI schema are snake_case (`visual_type`, `visual_data`, `pretest_question`, `why_question`, `subject_color`). Everything else is camelCase. The saved snapshot uses `projectName` / `materialName`, while state uses `topic` / `fileName`.
@@ -112,7 +115,7 @@ npm ci                 # install exactly what package-lock.json says (needs Node
 npm run dev            # frontend http://localhost:5173 + backend http://localhost:3001
 npm run build          # production build into dist/
 npm start              # run the server only (production mode needs NODE_ENV, DB_PATH, FRONTEND_URL)
-npm test               # 1252 tests in 110 files, no network, no API cost (Anthropic client is mocked)
+npm test               # 1279 tests in 112 files, no network, no API cost (Anthropic client is mocked)
 node --test tests/input-validation.test.js    # run one test file
 node scripts/golden-set-eval.mjs --quick --yes   # 10 REAL Claude calls (~5 cents) against the running dev server; without --yes it is a dry run. Measures F024 (misconceptions found / invented).
 ```
@@ -186,6 +189,7 @@ node scripts/golden-set-eval.mjs --quick --yes   # 10 REAL Claude calls (~5 cent
 - Text: `--text-primary`, `--text-secondary`
 - Meaning: `--green` (understood), `--amber` (warning), `--red` (an orange tone, real errors only)
 - Text on a gold surface is always `#1a1206`, never white.
+- Never append an alpha suffix to a colour that can be a token: `${color}cc` with `var(--gold)` is invalid CSS and the element becomes invisible (that hid the dashboard progress bar).
 - Contrast: small text needs 4.5:1 (WCAG AA). Never dim text with `opacity` (it stacks with parent opacity and ignores dusk mode); pick a lighter colour token instead. Text on amber (`--amber`) is `#1a1206`, never white (white is only 3.4:1).
 
 **No red.** Red triggers shame and shutdown in this audience. Gaps, wrong answers, "no idea", low retention, deadlines and bad grades are shown in gold, amber or neutral grey. `--red` is only for genuine failures (network, API) inside `.error-banner`. One existing exception is not a licence: YouTube's brand red in `YoutubePanel.jsx`.

@@ -786,6 +786,7 @@ export default function App() {
           // sonst zählt das Dashboard sie in den Gesamtwerten doppelt.
           projects={otherProjects}
           onViewFlashcards={handleViewFlashcards}
+          topic={state.topic}
           subjectColor={state.subjectColor}
           onSetSubjectColor={(color) => dispatch({ type: 'SET_SUBJECT_COLOR', payload: color })}
         />

@@ -80,7 +80,7 @@ function BreathPrimer({ onDone, onSkip }) {
           Einen Moment ankommen.
         </h1>
         <p style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
-          Ein einziger Atemzug — dann bist du bereit.
+          Ein einziger Atemzug – dann bist du bereit.
         </p>
       </div>
 
@@ -187,7 +187,7 @@ export default function FocusRitualPhase({ onDone, block, allBlocks, sessionStat
       {onBack && (
         <button
           onClick={onBack}
-          aria-label="Zurück zum Dashboard"
+          aria-label="Zurück zur Übersicht"
           title="Session beenden"
           style={{
             position: 'fixed',
@@ -228,7 +228,7 @@ export default function FocusRitualPhase({ onDone, block, allBlocks, sessionStat
                 Wie startest du gerade?
               </h1>
               <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '0' }}>
-                Ich passe die Session an — 1 Tipp.
+                Ich passe die Session an – 1 Tipp.
               </p>
             </div>
             {/* 2×2 Grid: besser lesbar als 3 enge Kacheln */}
@@ -356,7 +356,7 @@ export default function FocusRitualPhase({ onDone, block, allBlocks, sessionStat
                 {mood === 'focused' && 'Gut – heute gehen wir rein.'}
                 {mood === 'tired' && 'Passt. Dann heute kurz und einfach.'}
                 {mood === 'stressed' && 'Verstanden. Ich halte es übersichtlich.'}
-                {mood === 'overwhelmed' && 'Kein Problem — Schritt für Schritt.'}
+                {mood === 'overwhelmed' && 'Kein Problem – Schritt für Schritt.'}
                 {(mood === 'good' || mood === 'skip' || !mood) && 'Alles klar. Ich hab alles vorbereitet.'}
               </p>
             </div>
@@ -382,7 +382,7 @@ export default function FocusRitualPhase({ onDone, block, allBlocks, sessionStat
             )}
             {mood === 'focused' && (
               <p style={{ fontSize: '13px', color: 'var(--green)', textAlign: 'center', margin: '-8px 0 0', fontWeight: '500' }}>
-                Volle Tiefe — ich gehe heute mehr ins Detail.
+                Volle Tiefe – ich gehe heute mehr ins Detail.
               </p>
             )}
 
@@ -495,8 +495,8 @@ export default function FocusRitualPhase({ onDone, block, allBlocks, sessionStat
                   margin: '0 0 10px',
                 }}>
                   {(mood === 'tired' || mood === 'overwhelmed')
-                    ? 'Heute nicht — nächstes Mal'
-                    : 'Letzte Session — noch offen'}
+                    ? 'Heute nicht – nächstes Mal'
+                    : 'Letzte Session – noch offen'}
                 </p>
                 {!(mood === 'tired' || mood === 'overwhelmed') && (
                   <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: '0 0 10px', lineHeight: '1.5' }}>

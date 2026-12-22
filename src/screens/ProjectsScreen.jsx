@@ -44,7 +44,7 @@ export default function ProjectsScreen({ projects, allCards, onLoad, onNew, onDe
           <div style={{ textAlign: 'center' }}>
             <h1 style={{ fontSize: '22px', marginBottom: '8px' }}>Noch keine Fächer.</h1>
             <p style={{ color: 'var(--text-secondary)', fontSize: '15px', lineHeight: '1.6', margin: 0 }}>
-              Lade dein erstes Skript hoch — Lumo teilt es in lernbare Blöcke auf.
+              Lade dein erstes Skript hoch – Lumo teilt es in lernbare Blöcke auf.
             </p>
           </div>
           <button

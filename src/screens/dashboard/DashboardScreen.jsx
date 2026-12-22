@@ -6,6 +6,7 @@ import { getRecommendedBlock } from '../../utils/blockProgress.js';
 import { getBlockColor, pickerColors, COLOR_NAMES } from '../../utils/subjectColors.js';
 import { FREE_BLOCK_LIMIT, getRemainingFreeBlocks, isFreeLimitReached, isApproachingLimit } from '../../utils/planLimits.js';
 import { getDueCards } from '../../utils/fsrs.js';
+import { learnedConcepts } from '../../utils/learnedConcepts.js';
 import { daysUntilDate } from '../../utils/examDays.js';
 import { plural, blocksOf } from '../../utils/countTexts.js';
 import InstallBanner from '../../components/InstallBanner.jsx';
@@ -85,7 +86,7 @@ function BlockDot({ block, subjectColor }) {
   );
 }
 
-export default function DashboardScreen({ blocks, recommendedOrder, goalType, goalDate, sprintMode, onStartBlock, onNewProject, onViewWeakSpots, onViewProjects, onSettings, blocksAnalyzedTotal, flashcardsCount, onViewFlashcards, flashcards, projects, subjectColor, onSetSubjectColor }) {
+export default function DashboardScreen({ blocks, recommendedOrder, goalType, goalDate, sprintMode, onStartBlock, onNewProject, onViewWeakSpots, onViewProjects, onSettings, blocksAnalyzedTotal, flashcardsCount, onViewFlashcards, flashcards, projects, topic, subjectColor, onSetSubjectColor }) {
   const safeBlocks = (blocks || []).filter(Boolean);
   const [expandedBlock, setExpandedBlock] = useState(null);
   const [showColorPicker, setShowColorPicker] = useState(false);
@@ -108,7 +109,7 @@ export default function DashboardScreen({ blocks, recommendedOrder, goalType, go
       ...ap.flatMap(p => (p.blocks || []).filter(b => b.status === 'completed' && b.confidence === 'sicher')),
     ];
   }, [blocks, projects]);
-  const totalMasteredConcepts = allCompletedBlocks.reduce((sum, b) => sum + (b.cards?.length || 0), 0);
+  const totalMasteredConcepts = allCompletedBlocks.reduce((sum, b) => sum + learnedConcepts(b.cards).length, 0);
   const totalSessions = blocksAnalyzedTotal || 0;
 
   // Bewusst KEIN KI-Aufruf im Dashboard: früher wurde hier generateCards zum
@@ -274,6 +275,18 @@ export default function DashboardScreen({ blocks, recommendedOrder, goalType, go
         <h1 className="visually-hidden">Dein Lernplan</h1>
         <LumoMascot state={allDone ? 'complete' : 'idle'} />
 
+        {/* Welches Fach gerade offen ist – ohne Namen war das nach einem Fachwechsel nicht zu erkennen.
+            Höchstens zwei Zeilen: Ein Thema darf bis zu 500 Zeichen lang sein. */}
+        {topic && (
+          <p style={{
+            fontSize: '17px', fontWeight: '700', color: 'var(--text-primary)', margin: '0', lineHeight: '1.35',
+            maxWidth: '100%', textAlign: 'center', overflowWrap: 'anywhere', overflow: 'hidden',
+            display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
+          }}>
+            {topic}
+          </p>
+        )}
+
         {/* Gap 5 – "Heute X Blöcke — das ist genug"
             Konkurrenz-Lücke: Kein Wettbewerber kommuniziert eine explizite tägliche Norm.
             Problem: User sehen 8 offene Blöcke und fühlen sich verpflichtet, alle zu machen.
@@ -290,10 +303,10 @@ export default function DashboardScreen({ blocks, recommendedOrder, goalType, go
             textAlign: 'center',
           }}>
             {completed === 0
-              ? `${total} ${total === 1 ? 'Block' : 'Blöcke'} bereit · mach so viel du magst.`
+              ? `${total} ${total === 1 ? 'Block' : 'Blöcke'} bereit · mach so viel, wie du magst.`
               : completed >= 1 && completed < total
               ? `${completed} von ${total} erledigt · jeder weitere Block ist ein Bonus.`
-              : 'Stark — du bist durch für heute.'}
+              : 'Stark – du bist durch für heute.'}
           </p>
         )}
 
@@ -453,11 +466,10 @@ export default function DashboardScreen({ blocks, recommendedOrder, goalType, go
               <div style={{
                 height: '100%',
                 width: `${percent}%`,
-                background: percent === 100
-                  ? 'var(--green)'
-                  : `linear-gradient(90deg, ${projectColor}cc, ${projectColor})`,
+                // Volle Farbe ohne angehängte Deckkraft: Ohne gewählte Fachfarbe ist projectColor „var(--gold)“,
+                // und „var(--gold)cc“ ist ungültig – der Balken blieb unsichtbar.
+                background: percent === 100 ? 'var(--green)' : projectColor,
                 borderRadius: '8px',
-                boxShadow: percent > 0 ? `0 0 10px ${percent === 100 ? 'var(--green)' : projectColor}66` : 'none',
                 transition: 'width 0.8s cubic-bezier(0.34, 1.56, 0.64, 1)',
               }} />
             )}
@@ -731,7 +743,7 @@ export default function DashboardScreen({ blocks, recommendedOrder, goalType, go
                     )}
 
                     {/* Lernkarten-Konzepte falls Block bereits bearbeitet */}
-                    {b.cards?.length > 0 && (
+                    {learnedConcepts(b.cards).length > 0 && (
                       <div>
                         <p style={{
                           fontSize: '11px',
@@ -744,7 +756,7 @@ export default function DashboardScreen({ blocks, recommendedOrder, goalType, go
                           Gelernte Konzepte
                         </p>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
-                          {b.cards.map((card, i) => (
+                          {learnedConcepts(b.cards).map((card, i) => (
                             <div key={i} style={{
                               display: 'flex',
                               alignItems: 'center',
@@ -768,14 +780,14 @@ export default function DashboardScreen({ blocks, recommendedOrder, goalType, go
                     )}
 
                     {/* Fallback wenn weder Content noch Subtopics noch Cards */}
-                    {!b.content && !b.subtopics?.length && !b.cards?.length && (
+                    {!b.content && !b.subtopics?.length && !learnedConcepts(b.cards).length && (
                       <p style={{
                         fontSize: '13px',
                         color: 'var(--text-secondary)',
                         margin: '0',
                         fontStyle: 'italic',
                       }}>
-                        Die Themen siehst du während du lernst.
+                        Die Themen siehst du, während du lernst.
                       </p>
                     )}
 
@@ -879,7 +891,7 @@ export default function DashboardScreen({ blocks, recommendedOrder, goalType, go
               </p>
               <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '0' }}>
                 {dueCount > 0
-                  ? `Jetzt wiederholen — bevor du vergisst`
+                  ? `Jetzt wiederholen – bevor du vergisst`
                   : `${flashcardsCount} ${flashcardsCount === 1 ? 'Karte wartet' : 'Karten warten'} auf dich`}
               </p>
             </div>

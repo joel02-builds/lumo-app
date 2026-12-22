@@ -465,7 +465,7 @@ export default function ExplainChatPhase({ block, depth, onDone, onExit, timeRow
             margin: '6px 0 0',
             opacity: 0.65,
           }}>
-            Stell eine Frage — oder warte kurz, dann entsperrt es sich.
+            Stell eine Frage – oder warte kurz, dann entsperrt es sich.
           </p>
         )}
       </div>

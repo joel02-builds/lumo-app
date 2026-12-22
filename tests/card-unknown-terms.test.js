@@ -111,7 +111,6 @@ describe('UI', () => {
     assert.doesNotMatch(ui, /'Richtig!'/);
     assert.match(ui, /Kurz nachgefragt/);
     assert.match(ui, /\{answerBox && \(/); // Box zeigt die Erklärung, nie noch einmal feedback (answer-box.test.js)
-    assert.match(ui, /finalFeedback\.misconception && \(/);
     assert.doesNotMatch(ui, /var\(--red/);
     const count = (re) => (ui.match(re) || []).length;
     assert.equal(count(/setUnknownTerms\(/g), count(/setMisconception\(/g));

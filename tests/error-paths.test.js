@@ -85,7 +85,7 @@ it('EP-05 Texte', () => {
   const files = ['src/screens/session/CardLearningPhase.jsx', 'src/screens/session/CheckUnderstandingPhase.jsx'];
   const all = files.map(read).join('\n');
   assert.doesNotMatch(all, /Fehlvorstellung erkannt/);
-  assert.equal((all.match(/Ein Gedanke zum Nachschärfen/g) || []).length, 4);
+  assert.equal((all.match(/Ein Gedanke zum Nachschärfen/g) || []).length, 3); // Karte, Wiederholung, CHECK
   const map = read('src/screens/session/ConceptMapScreen.jsx');
   assert.ok(map.includes('Die Zusammenhänge konnte ich gerade nicht zeichnen.'));
   assert.doesNotMatch(map, /Concept Map konnte/);

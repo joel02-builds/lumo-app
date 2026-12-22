@@ -2,7 +2,7 @@
  * Tagesbudget erreicht → jeder KI-Weg zeigt die ruhige Meldung
  *
  *   BP-01  Erkennung: nur HTTP 503 mit genau der Meldung des Servers
- *   BP-02  Karten-Phase: Bewertung (Karte, Wiederholung, Gesamtblock, „Tiefer denken"), Hinweis,
+ *   BP-02  Karten-Phase: Bewertung (Karte, Wiederholung, „Tiefer denken"), Hinweis,
  *          Begriffserklärung und „Nein, nochmal" zeigen die Meldung
  *   BP-03  Bei Pause kein Urteil über die Antwort („Noch nicht ganz"); die Antwort-Box zeigt die Karte zum Selbstvergleich
  *   BP-04  Lernzettel (Screen und aufklappbar), Konzeptkarte und Karteikarten zeigen die Meldung
@@ -35,7 +35,6 @@ it('BP-02 Karten-Phase', () => {
   const s = cards();
   assert.match(s, /setFeedback\(pauseOr\(err, EVAL_FAILED_TEXT\)\)/);
   assert.match(s, /setRepeatFeedback\(pauseOr\(err, EVAL_FAILED_TEXT\)\)/);
-  assert.match(s, /setFinalFeedback\(\{ isGood: false, feedback: pauseOr\(err, 'Bewertung gerade nicht möglich\.'\) \}\)/);
   assert.match(s, /setWhyFeedback\(pauseOr\(err, 'Bewertung gerade nicht möglich\.'\)\)/);
   assert.match(s, /setHint\(pauseOr\(err, 'Ich geb dir einen Tipp:/);
   assert.match(s, /setTermExplanation\(pauseOr\(err, 'Ich kann diesen Begriff gerade nicht erklären\.'\)\)/);
@@ -80,7 +79,7 @@ it('BP-06 alle KI-Aufrufe der App sind erfasst', () => {
   }
   // youtube: Der Server fängt die Pause selbst ab und sucht ohne KI weiter – keine Meldung nötig.
   assert.deepEqual(found, {
-    analyzeMaterial: 1, getYoutubeVideos: 1, generateFlashcards: 1, generateCards: 1, evaluateCardAnswer: 4,
+    analyzeMaterial: 1, getYoutubeVideos: 1, generateFlashcards: 1, generateCards: 1, evaluateCardAnswer: 3,
     getUnderstandingHint: 2, explainTerm: 1, reexplain: 1, evaluateUnderstanding: 1, generateConceptMap: 1,
     explainChat: 2, generateLernzettel: 1,
   });

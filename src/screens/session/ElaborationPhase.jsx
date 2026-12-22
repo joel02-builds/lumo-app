@@ -118,7 +118,7 @@ export default function ElaborationPhase({ block, onDone, onSkip, onBack }) {
       {onBack && (
         <button
           onClick={onBack}
-          aria-label="Zurück zum Dashboard"
+          aria-label="Zurück zur Übersicht"
           title="Session beenden"
           style={{
             position: 'fixed',
@@ -176,7 +176,7 @@ export default function ElaborationPhase({ block, onDone, onSkip, onBack }) {
             rows={4}
             value={answer}
             onChange={(e) => setAnswer(e.target.value)}
-            placeholder="Stichworte, halbe Sätze, egal — alles hilft …"
+            placeholder="Stichworte, halbe Sätze, egal – alles hilft …"
             onKeyDown={(e) => {
               // Cmd/Ctrl+Enter submittiert
               if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
