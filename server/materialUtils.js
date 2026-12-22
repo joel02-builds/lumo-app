@@ -103,6 +103,29 @@ export function escapeLernmaterialTags(text) {
     .replace(/<lernmaterial>/gi, '&lt;lernmaterial>');
 }
 
+// Nur ganze Inhalte, die nichts sagen. Bewusst eine feste Liste und kein „enthält Platzhalter“: Echte kurze
+// Blöcke (auch über Platzhalter in Formeln) müssen bleiben.
+const PLACEHOLDER_CONTENT = new Set(['', 'platzhalter', 'placeholder']);
+const isPlaceholderBlock = (block) => typeof block?.content === 'string'
+  && PLACEHOLDER_CONTENT.has(block.content.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''));
+
+/**
+ * Sortiert Blöcke ohne echten Inhalt aus (live 22.12.2026: siebter Block mit content "Platzhalter", nicht in
+ * recommendedOrder). Anzahl und Reihenfolge passen danach zu den übrigen Blöcken. Ohne solche Blöcke bleibt die
+ * Antwort unverändert. Bleibt keiner übrig, lehnt validateAnalyzeData die Antwort ab (ruhige Meldung).
+ *
+ * @param {unknown} data — geparste analyze-Antwort
+ * @returns {unknown}
+ */
+export function dropPlaceholderBlocks(data) {
+  if (!Array.isArray(data?.blocks)) return data;
+  const blocks = data.blocks.filter((b) => !isPlaceholderBlock(b));
+  if (blocks.length === data.blocks.length) return data;
+  const ids = new Set(blocks.map((b) => b?.id));
+  const recommendedOrder = Array.isArray(data.recommendedOrder) ? data.recommendedOrder.filter((id) => ids.has(id)) : data.recommendedOrder;
+  return { ...data, blocks, totalBlocks: blocks.length, recommendedOrder };
+}
+
 /**
  * Minimale Strukturvalidierung der geparsten analyzeSchema-Antwort.
  *

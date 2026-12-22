@@ -39,4 +39,24 @@ describe('Bilder auf Karten', () => {
     const ok = { ...base, visual_type: 'list', visual_data: { title: 'T', items: ['a', 'b'] } };
     assert.equal(draw(safeVisual(ok)), draw(ok));
   });
+  // Live 22.12.2026: "comparison" nur mit leeren markers – es stand ein Kasten mit „A“ und „B“ ohne Inhalt da.
+  const EMPTY = {
+    comparison: [{ markers: [] }, { left_label: 'Links', right_label: 'Rechts', items: [] }, { items: ['', '  '] }],
+    timeline: [{}, { items: [] }], cause_effect: [{}, { items: [] }], list: [{ title: 'Nur Titel' }, { items: [] }],
+    process: [{}, { steps: [] }], analogy: [{ concept_label: 'Konzept', analogy_label: 'Bild' }],
+    spectrum: [{ markers: [] }, { left_label: 'wenig', right_label: 'viel', markers: [] }, { markers: [{ position: 40 }] }],
+  };
+  for (const [type, list] of Object.entries(EMPTY)) {
+    it(`${type} ohne Inhalt: kein Kasten`, () => {
+      for (const visual_data of list) assert.equal(draw(safeVisual({ ...base, visual_type: type, visual_data })), '', JSON.stringify(visual_data));
+    });
+  }
+  it('mit Inhalt bleibt jeder Typ sichtbar', () => {
+    const FULL = {
+      comparison: { items: ['x'] }, timeline: { items: ['x'] }, cause_effect: { items: ['x', 'y'] }, list: { items: ['x'] }, process: { steps: ['x'] },
+      analogy: { analogy_description: 'x' }, spectrum: { markers: [{ label: 'x', position: 0 }] },
+    };
+    for (const [visual_type, visual_data] of Object.entries(FULL)) assert.match(draw(safeVisual({ ...base, visual_type, visual_data })), />x</, visual_type);
+    assert.match(draw({ visual_type: 'spectrum', visual_data: { description: 'x', markers: [] } }), />x</);
+  });
 });

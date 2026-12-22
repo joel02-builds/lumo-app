@@ -64,8 +64,8 @@ export function lateSubject(state, action) {
  */
 export function guardedBlocksFor(state, action) {
   const type = action?.type;
-  // CONFIRM_MATERIAL und ADD_FLASHCARDS vergeben die Fach-Nummer über activeIdForWork (oben).
-  if (type === 'CONFIRM_MATERIAL') return lostFromStored(state);
+  // CONFIRM_MATERIAL, START_BLOCK und ADD_FLASHCARDS vergeben die Fach-Nummer über activeIdForWork (oben).
+  if (type === 'CONFIRM_MATERIAL' || type === 'START_BLOCK') return lostFromStored(state);
   // Verspätete Karten gehen in ihr altes Fach, ein neues entsteht dabei nie.
   if (type === 'ADD_FLASHCARDS' && lateSubject(state, action)) return 0;
   // Ohne neue Karte steigt der Reducer früh aus und legt kein Fach an.
