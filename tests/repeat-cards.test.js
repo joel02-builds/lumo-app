@@ -313,3 +313,79 @@ describe('Späte Antwort: Karten gehören dem Fach, aus dem der Aufruf kam (Gege
     assert.ok(grown > 50, `nur ${grown} Läufe mit neuen Karten`);
   });
 });
+
+describe('Frisches Fach: Nummer steht vor dem ersten Karten-Aufruf (live 22.12.2026, Nachtrag zu #126)', () => {
+  // Live: Block direkt aus der Analyse-Ansicht gestartet (START_BLOCK ohne CONFIRM_MATERIAL). Das Fach hatte beim
+  // Start des Aufrufs keine Nummer, „Neues Fach“ speicherte es unter einer, die Karten bekamen eine andere.
+  const stock = { id: 'p-b', topic: 'B', goalType: 'understand', blocks: [{ id: 1, title: 'Fotosynthese', status: 'completed' }], recommendedOrder: [1] };
+  const legacy = { ...stored('alt', 'Alt'), projectId: undefined, difficulty: 2.11810397, fsrs: { reps: 5, stability: 20.5, difficulty: 6.2 } };
+  const run = (state, actions) => actions.reduce(appReducer, state);
+  const START = { type: 'START_BLOCK', blockId: 1 };
+  const analysed = (over = {}) => run({ ...initialState, flashcards: [legacy], ...over }, [
+    { type: 'SET_MATERIAL', topic: 'Zelle', materialText: 'x' },
+    { type: 'ANALYSIS_SUCCESS', data: { subject: 'biologie', blocks: [{ id: 1, title: 'Zellmembran', content: 'Inhalt' }], recommendedOrder: [1] } },
+  ]);
+  const tick = () => new Promise((r) => setTimeout(r, 3)); // die Nummer ist die Uhrzeit: ohne Pause fiele der Fehler nicht auf
+
+  async function lateAnswer(start, leave) {
+    let release;
+    answer = () => new Promise((r) => { release = () => r(json({ data: { flashcards: [model('A'), model('B')] } })); });
+    const done = run(start, [START, { type: 'BLOCK_FINISHED', blockId: 1, status: 'grosse_luecken' }]);
+    const s = screen({ isRepeat: false, state: done, cards: done.flashcards });
+    await tick();
+    s.app.state = run(s.app.state, [{ type: 'RETURN_TO_DASHBOARD' }, { type: 'SAVE_CURRENT_PROJECT' }, ...leave]);
+    s.view.unmount();
+    await tick();
+    const before_ = s.app.state;
+    release(); await settle();
+    const own = before_.projects.find((p) => p.topic === 'Zelle');
+    return { state: s.app.state, before: before_, own, added: s.app.state.flashcards.slice(before_.flashcards.length) };
+  }
+  for (const [name, leave, active] of [
+    ['„Neues Fach“', [{ type: 'START_NEW_PROJECT' }], null],
+    ['ein vorhandenes Fach', [{ type: 'LOAD_PROJECT', payload: 'p-b' }], 'p-b'],
+  ]) {
+    it(`Wechsel zu ${name} während des Aufrufs: Karten tragen die Nummer des gespeicherten Fachs`, async () => {
+      const { state, before: before_, own, added } = await lateAnswer(analysed({ projects: [stock] }), leave);
+      assert.deepEqual(added.map((c) => c.projectId), [own.id, own.id]);
+      assert.equal(state.activeProjectId, active);
+      assert.equal(JSON.stringify(state.projects), JSON.stringify(before_.projects));
+      assert.equal(JSON.stringify(state.flashcards[0]), JSON.stringify(legacy), 'Altkarte unberührt');
+    });
+  }
+  it('START_BLOCK vergibt die Nummer einmal; Speichern übernimmt sie, ein zweiter Start ändert sie nicht', () => {
+    const s = run(analysed(), [START]);
+    assert.ok(s.activeProjectId);
+    const saved = run(s, [{ type: 'SAVE_CURRENT_PROJECT' }]);
+    assert.deepEqual([saved.projects.length, saved.projects[0].id, saved.activeProjectId], [1, s.activeProjectId, s.activeProjectId]);
+    assert.equal(run(saved, [START]).activeProjectId, s.activeProjectId);
+  });
+  it('alter gespeicherter Stand ohne Nummer: sie entsteht beim Blockstart, sonst ändert sich nichts', () => {
+    const old = { ...initialState, topic: 'Zelle', blocks: [block], flashcards: [legacy], activeProjectId: null };
+    const { activeProjectId, screen: _s, currentBlockId, ...rest } = run(old, [START]);
+    const { activeProjectId: _a, screen: _o, currentBlockId: _c, ...same } = old;
+    assert.ok(activeProjectId); assert.equal(currentBlockId, 1);
+    assert.equal(JSON.stringify(rest), JSON.stringify(same));
+  });
+  it('neu analysiert, die alte Nummer zeigt noch auf ein Fach mit erledigtem Block: der Blockstart nimmt eine neue', () => {
+    const s = run(analysed({ projects: [stock], activeProjectId: 'p-b' }), [START, { type: 'SAVE_CURRENT_PROJECT' }]);
+    assert.notEqual(s.activeProjectId, 'p-b');
+    assert.equal(JSON.stringify(s.projects[0]), JSON.stringify(stock));
+  });
+  it('200 zufällige Stände: Blockstart ändert keine Karte, kein Fach und keinen FSRS-Wert', () => {
+    let given = 0;
+    for (let n = 1; n <= 200; n++) {
+      let x = n; const r = () => (x = (x * 16807) % 2147483647) / 2147483647; const pick = (v) => v[Math.floor(r() * v.length)];
+      const flashcards = Array.from({ length: Math.floor(r() * 7) }, (_, i) => stored(`c${i}`, pick(['A', 'B']), {
+        projectId: pick([undefined, 'p-a', 'p-b']), aspect: pick([undefined, 'verstehen', 'anwenden']), difficulty: pick(['leicht', 1 + r() * 9]),
+        fsrs: pick([undefined, { reps: Math.floor(r() * 9), stability: r() * 40, difficulty: 1 + r() * 9, due: '2027-01-10T08:00:00.000Z' }]) }));
+      const state = { ...initialState, blocks: [{ ...block, status: pick(['not-started', 'in-progress', 'completed']) }], flashcards, projects: pick([[], [stock]]), activeProjectId: pick([null, 'p-a', 'p-b']) };
+      const once = appReducer(state, START);
+      assert.equal(JSON.stringify([once.flashcards, once.projects]), JSON.stringify([flashcards, state.projects]), `Startwert ${n}`);
+      assert.ok(once.activeProjectId, `Startwert ${n}`);
+      assert.deepEqual(appReducer(once, START), once, `Startwert ${n}: zweimal`);
+      if (once.activeProjectId !== state.activeProjectId) given++;
+    }
+    assert.ok(given > 50, `nur ${given} neue Nummern`);
+  });
+});

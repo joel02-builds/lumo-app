@@ -35,6 +35,7 @@ import {
   normalizeCardMisconception,
   escapeLernmaterialTags,
   validateAnalyzeData,
+  dropPlaceholderBlocks,
 } from './materialUtils.js';
 import {
   getAnalyzeSystem,
@@ -759,14 +760,14 @@ app.post('/api/analyze',
     }
     userContent.push({ type: 'text', text: textPrompt });
 
-    const data = await askLumo({ route: '/api/analyze',
+    const data = dropPlaceholderBlocks(await askLumo({ route: '/api/analyze',
       system: getAnalyzeSystem(goalType, Boolean(sprintMode)),
       userContent,
       schema: analyzeSchema,
       maxTokens: 8000,
       signal: clientAbortController.signal,  // H-03: Client-Abbruch weiterleiten
       knownFileTokens: pdfFileTokens > 0 ? pdfFileTokens : null,
-    });
+    }));
     req.socket?.off('close', onClientClose);
 
     // S-12d: Minimale Strukturvalidierung als Defense-in-Depth.
