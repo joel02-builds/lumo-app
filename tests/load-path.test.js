@@ -19,17 +19,18 @@ const buildSnapshot = new Function(`${appSource.slice(from, appSource.indexOf('\
 const realLs = globalThis.localStorage; const realIdb = globalThis.indexedDB;
 let ls, idb;
 beforeEach(() => {
-  ls = new Map(); idb = new Map(); ls.full = false;
+  ls = new Map(); idb = new Map(); ls.full = false; idb.broken = null;
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, writable: true, value: {
     getItem: (k) => ls.get(k) ?? null, removeItem: (k) => ls.delete(k),
     setItem(k, v) { if (ls.full) throw new DOMException('voll', 'QuotaExceededError'); ls.set(k, String(v)); },
   } });
   const later = (run) => { const req = {}; setTimeout(() => { req.result = run(); req.onsuccess?.({ target: req }); }, 1); return req; };
+  const fail = () => { const req = {}; setTimeout(() => req.onerror?.({ target: { error: new Error('nicht lesbar') } }), 1); return req; };
   const objectStore = () => ({
-    get: (k) => later(() => (idb.has(k) ? structuredClone(idb.get(k)) : undefined)),
+    get: (k) => (idb.broken === 'get' ? fail() : later(() => (idb.has(k) ? structuredClone(idb.get(k)) : undefined))),
     put: (v, k) => { const copy = structuredClone(v); return later(() => { idb.set(k, copy); }); },
   });
-  globalThis.indexedDB = { open: () => later(() => ({ close() {}, transaction: () => ({ objectStore }) })) };
+  globalThis.indexedDB = { open: () => (idb.broken === 'open' ? fail() : later(() => ({ close() {}, transaction: () => ({ objectStore }) }))) };
 });
 after(() => {
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, writable: true, value: realLs });
@@ -164,15 +165,35 @@ describe('LP-03 IndexedDB gilt weiter, wenn localStorage nicht der neuere Stand 
     page = await open();
     assert.ok(ids(page).includes('neu'));
   });
+  it('IndexedDB beim ersten Besuch nicht lesbar: der ältere localStorage-Stand gilt danach nicht als neuer', async () => {
+    for (const broken of ['open', 'get']) {
+      ls.clear();
+      seed(saved({ sessionsTotal: 1 }));
+      idb.set('lumo_v2', saved({ sessionsTotal: 9 }));
+      idb.broken = broken;
+      const page = await open();
+      page.dispatch({ type: 'SET_LEARNING_STYLE', learningStyle: 'examples' });
+      assert.equal(ls.has('lumo_idb_behind'), false, broken);
+      idb.broken = null;
+      // „get“: Hier ersetzt schon immer die Übernahme aus localStorage den IndexedDB-Stand (migrateFromLocalStorage).
+      if (broken === 'open') assert.equal((await open()).state.sessionsTotal, 9);
+    }
+  });
+  it('Backup-Import schreibt beide Speicher, auch wenn davor schon gespeichert wurde', async () => {
+    seed(saved());
+    const page = await open();
+    page.dispatch({ type: 'SET_LEARNING_STYLE', learningStyle: 'examples' });
+    await page.store.saveProjectAsync(saved({ sessionsTotal: 42 }));
+    assert.equal(JSON.parse(ls.get('lumo_project')).sessionsTotal, 42);
+    assert.equal((await open()).state.sessionsTotal, 42);
+  });
   it('späteres Speichern während des Schreibens: der Merker bleibt, bis der letzte Stand in IndexedDB steht', async () => {
     seed(twoSubjects());
     let page = await open();
     page.dispatch({ type: 'SET_LEARNING_STYLE', learningStyle: 'examples' });
     const writing = page.saveIdb();
     page.dispatch({ type: 'DELETE_PROJECT', payload: 'B' });
-    const local = ls.get('lumo_project');
-    await writing;
-    ls.set('lumo_project', local);
+    await writing; // schreibt zuletzt auch localStorage: Der neuere Stand dort muss bleiben
     page = await open();
     assert.deepEqual(page.state.projects.map((x) => x.id), ['A']);
   });

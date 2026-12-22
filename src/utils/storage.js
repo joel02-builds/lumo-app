@@ -65,7 +65,7 @@ async function idbGet(key) {
       req.onerror = (e) => reject(e.target.error);
     });
   } catch {
-    return null;
+    return undefined; // nicht lesbar (null = gelesen, aber leer)
   }
 }
 
@@ -202,25 +202,18 @@ async function migrateFromLocalStorage() {
  * Reihenfolge: IDB → localStorage-Migration → null
  */
 export async function loadProjectAsync() {
-  try {
-    return await readNewestProject();
-  } finally {
-    idbKnown = true;
-  }
-}
-
-async function readNewestProject() {
   // 0. localStorage ist nachweislich neuer. Ein Stand ohne Wert gewinnt nie gegen IndexedDB.
   // Sofort gelesen, vor jedem await: Der erste Speicher-Effekt der App läuft, während wir auf IDB warten.
   if (lsGet(IDB_BEHIND_KEY)) {
     const local = loadProjectSync();
-    if (local) return local;
+    if (local) { idbKnown = true; return local; }
   }
 
   // 1. IDB versuchen
   let data = null;
   try {
     data = await idbGet(IDB_KEY);
+    if (data !== undefined) idbKnown = true; // nur nach echtem Lesen, sonst gälte ein alter Stand als neuer
   } catch { /* IDB nicht verfügbar */ }
 
   // 2. Wenn IDB leer: aus localStorage migrieren
@@ -253,6 +246,7 @@ export function loadProjectSync() {
 export async function saveProjectAsync(data) {
   if (writesBlocked) return true; // beim Löschen der lokalen Daten: nichts zurückschreiben
   // IDB (primär)
+  const seen = behind;
   const idbOk = await idbSet(IDB_KEY, data);
   if (idbOk) {
     idbKnown = true;
@@ -262,7 +256,9 @@ export async function saveProjectAsync(data) {
     }
   }
 
-  // localStorage (Fallback/Sicherheitskopie)
+  // localStorage (Fallback/Sicherheitskopie), außer es kam während des Wartens ein neuerer Stand dazu:
+  // Der steht dort schon, und dieser hier brächte z. B. eine eben gelöschte Karte zurück.
+  if (behind !== seen) return idbOk;
   try {
     localStorage.setItem(LS_KEY, JSON.stringify(data));
   } catch {
