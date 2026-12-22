@@ -698,7 +698,9 @@ export default function App() {
       {!isWelcomeScreen && (
         <nav aria-label="Lumo Startseite" hidden={state.screen === SCREENS.SESSION && sessionHasOwnHeader}>
           <LumoWordmark
-            onClick={() => dispatch({ type: 'RETURN_TO_DASHBOARD' })}
+            // Während der Analyse derselbe Ausweg wie „Zurück zur Übersicht“: Ohne Abbruch legte die späte Antwort
+            // ihre Blöcke unter das inzwischen geöffnete Fach (tests/leave-analysis.test.js).
+            onClick={() => (state.screen === SCREENS.ANALYZING ? handleLeaveAnalysis() : dispatch({ type: 'RETURN_TO_DASHBOARD' }))}
             hidden={state.screen === SCREENS.SESSION && sessionHasOwnHeader}
           />
         </nav>
