@@ -217,6 +217,14 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
     return () => clearTimeout(timer);
   }, [cardsLoaded]);
 
+  // Späte KI-Antworten: Hinweis, neue Erklärung und „Tiefer denken“ gelten nur für die Karte, auf der gefragt wurde,
+  // eine Begriffs-Erklärung nur für den zuletzt angetippten Begriff. Vorher stand die Antwort zur vorigen Karte unter
+  // der nächsten (tests/late-answers.test.js).
+  const cardIndexRef = useRef(currentIndex);
+  cardIndexRef.current = currentIndex;
+  const termRequestRef = useRef(0);
+  const sameCardCheck = () => { const asked = currentIndex; return () => cardIndexRef.current === asked; };
+
   const currentCard = cards[currentIndex];
   const isLast = currentIndex === cards.length - 1;
   const answerBox = answerBoxText({ isGood: isGoodAnswer, evalFailed, card: currentCard });
@@ -331,17 +339,18 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
 
   async function handleNoIdea() {
     if (hintLoading) return;
+    const sameCard = sameCardCheck();
     setHintLoading(true);
     try {
       const result = await lumoApi.getUnderstandingHint({
         blockTitle: block.title,
         blockContent: currentCard.explanation,
       });
-      setHint(result.hint);
+      if (sameCard()) setHint(result.hint);
     } catch (err) {
-      setHint(pauseOr(err, 'Ich geb dir einen Tipp: Was ist die eine Sache, die du dir merken musst?'));
+      if (sameCard()) setHint(pauseOr(err, 'Ich geb dir einen Tipp: Was ist die eine Sache, die du dir merken musst?'));
     } finally {
-      setHintLoading(false);
+      if (sameCard()) setHintLoading(false);
     }
   }
 
@@ -385,6 +394,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
     setWhyAnswer('');
     setWhyMode(false);
     setWhyFeedback('');
+    setWhySending(false);
     setShowYoutube(false);
     setAnimating(false);
   }
@@ -538,6 +548,9 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
       setTermExplanation('');
       return;
     }
+    termRequestRef.current += 1;
+    const request = termRequestRef.current;
+    const isLatest = () => termRequestRef.current === request;
     setActiveTerm(term);
     setTermLoading(true);
     setTermExplanation('');
@@ -547,11 +560,11 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
         blockTitle: block.title,
         blockContext: currentCard.explanation,
       });
-      setTermExplanation(result.explanation);
+      if (isLatest()) setTermExplanation(result.explanation);
     } catch (err) {
-      setTermExplanation(pauseOr(err, 'Ich kann diesen Begriff gerade nicht erklären.'));
+      if (isLatest()) setTermExplanation(pauseOr(err, 'Ich kann diesen Begriff gerade nicht erklären.'));
     } finally {
-      setTermLoading(false);
+      if (isLatest()) setTermLoading(false);
     }
   }
 
@@ -1488,6 +1501,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
                     </button>
                     <button
                       onClick={async () => {
+                        const sameCard = sameCardCheck();
                         setClickedCheck(false);
                         setReexplaining(true);
                         try {
@@ -1496,12 +1510,13 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
                             originalExplanation: currentCard.explanation,
                             blockTitle: block.title,
                           });
-                          setAlternativeExplanation(result.reply);
+                          if (sameCard()) setAlternativeExplanation(result.reply);
                         } catch (err) {
                           // Fallback: einfach zurück zur Originalerklärung
+                          if (!sameCard()) return;
                           if (isBudgetPause(err)) setPauseNote(BUDGET_PAUSE_MESSAGE);
                         } finally {
-                          setReexplaining(false);
+                          if (sameCard()) setReexplaining(false);
                         }
                       }}
                       disabled={reexplaining}
@@ -1863,16 +1878,17 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
                   <button
                     onClick={async () => {
                       if (!whyAnswer.trim() || whySending) return;
+                      const sameCard = sameCardCheck();
                       setWhySending(true);
                       try {
                         const result = await lumoApi.evaluateCardAnswer(whyEvaluationPayload(currentCard, whyAnswer));
-                        setWhyFeedback(result.feedback);
+                        if (sameCard()) setWhyFeedback(result.feedback);
                       } catch (err) {
                         // Kein erfundenes Feedback bei API-Fehler (wie bei den
                         // anderen Bewertungen in dieser Datei).
-                        setWhyFeedback(pauseOr(err, 'Bewertung gerade nicht möglich.'));
+                        if (sameCard()) setWhyFeedback(pauseOr(err, 'Bewertung gerade nicht möglich.'));
                       } finally {
-                        setWhySending(false);
+                        if (sameCard()) setWhySending(false);
                       }
                     }}
                     disabled={!whyAnswer.trim() || whySending}
