@@ -91,7 +91,7 @@ export default function SessionSummaryScreen({ block, evaluation, onContinue, on
             textAlign: 'center',
             margin: '-4px 0 0',
           }}>
-            Tipp: Abwechslungsreiches Lernen festigt Wissen besser als alles hintereinander.
+            Tipp: Zwischendurch das Thema zu wechseln kann beim Behalten helfen.
           </p>
         )}
 
@@ -198,7 +198,7 @@ export default function SessionSummaryScreen({ block, evaluation, onContinue, on
               color: 'var(--gold)',
               margin: '0 0 6px',
             }}>
-              Als nächstes
+              Als Nächstes
             </p>
             <p style={{
               fontSize: '16px',

@@ -185,7 +185,8 @@ export default function WeakSpotsScreen({ blocks, flashcards, onBack, onStartBlo
               const isWeak = b.status === 'completed' && (b.confidence === 'unsicher' || b.confidence === 'grosse_luecken');
               const isStrong = b.status === 'completed' && b.confidence === 'sicher';
               const conceptCount = learnedConcepts(b.cards).length;
-              const pct = conceptCount > 0
+              // Erst nach dem Abschluss gibt es eine Einschätzung – vorher stand „Offen“ neben 100 %.
+              const pct = b.status === 'completed' && conceptCount > 0
                 ? clampPercent(Math.round(((conceptCount - (b.uncertainPoints?.length || 0)) / conceptCount) * 100))
                 : null;
 

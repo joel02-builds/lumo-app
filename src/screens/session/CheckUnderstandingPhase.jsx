@@ -14,7 +14,7 @@ import { lumoApi } from '../../api/lumo.js';
 const MAX_EXPLANATION_CHARS = 2000;
 const SHOW_COUNTER_FROM = 1800;
 
-export default function CheckUnderstandingPhase({ block, onDone, onExit, timeRow }) {
+export default function CheckUnderstandingPhase({ block, onDone, onExit, onReviewCards, timeRow }) {
   const [answer, setAnswer] = useState('');
   const [hint, setHint] = useState('');
   const [hintLoading, setHintLoading] = useState(false);
@@ -280,7 +280,7 @@ export default function CheckUnderstandingPhase({ block, onDone, onExit, timeRow
         {timeRow}
         <LumoMascot state="learning" />
         <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '0 0 4px' }}>
-          Lumo hört zu. Kein Zurückschauen.
+          {onReviewCards ? 'Du machst da weiter, wo du aufgehört hast.' : 'Lumo hört zu. Kein Zurückschauen.'}
         </p>
         <h1 style={{ fontSize: '22px', lineHeight: '1.3' }}>
           Stell dir vor, du erklärst es deinem besten Freund.<br />Was würdest du sagen?
@@ -350,6 +350,12 @@ export default function CheckUnderstandingPhase({ block, onDone, onExit, timeRow
           {!hint && (
             <button className="text-link" onClick={handleNoIdea} disabled={submitting || hintLoading}>
               {hintLoading ? 'Ich denke …' : 'Zeig mir einen Einstieg'}
+            </button>
+          )}
+          {/* Nur nach einer Pause: Dann ist das Lernen eine Weile her. Direkt nach den Karten bleibt es beim freien Abruf. */}
+          {onReviewCards && (
+            <button className="text-link" onClick={onReviewCards} disabled={submitting || hintLoading}>
+              Karten nochmal ansehen
             </button>
           )}
           {/* Ausweg wie in der Kartenphase: Der Block bleibt offen, die Karten-Bewertungen sind schon gespeichert.
