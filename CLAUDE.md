@@ -117,7 +117,7 @@ npm ci                 # install exactly what package-lock.json says (needs Node
 npm run dev            # frontend http://localhost:5173 + backend http://localhost:3001
 npm run build          # production build into dist/
 npm start              # run the server only (production mode needs NODE_ENV, DB_PATH, FRONTEND_URL)
-npm test               # 1339 tests in 116 files, no network, no API cost (Anthropic client is mocked)
+npm test               # 1348 tests in 117 files, no network, no API cost (Anthropic client is mocked)
 node --test tests/input-validation.test.js    # run one test file
 node scripts/golden-set-eval.mjs --quick --yes   # 10 REAL Claude calls (~5 cents) against the running dev server; without --yes it is a dry run. Measures F024 (misconceptions found / invented).
 ```
@@ -160,6 +160,7 @@ node scripts/golden-set-eval.mjs --quick --yes   # 10 REAL Claude calls (~5 cent
 - `/api/analyze` drops blocks without real content (`dropPlaceholderBlocks` in `server/materialUtils.js`: empty or exactly „Platzhalter“/„Placeholder“, a fixed list, never "contains") and then fits `totalBlocks` and `recommendedOrder`. No block left → the calm standard error, nothing counted (`tests/placeholder-blocks.test.js`).
 - Block count (`ANALYZE_SYSTEM`): follows concepts AND amount of material. Very short pasted text (about 100–200 words) gets 2–3 blocks and 5–10 minutes each; not for PDFs or a topic without material. Merging must not drop content. Counts stay in the prompt, never in the schema. Measured in `docs/MESSUNG-2026-12-22.md` with `scripts/analyze-blocks-eval.mjs` (real calls, dry run without `--yes`): short texts fit, one of 27 core contents of the long text was missing.
 - Every way out of the running analysis must go through `handleLeaveAnalysis` (it aborts the request); the wordmark does too. Otherwise the late answer puts its blocks under the subject opened meanwhile (`tests/leave-analysis.test.js`, runs the real `App.jsx` with `tests/helpers/hooksApp.js`).
+- Late AI answers: the answer may only land where it was asked for. Protect every call in one of four ways: abort on leaving (`startCardRequest`), name the subject from the start of the call (`projectId`), check that the same card/term is still open (`CardLearningPhase.jsx`, `sameCardCheck`), or keep it only in the screen that asked. A new call in `src/api/lumo.js` or a new call site makes `tests/late-answers.test.js` (SA-08) fail until it is classified there.
 - `CardVisual.jsx` draws no box when a visual has no content (`hasContent`; titles and axis labels alone do not count).
 - Client side: every AI route in `src/api/lumo.js` passes its answer through a check in `src/utils/aiResponse.js` (right fields, non-empty). An empty or malformed answer becomes the calm standard error, never a crash or a half-filled screen (`tests/ai-response-shape.test.js`). A new route needs its own check there.
 - When an AI call fails, **never invent a result** (no "isGood: true", no word-count grading). Show the error or a neutral message.
