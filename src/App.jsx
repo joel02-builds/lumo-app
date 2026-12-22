@@ -715,7 +715,7 @@ export default function App() {
           sprintMode={state.sprintMode}
           examResult={state.examResult}
           examResultAskedAt={state.examResultAskedAt}
-          onStartBlock={(blockId) => dispatch({ type: 'START_BLOCK', blockId })}
+          onStartBlock={(blockId) => dispatchGuarded({ type: 'START_BLOCK', blockId })}
           onGoToDashboard={() => dispatch({ type: 'RETURN_TO_DASHBOARD' })}
           onNewProject={handleNewProject}
           onAskExamResult={() => dispatch({ type: 'VIEW_EXAM_RESULT' })}
@@ -763,7 +763,7 @@ export default function App() {
           subject={state.blocks[0]?.subject}
           onStart={handleStart}
           onReanalyze={() => runAnalysis(state.goalType, state.goalDate, state.sprintMode)}
-          onStartBlock={(blockId) => dispatch({ type: 'START_BLOCK', blockId })}
+          onStartBlock={(blockId) => dispatchGuarded({ type: 'START_BLOCK', blockId })}
         />
       )}
 
@@ -774,7 +774,7 @@ export default function App() {
           goalType={state.goalType}
           goalDate={state.goalDate}
           sprintMode={state.sprintMode}
-          onStartBlock={(blockId) => dispatch({ type: 'START_BLOCK', blockId })}
+          onStartBlock={(blockId) => dispatchGuarded({ type: 'START_BLOCK', blockId })}
           onNewProject={handleNewProject}
           onViewWeakSpots={() => dispatch({ type: 'VIEW_WEAK_SPOTS' })}
           onViewProjects={handleViewProjects}
@@ -832,7 +832,7 @@ export default function App() {
           blocks={state.blocks}
           flashcards={subjectCards}
           onBack={() => dispatch({ type: 'RETURN_TO_DASHBOARD' })}
-          onStartBlock={(blockId) => dispatch({ type: 'START_BLOCK', blockId })}
+          onStartBlock={(blockId) => dispatchGuarded({ type: 'START_BLOCK', blockId })}
           onViewFlashcards={handleViewFlashcards}
         />
       )}

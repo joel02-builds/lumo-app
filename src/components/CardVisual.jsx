@@ -1,7 +1,17 @@
+// Ohne Inhalt kein Kasten (live 22.12.2026: Vergleich nur mit leeren markers zeigte „A“ und „B“). Überschriften
+// und Achsen allein zählen nicht als Inhalt.
+const hasText = (v) => typeof v === 'string' && v.trim() !== '';
+function hasContent(type, d) {
+  if (type === 'process') return d.steps?.some(hasText);
+  if (type === 'analogy') return hasText(d.concept_description) || hasText(d.analogy_description);
+  if (type === 'spectrum') return hasText(d.description) || d.markers?.some((m) => hasText(m.label));
+  return d.items?.some(hasText);
+}
+
 export default function CardVisual({ visual_type, visual_data, subjectColor }) {
   const color = subjectColor || '#D4A843';
 
-  if (!visual_type || visual_type === 'none' || !visual_data) return null;
+  if (!visual_type || visual_type === 'none' || !visual_data || !hasContent(visual_type, visual_data)) return null;
 
   const baseStyle = {
     width: '100%',

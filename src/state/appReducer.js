@@ -326,8 +326,12 @@ export function appReducer(state, action) {
       return { ...state, error: null };
 
     case 'START_BLOCK':
+      // Spätestens hier hat das Fach seine Nummer: Aus der Analyse-Ansicht („Jetzt starten“) führt der Weg an
+      // CONFIRM_MATERIAL vorbei. Ohne Nummer bekamen späte Karten eine eigene, die zu keinem Fach gehört
+      // (live 22.12.2026). SAVE_CURRENT_PROJECT übernimmt dieselbe.
       return {
         ...state,
+        activeProjectId: activeIdForWork(state).id,
         currentBlockId: action.blockId,
         screen: SCREENS.SESSION,
         blocks: state.blocks.map((b) =>
