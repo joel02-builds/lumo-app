@@ -24,8 +24,9 @@ before(async () => {
   ({ default: WeakSpotsScreen } = await vite.ssrLoadModule('/src/screens/WeakSpotsScreen.jsx'));
   ({ appReducer, initialState } = await vite.ssrLoadModule('/src/state/appReducer.js'));
   globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  globalThis.window = {};
 });
-after(async () => { globalThis.document = real.document; await vite.close(); });
+after(async () => { globalThis.document = real.document; if (real.window === undefined) delete globalThis.window; else globalThis.window = real.window; await vite.close(); });
 
 const inDays = (n) => new Date(Date.now() + n * 86400000).toISOString();
 const card = (id, extra = {}) => {
@@ -109,14 +110,24 @@ describe('Karteikarten: Abschluss nennt nur Karten dieser Runde', () => {
     const s = cardsScreen([card('a'), mastered('m1'), mastered('m2'), card('w1', old), card('w2', old)]);
     s.rate(later(3));
     assert.match(s.text(), /1 Karte bewertet\./);
-    assert.doesNotMatch(s.text(), /gemeistert/); assert.doesNotMatch(s.text(), /mit niedrigem Retention/);
+    assert.doesNotMatch(s.text(), /gemeistert/); assert.doesNotMatch(s.text(), /noch wackelig/);
   });
-  it('„morgen wieder fällig“ zählt Karten dieser Runde, die bis morgen Abend dran sind', () => {
-    const s = cardsScreen([card('a'), card('b'), card('c'), card('fremd', { due: inDays(1) })]);
-    s.rate(later(0.002)); s.rate(later(1)); s.rate(later(9));
-    assert.match(s.text(), /2 Karten sind morgen wieder fällig\./);
-    const t = cardsScreen([card('a'), card('fremd', { due: inDays(1) })]); t.rate(later(9));
-    assert.doesNotMatch(t.text(), /morgen wieder fällig/); assert.match(t.text(), /Alle Karten dieser Runde sind auf dem neuesten Stand/);
+  // Kalendertage statt Stunden, damit der Test auch kurz vor Mitternacht stimmt
+  const dayAt = (n, h, m = 0, sec = 0, ms = 0) => { const d = new Date(); d.setDate(d.getDate() + n); d.setHours(h, m, sec, ms); return d.toISOString(); };
+  const at = (due) => ({ nextReview: due, retrievability: 1, fsrs: { ...card('x').fsrs, due, last_review: inDays(0) } });
+  it('„morgen wieder fällig“ nur für Karten dieser Runde, die morgen dran sind; heute noch fällige eigens', () => {
+    const s = cardsScreen(['a', 'b', 'c', 'd', 'e'].map((id) => card(id)).concat(card('fremd', { due: dayAt(1, 12) })));
+    s.rate(at(dayAt(0, 23, 59, 59, 999))); s.rate(at(dayAt(1, 0))); s.rate(at(dayAt(1, 23, 59, 59, 999))); s.rate(at(dayAt(2, 0))); s.rate(at(dayAt(9, 12)));
+    assert.match(s.text(), /2 Karten sind morgen wieder fällig\./); assert.match(s.text(), /1 Karte ist heute nochmal dran\./);
+    assert.doesNotMatch(s.text(), /auf dem neuesten Stand/);
+  });
+  it('nur heute noch fällig: kein „morgen“ und kein „auf dem neuesten Stand“', () => {
+    const s = cardsScreen([card('a')]); s.rate(at(dayAt(0, 23, 59, 59, 999)));
+    assert.match(s.text(), /1 Karte ist heute nochmal dran\./); assert.doesNotMatch(s.text(), /morgen wieder|neuesten Stand/);
+  });
+  it('nichts bis morgen: „auf dem neuesten Stand“', () => {
+    const t = cardsScreen([card('a'), card('fremd', { due: dayAt(1, 12) })]); t.rate(at(dayAt(9, 12)));
+    assert.doesNotMatch(t.text(), /wieder fällig|nochmal dran/); assert.match(t.text(), /Alle Karten dieser Runde sind auf dem neuesten Stand/);
   });
   it('gemeistert in dieser Runde wird genannt', () => {
     const s = cardsScreen([card('a'), mastered('m1')]); s.rate(later(60, { status: 'mastered' }));
@@ -135,6 +146,13 @@ describe('Lernstand', () => {
     assert.doesNotMatch(none, /wartet|warten/); assert.match(none, /Karteikarten ansehen/);
     assert.doesNotMatch(draw([]), /Karteikarte/);
   });
+  it('offener Block mit Karten: „Offen“ ohne Prozentkreis; erledigte zeigen ihn weiter', () => {
+    const cards = [{ concept: 'Membran' }, { concept: 'Kern' }];
+    const rings = (b) => elements(mount(WeakSpotsScreen, { blocks: [b], flashcards: [], onBack() {}, onStartBlock() {}, onViewFlashcards() {} }).tree).filter((e) => e.type?.name === 'MasteryRing').slice(1).map((e) => e.props.percent);
+    for (const status of ['not-started', 'in-progress']) assert.deepEqual(rings(block(1, { status, cards })), [], status);
+    assert.match(draw([], [block(1, { status: 'in-progress', cards })]), /– Offen/);
+    assert.deepEqual(rings(done(1, { cards, uncertainPoints: ['x'] })), [50]);
+  });
 });
 
 describe('Übersicht', () => {
@@ -146,6 +164,30 @@ describe('Übersicht', () => {
       const s = fill(dash(blocks));
       assert.equal(s.background, want);
       assert.doesNotMatch(JSON.stringify(s), /var\([^)]*\)[0-9a-f]/i, 'an eine Variable lässt sich keine Deckkraft anhängen');
+    }
+  });
+  it('„Karten warten“ nur bei fälligen Karten; der Weg zu den Karten bleibt', () => {
+    const show = (flashcards) => textOf(dash([block(1)], { flashcards, flashcardsCount: flashcards.length }).tree);
+    const none = show([card('a', { due: inDays(4) }), card('b', { due: inDays(9) })]);
+    assert.doesNotMatch(none, /Karten? wart/); assert.match(none, /Karteikarten ansehen/); assert.match(none, /Gerade ist keine fällig\./);
+    const some = show([card('a'), card('b', { due: inDays(9) })]);
+    assert.match(some, /1 Karte heute fällig/); assert.doesNotMatch(some, /keine fällig/);
+  });
+  it('keine Farbe mit angehängter Deckkraft an einer Variablen: Übersicht (mit Termin) und Bewertungsknöpfe', () => {
+    const bad = /var\(--[^)]*\)[0-9a-f]{2}/i; const styles = (tree) => JSON.stringify(elements(tree).map((e) => e.props?.style).filter(Boolean));
+    const inCal = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+    for (const n of [2, 5, 20]) for (const extra of [{}, { subject_color: '#4CAF82' }]) {
+      const s = styles(dash([block(1, extra)], { goalType: 'exam', goalDate: inCal(n), onSetSubjectColor() {} }).tree);
+      assert.doesNotMatch(s, bad, `${n} Tage`); assert.match(s, /0 0 14px color-mix\(/);
+    }
+    const s = cardsScreen([card('a')]); const { type, props } = s.current();
+    const one = mount(type, props); const flip = elements(one.tree).find((e) => /Tippe zum Aufdecken/.test(textOf(e)) && e.props?.onClick); flip.props.onClick();
+    assert.match(textOf(one.tree), /Keine Ahnung/); assert.doesNotMatch(styles(one.tree), bad); assert.match(styles(one.tree), /1px solid color-mix\(/);
+    // Wächter: Eine Farbe, die eine Variable sein kann, bekommt nirgends eine Hex-Endung
+    const walk = (dir) => readdirSync(dir).flatMap((f) => { const p = `${dir}/${f}`; return statSync(p).isDirectory() ? walk(p) : p.endsWith('.jsx') ? [p] : []; });
+    for (const f of walk(`${root}src`)) {
+      const src = readFileSync(f, 'utf8');
+      for (const [, name] of src.matchAll(/const (\w+) = [^;\n]*'var\(--/g)) assert.ok(!new RegExp(`\\$\\{${name}\\}[0-9a-fA-F]{2}\\b`).test(src), `${f}: ${name}`);
     }
   });
   it('Name des aktiven Fachs steht sichtbar da; ohne Namen steht nichts', () => {
@@ -185,6 +227,8 @@ describe('Texte', () => {
   it('einzelne Formulierungen', () => {
     const joined = ui().map(([, s]) => s).join('\n');
     assert.doesNotMatch(joined, /Zurück zum Dashboard|Button aktiv|stärkt das Gedächtnis stärker/);
+    assert.doesNotMatch(joined, /Als nächstes|niedrigem Retention|hast drangeblieben|stärkt das Langzeitgedächtnis|festigt Wissen besser|am meisten\./);
+    assert.match(joined, /Du bist drangeblieben\./); assert.doesNotMatch(readFileSync(`${root}server/prompts.js`, 'utf8'), /hast drangeblieben/);
     assert.match(joined, /Zurück zur Übersicht/); assert.match(joined, /Themen werden gemischt – das kann beim Behalten helfen\./);
     assert.match(joined, /Stell dir vor, du erklärst es deinem besten Freund\./); assert.match(joined, /schreib einfach, was du weißt/); assert.match(joined, /Sag mir, was du dir wünschst/);
   });

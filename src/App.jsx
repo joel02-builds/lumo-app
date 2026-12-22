@@ -633,6 +633,11 @@ export default function App() {
     }
   }, [state.flashcards, state.activeProjectId, currentBlock?.id, currentBlock?.title]);
 
+  // Kartenphase fertig: Nach einer Pause geht der Block bei CHECK weiter (appReducer.js, CARDS_DONE)
+  const handleCardsDone = useCallback(() => {
+    dispatch({ type: 'CARDS_DONE', blockId: currentBlock?.id });
+  }, [currentBlock?.id]);
+
   const handleExamResultDone = useCallback((result) => {
     dispatch({ type: 'SET_EXAM_RESULT', payload: result });
     dispatch({ type: 'RETURN_TO_DASHBOARD' });
@@ -853,6 +858,7 @@ export default function App() {
           onAddFlashcards={(cards, projectId) => dispatchGuarded({ type: 'ADD_FLASHCARDS', payload: cards, projectId })}
           onRecordCompletion={handleRecordCompletion}
           onSaveCardResults={handleSaveCardResults}
+          onCardsDone={handleCardsDone}
           onSaveCards={(cards) => dispatch({ type: 'SAVE_BLOCK_CARDS', payload: { blockId: currentBlock.id, cards } })}
           onPause={() => dispatch({ type: 'RETURN_TO_DASHBOARD' })}
           onHeaderVisibilityChange={setSessionHasOwnHeader}

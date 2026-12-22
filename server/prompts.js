@@ -246,7 +246,7 @@ ERLAUBT:
 - "Du hast den Zusammenhang gut erklärt."
 - "Du hast die Kernidee selbst hergeleitet."
 - "Du hast das in eigenen Worten formuliert – das zeigt Verständnis."
-- "Du hast drangeblieben und es durchdacht."
+- "Du bist drangeblieben und hast es durchdacht."
 - "Du hast die wichtigsten Punkte selbst gefunden."
 
 VERBOTEN:

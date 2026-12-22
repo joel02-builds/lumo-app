@@ -100,6 +100,15 @@ function completedCounts(s) {
   return counts;
 }
 
+// Blöcke, bei denen die Karten schon bewertet sind und nur CHECK fehlt (cardsDone), je Fach.
+function pausedKeys(s) {
+  const keys = new Set();
+  const add = (id, blocks) => list(blocks).forEach((b) => { if (b.cardsDone && b.status !== 'completed') keys.add(`${id}|${blockKey(b)}`); });
+  add(s?.activeProjectId || '', s?.blocks);
+  for (const p of list(s?.projects)) add(p.id, p.blocks);
+  return keys;
+}
+
 export function keepProgress(winner, loser) {
   if (!winner || !loser) return winner || loser;
   // Ergänzt wird nur, was dem Gewinner wirklich fehlt. Sonst würde ein zweites Fach mit gleichen Blocktiteln
@@ -114,13 +123,19 @@ export function keepProgress(winner, loser) {
     }
   }
 
+  const paused = pausedKeys(loser);
   let changed = false;
-  const fill = (blocks) => {
+  const fill = (blocks, subjectId) => {
     if (!Array.isArray(blocks)) return blocks;
     let touched = false;
     const next = blocks.map((b) => {
       const other = b && b.status !== 'completed' ? done.get(blockKey(b)) : undefined;
-      if (!other) return b;
+      if (!other) {
+        // Der Merker kommt mit, sonst beginnt der Block wieder bei Karte 1 und die Karten werden doppelt bewertet.
+        if (!b || b.status === 'completed' || b.cardsDone || !paused.has(`${subjectId}|${blockKey(b)}`)) return b;
+        touched = true;
+        return { ...b, cardsDone: true };
+      }
       touched = true;
       return other;
     });
@@ -128,9 +143,9 @@ export function keepProgress(winner, loser) {
     return touched ? next : blocks;
   };
 
-  const blocks = fill(winner.blocks);
+  const blocks = fill(winner.blocks, winner.activeProjectId || '');
   let projects = list(winner.projects).map((p) => {
-    const next = fill(p.blocks);
+    const next = fill(p.blocks, p.id);
     return next === p.blocks ? p : { ...p, blocks: next };
   });
 

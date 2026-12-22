@@ -165,7 +165,7 @@ export default function DashboardScreen({ blocks, recommendedOrder, goalType, go
               cursor: 'pointer',
               padding: 0,
               outline: 'none',
-              boxShadow: `0 0 14px ${projectColor}55`,
+              boxShadow: `0 0 14px color-mix(in srgb, ${projectColor} 33%, transparent)`,
               transition: 'transform 0.15s ease, box-shadow 0.15s ease',
             }}
             onMouseEnter={e => { e.currentTarget.style.transform = 'scale(1.08)'; }}
@@ -534,7 +534,7 @@ export default function DashboardScreen({ blocks, recommendedOrder, goalType, go
               padding: '12px 20px',
               background: urgentBg,
               borderRadius: '14px',
-              border: `1px solid ${urgentColor}55`,
+              border: `1px solid color-mix(in srgb, ${urgentColor} 33%, transparent)`,
               width: '100%',
             }}>
               <span style={{ fontSize: '28px', fontWeight: '800', color: urgentColor, lineHeight: '1' }}>
@@ -887,12 +887,12 @@ export default function DashboardScreen({ blocks, recommendedOrder, goalType, go
             <Icon name="cards" size={22} style={{ color: 'var(--gold)' }} />
             <div style={{ flex: 1 }}>
               <p style={{ fontSize: '15px', fontWeight: '600', color: dueCount > 0 ? 'var(--gold)' : 'var(--text-primary)', margin: '0 0 2px' }}>
-                {dueCount > 0 ? `${dueCount} ${dueCount === 1 ? 'Karte' : 'Karten'} heute fällig` : 'Karteikarten wiederholen'}
+                {dueCount > 0 ? `${dueCount} ${dueCount === 1 ? 'Karte' : 'Karten'} heute fällig` : 'Karteikarten ansehen'}
               </p>
               <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '0' }}>
                 {dueCount > 0
                   ? `Jetzt wiederholen – bevor du vergisst`
-                  : `${flashcardsCount} ${flashcardsCount === 1 ? 'Karte wartet' : 'Karten warten'} auf dich`}
+                  : 'Gerade ist keine fällig.'}
               </p>
             </div>
             {dueCount > 0 && (
