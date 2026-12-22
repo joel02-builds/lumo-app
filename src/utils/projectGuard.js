@@ -46,6 +46,18 @@ export function activeIdForWork(state) {
 }
 
 /**
+ * Neue Karten kommen oft Sekunden nach dem KI-Aufruf an. Nennt die Aktion das Fach, aus dem der Aufruf kam
+ * (`projectId`), und ist inzwischen ein anderes aktiv (Fach gewechselt, „Neues Fach“), gehören die Karten dem
+ * ursprünglichen Fach (Gegenprüfung 22.12.2026, Befund 2). Ohne Angabe gilt wie bisher das aktive Fach.
+ * @returns {{ id: string, exists: boolean } | null} null = keine verspätete Antwort
+ */
+export function lateSubject(state, action) {
+  const id = action?.projectId;
+  if (!id || id === state.activeProjectId) return null;
+  return { id, exists: (state.projects || []).some((p) => p?.id === id) };
+}
+
+/**
  * Wie viele erledigte Blöcke schützt diese Aktion gerade? 0 = der Schutz greift nicht. Bildet die frühen
  * Ausstiege des Reducers nach, damit die Logzeile nie von einem neuen Fach spricht, das nicht entsteht.
  * `state` ist der Stand VOR der Aktion.
@@ -54,6 +66,8 @@ export function guardedBlocksFor(state, action) {
   const type = action?.type;
   // CONFIRM_MATERIAL und ADD_FLASHCARDS vergeben die Fach-Nummer über activeIdForWork (oben).
   if (type === 'CONFIRM_MATERIAL') return lostFromStored(state);
+  // Verspätete Karten gehen in ihr altes Fach, ein neues entsteht dabei nie.
+  if (type === 'ADD_FLASHCARDS' && lateSubject(state, action)) return 0;
   // Ohne neue Karte steigt der Reducer früh aus und legt kein Fach an.
   if (type === 'ADD_FLASHCARDS') return pickNewCards(state.flashcards, action.payload, activeIdForWork(state).id).cards.length ? lostFromStored(state) : 0;
   if (type !== 'SAVE_CURRENT_PROJECT' && type !== 'RESET_TO_ONBOARDING') return 0;

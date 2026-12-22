@@ -5,6 +5,7 @@
  */
 import { describe, it, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 
@@ -50,12 +51,12 @@ const stored = (id, concept, extra = {}) => ({ id, blockId: 1, blockTitle: 'Zell
 const gaps = { status: 'grosse_luecken', uncertainPoints: ['Lücke'], goodPoints: [] };
 
 /** Abschluss-Ansicht am echten Reducer. */
-function screen({ isRepeat, cards = [], result = gaps }) {
-  const app = { state: { ...initialState, activeProjectId: 'p-a', blocks: [block], flashcards: cards } };
+function screen({ isRepeat, cards = [], result = gaps, state = {} }) {
+  const app = { state: { ...initialState, activeProjectId: 'p-a', blocks: [block], flashcards: cards, ...state } };
   const view = mount(BlockCompletePhase, () => ({
-    block, result, allBlocks: app.state.blocks, isRepeat,
+    block, result, allBlocks: app.state.blocks, isRepeat, projectId: app.state.activeProjectId,
     allCards: app.state.flashcards, existingCards: openCardsOfBlock(app.state.flashcards, block, 'p-a'),
-    onContinue() {}, onPause() {}, onAddFlashcards: (c) => { app.state = appReducer(app.state, { type: 'ADD_FLASHCARDS', payload: c }); },
+    onContinue() {}, onPause() {}, onAddFlashcards: (payload, projectId) => { app.last = { type: 'ADD_FLASHCARDS', payload, projectId }; app.state = appReducer(app.state, app.last); },
   }));
   const link = () => elements(view.tree).find((e) => e.type === 'button' && textOf(e) === LINK);
   return { app, view, link, text: () => textOf(view.tree), tap: () => link().props.onClick() };
@@ -192,6 +193,7 @@ describe('SessionScreen merkt sich beim Start, ob der Block schon erledigt war',
     const { props } = reachCompletion('completed');
     assert.equal(props.isRepeat, true);
     assert.ok(Array.isArray(props.allCards));
+    assert.equal(props.projectId, 'p-a', 'das Fach der Sitzung kommt an');
   });
 });
 
@@ -218,6 +220,96 @@ describe('Vorhandene Karten bleiben unberührt', () => {
     }
     // Sonst wäre „unverändert“ auch ohne jede verarbeitete Antwort wahr.
     assert.equal(calls.length, 200);
+    assert.ok(grown > 50, `nur ${grown} Läufe mit neuen Karten`);
+  });
+});
+
+describe('Späte Antwort: Karten gehören dem Fach, aus dem der Aufruf kam (Gegenprüfung 22.12.2026, Befund 2)', () => {
+  const other = { id: 1, title: 'Fotosynthese', status: 'completed' };
+  const subjects = [
+    { id: 'p-a', topic: 'A', goalType: 'understand', blocks: [block], recommendedOrder: [1] },
+    { id: 'p-b', topic: 'B', goalType: 'understand', blocks: [other], recommendedOrder: [1] },
+  ];
+  const cardB = { ...stored('b', 'B'), blockTitle: 'Fotosynthese', projectId: 'p-b', fsrs: { reps: 3, stability: 9.51234, difficulty: 4.1 } };
+  const legacy = { ...stored('alt', 'Alt'), projectId: undefined, difficulty: 2.11810397, fsrs: { reps: 5, stability: 20.5, difficulty: 6.2 } };
+
+  /** Der Aufruf läuft, die Aktionen passieren, die Ansicht ist weg, dann kommt die Antwort. */
+  async function answerAfter(actions, { isRepeat = false, cards = [cardB, legacy], reply = [model('A'), model('B')], state = {} } = {}) {
+    let release;
+    answer = () => new Promise((r) => { release = () => r(json({ data: { flashcards: reply } })); });
+    const s = screen({ isRepeat, cards, state: { projects: subjects, ...state } });
+    if (isRepeat) s.tap();
+    for (const action of actions) s.app.state = appReducer(s.app.state, action);
+    s.view.unmount();
+    const before_ = s.app.state;
+    release(); await settle();
+    return { app: s.app, before: before_, added: s.app.state.flashcards.filter((c) => !before_.flashcards.includes(c)) };
+  }
+  const SAVE = { type: 'SAVE_CURRENT_PROJECT' };
+  const toB = [SAVE, { type: 'LOAD_PROJECT', payload: 'p-b' }];
+  const removed = (id) => ({ type: 'DELETE_PROJECT', payload: id });
+
+  for (const isRepeat of [false, true]) {
+    it(`Fach gewechselt (${isRepeat ? 'Wiederholung' : 'erster Abschluss'}): Karten in A, aktives Fach bleibt B, B löschen nimmt sie nicht mit`, async () => {
+      const { app, added } = await answerAfter(toB, { isRepeat });
+      assert.deepEqual(added.map((c) => c.projectId), ['p-a', 'p-a']);
+      assert.equal(app.state.activeProjectId, 'p-b');
+      assert.equal(app.state.blocks[0].title, 'Fotosynthese');
+      const afterDelete = appReducer(app.state, removed('p-b'));
+      assert.deepEqual(afterDelete.flashcards.map((c) => c.projectId), [undefined, 'p-a', 'p-a']);
+    });
+  }
+  it('„Neues Fach“: Karten in A, das neue Fach bekommt weder Karten noch eine Nummer', async () => {
+    const { app, added } = await answerAfter([SAVE, { type: 'START_NEW_PROJECT' }]);
+    assert.deepEqual(added.map((c) => c.projectId), ['p-a', 'p-a']);
+    assert.equal(app.state.activeProjectId, null);
+  });
+  it('neues Material schon bestätigt: Karten in A, nicht im neuen Fach', async () => {
+    const { app, added } = await answerAfter([SAVE, { type: 'START_NEW_PROJECT' }, { type: 'SET_MATERIAL', topic: 'C', materialText: 'x' },
+      { type: 'ANALYSIS_SUCCESS', data: { subject: 'c', blocks: [{ id: 1, title: 'C1' }] } }, { type: 'CONFIRM_MATERIAL' }]);
+    assert.deepEqual(added.map((c) => c.projectId), ['p-a', 'p-a']);
+    assert.ok(app.state.activeProjectId && app.state.activeProjectId !== 'p-a');
+  });
+  it('Fach inzwischen gelöscht: keine Karten, kein Absturz, Stand unverändert', async () => {
+    for (const actions of [[SAVE, removed('p-a')], [...toB, removed('p-a')], [SAVE, removed('p-a'), removed('p-b')]]) {
+      const { app, before: before_ } = await answerAfter(actions);
+      assert.equal(JSON.stringify(app.state), JSON.stringify(before_));
+    }
+  });
+  it('kein Wechsel oder wieder zurück in A: wie bisher', async () => {
+    for (const actions of [[], [...toB, SAVE, { type: 'LOAD_PROJECT', payload: 'p-a' }]]) {
+      const { app, added } = await answerAfter(actions);
+      assert.deepEqual(added.map((c) => c.projectId), ['p-a', 'p-a']);
+      assert.equal(app.state.activeProjectId, 'p-a');
+    }
+  });
+  it('die Begriffs-Sperre gilt im ursprünglichen Fach, nicht im aktiven', async () => {
+    const { added } = await answerAfter(toB, { cards: [{ ...stored('a', 'A'), question: 'Andere Frage?' }] });
+    assert.deepEqual(added.map((c) => c.concept), ['B']);
+  });
+  it('Aufrufer ohne projectId: Ergebnis wie bisher', () => {
+    const state = { ...initialState, activeProjectId: 'p-b', projects: subjects, blocks: [other], flashcards: [cardB] };
+    const next = appReducer(state, { type: 'ADD_FLASHCARDS', payload: [{ ...model('Neu'), id: 'n', blockId: 1, blockTitle: 'Fotosynthese' }] });
+    assert.equal(next.flashcards[1].projectId, 'p-b');
+  });
+  it('App.jsx reicht das Fach weiter', () => {
+    assert.match(readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8'), /onAddFlashcards=\{\(cards, projectId\) => dispatchGuarded\(\{ type: 'ADD_FLASHCARDS', payload: cards, projectId \}\)\}/);
+  });
+  it('200 zufällige Stände: vorhandene Karten byte-gleich, nie im falschen Fach, Reducer zweimal gleich', async () => {
+    const rng = (n) => () => (n = (n * 16807) % 2147483647) / 2147483647;
+    let grown = 0;
+    for (let n = 1; n <= 200; n++) {
+      const r = rng(n); const pick = (values) => values[Math.floor(r() * values.length)];
+      const cards = Array.from({ length: Math.floor(r() * 6) }, (_, i) => stored(`alt${i}`, pick(['A', 'B', 'C']), {
+        blockTitle: pick(['Zellmembran', 'Fotosynthese']), projectId: pick([undefined, 'p-a', 'p-b']), status: pick(['new', 'review', 'mastered']), difficulty: pick(['leicht', 1 + r() * 9]),
+        fsrs: { reps: Math.floor(r() * 5), stability: r() * 30, difficulty: 1 + r() * 9, due: '2027-01-10T08:00:00.000Z' } }));
+      const actions = pick([[], toB, [SAVE, { type: 'START_NEW_PROJECT' }], [...toB, removed('p-a')]]);
+      const { app, before: before_, added } = await answerAfter(actions, { cards, reply: [model(pick(['A', 'Neu'])), model(pick(['B', 'Neu2']))] });
+      assert.equal(JSON.stringify(app.state.flashcards.slice(0, before_.flashcards.length)), JSON.stringify(before_.flashcards), `Startwert ${n}`);
+      assert.ok(added.every((c) => c.projectId === 'p-a'), `Startwert ${n}`);
+      assert.deepEqual(appReducer(app.state, app.last), app.state, `Startwert ${n}: zweimal`);
+      if (added.length) grown++;
+    }
     assert.ok(grown > 50, `nur ${grown} Läufe mit neuen Karten`);
   });
 });
