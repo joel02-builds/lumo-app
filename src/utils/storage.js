@@ -16,6 +16,7 @@
  *
  * Daten-Schema: lumo_v2 (IDB) / lumo_project (localStorage legacy)
  */
+import { hasSavedValue } from './progress.js';
 
 export const IDB_NAME = 'lumo_db';
 const IDB_VERSION = 1;
@@ -23,6 +24,14 @@ const IDB_STORE = 'state';
 const IDB_KEY = 'lumo_v2';
 const LS_KEY = 'lumo_project';
 const LS_PERSIST_FLAG = 'lumo_persist_requested';
+
+// Merker „IndexedDB hinkt hinterher“ (Gegenprüfung 22.12.2026, Befund 5): localStorage wird sofort geschrieben,
+// IndexedDB erst 300 ms später. Wer dazwischen neu lud, bekam aus IndexedDB zurück, was gerade gelöscht war.
+// Der Merker steht, solange der letzte Stand noch nicht in IndexedDB liegt; dann gilt beim Start localStorage.
+// Eigener Schlüssel statt Zeitstempel im Stand: Das Speicherformat bleibt, ohne Merker gilt alles wie bisher.
+const IDB_BEHIND_KEY = 'lumo_idb_behind';
+let idbKnown = false;   // erst wenn IndexedDB gelesen (oder geschrieben) ist, wissen wir, dass unser Stand der neuere ist
+let behind = null;      // { data, token } des letzten Stands, der noch nach IndexedDB muss
 
 // ─── IndexedDB Grundoperationen ───────────────────────────────────────────
 
@@ -193,6 +202,21 @@ async function migrateFromLocalStorage() {
  * Reihenfolge: IDB → localStorage-Migration → null
  */
 export async function loadProjectAsync() {
+  try {
+    return await readNewestProject();
+  } finally {
+    idbKnown = true;
+  }
+}
+
+async function readNewestProject() {
+  // 0. localStorage ist nachweislich neuer. Ein Stand ohne Wert gewinnt nie gegen IndexedDB.
+  // Sofort gelesen, vor jedem await: Der erste Speicher-Effekt der App läuft, während wir auf IDB warten.
+  if (lsGet(IDB_BEHIND_KEY)) {
+    const local = loadProjectSync();
+    if (local) return local;
+  }
+
   // 1. IDB versuchen
   let data = null;
   try {
@@ -204,13 +228,7 @@ export async function loadProjectAsync() {
     data = await migrateFromLocalStorage();
   }
 
-  if (!data) return null;
-
-  const hasActiveBlocks = Array.isArray(data.blocks) && data.blocks.length > 0;
-  const hasSavedProjects = Array.isArray(data.projects) && data.projects.length > 0;
-  if (!hasActiveBlocks && !hasSavedProjects) return null;
-
-  return data;
+  return hasSavedValue(data) ? data : null;
 }
 
 /**
@@ -222,11 +240,7 @@ export function loadProjectSync() {
     const raw = localStorage.getItem(LS_KEY);
     if (!raw) return null;
     const data = JSON.parse(raw);
-    if (!data) return null;
-    const hasActiveBlocks = Array.isArray(data.blocks) && data.blocks.length > 0;
-    const hasSavedProjects = Array.isArray(data.projects) && data.projects.length > 0;
-    if (!hasActiveBlocks && !hasSavedProjects) return null;
-    return data;
+    return hasSavedValue(data) ? data : null;
   } catch {
     return null;
   }
@@ -240,6 +254,13 @@ export async function saveProjectAsync(data) {
   if (writesBlocked) return true; // beim Löschen der lokalen Daten: nichts zurückschreiben
   // IDB (primär)
   const idbOk = await idbSet(IDB_KEY, data);
+  if (idbOk) {
+    idbKnown = true;
+    // Nur wenn genau dieser Stand der letzte war (nicht, wenn inzwischen neu gespeichert wurde, auch in einem anderen Tab)
+    if (behind?.data === data && lsGet(IDB_BEHIND_KEY) === behind.token) {
+      try { localStorage.removeItem(IDB_BEHIND_KEY); } catch { /* gesperrt */ }
+    }
+  }
 
   // localStorage (Fallback/Sicherheitskopie)
   try {
@@ -260,8 +281,13 @@ export function saveProjectSync(data) {
   if (writesBlocked) return true; // beim Löschen der lokalen Daten: absichtlich nichts schreiben
   try {
     localStorage.setItem(LS_KEY, JSON.stringify(data));
+    // Vor dem ersten Lesen von IndexedDB keinen neuen Merker setzen, einen vorhandenen aber mitführen.
+    behind = { data, token: idbKnown ? `${Date.now()}-${Math.random()}` : lsGet(IDB_BEHIND_KEY) };
+    if (idbKnown) lsSet(IDB_BEHIND_KEY, behind.token);
     return true;
   } catch {
+    // localStorage voll: Dort steht noch der ältere Stand, er darf nicht als neuer gelten.
+    try { localStorage.removeItem(IDB_BEHIND_KEY); } catch { /* gesperrt */ }
     return false;
   }
 }

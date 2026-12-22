@@ -316,7 +316,7 @@ describe('CE-05 Fortschrittsbericht (Text)', () => {
 });
 
 describe('CE-06 Laden mit Altdaten', () => {
-  it('loadProjectSync: nur Stände mit Blöcken oder Projekten zählen; kaputt/leer → null', async () => {
+  it('loadProjectSync: leer oder kaputt → null, Projekte und Altdaten kommen zurück', async () => {
     const { loadProjectSync } = await loadStorage();
     assert.equal(loadProjectSync(), null);
     ls.setItem('lumo_project', JSON.stringify({ blocks: [] }));
@@ -331,10 +331,11 @@ describe('CE-06 Laden mit Altdaten', () => {
     assert.deepEqual(loadProjectSync(), ALT);
   });
 
-  it('BEFUND (klein): Ein Stand mit nur Karteikarten (keine Blöcke, keine Projekte) gilt als „nichts gespeichert"', async () => {
+  it('Ein Stand mit nur Karteikarten (keine Blöcke, keine Projekte) wird geladen (vorher BEFUND: galt als leer)', async () => {
     const { loadProjectSync } = await loadStorage();
-    ls.setItem('lumo_project', JSON.stringify({ flashcards: ALT.flashcards, sessionsTotal: 9 }));
-    assert.equal(loadProjectSync(), null);
+    const onlyCards = { flashcards: ALT.flashcards, sessionsTotal: 9 };
+    ls.setItem('lumo_project', JSON.stringify(onlyCards));
+    assert.deepEqual(loadProjectSync(), onlyCards);
   });
 
   it('loadProjectAsync ohne IndexedDB: nimmt localStorage (Migration scheitert still an IDB), gleiche Regeln', async () => {
