@@ -104,8 +104,8 @@ export default function AnalysisResultScreen({ blocks, totalBlocks, recommendedO
             {totalBlocks === 1
               ? 'Fang einfach an.'
               : totalBlocks <= 3
-              ? `${difficultyLabel} — das schaffst du locker.`
-              : `mach so viel du magst.`}
+              ? `${difficultyLabel} – das schaffst du locker.`
+              : `mach so viel, wie du magst.`}
           </p>
         </div>
 

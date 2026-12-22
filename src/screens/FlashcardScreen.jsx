@@ -440,6 +440,7 @@ function SubjectTransitionCard({ fromSubject, toSubject, subjectColor, onContinu
 
 export default function FlashcardScreen({ flashcards, onUpdateFlashcard, onRemoveFlashcard, onBack }) {
   const [filter, setFilter] = useState('due');
+  const [subjectFilter, setSubjectFilter] = useState(null); // Fach-Chip, null = alle Fächer
   const [sortBy, setSortBy] = useState('interleaved');
   const [currentIndex, setCurrentIndex] = useState(0);
   const [sessionDone, setSessionDone] = useState(false);
@@ -464,13 +465,23 @@ export default function FlashcardScreen({ flashcards, onUpdateFlashcard, onRemov
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const dueCards = useMemo(() => getDueCards(flashcards), [flashcards]);
+  // Fächer aus allen Karten, nicht aus den gefilterten: sonst verschwänden die übrigen Chips nach dem ersten Tipp.
+  // Gibt es das gewählte Fach nicht mehr (letzte Karte gelöscht), gilt der Filter als aus.
+  const subjectGroups = [...new Set(flashcards.map(c => c.subject).filter(Boolean))];
+  const activeSubject = subjectGroups.length > 1 && subjectGroups.includes(subjectFilter) ? subjectFilter : null;
+  // Eine Grundmenge für Kacheln, Zähler und Reihenfolge – vorher zählte jede Stelle anders.
+  const baseCards = useMemo(
+    () => (activeSubject ? flashcards.filter(c => c.subject === activeSubject) : flashcards),
+    [flashcards, activeSubject],
+  );
+
+  const dueCards = useMemo(() => getDueCards(baseCards), [baseCards]);
 
   const filteredCards = useMemo(() => {
     let cards = filter === 'due' ? dueCards
-      : filter === 'all' ? flashcards
-      : filter === 'mastered' ? flashcards.filter(c => c.status === 'mastered')
-      : flashcards.filter(c => c.status === filter);
+      : filter === 'all' ? baseCards
+      : filter === 'mastered' ? baseCards.filter(c => c.status === 'mastered')
+      : baseCards.filter(c => c.status === filter);
 
     if (sortBy === 'interleaved') {
       // Graduated Interleaving: Round-Robin über Subjects, schwer zuerst
@@ -484,7 +495,7 @@ export default function FlashcardScreen({ flashcards, onUpdateFlashcard, onRemov
     }
 
     return cards;
-  }, [flashcards, filter, sortBy, dueCards]);
+  }, [baseCards, filter, sortBy, dueCards]);
 
   // Die Session-Reihenfolge wird beim Wechsel von Filter/Sortierung einmalig
   // eingefroren (nur die IDs, nicht die Karteninhalte selbst): würde man die
@@ -498,8 +509,9 @@ export default function FlashcardScreen({ flashcards, onUpdateFlashcard, onRemov
     setCurrentIndex(0);
     setSessionDone(false);
     setRatedCount(0);
+    setSubjectTransition(null); // sonst springt eine offene Übergangskarte an eine Stelle der alten Reihenfolge
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filter, sortBy]);
+  }, [filter, sortBy, activeSubject]);
 
   // P-FE-07: Memoized – verhindert unnötige Array-Neuberechnungen bei jedem Re-render
   const activeQueue = useMemo(
@@ -578,7 +590,7 @@ export default function FlashcardScreen({ flashcards, onUpdateFlashcard, onRemov
           <LumoMascot state="idle" />
           <h1 style={{ fontSize: '22px', textAlign: 'center' }}>Noch keine Karteikarten.</h1>
           <p style={{ color: 'var(--text-secondary)', textAlign: 'center', lineHeight: '1.5' }}>
-            Lumo erstellt automatisch Karteikarten wenn du bei einem Block Lücken hast.
+            Lumo erstellt automatisch Karteikarten, wenn du bei einem Block Lücken hast.
           </p>
           <button onClick={onBack} style={{
             background: 'var(--gold)', color: '#1a1206',
@@ -594,7 +606,14 @@ export default function FlashcardScreen({ flashcards, onUpdateFlashcard, onRemov
   }
 
   if (sessionDone) {
-    const masteredCount = flashcards.filter(c => c.status === 'mastered').length;
+    // Nur Karten dieser Runde (activeQueue) – vorher standen hier Zahlen über alle Karten.
+    const masteredCount = activeQueue.filter(c => c.status === 'mastered').length;
+    const endOfTomorrow = new Date();
+    endOfTomorrow.setDate(endOfTomorrow.getDate() + 1);
+    endOfTomorrow.setHours(23, 59, 59, 999);
+    const dueTomorrowCount = activeQueue.filter(c =>
+      c.status !== 'mastered' && new Date(c.fsrs?.due || c.nextReview || 0) <= endOfTomorrow
+    ).length;
     const goodRate = Math.round((ratedCount / Math.max(1, total)) * 100);
 
     // WeakSpots: Karten, die als "Keine Ahnung" oder "Schwer" bewertet wurden
@@ -606,7 +625,7 @@ export default function FlashcardScreen({ flashcards, onUpdateFlashcard, onRemov
       return r === 0 || c._lastQuality === 0 || c._lastQuality === 1;
     });
     // Zuverlässiger: Karten mit sehr niedrigem Retention-Wert
-    const struggleCards = flashcards.filter(c => {
+    const struggleCards = activeQueue.filter(c => {
       const ret = getRetentionPercent(c);
       return ret < 60;
     });
@@ -625,9 +644,9 @@ export default function FlashcardScreen({ flashcards, onUpdateFlashcard, onRemov
               {masteredCount > 0 && ` ${masteredCount} gemeistert.`}
             </p>
             <p style={{ color: 'var(--text-secondary)', fontSize: '13px', marginTop: '8px' }}>
-              {dueCards.length > 0
-                ? dueTomorrowText(dueCards.length)
-                : 'Alle Karten sind auf dem neuesten Stand. 🎉'}
+              {dueTomorrowCount > 0
+                ? dueTomorrowText(dueTomorrowCount)
+                : 'Alle Karten dieser Runde sind auf dem neuesten Stand. 🎉'}
             </p>
           </div>
 
@@ -700,7 +719,7 @@ export default function FlashcardScreen({ flashcards, onUpdateFlashcard, onRemov
               color: 'var(--text-secondary)', fontSize: '14px',
               cursor: 'pointer', padding: '8px',
             }}>
-              Zurück zum Dashboard
+              Zurück zur Übersicht
             </button>
           </div>
         </div>
@@ -718,9 +737,6 @@ export default function FlashcardScreen({ flashcards, onUpdateFlashcard, onRemov
       setCurrentIndex(i => i - 1);
     }
   }
-
-  // Gruppierung nach Subject für Sidebar
-  const subjectGroups = [...new Set(flashcards.map(c => c.subject).filter(Boolean))];
 
   return (
     <div className="screen" style={{ justifyContent: 'flex-start', paddingTop: '64px' }}>
@@ -760,8 +776,8 @@ export default function FlashcardScreen({ flashcards, onUpdateFlashcard, onRemov
         }}>
           {[
             { label: 'Fällig', value: dueCards.length, color: 'var(--gold)', id: 'due' },
-            { label: 'Alle', value: flashcards.filter(c => c.status !== 'mastered').length, color: 'var(--text-secondary)', id: 'all' },
-            { label: 'Gemeistert', value: flashcards.filter(c => c.status === 'mastered').length, color: 'var(--green)', id: 'mastered' },
+            { label: 'Alle', value: baseCards.length, color: 'var(--text-secondary)', id: 'all' },
+            { label: 'Gemeistert', value: baseCards.filter(c => c.status === 'mastered').length, color: 'var(--green)', id: 'mastered' },
           ].map(stat => (
             <button
               key={stat.id}
@@ -791,17 +807,19 @@ export default function FlashcardScreen({ flashcards, onUpdateFlashcard, onRemov
           <div style={{ display: 'flex', gap: '6px', width: '100%', overflowX: 'auto', paddingBottom: '2px' }}>
             {subjectGroups.map(subject => {
               const color = getSubjectColor(subject);
-              const count = flashcards.filter(c => c.subject === subject && c.status !== 'mastered').length;
+              const count = flashcards.filter(c => c.subject === subject).length;
+              const active = activeSubject === subject;
               return (
                 <button
                   key={subject}
+                  aria-pressed={active}
                   onClick={() => {
-                    setSortBy('subject');
+                    setSubjectFilter(active ? null : subject); // nochmal tippen hebt auf
                     setFilter('all');
                   }}
                   style={{
-                    background: `${color}22`,
-                    border: `1px solid ${color}44`,
+                    background: `${color}${active ? '44' : '22'}`,
+                    border: `1px solid ${active ? color : `${color}44`}`,
                     borderRadius: '20px',
                     padding: '5px 12px',
                     cursor: 'pointer',
@@ -863,12 +881,13 @@ export default function FlashcardScreen({ flashcards, onUpdateFlashcard, onRemov
               paddingLeft: '2px',
               opacity: 0.75,
             }}>
-              Themen werden gemischt – das stärkt das Gedächtnis stärker als ein Thema nach dem anderen.
+              Themen werden gemischt – das kann beim Behalten helfen.
             </p>
           )}
         </div>
 
-        {/* Progress */}
+        {/* Progress – nur mit Karten, sonst stand hier „1 / 0“ */}
+        {total > 0 && (
         <div style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '10px' }}>
           <div style={{ flex: 1, height: '4px', background: 'var(--bg-card)', borderRadius: '4px' }}>
             <div style={{
@@ -883,6 +902,7 @@ export default function FlashcardScreen({ flashcards, onUpdateFlashcard, onRemov
             {currentIndex + 1} / {total}
           </span>
         </div>
+        )}
 
         {/* Interleaving Transition Card — zeigt Themenwechsel an */}
         {subjectTransition && (

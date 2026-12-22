@@ -3,9 +3,11 @@ import LumoMascot from '../components/LumoMascot.jsx';
 import { getBlockColor } from '../utils/subjectColors.js';
 import Icon from '../components/Icon.jsx';
 import { getBlockProgress } from '../utils/masteryProgress.js';
+import { getDueCards } from '../utils/fsrs.js';
+import { learnedConcepts } from '../utils/learnedConcepts.js';
 
-// uncertainPoints stammt aus der freien Lücken-Einschätzung der KI (Gesamtblock-
-// Recall) und cards aus der separaten Konzept-Liste – beide Listen sind nicht
+// uncertainPoints stammt aus der freien Lücken-Einschätzung der KI (CHECK-
+// Phase) und cards aus der separaten Konzept-Liste – beide Listen sind nicht
 // 1:1 gekoppelt, uncertainPoints kann also länger sein als cards. Ohne Clamp
 // würde die Formel unten sichtbar negative Prozentzahlen ausspucken.
 function clampPercent(n) {
@@ -61,7 +63,9 @@ export default function WeakSpotsScreen({ blocks, flashcards, onBack, onStartBlo
   const progress = getBlockProgress(safeBlocks);
   const masteryPercent = progress.percent;
 
-  const pendingFlashcards = (flashcards || []).filter(c => c.status !== 'mastered').length;
+  const openFlashcards = (flashcards || []).filter(c => c.status !== 'mastered').length;
+  // „warten“ nur, was wirklich fällig ist – vorher zählten auch Karten, die erst in Tagen dran sind.
+  const pendingFlashcards = getDueCards(flashcards || []).length;
 
   const TABS = [
     { id: 'overview', label: 'Übersicht' },
@@ -111,14 +115,14 @@ export default function WeakSpotsScreen({ blocks, flashcards, onBack, onStartBlo
                 ○ {weakBlocks.length} wiederholen
               </span>
               <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
-                — {notStarted.length} offen
+                – {notStarted.length} offen
               </span>
             </div>
           </div>
         </div>
 
         {/* Karteikarten-Banner wenn vorhanden */}
-        {pendingFlashcards > 0 && (
+        {openFlashcards > 0 && (
           <button
             onClick={onViewFlashcards}
             style={{
@@ -137,7 +141,9 @@ export default function WeakSpotsScreen({ blocks, flashcards, onBack, onStartBlo
             <Icon name="cards" size={22} style={{ color: 'var(--gold)' }} />
             <div style={{ flex: 1 }}>
               <p style={{ fontSize: '14px', fontWeight: '600', color: 'var(--gold)', margin: '0 0 2px' }}>
-                {pendingFlashcards} {pendingFlashcards === 1 ? 'Karteikarte wartet' : 'Karteikarten warten'}
+                {pendingFlashcards > 0
+                  ? `${pendingFlashcards} ${pendingFlashcards === 1 ? 'Karteikarte wartet' : 'Karteikarten warten'}`
+                  : 'Karteikarten ansehen'}
               </p>
               <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: '0' }}>
                 Lumo hat sie aus deinen Lücken erstellt.
@@ -178,8 +184,9 @@ export default function WeakSpotsScreen({ blocks, flashcards, onBack, onStartBlo
               const color = getBlockColor(b);
               const isWeak = b.status === 'completed' && (b.confidence === 'unsicher' || b.confidence === 'grosse_luecken');
               const isStrong = b.status === 'completed' && b.confidence === 'sicher';
-              const pct = b.cards?.length > 0
-                ? clampPercent(Math.round(((b.cards.length - (b.uncertainPoints?.length || 0)) / b.cards.length) * 100))
+              const conceptCount = learnedConcepts(b.cards).length;
+              const pct = conceptCount > 0
+                ? clampPercent(Math.round(((conceptCount - (b.uncertainPoints?.length || 0)) / conceptCount) * 100))
                 : null;
 
               return (
@@ -207,7 +214,7 @@ export default function WeakSpotsScreen({ blocks, flashcards, onBack, onStartBlo
                         color: isStrong ? 'var(--green)' : isWeak ? 'var(--gold)' : 'var(--text-secondary)',
                         fontWeight: '500',
                       }}>
-                        {isStrong ? '✓ Verstanden' : isWeak ? '○ Wiederholen' : b.status === 'completed' ? '✓ Abgeschlossen' : '— Offen'}
+                        {isStrong ? '✓ Verstanden' : isWeak ? '○ Wiederholen' : b.status === 'completed' ? '✓ Abgeschlossen' : '– Offen'}
                       </span>
                       {b.completedAt && (
                         <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>

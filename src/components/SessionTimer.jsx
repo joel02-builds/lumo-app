@@ -27,7 +27,7 @@ export default function SessionTimer({ seconds, totalCards, completedCards }) {
   }
 
   // Karten-Fortschritt: diskret, nur wenn verfügbar. `current` = Karte, die gerade dran ist (1-basiert);
-  // 0 = kein Kartenteil (z. B. Gesamtblock) → nichts anzeigen.
+  // 0 = kein Kartenteil (z. B. CHECK) → nichts anzeigen.
   function getCardProgress(current, total) {
     if (!current || !total || total < 2 || current > total) return null;
     return `${current} von ${total}`;

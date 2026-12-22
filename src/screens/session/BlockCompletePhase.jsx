@@ -31,18 +31,18 @@ const MESSAGES = {
     'Durchgehalten und verstanden – das ist der Weg.',
     'Du hast nachgedacht, nicht geraten.',
     'Das war echte Arbeit. Und es sitzt.',
-    'Ich hab gesehen wie du das durchgedacht hast.',
+    'Ich hab gesehen, wie du das durchgedacht hast.',
   ],
   unsicher: [
     'Du hast dich durchgekämpft – das merkt man.',
     'Angepackt und drangeblieben. Das zählt.',
-    'Du hast es versucht. Ich merk mir was noch fehlt.',
+    'Du hast es versucht. Ich merk mir, was noch fehlt.',
     'Der erste Durchgang ist immer der schwerste.',
   ],
   grosse_luecken: [
     'Du hast angefangen – das ist das Schwierigste.',
     'Drangeblieben, auch wenn es sich schwer anfühlte.',
-    'Ich merk mir was noch fehlt. Wir holen das nach.',
+    'Ich merk mir, was noch fehlt. Wir holen das nach.',
   ],
 };
 

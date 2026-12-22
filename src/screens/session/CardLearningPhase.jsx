@@ -30,7 +30,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
   const subjectColor = getBlockColor(block);
   const [cards, setCards] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [phase, setPhase] = useState('loading'); // loading | reading | answering | feedback | final-recall | done
+  const [phase, setPhase] = useState('loading'); // loading | reading | answering | feedback | repeat-bridge | repeat-card | done
   const [answer, setAnswer] = useState('');
   const [feedback, setFeedback] = useState(null);
   // true = die Bewertung kam technisch nicht zustande (kein Urteil, isGoodAnswer bleibt null)
@@ -49,8 +49,6 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
   const [isGoodAnswer, setIsGoodAnswer] = useState(false);
   // Dreistufiges Urteil (nur Anzeige): 'stimmt' | 'teilweise' | 'noch_nicht_ganz' | null (technischer Fehler)
   const [verdict, setVerdict] = useState(null);
-  const [finalFeedback, setFinalFeedback] = useState(null);
-  const [finalSending, setFinalSending] = useState(false);
   const [showBreakSuggestion, setShowBreakSuggestion] = useState(false);
   const [hint, setHint] = useState('');
   const [hintLoading, setHintLoading] = useState(false);
@@ -70,7 +68,6 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
   const [whyMode, setWhyMode] = useState(false);
   const [whyFeedback, setWhyFeedback] = useState('');
   const [whySending, setWhySending] = useState(false);
-  const [bridgeVisible, setBridgeVisible] = useState(true);
   const [showYoutube, setShowYoutube] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [showCardMenu, setShowCardMenu] = useState(false);
@@ -230,13 +227,24 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
 
   // Karten-Fortschritt nach oben melden (für den SessionTimer): die Karte, die gerade dran ist
   // (1-basiert). Vorher kam der 0-basierte Index an, und Karte 2 hieß „Karte 1 von 3“ (Nr. 11).
-  // Nach dem Kartenteil (Gesamtblock, fertig) gibt es keinen Kartenzähler mehr.
+  // Nach dem Kartenteil (fertig) gibt es keinen Kartenzähler mehr.
   useEffect(() => {
     if (cards.length > 0) {
-      const inCards = phase !== 'final-recall' && phase !== 'done';
+      const inCards = phase !== 'done';
       onCardProgress?.(inCards ? currentIndex + 1 : 0, cards.length);
     }
   }, [currentIndex, cards.length, phase]);
+
+  // Kartenteil fertig → Bewertungen genau einmal melden, danach folgt CHECK. Früher geschah das beim Verlassen
+  // des Schritts „Gesamtblock“, der dieselbe Erklärung zweimal verlangte. Als Effekt, nicht in den Handlern:
+  // Erst nach dem Zeichnen stehen die Bewertung der letzten Karte und die Wiederholung sicher im Zustand.
+  const doneFiredRef = useRef(false);
+  useEffect(() => {
+    if (phase !== 'done' || doneFiredRef.current) return;
+    doneFiredRef.current = true;
+    onDone(answerResults, retryResults);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
 
   function shouldShowPretest() {
     return currentIndex > 0 &&
@@ -331,7 +339,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
       });
       setHint(result.hint);
     } catch (err) {
-      setHint(pauseOr(err, 'Ich geb dir einen Tipp: Was ist die eine Sache die du dir merken musst?'));
+      setHint(pauseOr(err, 'Ich geb dir einen Tipp: Was ist die eine Sache, die du dir merken musst?'));
     } finally {
       setHintLoading(false);
     }
@@ -402,7 +410,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
             setRepeatIsGood(false);
             setPhase('repeat-bridge');
           } else {
-            setPhase('final-recall');
+            setPhase('done');
           }
           return currentQueue;
         });
@@ -497,7 +505,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
     if (isRepeatLast) {
       // Letzte Karte: direkt abschließen
       setRepeatMode(false);
-      setPhase('final-recall');
+      setPhase('done');
     } else {
       setRepeatIndex((i) => i + 1);
       setRepeatAnswer('');
@@ -544,25 +552,6 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
       setTermExplanation(pauseOr(err, 'Ich kann diesen Begriff gerade nicht erklären.'));
     } finally {
       setTermLoading(false);
-    }
-  }
-
-  async function handleFinalSubmit() {
-    if (!answer.trim() || finalSending) return;
-    setFinalSending(true);
-    try {
-      const result = await lumoApi.evaluateCardAnswer({
-        concept: 'Gesamtblock',
-        explanation: cards.map(c => c.explanation).join(' '),
-        question: 'Erkläre den gesamten Block in eigenen Worten.',
-        userAnswer: answer,
-      });
-      setFinalFeedback(result);
-    } catch (err) {
-      // F001-Client: Kein falsches isGood=true bei API-Fehler.
-      setFinalFeedback({ isGood: false, feedback: pauseOr(err, 'Bewertung gerade nicht möglich.') });
-    } finally {
-      setFinalSending(false);
     }
   }
 
@@ -621,7 +610,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
             fontSize: '15px',
             lineHeight: 1.6,
           }}>
-            Kurz hinschauen — dann bist du wirklich durch.
+            Kurz hinschauen – dann bist du wirklich durch.
           </p>
         </div>
         <button
@@ -670,7 +659,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
               return next;
             });
             setRepeatMode(false);
-            setPhase('final-recall');
+            setPhase('done');
           }}
           style={{
             background: 'none',
@@ -943,192 +932,8 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
     );
   }
 
-  if (phase === 'final-recall') {
-    return (
-      <div style={{
-        minHeight: 'var(--dvh, 100dvh)',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'flex-start',
-        paddingTop: '10vh',
-        padding: '10vh 24px 40px',
-        background: 'var(--bg)',
-        gap: '24px',
-      }}>
-        {timeRow}
-        <LumoMascot state={finalFeedback ? (finalFeedback.isGood ? 'cheer' : 'learning') : 'idle'} />
-
-        <div style={{ textAlign: 'center', maxWidth: '560px' }}>
-          <div style={{
-            fontSize: '11px',
-            fontWeight: '700',
-            letterSpacing: '1.5px',
-            textTransform: 'uppercase',
-            color: 'var(--gold)',
-            marginBottom: '12px',
-          }}>
-            Gesamtblock
-          </div>
-          <h2 aria-level={1} style={{ fontSize: '24px', fontWeight: '700', marginBottom: '8px' }}>
-            Erkläre den ganzen Block.
-          </h2>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '15px', lineHeight: '1.5' }}>
-            Stell dir vor du erklärst es jemandem der nichts davon weiß. Kein Zurückschauen.
-          </p>
-        </div>
-
-        {!finalFeedback && bridgeVisible && (
-          <div style={{
-            width: '100%',
-            maxWidth: '560px',
-            background: 'var(--bg-card)',
-            borderRadius: '14px',
-            padding: '16px 20px',
-          }}>
-            <p style={{
-              fontSize: '11px',
-              fontWeight: '700',
-              letterSpacing: '1.5px',
-              textTransform: 'uppercase',
-              color: 'var(--text-secondary)',
-              margin: '0 0 10px',
-            }}>
-              Was du gerade gelernt hast
-            </p>
-            {cards.filter(c => c.concept !== 'Überblick').map((card, i) => (
-              <p key={i} style={{
-                fontSize: '14px',
-                color: 'var(--text-secondary)',
-                margin: '0 0 4px',
-                paddingLeft: '12px',
-                borderLeft: '2px solid var(--border)',
-              }}>
-                {card.concept}
-              </p>
-            ))}
-            <button
-              onClick={() => setBridgeVisible(false)}
-              style={{
-                marginTop: '12px',
-                background: 'none',
-                border: 'none',
-                color: 'var(--text-secondary)',
-                fontSize: '13px',
-                cursor: 'pointer',
-                padding: '0',
-                textDecoration: 'underline',
-              }}
-            >
-              Okay, ich erklär's →
-            </button>
-          </div>
-        )}
-
-        {!finalFeedback ? (
-          !bridgeVisible && (
-            <div style={{ width: '100%', maxWidth: '560px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <textarea
-              autoFocus
-              value={answer}
-              onChange={(e) => setAnswer(e.target.value)}
-              placeholder="Fang an – auch ein Satz reicht …"
-              rows={6}
-              style={{
-                width: '100%',
-                boxSizing: 'border-box',
-                resize: 'none',
-                fontSize: '16px',
-                borderRadius: '12px',
-                lineHeight: '1.6',
-              }}
-            />
-            {!answer.trim() && (
-              <p style={{
-                fontSize: '12px',
-                color: 'var(--text-secondary)',
-                margin: '-4px 0 0',
-                fontStyle: 'italic',
-              }}>
-                Schreib mindestens einen Satz – dann wird der Button aktiv.
-              </p>
-            )}
-            <button
-              onClick={handleFinalSubmit}
-              disabled={!answer.trim() || finalSending}
-              style={{
-                width: '100%',
-                background: answer.trim() ? 'var(--gold)' : 'transparent',
-                color: answer.trim() ? '#1a1206' : 'var(--text-secondary)',
-                border: answer.trim() ? 'none' : '1.5px dashed rgba(255,255,255,0.15)',
-                borderRadius: '12px',
-                padding: '16px',
-                fontSize: '17px',
-                fontWeight: '700',
-                cursor: answer.trim() && !finalSending ? 'pointer' : 'default',
-                transition: 'all 0.2s ease',
-                opacity: finalSending ? 0.7 : 1,
-              }}
-            >
-              {finalSending ? 'Lumo bewertet …' : 'Abschicken'}
-            </button>
-          </div>
-          )
-        ) : (
-          <div style={{ width: '100%', maxWidth: '560px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div style={{
-              background: finalFeedback.isGood ? 'var(--green-soft)' : 'rgba(212,168,67,0.08)',
-              border: `1px solid ${finalFeedback.isGood ? 'var(--green)' : 'rgba(212,168,67,0.3)'}`,
-              borderRadius: '16px',
-              padding: '20px 24px',
-            }}>
-              <p style={{
-                fontSize: '17px',
-                color: 'var(--text-primary)',
-                margin: '0',
-                lineHeight: '1.6',
-                fontWeight: '500',
-              }}>
-                {finalFeedback.feedback}
-              </p>
-            </div>
-            {finalFeedback.misconception && (
-              <div style={{
-                background: 'var(--amber-soft)',
-                border: '1px solid rgba(196, 122, 43, 0.4)',
-                borderLeft: '3px solid var(--amber)',
-                borderRadius: '12px',
-                padding: '14px 16px',
-              }}>
-                <p style={{ fontSize: '11px', fontWeight: '700', color: 'var(--gold-light)', margin: '0 0 6px', textTransform: 'uppercase', letterSpacing: '1px' }}>
-                  {finalFeedback.unknownTerms?.length > 0 ? 'Kurz nachgefragt' : 'Ein Gedanke zum Nachschärfen'}
-                </p>
-                <p style={{ fontSize: '14px', color: 'var(--text-primary)', margin: 0, lineHeight: '1.5' }}>
-                  {finalFeedback.misconception}
-                </p>
-              </div>
-            )}
-            <button
-              onClick={() => onDone(answerResults, retryResults)}
-              style={{
-                width: '100%',
-                background: 'var(--gold)',
-                color: '#1a1206',
-                border: 'none',
-                borderRadius: '12px',
-                padding: '16px',
-                fontSize: '17px',
-                fontWeight: '700',
-                cursor: 'pointer',
-              }}
-            >
-              Block abschließen ✓
-            </button>
-          </div>
-        )}
-      </div>
-    );
-  }
+  // Kartenteil fertig: Der Effekt oben meldet die Bewertungen, SessionScreen wechselt sofort zu CHECK.
+  if (phase === 'done') return <div style={{ minHeight: 'var(--dvh, 100dvh)', background: 'var(--bg)' }} />;
 
   return (
     <div style={{
@@ -1661,7 +1466,8 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
                     textAlign: 'center',
                     margin: '0 0 4px',
                   }}>
-                    {currentCard?.question || 'Was hast du gerade verstanden?'}
+                    {/* Ja/Nein-Frage zu Ja/Nein-Knöpfen; die W-Frage der Karte kommt erst im Antwortschritt. */}
+                    Kannst du es dir grob vorstellen?
                   </p>
                   <div style={{ display: 'flex', gap: '10px' }}>
                     <button
@@ -1745,16 +1551,16 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
                 margin: '0 0 12px',
               }}>
                 {mood === 'bad'
-                  ? 'Kein Druck – schreib einfach was du weißt.'
+                  ? 'Kein Druck – schreib einfach, was du weißt.'
                   : mood === 'okay'
-                  ? 'Schreib was dir einfällt – auch ein Satz reicht.'
+                  ? 'Schreib, was dir einfällt – auch ein Satz reicht.'
                   : 'Lumo hört zu. Kein Zurückschauen.'}
               </p>
               <textarea
                 autoFocus
                 value={answer}
                 onChange={(e) => setAnswer(e.target.value)}
-                placeholder={mood === 'bad' ? 'Schreib einfach was du weißt …' : 'Fang einfach an – auch ein Satz reicht …'}
+                placeholder={mood === 'bad' ? 'Schreib einfach, was du weißt …' : 'Fang einfach an – auch ein Satz reicht …'}
                 rows={4}
                 style={{
                   width: '100%',
@@ -2114,20 +1920,21 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
                   Wie sicher warst du?
                 </p>
                 <div style={{ display: 'flex', gap: '8px' }}>
+                  {/* Alle vier gleichrangig: Gold auf „Leicht“ sah wie die empfohlene Antwort aus. */}
                   {[
-                    { q: 0, label: 'Nochmal',  bg: 'rgba(196,122,43,0.18)', fg: 'var(--amber, #C47A2B)' },
-                    { q: 1, label: 'Schwer',   bg: 'rgba(196,122,43,0.09)', fg: 'var(--text-primary)' },
-                    { q: 2, label: 'Gut',      bg: 'rgba(80,180,100,0.12)', fg: 'var(--text-primary)' },
-                    { q: 3, label: 'Leicht',   bg: 'var(--gold)',           fg: '#1a1206' },
-                  ].map(({ q, label, bg, fg }) => (
+                    { q: 0, label: 'Nochmal' },
+                    { q: 1, label: 'Schwer' },
+                    { q: 2, label: 'Gut' },
+                    { q: 3, label: 'Leicht' },
+                  ].map(({ q, label }) => (
                     <button
                       key={q}
                       onClick={() => handleRating(q)}
                       style={{
                         flex: 1,
-                        background: bg,
-                        color: fg,
-                        border: 'none',
+                        background: 'var(--bg-card-bright)',
+                        color: 'var(--text-primary)',
+                        border: '1px solid var(--border)',
                         borderRadius: '10px',
                         padding: '12px 4px',
                         fontSize: '14px',
@@ -2157,7 +1964,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
           </p>
         )}
 
-        {onAskFreely && (phase === 'reading' || phase === 'final-recall') && (
+        {onAskFreely && phase === 'reading' && (
           <button
             className="text-link"
             onClick={onAskFreely}

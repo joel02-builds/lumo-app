@@ -30,7 +30,7 @@ it('RF-01 Zeitzeile im Fluss, unter dem Kopf jeder Phase mit Timer', () => {
   assert.doesNotMatch(rule('.session-time-row'), /position:\s*(fixed|absolute)/);
   const session = read('src/screens/session/SessionScreen.jsx');
   assert.equal(session.match(/timeRow=\{timeRow\}/g).length, 3, 'Karten, Erklär-Chat, Verständnis-Check');
-  assert.equal(read('src/screens/session/CardLearningPhase.jsx').match(/\{timeRow\}/g).length, 3, 'Karte, Wiederholung, Gesamtblock');
+  assert.equal(read('src/screens/session/CardLearningPhase.jsx').match(/\{timeRow\}/g).length, 2, 'Karte, Wiederholung');
   assert.match(read('src/screens/session/ExplainChatPhase.jsx'), /\{timeRow\}/);
   assert.equal(read('src/screens/session/CheckUnderstandingPhase.jsx').match(/\{timeRow\}/g).length, 2);
 });

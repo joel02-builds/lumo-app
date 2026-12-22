@@ -183,7 +183,7 @@ export default function InstallBanner() {
                 Lumo installieren
               </h2>
               <p style={{ fontSize: '14px', color: 'var(--text-secondary)', margin: '0' }}>
-                Füge Lumo zu deinem Home-Bildschirm hinzu — dauert 10 Sekunden. Safari kann gespeicherte Daten
+                Füge Lumo zu deinem Home-Bildschirm hinzu – dauert 10 Sekunden. Safari kann gespeicherte Daten
                 von Websites löschen, die du länger nicht öffnest. Als App auf dem Home-Bildschirm bleibt dein
                 Fortschritt erhalten.
               </p>
@@ -224,7 +224,7 @@ export default function InstallBanner() {
                     </svg>
                   ),
                   step: '3',
-                  text: '„Hinzufügen" tippen — fertig!',
+                  text: '„Hinzufügen" tippen – fertig!',
                   sub: 'Lumo erscheint als App auf deinem Bildschirm',
                 },
               ].map((item, i) => (

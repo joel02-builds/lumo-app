@@ -28,7 +28,7 @@ const allSrc = srcFiles(fileURLToPath(new URL('../src', import.meta.url))).map((
 it('TS-01 Kartenzähler', () => {
   const card = read('src/screens/session/CardLearningPhase.jsx');
   assert.match(card, /onCardProgress\?\.\(inCards \? currentIndex \+ 1 : 0, cards\.length\);/);
-  assert.match(card, /const inCards = phase !== 'final-recall' && phase !== 'done';/);
+  assert.match(card, /const inCards = phase !== 'done';/);
   const timer = read('src/components/SessionTimer.jsx');
   assert.match(timer, /if \(!current \|\| !total \|\| total < 2 \|\| current > total\) return null;/);
   assert.doesNotMatch(timer, /done === total/);

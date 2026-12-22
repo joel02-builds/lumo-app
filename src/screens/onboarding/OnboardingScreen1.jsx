@@ -847,7 +847,7 @@ export default function OnboardingScreen1({ onNext, skipIntro = false, onBack = 
 
         <div>
           <div className="ob-s1-text">
-            <div className="ob-s1-head">So sieht dein Kopf aus — wenn Lumo ihn kennt.</div>
+            <div className="ob-s1-head">So sieht dein Kopf aus – wenn Lumo ihn kennt.</div>
             <div className="ob-s1-sub">Kein endloser Plan. Nur der nächste Schritt.</div>
           </div>
           <div className="ob-cta-area">
@@ -946,7 +946,7 @@ export default function OnboardingScreen1({ onNext, skipIntro = false, onBack = 
         <div className="ob-r-eyebrow">ALLES BEREIT</div>
         <div className="ob-r-head">Dein Kopf.<br />Jetzt klar.</div>
         <div className="ob-r-body">
-          Lumo hat alles, was es braucht. Ab jetzt läuft dein Lernen strukturiert — ohne Chaos, ohne Überwältigung.
+          Lumo hat alles, was es braucht. Ab jetzt läuft dein Lernen strukturiert – ohne Chaos, ohne Überwältigung.
         </div>
 
         <div className="ob-r-quickwin">
@@ -979,7 +979,7 @@ export default function OnboardingScreen1({ onNext, skipIntro = false, onBack = 
       <div id="ob-form" className={`ob-screen ${isActive('form')}`} {...hiddenProps('form')}>
         <div>
           <div className="ob-form-head">Dein Material.<br />Los geht's.</div>
-          <div className="ob-form-sub">Lade dein Skript oder deine Notizen hoch — Lumo macht den Rest.</div>
+          <div className="ob-form-sub">Lade dein Skript oder deine Notizen hoch – Lumo macht den Rest.</div>
         </div>
 
         <div>

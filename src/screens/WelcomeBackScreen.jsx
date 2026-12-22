@@ -146,7 +146,7 @@ export default function WelcomeBackScreen({ blocks, flashcards, activeProjectId,
     const afternoonGreetings = [
       'Willkommen zurück.',
       'Da bist du.',
-      'Schön dass du da bist.',
+      'Schön, dass du da bist.',
       'Auf geht\'s.',
     ];
     const eveningGreetings = [
@@ -223,7 +223,7 @@ export default function WelcomeBackScreen({ blocks, flashcards, activeProjectId,
               {allDone
                 ? (total === 1 ? 'Du hast deinen Block gemeistert.' : `Du hast alle ${total} Blöcke gemeistert.`)
                 : absenceInfo
-                ? 'Schön dass du wieder da bist.'
+                ? 'Schön, dass du wieder da bist.'
                 : completed > 0
                 ? `${completed} von ${total} Blöcken geschafft.`
                 : null
@@ -331,14 +331,14 @@ export default function WelcomeBackScreen({ blocks, flashcards, activeProjectId,
             </p>
             <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '0', lineHeight: '1.6' }}>
               {absenceInfo.isLong
-                ? `${absenceInfo.days} Tage Pause — kein Problem. Ich habe einen sanften Wiedereinstieg vorbereitet. Ein Block reicht heute.`
-                : `${absenceInfo.days} Tage weg — ganz normal. Ich zeige dir genau wo es weitergeht.`}
+                ? `${absenceInfo.days} Tage Pause – kein Problem. Ich habe einen sanften Wiedereinstieg vorbereitet. Ein Block reicht heute.`
+                : `${absenceInfo.days} Tage weg – ganz normal. Ich zeige dir genau, wo es weitergeht.`}
             </p>
             {/* Explizit kein Streak-Druck kommunizieren */}
             <p style={{ fontSize: '12px', color: absenceInfo.isLong ? 'var(--green)' : 'var(--text-secondary)', margin: '0', fontStyle: 'italic', opacity: 0.8 }}>
               {absenceInfo.isLong
                 ? '✓ Kein Streak-Verlust zählt hier. Nur das Lernen.'
-                : 'Regelmäßigkeit entsteht über Zeit — nicht über perfekte Serien.'}
+                : 'Regelmäßigkeit entsteht über Zeit – nicht über perfekte Serien.'}
             </p>
           </div>
         )}
@@ -381,7 +381,7 @@ export default function WelcomeBackScreen({ blocks, flashcards, activeProjectId,
               Wie lief die Prüfung?
             </p>
             <p style={{ fontSize: '14px', color: 'var(--text-primary)', margin: '0' }}>
-              Tippe um es Lumo zu erzählen →
+              Tippe, um es Lumo zu erzählen →
             </p>
           </button>
         )}
@@ -491,7 +491,7 @@ export default function WelcomeBackScreen({ blocks, flashcards, activeProjectId,
               {streakDays === 7 && 'Eine Woche konsequent gelernt. Weiter so.'}
               {streakDays === 14 && 'Das Gehirn baut gerade echte Strukturen auf.'}
               {streakDays === 21 && 'Nach 21 Tagen ist Lernen zur echten Gewohnheit geworden.'}
-              {streakDays >= 30 && 'Langfristiges Lernen ist das Wirksamste was du tun kannst.'}
+              {streakDays >= 30 && 'Langfristiges Lernen ist das Wirksamste, was du tun kannst.'}
             </p>
           </div>
         )}

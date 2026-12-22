@@ -103,7 +103,7 @@ describe('Ansichten hinter Klicks', () => {
   it('Karteikarten-Ende: „1 Karte ist morgen wieder fällig.“', () => {
     assert.equal(dueTomorrowText(1), '1 Karte ist morgen wieder fällig.');
     assert.equal(dueTomorrowText(2), '2 Karten sind morgen wieder fällig.');
-    assert.match(source('src/screens/FlashcardScreen.jsx'), /dueTomorrowText\(dueCards\.length\)/);
+    assert.match(source('src/screens/FlashcardScreen.jsx'), /dueTomorrowText\(dueTomorrowCount\)/);
   });
 });
 

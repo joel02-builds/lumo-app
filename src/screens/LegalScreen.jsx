@@ -162,7 +162,7 @@ export default function LegalScreen({ onBack }) {
             <h4 aria-level={3} style={subHeadingStyle}>4. Deine Inhalte</h4>
             <p style={textStyle}>
               Du behältst alle Rechte an deinen hochgeladenen Materialien. Indem du Inhalte hochlädst, räumst du uns
-              das Recht ein, diese zur Erbringung des Dienstes zu verarbeiten — insbesondere durch Weitergabe an
+              das Recht ein, diese zur Erbringung des Dienstes zu verarbeiten – insbesondere durch Weitergabe an
               Anthropic (Claude API) zur Generierung von Lerninhalten. Diese Verarbeitung erfolgt ausschließlich
               zur Bereitstellung der Lumo-Funktionen.
             </p>
@@ -235,7 +235,7 @@ export default function LegalScreen({ onBack }) {
               <strong style={{ color: 'var(--text-primary)' }}>b) Auf unserem Server</strong> (wenn du dem zustimmst):
               Wir speichern auf unserem Server eine Sicherung deines Lernstands. Dazu wird ein Cookie
               (<code style={{ background: 'var(--bg-card)', borderRadius: '4px', padding: '1px 5px', fontSize: '12px' }}>lumo_uid</code>)
-              gesetzt, der einen zufällig generierten Code enthält — keine personenbezogenen Daten.
+              gesetzt, der einen zufällig generierten Code enthält – keine personenbezogenen Daten.
               Die Sicherung ist an diesen Browser gebunden: Ein Wechsel auf ein anderes Gerät funktioniert
               derzeit nicht. Löschst du die Cookies, kommst du nicht mehr an sie heran. Zum Umziehen kannst du
               in den Einstellungen ein Backup exportieren und es auf dem anderen Gerät importieren.
@@ -259,7 +259,7 @@ export default function LegalScreen({ onBack }) {
               können, kann der gespeicherte Lernstand Personenbezug enthalten.
             </p>
 
-            <h4 aria-level={3} style={subHeadingStyle}>3. Cookie — lumo_uid</h4>
+            <h4 aria-level={3} style={subHeadingStyle}>3. Cookie – lumo_uid</h4>
             <p style={textStyle}>
               Wenn du der Server-Sicherung zustimmst, setzen wir den Cookie <code style={{ background: 'var(--bg-card)', borderRadius: '4px', padding: '1px 5px', fontSize: '12px' }}>lumo_uid</code>.
             </p>

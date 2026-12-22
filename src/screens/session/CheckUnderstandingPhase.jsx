@@ -283,7 +283,7 @@ export default function CheckUnderstandingPhase({ block, onDone, onExit, timeRow
           Lumo hört zu. Kein Zurückschauen.
         </p>
         <h1 style={{ fontSize: '22px', lineHeight: '1.3' }}>
-          Stell dir vor du erklärst es deinem besten Freund.<br />Was würdest du sagen?
+          Stell dir vor, du erklärst es deinem besten Freund.<br />Was würdest du sagen?
         </h1>
         {hint && <p className="hint-text">{hint}</p>}
 
@@ -352,6 +352,11 @@ export default function CheckUnderstandingPhase({ block, onDone, onExit, timeRow
               {hintLoading ? 'Ich denke …' : 'Zeig mir einen Einstieg'}
             </button>
           )}
+          {/* Ausweg wie in der Kartenphase: Der Block bleibt offen, die Karten-Bewertungen sind schon gespeichert.
+              Nur hier, nicht nach der Bewertung – dort würde eine Pause das Ergebnis verwerfen. */}
+          <button className="text-link" onClick={onExit}>
+            Pause machen
+          </button>
         </div>
       </div>
     </div>
