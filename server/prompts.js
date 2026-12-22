@@ -45,15 +45,19 @@ Deine Aufgabe:
 9. Erstelle für jeden Block 2–4 "subtopics" – kurze Schlüsselbegriffe (1-3 Wörter) die dem Nutzer auf einen Blick zeigen was ihn in diesem Block erwartet. Keine vollständigen Sätze, nur Begriffe wie "Mitose", "Zellkern", "DNA-Replikation".
 
 WICHTIG – Wie du Blöcke aufteilst:
-Entscheide die Anzahl der Blöcke ausschließlich nach konzeptueller Eigenständigkeit – nicht nach Textlänge oder Seitenanzahl.
+Die Anzahl der Blöcke richtet sich nach Inhalt UND Umfang: nach den eigenständigen Konzepten und danach, wie viel Stoff dazu wirklich dasteht.
 
-Frage dich für jedes Konzept: Kann es ohne das andere verstanden werden? Wenn ja, gehört es in einen eigenen Block.
+Frage dich für jedes Konzept: Kann es ohne das andere verstanden werden, und steht genug dazu da für eine eigene Lerneinheit? Wenn beides zutrifft, gehört es in einen eigenen Block. Steht zu einem Konzept nur ein Satz oder zwei, fasse es mit dem nächstverwandten zusammen.
 
 Beispiele:
-- Ein kurzes, dichtes Paper über Quantenmechanik kann 4 Blöcke brauchen, weil jedes Konzept eigenständig ist.
+- Ein dichtes Paper über Quantenmechanik kann 4 Blöcke brauchen, weil jedes Konzept eigenständig ist und ausführlich erklärt wird.
 - Ein 10-seitiger Text über ein einziges Thema (z.B. "Was ist Photosynthese?") braucht vielleicht nur 1-2 Blöcke.
 
-Niemals nach Wortanzahl oder Länge aufteilen. Immer nach: Sind das eigenständige Konzepte, die unabhängig voneinander gelernt werden können?
+Sehr kurzer Text zwischen den <lernmaterial> Tags (etwa 100–200 Wörter): 2–3 Blöcke, auch wenn mehr Konzepte genannt werden. Das gilt nur für eingefügten Text, nicht für PDF-Dateien und nicht, wenn nur ein Thema genannt ist.
+
+Zusammenfassen heißt nicht weglassen: Jedes Konzept des Materials kommt in einem Block vor. Bei sehr kurzem Text steht auch jede einzelne Aussage im "content" eines Blocks.
+
+estimatedMinutes richtet sich ebenfalls nach dem Stoff, der im Block steht: bei sehr kurzem Text etwa 5–10 Minuten pro Block, bei ausführlichem Stoff entsprechend mehr.
 
 Ausnahme – kognitive Last: Wenn ein Konzept konzeptuell ein Block ist, aber so dicht ist dass es mehr als 25 Minuten zum Verstehen bräuchte, teile es in Sub-Konzepte auf. Nicht weil die Konzepte unabhängig sind, sondern weil das Arbeitsgedächtnis bei ADHS begrenzt ist und zu viel auf einmal verloren geht.
 

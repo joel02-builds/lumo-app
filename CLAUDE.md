@@ -117,7 +117,7 @@ npm ci                 # install exactly what package-lock.json says (needs Node
 npm run dev            # frontend http://localhost:5173 + backend http://localhost:3001
 npm run build          # production build into dist/
 npm start              # run the server only (production mode needs NODE_ENV, DB_PATH, FRONTEND_URL)
-npm test               # 1328 tests in 114 files, no network, no API cost (Anthropic client is mocked)
+npm test               # 1334 tests in 115 files, no network, no API cost (Anthropic client is mocked)
 node --test tests/input-validation.test.js    # run one test file
 node scripts/golden-set-eval.mjs --quick --yes   # 10 REAL Claude calls (~5 cents) against the running dev server; without --yes it is a dry run. Measures F024 (misconceptions found / invented).
 ```
@@ -158,6 +158,7 @@ node scripts/golden-set-eval.mjs --quick --yes   # 10 REAL Claude calls (~5 cent
 - Every AI route has the same shape: `validate(X_REQ, req.body)` → 400 on failure → `askLumo({ system, userContent, schema, maxTokens })` → `res.json({ data })` → `catch (err) { sendFriendlyError(res, err) }`.
 - Errors shown to users are short, warm, German sentences. Never a stack trace, status code or English SDK message. Validation failures (`server/validation.js`) always return the same calm text; the detail (field and rule, never the value) goes to the log as `[Validation]`. Pause/„nicht erreichbar“/„viel los“ messages use the neutral `.error-banner--calm` (`src/utils/calmNotice.js`). A technical failure of card grading is never shown as a verdict (`evalFailed`, `isGoodAnswer` stays `null`).
 - `/api/analyze` drops blocks without real content (`dropPlaceholderBlocks` in `server/materialUtils.js`: empty or exactly „Platzhalter“/„Placeholder“, a fixed list, never "contains") and then fits `totalBlocks` and `recommendedOrder`. No block left → the calm standard error, nothing counted (`tests/placeholder-blocks.test.js`).
+- Block count (`ANALYZE_SYSTEM`): follows concepts AND amount of material. Very short pasted text (about 100–200 words) gets 2–3 blocks and 5–10 minutes each; not for PDFs or a topic without material. Merging must not drop content. Counts stay in the prompt, never in the schema. Measured in `docs/MESSUNG-2026-12-22.md` with `scripts/analyze-blocks-eval.mjs` (real calls, dry run without `--yes`): short texts fit, one of 27 core contents of the long text was missing.
 - `CardVisual.jsx` draws no box when a visual has no content (`hasContent`; titles and axis labels alone do not count).
 - Client side: every AI route in `src/api/lumo.js` passes its answer through a check in `src/utils/aiResponse.js` (right fields, non-empty). An empty or malformed answer becomes the calm standard error, never a crash or a half-filled screen (`tests/ai-response-shape.test.js`). A new route needs its own check there.
 - When an AI call fails, **never invent a result** (no "isGood: true", no word-count grading). Show the error or a neutral message.
