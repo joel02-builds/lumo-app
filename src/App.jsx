@@ -365,7 +365,7 @@ export default function App() {
     if (areStorageWritesBlocked()) return;
     // Immer persistieren, auch wenn blocks/projects gerade leer sind (z. B.
     // nach dem Löschen des letzten Projekts) – loadProject() entscheidet beim
-    // nächsten Start anhand des Inhalts, ob der gespeicherte Stand gültig ist.
+    // nächsten Start anhand des Inhalts, ob der gespeicherte Stand gültig ist (auch nur Karten oder Zähler).
     const snapshot = buildSnapshot(state);
 
     // F009: Hat ein anderer Tab seit unserem letzten Stand geschrieben, NICHT blind

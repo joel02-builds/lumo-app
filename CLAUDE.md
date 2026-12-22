@@ -35,6 +35,8 @@ There is **no TypeScript, no router, no state library, no CSS framework, no comp
 4. State is saved in three layers, local first:
    - `localStorage` key `lumo_project`: written synchronously on every change.
    - IndexedDB (`lumo_db` / `lumo_v2`): written 300 ms debounced. Primary store.
+   - `lumo_idb_behind` (localStorage, `storage.js`): set while the last localStorage write has not reached IndexedDB yet. If it is set at the next start, localStorage wins over IndexedDB, so something deleted just before a reload does not come back. It is only set once IndexedDB was read, never when localStorage is full, and a state without value never wins. Without the marker (old data) everything works as before.
+   - A saved state counts as empty only if `hasSavedValue()` (`src/utils/progress.js`) finds no blocks, subjects, flashcards or counters. Cards without `projectId` survive deleting the last subject; the user then sees the onboarding. Tests go through the real load path: `tests/load-path.test.js`.
    - Server SQLite via `POST /api/state`: 2 s debounced, **only if** `localStorage.lumo_cookie_consent === 'accepted'`, and only **after** the first `GET /api/state` was evaluated (`src/utils/syncController.js`, `tests/sync-guard.test.js`). The answer is applied only on calm screens (`CALM_SCREENS` in `App.jsx`, reducer `APPLY_SERVER_STATE`); during session, flashcards or analysis it waits. The merge (`mergeStates` + `keepProgress`) never drops completed blocks, subjects or card repetitions of either side. The server rejects a save with less progress with 409 (`server/progressGuard.js`). Deliberate removals (delete subject or card, backup import) call `markReplace()` first and go to `POST /api/state/replace`; a new feature that removes completed blocks, subjects, sessions or cards must do the same.
 5. The user is anonymous. An httpOnly cookie `lumo_uid` holds a random session token; only its SHA-256 hash is stored. The server creates a session (and sets the cookie) **only on `/api/state*`**, which the client calls only after consent. Every other route reads an existing cookie but never sets one, so `req.userId` can be `null` there. Any new client call to a sync route must be guarded by the consent check (`tests/cookie-consent.test.js`).
 
@@ -110,7 +112,7 @@ npm ci                 # install exactly what package-lock.json says (needs Node
 npm run dev            # frontend http://localhost:5173 + backend http://localhost:3001
 npm run build          # production build into dist/
 npm start              # run the server only (production mode needs NODE_ENV, DB_PATH, FRONTEND_URL)
-npm test               # 1224 tests in 109 files, no network, no API cost (Anthropic client is mocked)
+npm test               # 1242 tests in 110 files, no network, no API cost (Anthropic client is mocked)
 node --test tests/input-validation.test.js    # run one test file
 node scripts/golden-set-eval.mjs --quick --yes   # 10 REAL Claude calls (~5 cents) against the running dev server; without --yes it is a dry run. Measures F024 (misconceptions found / invented).
 ```

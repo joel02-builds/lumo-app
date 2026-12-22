@@ -67,7 +67,7 @@ before(() => {
       blocks: s.blocks, recommendedOrder: s.recommendedOrder, subjectColor: s.subjectColor, learningStyle: s.learningStyle, subjectHistory: s.subjectHistory,
       projects: s.projects, activeProjectId: s.activeProjectId, examResult: s.examResult, examResultAskedAt: s.examResultAskedAt,
       blocksAnalyzedTotal: s.blocksAnalyzedTotal, sessionsTotal: s.sessionsTotal, flashcards: s.flashcards });
-    const hasData = (d) => d && ((Array.isArray(d.blocks) && d.blocks.length > 0) || (Array.isArray(d.projects) && d.projects.length > 0));
+    const hasData = (d) => d && ['blocks', 'projects', 'flashcards'].some((k) => Array.isArray(d[k]) && d[k].length > 0) || d && (d.sessionsTotal > 0 || d.blocksAnalyzedTotal > 0);
 
     // GET /api/state (S-07: Zähler kommt vom Server)
     const serverGet = (uid) => { const s = dbm.loadUserState(uid); return s ? { ...s, blocksAnalyzedTotal: dbm.getBlocksAnalyzedTotal(uid) } : null; };
@@ -81,7 +81,7 @@ before(() => {
     // Start eines Clients wie in App.jsx: lokal laden → IDB-Hydration → erst dann Server holen → mergeStates →
     // ggf. APPLY_SERVER_STATE (syncController.js; bei Import wird nicht gemischt, sondern ersetzt)
     function start(local, uid, { importPending = false } = {}) {
-      const localData = hasData(local) ? local : null;       // loadProject()/loadProjectAsync() geben null ohne Blöcke/Projekte
+      const localData = hasData(local) ? local : null;       // loadProject()/loadProjectAsync() geben null ohne Wert (hasSavedValue)
       let state = createInitialState(localData);
       let adoptedFromServer = false;
       if (!importPending && localData) state = appReducer(state, { type: 'HYDRATE_FROM_STORAGE', payload: localData });

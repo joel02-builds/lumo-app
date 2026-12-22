@@ -1,7 +1,7 @@
 import { topicAfterAnalysis } from '../utils/topic.js';
 import { pickNewCards } from '../utils/cardLimits.js';
 import { activeIdForWork, countLostCompletedBlocks, freshProjectId } from '../utils/projectGuard.js';
-import { countProgress } from '../utils/progress.js';
+import { countProgress, hasSavedValue } from '../utils/progress.js';
 import { hasNewerCards, mergeCardLists } from '../utils/stateMerge.js';
 
 export const SCREENS = {
@@ -93,7 +93,7 @@ export function appReducer(state, action) {
       const p = action.payload;
       const hasBlocks = Array.isArray(p.blocks) && p.blocks.length > 0;
       const hasProjects = Array.isArray(p.projects) && p.projects.length > 0;
-      if (!hasBlocks && !hasProjects) return state;
+      if (!hasSavedValue(p)) return state;
 
       // Nur hydratisieren wenn der State noch im Initialzustand ist oder der Payload der neuere Stand ist.
       // F009 Variante A: derselbe Maßstab wie mergeStates (serverSync.js), nämlich countProgress.

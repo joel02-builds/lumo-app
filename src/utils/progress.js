@@ -18,6 +18,18 @@ export function cardReps(card) {
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
+/**
+ * Steht in einem gespeicherten Stand etwas von Wert? Karteikarten und Zähler zählen auch ohne Block und Fach:
+ * Nach dem Löschen des letzten Fachs bleiben Karten ohne projectId übrig. Vorher galt so ein Stand als leer
+ * und wurde beim nächsten Start überschrieben (Gegenprüfung 22.12.2026, Befund 1).
+ */
+export function hasSavedValue(data) {
+  if (!data || typeof data !== 'object') return false;
+  const filled = (v) => Array.isArray(v) && v.length > 0;
+  return filled(data.blocks) || filled(data.projects) || filled(data.flashcards)
+    || data.sessionsTotal > 0 || data.blocksAnalyzedTotal > 0;
+}
+
 export function countProgress(state) {
   if (!state) return 0;
   let count = 0;
