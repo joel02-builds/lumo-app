@@ -1,0 +1,117 @@
+/**
+ * Material eines Fachs darf nie in ein anderes geraten (Dez 2026). Echte App.jsx, echter Reducer; geprüft wird,
+ * was wirklich an /api/analyze ginge (fetch nachgestellt).
+ *   LA-01  „Jetzt starten“ lässt die Datei im Arbeitsspeicher; „+ Neues Fach“ schickt sie trotzdem nicht mit
+ *   LA-02  „Neu analysieren“ schickt das Material des aktuellen Fachs noch einmal
+ *   LA-03  Schriftzug während der Analyse: Vorher lief sie weiter, und die späte Antwort legte die Blöcke unter
+ *          das inzwischen geöffnete Fach. „Neu analysieren“ schickte dann das fremde PDF mit.
+ */
+import { it, before, after, beforeEach, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { createServer } from 'vite';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const NAMES = ['window', 'document', 'navigator', 'localStorage', 'fetch'];
+const saved = {};
+let vite, App, mount, elements, view, calls, store;
+const tick = () => new Promise((r) => setTimeout(r, 5));
+const set = (name, value) => Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+
+before(async () => {
+  for (const n of NAMES) saved[n] = Object.getOwnPropertyDescriptor(globalThis, n);
+  const target = { addEventListener() {}, removeEventListener() {} };
+  set('window', { ...target, innerHeight: 800, matchMedia: () => ({ matches: false, ...target }), location: { reload() {} } });
+  set('document', { ...target, visibilityState: 'visible', documentElement: { style: { setProperty() {} }, setAttribute() {}, removeAttribute() {} } });
+  set('navigator', { onLine: true, userAgent: 'test' });
+  set('localStorage', { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k), key: (i) => [...store.keys()][i] ?? null, get length() { return store.size; } });
+  set('fetch', (url, options) => {
+    if (!String(url).endsWith('/api/analyze')) return Promise.resolve(new Response('{}', { status: 200 }));
+    return new Promise((resolve, reject) => {
+      const body = JSON.parse(options.body);
+      options.signal?.addEventListener('abort', () => reject(new DOMException('abgebrochen', 'AbortError')));
+      calls.push({ body, signal: options.signal, answer: () => resolve(new Response(JSON.stringify({ data: {
+        blocks: [{ id: 1, title: `Block ${body.topic}`, content: 'Inhalt', difficulty: 'leicht', estimatedMinutes: 8, subtopics: [] }], totalBlocks: 1, recommendedOrder: [1], subject: body.topic,
+      } }), { status: 200, headers: { 'Content-Type': 'application/json' } })) });
+    });
+  });
+  const hooks = fileURLToPath(new URL('./helpers/hooksApp.js', import.meta.url));
+  vite = await createServer({
+    configFile: false, root, logLevel: 'silent', appType: 'custom',
+    server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] },
+    resolve: { alias: [{ find: /^react$/, replacement: hooks }, { find: 'virtual:pwa-register/react', replacement: hooks }] },
+  });
+  store = new Map();
+  ({ mount, elements } = await vite.ssrLoadModule('/tests/helpers/hooksStateful.js'));
+  ({ default: App } = await vite.ssrLoadModule('/src/App.jsx'));
+});
+after(async () => {
+  await vite.close();
+  for (const n of NAMES) { if (saved[n]) Object.defineProperty(globalThis, n, saved[n]); else delete globalThis[n]; }
+});
+beforeEach(() => { store = new Map([['lumo_cookie_consent', 'declined']]); calls = []; view = mount(App, {}); });
+afterEach(() => { view.unmount(); });
+
+/** Props einer Ansicht, wie App.jsx sie gerade zeichnet; undefined, wenn sie nicht zu sehen ist. */
+const screen = (name) => elements(view.tree).find((e) => typeof e.type === 'function' && (e.type.name === name || e.type.path?.endsWith(`/${name}.jsx`)))?.props;
+const pdf = (name) => ({ name, base64: `inhalt-${name}`, mediaType: 'application/pdf', text: '' });
+async function analyze(topic, material) {
+  screen('OnboardingScreen1').onNext({ topic, materialText: '', files: [], ...material });
+  screen('OnboardingScreen3').onConfirm({ goalType: 'understand', goalDate: '' });
+  await tick();
+}
+async function chemistry() { // Fach 1 mit PDF, dann „Jetzt starten“ und zurück zur Übersicht
+  await analyze('Chemie', { files: [pdf('chemie.pdf')] });
+  calls[0].answer(); await tick();
+  screen('MaterialConfirmationScreen').onStartBlock(1);
+  screen('SessionScreen').onPause();
+}
+const newSubject = () => { screen('DashboardScreen').onViewProjects(); screen('ProjectsScreen').onNew(); };
+
+it('LA-01 „Jetzt starten“ mit PDF, dann „+ Neues Fach“ nur mit Text: Die alte Datei geht nicht mit', async () => {
+  await chemistry();
+  assert.doesNotMatch(JSON.stringify([...store]), /inhalt-chemie/, 'Dateiinhalt wird nie gespeichert');
+  newSubject();
+  await analyze('', { materialText: 'Text über Zellen' });
+  assert.equal(calls.length, 2);
+  assert.doesNotMatch(JSON.stringify(calls[1].body), /chemie/i);
+  assert.equal(calls[1].body.materialText, 'Text über Zellen');
+});
+
+it('LA-02 „Neu analysieren“ schickt das Material des aktuellen Fachs noch einmal', async () => {
+  await chemistry(); newSubject();
+  await analyze('Physik', { files: [pdf('physik.pdf')] });
+  calls[1].answer(); await tick();
+  screen('MaterialConfirmationScreen').onReanalyze(); await tick();
+  assert.deepEqual(calls[2].body.files, calls[1].body.files);
+  calls[2].answer(); await tick();
+  assert.equal(screen('MaterialConfirmationScreen').blocks[0].title, 'Block Physik');
+});
+
+it('LA-03 Schriftzug während der Analyse bricht sie ab; das geöffnete Fach behält seine Blöcke', async () => {
+  await chemistry(); newSubject();
+  await analyze('Physik', { files: [pdf('physik.pdf')] });
+  screen('LumoWordmark').onClick();
+  assert.equal(calls[1].signal.aborted, true, 'Anfrage läuft weiter');
+  const projects = screen('ProjectsScreen');
+  assert.ok(projects, 'wie der sichtbare Ausweg: zurück zu den Fächern');
+  projects.onLoad(projects.projects[0].id);
+  calls[1].answer(); await tick();
+  assert.equal(screen('MaterialConfirmationScreen'), undefined, 'die späte Antwort öffnet nichts');
+  assert.deepEqual(screen('WelcomeBackScreen').blocks.map((b) => b.title), ['Block Chemie']);
+});
+
+it('LA-03b ohne gespeichertes Fach führt der Schriftzug zurück zur Zielwahl, das Material bleibt', async () => {
+  await analyze('Physik', { files: [pdf('physik.pdf')] });
+  screen('LumoWordmark').onClick();
+  assert.equal(calls[0].signal.aborted, true);
+  screen('OnboardingScreen3').onConfirm({ goalType: 'understand', goalDate: '' }); await tick();
+  assert.deepEqual(calls[1].body.files, calls[0].body.files);
+});
+
+it('LA-03c sonst führt der Schriftzug wie bisher zur Übersicht', async () => {
+  await chemistry();
+  screen('DashboardScreen').onSettings();
+  screen('LumoWordmark').onClick();
+  assert.ok(screen('DashboardScreen'));
+});
