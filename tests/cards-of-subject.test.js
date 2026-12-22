@@ -116,7 +116,7 @@ describe('CS-04 Verdrahtung in App.jsx', () => {
   });
   it('Speichern und Bewerten arbeiten weiter mit allen Karten', () => {
     assert.match(app, /flashcards: state\.flashcards,/);
-    assert.match(app, /state\.flashcards\.find\(/);
+    assert.match(app, /findRateTarget\(state\.flashcards, concept/); // bewertet über alle Karten, Zuordnung in rateTarget.js
   });
 });
 

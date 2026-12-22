@@ -16,6 +16,7 @@ import { IMPORT_PENDING_KEY, areStorageWritesBlocked } from './utils/storage.js'
 import { listenForLocalDelete } from './utils/localDataDelete.js';
 import { resolveTopic } from './utils/topic.js';
 import { clearAllNotes } from './utils/notesStorage.js';
+import { findRateTarget } from './utils/rateTarget.js';
 import { startKeepAlive } from './utils/keepAlive.js';
 import { startCardRequest } from './utils/cardRequest.js';
 import StorageWarningBanner from './components/StorageWarningBanner.jsx';
@@ -595,18 +596,18 @@ export default function App() {
   //
   // Legacy-Fallback: boolean-Werte aus älteren Sessions werden toleriert.
   //
-  // Matching: concept-String case-insensitive, weil Karten manchmal
-  // leicht unterschiedlich formatiert sein können.
+  // Matching: concept-String case-insensitive (rateTarget.js), dazu gleiches Fach, gleicher Block,
+  // Art „verstehen“, nicht gemeistert, und nur bei genau einem Treffer.
   // retryResults: { [concept]: 'right' | 'wrong' | 'skipped' }
   // Wird empfangen und als Log-Kontext verwendet, aber nicht persistiert.
   const handleSaveCardResults = useCallback((answerResults, retryResults = {}) => {
     if (!answerResults || !state.flashcards?.length) return;
     const updates = [];
     for (const [concept, qualityOrLegacy] of Object.entries(answerResults)) {
-      const conceptLower = concept.toLowerCase().trim();
-      const card = state.flashcards.find(
-        (c) => (c.concept || c.front || '').toLowerCase().trim() === conceptLower
-      );
+      // Nur eine eindeutig passende Karte (Fach, Block, Art, Status), sonst wird nichts bewertet (rateTarget.js).
+      const card = findRateTarget(state.flashcards, concept, {
+        blockId: currentBlock?.id, blockTitle: currentBlock?.title, projectId: state.activeProjectId,
+      });
       if (!card) continue;
       try {
         // K-01: 4-stufige Qualität; Legacy-boolean-Fallback für Abwärtskompatibilität
@@ -630,7 +631,7 @@ export default function App() {
     if (updates.length > 0) {
       dispatch({ type: 'UPDATE_FLASHCARDS_BATCH', payload: updates });
     }
-  }, [state.flashcards]);
+  }, [state.flashcards, state.activeProjectId, currentBlock?.id, currentBlock?.title]);
 
   const handleExamResultDone = useCallback((result) => {
     dispatch({ type: 'SET_EXAM_RESULT', payload: result });

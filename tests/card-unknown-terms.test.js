@@ -174,7 +174,7 @@ describe('Wiederholungsrunde', () => {
     // FSRS rechnet nur mit der Selbstbewertung (answerResults), nie mit retryResults.
     const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
     const from = app.indexOf('const handleSaveCardResults');
-    const body = app.slice(app.indexOf('=> {', from), app.indexOf('}, [state.flashcards]);', from));
+    const body = app.slice(app.indexOf('=> {', from), app.indexOf('}, [state.flashcards,', from));
     assert.doesNotMatch(body, /retryResults/);
   });
 });
