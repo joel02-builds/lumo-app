@@ -196,6 +196,24 @@ describe('LM-02 Abgleich', () => {
     }
   }));
 
+  it('ein Stand ohne Fach-Nummer und zwei Fächer aus gleichem Material: Es zählt der Name, dann die gemeinsamen erledigten Blöcke', () => quiet(() => {
+    const twin = (id, topic, ...done) => ({ ...subject(id, [1, 2, 3].map((n) => block(n, `Teil ${n}`, done.includes(n) ? 'completed' : 'not-started'))), topic });
+    const front = (p, projects = []) => ({ ...base(), projectName: p.topic, blocks: p.blocks, activeProjectId: p.id || null, projects, flashcards: [], sessionsTotal: 0 });
+    // Alte App: Auf dem Server liegt ein Fach ohne Nummer, auf dem Gerät kam danach ein zweites aus demselben Material dazu
+    const server = front(twin('', 'Bio', 1, 2));
+    for (const name of ['Bio, zweiter Versuch', 'Bio']) {
+      for (const id of ['neu', '']) { // auch das neue kann in der alten App noch ohne Nummer sein
+        const local = front(twin(id, name), [twin('alt', 'Bio', 1)]);
+        const merged = mergeStates(local, server);
+        assert.deepEqual([merged.projectName, merged.blocks.map((b) => b.status)], [name, Array(3).fill('not-started')], `„${name}“ (${id || 'ohne Nummer'}) hat noch nichts gelernt`);
+        assert.deepEqual(merged.projects.map((p) => [p.id, p.blocks.filter((b) => b.status === 'completed').length]), [['alt', 2]], 'der Fortschritt gehört zum ersten Fach');
+      }
+      const back = mergeStates(server, front(twin('neu', name), [twin('alt', 'Bio', 1)]));
+      assert.deepEqual(back.projects.map((p) => [p.id, p.blocks.some((b) => b.status === 'completed')]), [['neu', false]]);
+      assert.equal(back.blocks.filter((b) => b.status === 'completed').length, 2);
+    }
+  }));
+
   it('ein Fach hat seine Nummer, sobald es Blöcke hat; „Neu analysieren“ behält sie', () => {
     const analysed = (state) => appReducer(state, { type: 'ANALYSIS_SUCCESS', data: { subject: 'bio', blocks: [{ id: 1, title: 'Zelle' }] } });
     const first = analysed(createInitialState({}));

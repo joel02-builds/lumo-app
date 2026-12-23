@@ -86,32 +86,38 @@ const workAsProject = (s) => ({
   examResultAskedAt: s.examResultAskedAt || null, savedAt: new Date().toISOString(),
 });
 
+const workOf = (s) => ({ id: s?.activeProjectId || '', name: s?.projectName || '', blocks: list(s?.blocks), exam: s, toProject: () => workAsProject(s) });
+const savedOf = (p) => ({ id: p.id || '', name: p.topic || '', blocks: list(p.blocks), exam: p, toProject: () => p });
 /** Alle Fächer eines Stands, zuerst der Arbeitsstand. Er und seine gespeicherte Kopie tragen dieselbe Nummer. */
-function subjectsOf(s) {
-  return [
-    { id: s?.activeProjectId || '', blocks: list(s?.blocks), exam: s, toProject: () => workAsProject(s) },
-    ...list(s?.projects).map((p) => ({ id: p.id || '', blocks: list(p.blocks), exam: p, toProject: () => p })),
-  ].filter((subject) => subject.blocks.length > 0);
-}
+const subjectsOf = (s) => [workOf(s), ...list(s?.projects).map(savedOf)].filter((subject) => subject.blocks.length > 0);
 
 /**
  * Welche Fächer der anderen Seite (`others`) sind dasselbe wie `subject` von dieser Seite (`own`)? Gleiche Nummer und
  * mindestens ein gleicher Block. Zwei Fächer aus gleichem Material haben gleiche Blöcke, aber verschiedene Nummern: Sie
  * bleiben getrennt, sonst wäre im zweiten erledigt, was nur im ersten gelernt wurde.
- * Alte Stände kennen die Nummer teils noch nicht. Dann genügen die Blöcke, außer das andere Fach hat sein Gegenstück schon.
+ * Alte Stände kennen die Nummer teils noch nicht. Dann genügen die Blöcke, außer das andere Fach hat sein Gegenstück schon
+ * (gleiche Nummer) oder ein ähnlicheres.
  */
-const rootId = (id) => String(id).replace(/(-sync)+$/, ''); // von keepProgress angehängt
+const same = (a, b) => String(a).replace(/(-sync)+$/, '') === String(b).replace(/(-sync)+$/, ''); // „-sync“ hängt keepProgress an
 function twinsOf(subject, own, others) {
-  const keys = new Set(subject.blocks.map(blockKey));
-  const alike = others.filter((o) => o.blocks.some((b) => keys.has(blockKey(b))));
-  const has = (side, id) => side.some((s) => rootId(s.id) === rootId(id));
-  if (has(others, subject.id)) return alike.filter((o) => has([subject], o.id));
-  return alike.filter((o) => (!o.id || !subject.id) && !has(own, o.id));
+  const alike = others.filter((o) => likeness(subject, o) > 0);
+  const knows = (side, id) => Boolean(id) && side.some((s) => same(s.id, id));
+  if (knows(others, subject.id)) return alike.filter((o) => same(o.id, subject.id));
+  const free = alike.filter((o) => (!o.id || !subject.id) && !knows(own, o.id));
+  const rivals = own.filter((s) => !same(s.id, subject.id) && !knows(others, s.id));
+  return free.filter((o) => !rivals.some((s) => likeness(s, o) > likeness(subject, o)) && !free.some((x) => likeness(subject, x) > likeness(subject, o)));
+}
+/** Wie ähnlich sind zwei Fächer? 0 ohne gemeinsamen Block, sonst zählt zuerst der Name, dann was in beiden erledigt ist. */
+function likeness(a, b) {
+  const done = new Map(b.blocks.map((x) => [blockKey(x), isDone(x)]));
+  const common = a.blocks.filter((x) => done.has(blockKey(x)));
+  if (!common.length) return 0;
+  return (a.name === b.name ? 1e6 : 0) + common.filter((x) => isDone(x) && done.get(blockKey(x))).length * 1e3 + common.length + (!a.id && !b.id ? 0.5 : 0);
 }
 
 /** Liegt in `local` vorne ein Fach, das `other` nicht kennt? */
 export function isUnknownSubject(local, other) {
-  const work = { id: local?.activeProjectId || '', blocks: list(local?.blocks) };
+  const work = workOf(local);
   return work.blocks.length > 0 && twinsOf(work, subjectsOf(local), subjectsOf(other)).length === 0;
 }
 
@@ -148,8 +154,8 @@ export function keepProgress(winner, loser) {
     return done;
   };
 
-  let result = Array.isArray(winner.blocks) ? fill(winner, { id: winner.activeProjectId || '', blocks: list(winner.blocks) }) : winner;
-  let projects = list(winner.projects).map((p) => (Array.isArray(p.blocks) ? fill(p, { id: p.id || '', blocks: list(p.blocks) }) : p));
+  let result = Array.isArray(winner.blocks) ? fill(winner, workOf(winner)) : winner;
+  let projects = list(winner.projects).map((p) => (Array.isArray(p.blocks) ? fill(p, savedOf(p)) : p));
 
   // Was jetzt noch fehlt, kommt als eigenes Fach dazu: Fächer, die nur der andere Stand kennt, und erledigte Blöcke, die
   // im selben Fach keinen Platz haben (z. B. nach einer neuen Analyse).

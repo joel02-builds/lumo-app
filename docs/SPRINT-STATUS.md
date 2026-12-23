@@ -11,9 +11,9 @@ Regeln: nur Entwurfs-PRs, **kein Merge**, kein Deploy, keine echten KI-Aufrufe, 
 | 3 Löschen gilt | `fix/loeschen-gilt` | PR 2 | fertig |
 | 4 Nur ein aktiver Tab | `fix/ein-aktiver-tab` | PR 3 | fertig |
 | 5 Alles hängt am Fach | `fix/alles-am-fach` | PR 4 | fertig |
-| 6 Gegenprüfung | – | alle | offen |
+| 6 Gegenprüfung | `fix/gegenpruefung` | PR 5 | in Arbeit |
 
-**Nächster Schritt:** Phase 6. Reihenfolge: Tab mit alter App-Version (gebaut aus `85429a0`) in den Zufallstester aufnehmen und lang laufen lassen, frischer Subagent prüft alle fünf PRs, belegte Funde beheben (im PR, zu dem sie gehören, dann nach oben mergen), Browser mit echtem lokalem Server, Doppeltipp-Schutz gegen Tastatur und Screenreader.
+**Nächster Schritt:** Phase 6. Fertig: Doppeltipp-Schutz gegen Tastatur und Screenreader, Wechsel alte → neue App-Version, Browser mit echtem lokalem Server. Offen: Bericht des Subagenten prüfen, belegte Funde beheben (Korrekturen der Gegenprüfung kommen als sechster PR obendrauf), danach langer Lauf.
 
 ## Phase 5: Ergebnis
 
