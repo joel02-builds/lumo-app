@@ -82,6 +82,12 @@ describe('Ein Tipp bewertet eine Karte und geht einen Schritt weiter', () => {
       await s.answer(); s.tap('Gut'); await settle(); await s.answer(); s.tap('Gut'); await settle();
       assert.deepEqual(s.done, [[{ A: 2, B: 2, C: 2 }, {}]], `danach „${second}“`);
     }
+    // „Überspringen“ unter „Tiefer denken“ geht ohne Bewertung weiter: auch doppelt nur eine Karte
+    const s = phase(['A', 'B', 'C']);
+    await s.answer(); s.tap('Überspringen'); s.tap('Überspringen'); await settle();
+    await s.answer(); s.tap('Überspringen'); s.tap('Überspringen'); await settle();
+    await s.answer(); s.tap('Gut'); await settle();
+    assert.deepEqual(s.done, [[{ C: 2 }, {}]], 'Karte B und C kamen beide dran');
   });
   it('DT-02 Doppeltipp auf der vorletzten und der letzten Karte: keine leere Karte, Bewertungen genau einmal', async () => {
     const s = phase(['A', 'B', 'C']);
