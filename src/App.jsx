@@ -16,7 +16,6 @@ import { IMPORT_PENDING_KEY, areStorageWritesBlocked } from './utils/storage.js'
 import { listenForLocalDelete } from './utils/localDataDelete.js';
 import { resolveTopic } from './utils/topic.js';
 import { clearAllNotes } from './utils/notesStorage.js';
-import { findRateTarget } from './utils/rateTarget.js';
 import { startKeepAlive } from './utils/keepAlive.js';
 import { startCardRequest } from './utils/cardRequest.js';
 import { createDoubleTapGuard } from './utils/doubleTap.js';
@@ -88,7 +87,6 @@ function LazyFallback() {
 import { setReportScreen } from './utils/errorReport.js';
 import { cardsOfSubject } from './utils/cardsOfSubject.js';
 import { guardedBlocksFor, reportProjectGuard } from './utils/projectGuard.js';
-import { calculateNextReview } from './utils/fsrs.js';
 import { useChronoBias } from './hooks/useChronoBias.js';
 import { createTabSync } from './utils/tabSync.js';
 
@@ -118,6 +116,7 @@ function buildSnapshot(state) {
     blocksAnalyzedTotal: state.blocksAnalyzedTotal,
     sessionsTotal: state.sessionsTotal,
     flashcards: state.flashcards,
+    pendingRounds: state.pendingRounds?.length ? state.pendingRounds : undefined, // nur solange etwas offen ist
   };
 }
 
@@ -285,6 +284,8 @@ export default function App() {
           }
         }
 
+        // Bewertungen aus einer Runde, die nicht zu Ende kam (neu geladen, abgestürzt), jetzt nachholen.
+        dispatch({ type: 'APPLY_LEFT_ROUNDS', now: Date.now() });
         // Gerade importiertes Backup: Es ist der neue Stand, auch auf dem Server.
         if (importPending) syncRef.current.markReplace({ force: true });
         // Der Server-Abgleich folgt im Effekt unten (erst nach Einwilligung).
@@ -409,7 +410,7 @@ export default function App() {
 
     // Server-Sync — der Controller prüft die Einwilligung und ob schon abgeglichen ist.
     syncRef.current.save(snapshot);
-  }, [state.topic, state.fileName, state.goalType, state.goalDate, state.sprintMode, state.blocks, state.recommendedOrder, state.subjectColor, state.learningStyle, state.subjectHistory, state.projects, state.activeProjectId, state.examResult, state.examResultAskedAt, state.blocksAnalyzedTotal, state.sessionsTotal, state.flashcards]);
+  }, [state.topic, state.fileName, state.goalType, state.goalDate, state.sprintMode, state.blocks, state.recommendedOrder, state.subjectColor, state.learningStyle, state.subjectHistory, state.projects, state.activeProjectId, state.examResult, state.examResultAskedAt, state.blocksAnalyzedTotal, state.sessionsTotal, state.flashcards, state.pendingRounds]);
 
   // ── Abgeleitete Werte — VOR allen useCallbacks, die sie referenzieren ────
   // WICHTIG: Diese Konstanten MÜSSEN vor den useCallback-Hooks stehen.
@@ -594,54 +595,18 @@ export default function App() {
 
   // Session→FSRS Bridge
   // ─────────────────────────────────────────────────────────────────────────
-  // Nach einer Lernsession gibt CardLearningPhase die Ergebnisse jeder Karte
-  // weiter: { [concept]: quality }. Hier suchen wir die passenden Flashcards
-  // im State und aktualisieren ihre FSRS-Werte.
-  //
-  // K-01: Rating-Mapping (FSRS-6, 4 Stufen):
-  //   0 = Again → kurzes Intervall, Karte wird bald wiederholt
-  //   1 = Hard  → etwas längeres Intervall
-  //   2 = Good  → normales Intervall
-  //   3 = Easy  → deutlich verlängertes Intervall
-  //
-  // Legacy-Fallback: boolean-Werte aus älteren Sessions werden toleriert.
-  //
-  // Matching: concept-String case-insensitive (rateTarget.js), dazu gleiches Fach, gleicher Block,
-  // Art „verstehen“, nicht gemeistert, und nur bei genau einem Treffer.
-  // retryResults: { [concept]: 'right' | 'wrong' | 'skipped' }
-  // Wird empfangen und als Log-Kontext verwendet, aber nicht persistiert.
-  const handleSaveCardResults = useCallback((answerResults, retryResults = {}) => {
-    if (!answerResults || !state.flashcards?.length) return;
-    const updates = [];
-    for (const [concept, qualityOrLegacy] of Object.entries(answerResults)) {
-      // Nur eine eindeutig passende Karte (Fach, Block, Art, Status), sonst wird nichts bewertet (rateTarget.js).
-      const card = findRateTarget(state.flashcards, concept, {
-        blockId: currentBlock?.id, blockTitle: currentBlock?.title, projectId: state.activeProjectId,
-      });
-      if (!card) continue;
-      try {
-        // K-01: 4-stufige Qualität; Legacy-boolean-Fallback für Abwärtskompatibilität
-        const quality = typeof qualityOrLegacy === 'number'
-          ? Math.max(0, Math.min(3, Math.round(qualityOrLegacy)))
-          : (qualityOrLegacy ? 2 : 0);
-        const updated = calculateNextReview(card, quality);
-        if (updated._algorithm === 'fallback') {
-          // Kein Lerninhalt, keine Nutzerantworten – nur technische IDs
-          console.warn('[Lumo/FSRS] Fallback verwendet.', 'cardId:', card.id, '| reason:', updated._fallbackReason ?? 'unknown');
-        }
-        updates.push({ id: card.id, updates: updated });
-      } catch (err) {
-        // calculateNextReview sollte nach dem Fix keinen Fehler mehr werfen.
-        // Defensiver outer catch für unerwartete Fälle – kein Lerninhalt geloggt.
-        console.error('[Lumo/FSRS] Unerwarteter Fehler.', 'cardId:', card.id, '| err.name:', err?.name ?? 'unknown');
-      }
-    }
-    // P-FE-02: Batch-Dispatch statt N einzelner UPDATE_FLASHCARD-Dispatches.
-    // Spart N−1 Reducer-Läufe, N−1 Re-Renders und N−1 State-Serialisierungen.
-    if (updates.length > 0) {
-      dispatch({ type: 'UPDATE_FLASHCARDS_BATCH', payload: updates });
-    }
-  }, [state.flashcards, state.activeProjectId, currentBlock?.id, currentBlock?.title]);
+  // Jede Bewertung der Kartenphase steht sofort als offene Runde im gespeicherten Stand. Wenn die Phase endet, sucht der
+  // Reducer die passenden Karteikarten und rechnet ihre FSRS-Werte in einem Schritt (ratingJournal.js, rateTarget.js):
+  // egal ob fertig, „frei nachfragen“ oder Pause. Beim Start folgt, was noch offen ist (APPLY_LEFT_ROUNDS oben).
+  const handleRateCard = useCallback((round, concept, quality) => {
+    dispatch({ type: 'RATE_CARD', round, concept, quality, at: Date.now() });
+  }, []);
+  const handleLeaveCards = useCallback((round) => {
+    dispatch({ type: 'APPLY_ROUND', round, now: Date.now() });
+  }, []);
+  const handleSaveCardResults = useCallback((answerResults, retryResults, round) => {
+    handleLeaveCards(round);
+  }, [handleLeaveCards]);
 
   // Kartenphase fertig: Nach einer Pause geht der Block bei CHECK weiter (appReducer.js, CARDS_DONE)
   const handleCardsDone = useCallback(() => {
@@ -869,7 +834,9 @@ export default function App() {
           onTrackSubject={(subject) => dispatch({ type: 'TRACK_SUBJECT', payload: subject })}
           onAddFlashcards={(cards, projectId) => dispatchGuarded({ type: 'ADD_FLASHCARDS', payload: cards, projectId })}
           onRecordCompletion={handleRecordCompletion}
+          onRateCard={handleRateCard}
           onSaveCardResults={handleSaveCardResults}
+          onLeaveCards={handleLeaveCards}
           onCardsDone={handleCardsDone}
           onSaveCards={(cards) => dispatch({ type: 'SAVE_BLOCK_CARDS', payload: { blockId: currentBlock.id, cards } })}
           onPause={() => dispatch({ type: 'RETURN_TO_DASHBOARD' })}

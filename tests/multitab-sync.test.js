@@ -237,6 +237,7 @@ describe('Speicherformat und Verdrahtung', () => {
       'projectName', 'materialName', 'goalType', 'goalDate', 'sprintMode', 'blocks', 'recommendedOrder',
       'subjectColor', 'learningStyle', 'subjectHistory', 'projects', 'activeProjectId', 'examResult',
       'examResultAskedAt', 'blocksAnalyzedTotal', 'sessionsTotal', 'flashcards',
+      'pendingRounds', // nur solange Bewertungen offen sind, sonst steht es nicht im Stand (rating-journal.test.js RJ-05)
     ]);
     // der Schutz schreibt nie ein Feld in den Projekt-Stand
     const tabSyncSrc = readFileSync(new URL('../src/utils/tabSync.js', import.meta.url), 'utf8');
