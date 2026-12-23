@@ -16,7 +16,7 @@ import { IMPORT_PENDING_KEY, areStorageWritesBlocked } from './utils/storage.js'
 import { claimTab, continueHere, isActiveTab, markChanged, watchActiveTab } from './utils/activeTab.js';
 import { listenForLocalDelete } from './utils/localDataDelete.js';
 import { resolveTopic } from './utils/topic.js';
-import { clearAllNotes } from './utils/notesStorage.js';
+import { deleteNotesOf } from './utils/notesStorage.js';
 import { startKeepAlive } from './utils/keepAlive.js';
 import { startCardRequest } from './utils/cardRequest.js';
 import { createDoubleTapGuard } from './utils/doubleTap.js';
@@ -493,12 +493,10 @@ export default function App() {
     [runAnalysis]
   );
 
-  // Verwirft den aktiven Arbeitsstand endgültig (localStorage + Notizen) und
-  // startet frisch im Onboarding. Gespeicherte Projekte (state.projects)
-  // bleiben davon unberührt.
+  // Verwirft den aktiven Arbeitsstand endgültig und startet frisch im Onboarding.
+  // Gespeicherte Projekte (state.projects) und alle Notizen bleiben davon unberührt.
   const handleStartFreshProject = useCallback(() => {
     clearProject();
-    clearAllNotes();
     dispatch({ type: 'START_NEW_PROJECT' });
   }, []);
 
@@ -803,6 +801,7 @@ export default function App() {
           onBack={() => dispatch({ type: 'RETURN_TO_DASHBOARD' })}
           onResetOnboarding={() => { setReplayIntro(true); dispatchGuarded({ type: 'RESET_TO_ONBOARDING' }); }}
           blocksAnalyzedTotal={state.blocksAnalyzedTotal}
+          subjectIds={[state.activeProjectId, ...state.projects.map((p) => p?.id)].filter(Boolean)}
           onShowLegal={() => setShowLegal(true)}
         />
       )}
@@ -813,7 +812,7 @@ export default function App() {
           allCards={state.flashcards}
           onLoad={(id) => dispatch({ type: 'LOAD_PROJECT', payload: id })}
           onNew={handleStartFreshProject}
-          onDelete={(id) => { syncRef.current.markReplace(); dispatch({ type: 'DELETE_PROJECT', payload: id }); }}
+          onDelete={(id) => { syncRef.current.markReplace(); deleteNotesOf(id); dispatch({ type: 'DELETE_PROJECT', payload: id }); }}
         />
       )}
 

@@ -48,17 +48,19 @@ export const CASES = [
   { open: false, part: 4, rule: 'zaehler', also: ['karte-veraendert'], name: 'Fach in einem Tab gelöscht, der andere setzt den Sitzungszähler zurück', steps: seeded(1, [{ op: 'alt', form: 'zwei-faecher' }, consent, rate(3), tab(), finish(1, { qs: [2, 1] }), { op: 'fachLoeschen', i: 2 }, tab(0), { op: 'karteLoeschen' }]) },
 
   // Teil 5: alles hängt am Fach
-  { part: 5, rule: 'notiz-verloren', name: '„Neues Fach“ löscht die Notizen', steps: seeded(1, [subject(1), { op: 'notiz', b: 0, text: 'Meine Notiz', chat: true }, subject(2, 1, { then: 'nichts' })]) },
-  { part: 5, rule: 'notiz-fremd', name: 'Notiz erscheint im anderen Fach unter derselben Blocknummer', steps: seeded(1, [subject(2, 2, { then: 'nichts' }), subject(3, 2), { op: 'notiz', b: 1, text: 'Meine Notiz', chat: true }, { op: 'wechseln', i: 0 }, { op: 'notiz', b: 1, text: 'Andere Notiz', chat: true }]) },
-  { part: 5, rule: 'notiz-verloren', name: 'Notiz der ersten Karte wird nicht wieder angezeigt', steps: seeded(1, [subject(1), { op: 'notiz', b: 0, text: 'Meine Notiz' }, reload, { op: 'notiz', b: 0, text: 'Andere Notiz' }]) },
-  { part: 5, rule: 'termin', name: 'Fachwechsel übernimmt den Termin des anderen Fachs', steps: seeded(1, [subject(1), subject(2, 1, { date: '2027-05-01' }), { op: 'wechseln', i: 0 }]) },
-  { part: 5, rule: 'fach-weg', name: 'Alter Stand: Nummer zeigt auf ein anderes Fach ohne erledigten Block', steps: seeded(1, [{ op: 'alt', form: 'luecke' }, { op: 'wechseln', i: 1 }]) },
+  { open: false, part: 5, rule: 'notiz-verloren', name: '„Neues Fach“ löscht die Notizen', steps: seeded(1, [subject(1), { op: 'notiz', b: 0, text: 'Meine Notiz', chat: true }, subject(2, 1, { then: 'nichts' })]) },
+  { open: false, part: 5, rule: 'notiz-fremd', name: 'Notiz erscheint im anderen Fach unter derselben Blocknummer', steps: seeded(1, [subject(2, 2, { then: 'nichts' }), subject(3, 2), { op: 'notiz', b: 1, text: 'Meine Notiz', chat: true }, { op: 'wechseln', i: 0 }, { op: 'notiz', b: 1, text: 'Andere Notiz', chat: true }]) },
+  { open: false, part: 5, rule: 'notiz-verloren', name: 'Notiz der ersten Karte wird nicht wieder angezeigt', steps: seeded(1, [subject(1), { op: 'notiz', b: 0, text: 'Meine Notiz' }, reload, { op: 'notiz', b: 0, text: 'Andere Notiz' }]) },
+  { open: false, part: 5, rule: 'termin', name: 'Fachwechsel übernimmt den Termin des anderen Fachs', steps: seeded(1, [subject(1), subject(2, 1, { date: '2027-05-01' }), { op: 'wechseln', i: 0 }]) },
+  { open: false, part: 5, rule: 'fach-weg', name: '„Neu analysieren“ abgebrochen, danach „+ Neues Fach“', steps: seeded(1, [subject(1, 1, { then: 'ansehen' }), reload, subject(2, 2, { then: 'neu', cut: 6 }), subject(3)]) },
+  { open: false, part: 5, rule: 'fach-weg', name: 'Alter Stand: Nummer zeigt auf ein anderes Fach ohne erledigten Block', steps: seeded(1, [{ op: 'alt', form: 'luecke' }, { op: 'wechseln', i: 1 }]) },
 ].map((c) => ({ open: true, ...c }));
 
 /**
- * Absichtlich eingebaute Fehler: Regeln, die auf main nie anschlagen, müssen es hier tun. Sonst prüften sie nichts.
- * Je Eintrag: Regeln, die anschlagen müssen, die eingebauten Fehler und der Ablauf dazu.
+ * Absichtlich eingebaute Fehler: Jede Regel (RULES in rules.js) muss bei einem davon anschlagen. Sonst hieße „nichts
+ * gefunden“ nur, dass sie nichts prüft. Je Eintrag: Regeln, die anschlagen müssen, die eingebauten Fehler und der Ablauf dazu.
  */
+const REDUCER = 'src/state/appReducer.js';
 const consentToo = seeded(1, [consent, ...withCards, { op: 'karteLoeschen' }, wait(6000)]);
 export const FAULTS = [
   { rules: ['absturz'], steps: seeded(1, [...withCards, { op: 'karteLoeschen' }]),
@@ -77,4 +79,19 @@ export const FAULTS = [
       ['src/App.jsx', 'if (!isActiveTab()) return; // Nach „Hier weitermachen“', '// Nach „Hier weitermachen“'], ['src/App.jsx', 'useEffect(() => watchActiveTab(setTabActive), []);', '']] },
   { rules: ['server-ungleich'], steps: consentToo,
     patch: [['src/utils/syncController.js', 'timer = setTimeout(flush, debounceMs);', '']] },
+  { rules: ['server-nach-loeschen'], steps: seeded(1, [consent, subject(1), wait(6000), { op: 'einwilligung', an: false }]),
+    patch: [['src/utils/serverSync.js', "deleting = sending.then(() => fetchWithCookies('/api/state', { method: 'DELETE' }));", 'deleting = Promise.resolve({ ok: true });']] },
+  { rules: ['bewertung-verloren'], steps: seeded(1, [...withCards, rate(2)]),
+    patch: [['src/utils/ratingJournal.js', 'if (rounds.length === 0) return state;', 'return { ...state, pendingRounds: [] };']] },
+  { rules: ['notiz-fremd', 'notiz-verloren'], steps: seeded(1, [subject(2, 2), subject(3, 2), { op: 'notiz', b: 1, text: 'Meine Notiz', chat: true }, { op: 'wechseln', i: 0 }, { op: 'notiz', b: 1, text: 'Andere Notiz', chat: true }]),
+    patch: [['src/utils/notesStorage.js', "${projectId || ''}", '']] },
+  { rules: ['termin', 'block-offen', 'block-veraendert', 'ergebnis', 'zaehler'], steps: seeded(1, [subject(1, 1, { date: '2027-01-20' }), finish(0), { op: 'tage', n: 10 }, reload, { op: 'ergebnis', note: 'Gut' }, subject(2)]),
+    patch: [[REDUCER, "goalDate: state.goalDate || '',", "goalDate: '',"], [REDUCER, '        blocks: state.blocks,', "        blocks: state.blocks.map((b) => ({ ...b, status: 'not-started' })),"],
+      [REDUCER, 'examResult: state.examResult,', 'examResult: null,'], [REDUCER, 'sessionsTotal: state.sessionsTotal,', 'sessionsTotal: 0,']] },
+  { rules: ['fortschritt-fremd', 'block-fremd', 'karte-falsches-fach', 'fach-weg'], steps: seeded(1, [subject(1), subject(2), subject(3, 2), finish(0), wait(20000), { op: 'wechseln', i: 0 }]),
+    patch: [[REDUCER, "        status: 'not-started',", "        status: b.id === 2 ? 'completed' : 'not-started',"], [REDUCER, 'blocks: project.blocks,', 'blocks: state.blocks,'],
+      [REDUCER, '(c.projectId ? c : { ...c, projectId })', "({ ...c, projectId: 'x' })"], [REDUCER, 'projects: state.projects,', 'projects: state.projects.slice(-1),']] },
+  { rules: ['fach-zurueck', 'karte-des-fachs-zurueck', 'karte-zurueck', 'karte-weg'], steps: seeded(1, [subject(1), finish(0), wait(20000), { op: 'karteLoeschen' }, subject(2), { op: 'fachLoeschen', i: 0 }]),
+    patch: [[REDUCER, 'flashcards: state.flashcards.filter(card => card.id !== action.payload),', 'flashcards: state.flashcards.filter((card, i) => card.id === action.payload || i !== 0),'],
+      [REDUCER, 'const projects = state.projects.filter(p => p.id !== action.payload);', 'const projects = state.projects;'], [REDUCER, '? state.flashcards.filter(c => c?.projectId !== action.payload)', '? state.flashcards']] },
 ];

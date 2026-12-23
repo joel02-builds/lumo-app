@@ -45,7 +45,7 @@ export function joinMarks(...states) {
 
 /** Der Arbeitsstand ohne Fach, wie nach dem Löschen des aktiven Fachs (DELETE_PROJECT). */
 const EMPTY_WORK = {
-  blocks: [], recommendedOrder: [], goalType: null, subjectColor: null, activeProjectId: null, examResult: null, examResultAskedAt: null,
+  blocks: [], recommendedOrder: [], goalType: null, goalDate: '', sprintMode: false, subjectColor: null, activeProjectId: null, examResult: null, examResultAskedAt: null,
 };
 
 /**

@@ -28,6 +28,8 @@ Stand 2026-12-23, Basis `main` = `85429a0`. Umsetzung in fünf gestapelten Entwu
 | Neues, schwächeres Ergebnis eines wiederholten Blocks springt auf das alte zurück; ein Prüfungsergebnis verschwindet | Der ältere Server-Stand gewinnt, weil „sicher“ und der Analyse-Zähler mehr zählen | `serverSync.js` `mergeStates` | 3 |
 | Sitzungszähler fällt, wenn das einzige Fach vor der Server-Antwort gelöscht wird | Ein leerer Stand verliert immer ganz | `serverSync.js` `mergeStates` | 3 |
 | Notiz der ersten Karte wird beim nächsten Mal nicht angezeigt, wer neu tippt, überschreibt sie | Die Notiz wird geladen, bevor die Karten da sind | `CardLearningPhase.jsx` (Effekt auf `currentIndex`) | 5 |
+| „Neu analysieren“ abgebrochen, danach „+ Neues Fach“: Das Fach ist weg | Die erste Analyse steht noch ungespeichert im Arbeitsstand, der Abbruch führt aber in die Fächer-Übersicht | `appReducer.js` `ANALYSIS_CANCELLED` | 5 |
+| Einspielen eines Backups scheitert an vollem Speicher, der Stand ist trotzdem schon ersetzt | Zuerst wird der Stand geschrieben, dann Streak und Notizen | `projectExport.js` `importProject` | 5 |
 
 Leere Werte (z. B. kein Prüfungsdatum) werden beim Laden außerdem durch den alten Wert ersetzt (`p.x || state.x`).
 `FSRS` ist bei fester Uhrzeit wiederholbar (50-mal gleich), die Bewertung lässt sich also gefahrlos mit einem festen Zeitpunkt nachholen.
@@ -55,9 +57,10 @@ Alle neuen Felder sind freiwillig. Fehlen sie, gilt das bisherige Verhalten. Nic
 | 3 | IndexedDB, nur dort | – | `_newerThanLs: true` im Stand: Schreiben in `localStorage` ist gescheitert (voll), dieser Stand ist der neuere. Geplant war ein eigener Schlüssel im `localStorage`, aber der ist in dem Moment ja voll |
 | 3 | Fach-Nummer | wird beim Bestätigen des Materials oder beim ersten Block vergeben | schon mit dem Ergebnis der Analyse. Sonst liegt ein frisches Fach ohne Nummer auf dem Server, und eine Löschmarkierung trifft es dort nicht |
 | 4 | `localStorage` | – | `lumo_active_tab`: `<Tab>.<Inhalt>`, zwei zufällige Kennungen. Die erste sagt, welcher Tab schreiben darf. Die zweite ändert sich mit jeder gespeicherten Änderung: Ist sie bei „Hier weitermachen“ noch dieselbe, geht es ohne Neuladen weiter |
-| 5 | Fach in `projects[]` | ohne Datum, Sprint, Lernstil, Dateiname | dazu `goalDate`, `sprintMode`, `learningStyle`, `materialName` |
+| 5 | Fach in `projects[]` | ohne Datum, Sprint, Lernstil | dazu `goalDate`, `sprintMode`, `learningStyle`. Der Dateiname war auch geplant, bleibt aber, wie er ist: Er wird nur für die nächste Analyse gebraucht und nach einem Wechsel nirgends gezeigt |
 | 5 | Notizen im `localStorage` | `lumo_notes` und `lumo_note_<Block>_<Begriff>` | neu geschrieben wird nur noch `lumo_note_fach_<Fach>_<Block>_…`. Die alten Schlüssel bleiben unverändert liegen |
-| 5 | Backup-Datei | `notes` (nur `lumo_note_…`) | dazu `blockNotes` (Inhalt von `lumo_notes`) |
+| 5 | Backup-Datei v1 | `notes` (nur `lumo_note_…`) | in `notes` steht auch `lumo_notes`. Ein eigenes Feld war geplant; so bleiben die Felder der Datei gleich |
+| 5 | Backup-Datei v2 | ohne Notizen | dazu `notes`, wenn es welche gibt |
 
 ## 4. Alte Daten, alte App-Versionen, alte Backups
 
@@ -70,7 +73,7 @@ Alle neuen Felder sind freiwillig. Fehlen sie, gilt das bisherige Verhalten. Nic
 | Tab mit alter App-Version (Service Worker wartet auf „Neu laden“) | schreibt den Stand ohne die neuen Felder. Der Server behält seine Markierungen und filtert Gelöschtes aus dem Stand; Anfragen ohne `sync` werden angenommen, der Stand gilt dann als fremd und wird wie bisher zusammengeführt |
 | Alte Version ruft `/api/state/replace` auf | gilt als bewusstes Ersetzen: Markierungen zu enthaltenen Fächern und Karten entfallen |
 | Backup v1 und v2 | lesbar wie bisher. Beim Import wird `restoredAt` gesetzt, Markierungen aus der Datei werden nicht übernommen |
-| Neues Backup in alter Version | lesbar: Format bleibt `1.0`, zusätzliche Felder werden ignoriert, die neuen Notiz-Schlüssel beginnen weiter mit `lumo_note_` |
+| Neues Backup in alter Version | lesbar: Format bleibt `1.0`, zusätzliche Felder und `lumo_notes` werden übergangen, die neuen Notiz-Schlüssel beginnen weiter mit `lumo_note_` |
 
 ## 5. Risiken und Gegenmaßnahmen
 
@@ -86,6 +89,7 @@ Alle neuen Felder sind freiwillig. Fehlen sie, gilt das bisherige Verhalten. Nic
 | Ein versehentlich geöffneter zweiter Tab bricht Analyse oder Lerneinheit im ersten ab | Der erste Tab blendet seinen Inhalt nur aus. Hat der zweite nichts geändert, geht es genau dort weiter. Hat er etwas geändert, gilt dessen Stand: Eine laufende Analyse, angefangener Text oder noch nicht angekommene Karteikarten im ersten Tab sind dann weg |
 | Tab lädt im Hintergrund und löst den benutzten ab (Browserstart, neue Version) | Er startet die App erst, wenn man ihn ansieht |
 | Notizen landen auf dem Server | Notizen bleiben außerhalb des Standes, wie bisher nur auf dem Gerät |
+| Nutzer sucht nach dem Update seine alten Notizen im Notizfeld und hält sie für verloren | Am leeren Notizfeld steht „Ältere Notizen findest du in den Einstellungen.“, dort liegen sie unter „Notizen ohne Fach“ |
 
 ## 6. Rückweg
 

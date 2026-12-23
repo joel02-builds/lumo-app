@@ -19,6 +19,7 @@
 import { hasSavedValue } from './progress.js';
 import { mergeStates } from './stateMerge.js';
 import { isActiveTab } from './activeTab.js';
+import { allNotes } from './notesStorage.js';
 
 export const IDB_NAME = 'lumo_db';
 const IDB_VERSION = 1;
@@ -389,7 +390,7 @@ async function newestProject() {
 
 /**
  * Exportiert alle Lumo-Daten als JSON-Datei (Download im Browser).
- * Vollständiges Backup: Projekte, Blöcke, Karteikarten, Streaks, alles.
+ * Vollständiges Backup: Projekte, Blöcke, Karteikarten, Streaks, Notizen, alles.
  */
 export async function exportAllData() {
   const data = await newestProject();
@@ -402,6 +403,8 @@ export async function exportAllData() {
     const raw = localStorage.getItem('lumo_streak');
     if (raw) streak = JSON.parse(raw);
   } catch { /* ignore */ }
+  let notes = {};
+  try { notes = allNotes(); } catch { /* gesperrt */ }
 
   const exportData = {
     _lumoExport: true,
@@ -410,6 +413,7 @@ export async function exportAllData() {
     _appVersion: '1.0',
     projectData: data,
     streak,
+    ...(Object.keys(notes).length ? { notes } : {}),
   };
 
   const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });

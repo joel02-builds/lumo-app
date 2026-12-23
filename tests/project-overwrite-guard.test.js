@@ -4,7 +4,7 @@
  * es dann durch das neue und der erledigte Fortschritt war weg. Jetzt wird als neues Fach abgelegt.
  *
  *   PG-01  Der alte Fehlerweg: altes Fach bleibt byte-gleich, das neue wird ein eigenes
- *   PG-02  Normales Weiterlernen und Fächer ohne Fortschritt: speichern wie bisher (gleiche Nummer)
+ *   PG-02  Normales Weiterlernen: speichern wie bisher (gleiche Nummer). Ein Fach ohne Fortschritt ist ebenso geschützt
  *   PG-03  Leerer Arbeitsstand ersetzt nichts
  *   PG-04  100 zufällige Stände: nichts geht verloren, Karten und FSRS byte-gleich, Nummern eindeutig
  *   PG-05  Logzeile: kommt aus App.jsx (Reducer ohne Netzwerk), nur feste Wörter und eine Zahl, einmal je Seitenaufruf
@@ -99,11 +99,13 @@ describe('PG-02 normaler Weg bleibt wie bisher', () => {
     assert.equal(guardedBlocksFor(start, { type: 'SAVE_CURRENT_PROJECT' }), 0);
   });
 
-  it('gespeichertes Fach ohne erledigten Block wird wie bisher ersetzt', () => {
+  it('gespeichertes Fach ohne erledigten Block bleibt neben anderem Material stehen (wurde vorher ersetzt)', () => {
     const p = { ...oldProject(), blocks: [block(1, 'Zelle'), block(2, 'Membran')] };
     const s = appReducer(createInitialState({ projectName: 'Anders', blocks: [block(1, 'Neu')], projects: [p], activeProjectId: 'p-bio' }), { type: 'SAVE_CURRENT_PROJECT' });
-    assert.equal(s.projects.length, 1);
-    assert.equal(s.projects[0].topic, 'Anders');
+    assert.deepEqual(s.projects[0], p);
+    assert.equal(s.projects.length, 2);
+    assert.equal(s.projects[1].topic, 'Anders');
+    assert.equal(s.activeProjectId, s.projects[1].id);
   });
 
   it('erstes Speichern ohne Nummer: legt ein Fach an', () => {

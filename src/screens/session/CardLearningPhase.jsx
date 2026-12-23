@@ -6,13 +6,14 @@ import LumoMascot from '../../components/LumoMascot.jsx';
 import ErrorBanner from '../../components/ErrorBanner.jsx';
 import CardVisual from '../../components/CardVisual.jsx';
 import HighlightedText from '../../components/HighlightedText.jsx';
+import OldNotesHint from '../../components/OldNotesHint.jsx';
 import { lumoApi } from '../../api/lumo.js';
 import { BUDGET_PAUSE_MESSAGE, isBudgetPause, pauseOr } from '../../utils/budgetPause.js';
 import { whyEvaluationPayload } from '../../utils/whyEvaluation.js';
 import { answerBoxText } from '../../utils/answerBox.js';
 import { verdictOf, verdictView } from '../../utils/cardVerdict.js';
 import { startCardRequest } from '../../utils/cardRequest.js';
-import { isActiveTab, markChanged } from '../../utils/activeTab.js';
+import { loadNote, saveNote } from '../../utils/notesStorage.js';
 import YoutubePanel from '../../components/YoutubePanel.jsx';
 import { getBlockColor } from '../../utils/subjectColors.js';
 import { SkeletonCardScreen } from '../../components/SkeletonLoader.jsx';
@@ -27,7 +28,7 @@ const SHORT_RETRY_MAX_S = 30;
 // Technischer Fehler bei der Bewertung: kein Urteil über die Antwort, nur der Weg zum Selbstvergleich.
 const EVAL_FAILED_TEXT = 'Die Bewertung klappt gerade nicht. Vergleiche selbst mit der Antwort.';
 
-export default function CardLearningPhase({ block, goalType, mood, learningStyle, elapsedSeconds, onDone, onRate, onExit, onAskFreely, onCardsReady, onCardProgress, timeRow }) {
+export default function CardLearningPhase({ block, projectId, goalType, mood, learningStyle, elapsedSeconds, onDone, onRate, onExit, onAskFreely, onCardsReady, onCardProgress, timeRow }) {
   const subjectColor = getBlockColor(block);
   const [cards, setCards] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -270,33 +271,16 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
       !pretestDone;
   }
 
-  function saveNote(text) {
-    if (!isActiveTab()) return;
-    try {
-      const key = `lumo_note_${block.id}_${currentCard?.concept}`;
-      if (text.trim()) {
-        localStorage.setItem(key, text);
-      } else {
-        localStorage.removeItem(key);
-      }
-      markChanged();
-    } catch {}
-  }
-
-  function loadNote() {
-    try {
-      const key = `lumo_note_${block.id}_${currentCard?.concept}`;
-      return localStorage.getItem(key) || '';
-    } catch { return ''; }
-  }
-
+  // Auch wenn die Karten erst später da sind: Vorher blieb die Notiz der ersten Karte unsichtbar, und wer neu tippte,
+  // überschrieb sie.
+  const notePlace = { projectId, blockId: block.id, concept: currentCard?.concept ?? '' };
   useEffect(() => {
     if (currentCard) {
-      const saved = loadNote();
+      const saved = loadNote(notePlace);
       setNoteText(saved);
       setNoteOpen(!!saved);
     }
-  }, [currentIndex]);
+  }, [currentIndex, currentCard?.concept]);
 
   function handleReadingDone() {
     setPhase('answering');
@@ -1389,7 +1373,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
                 value={noteText}
                 onChange={(e) => {
                   setNoteText(e.target.value);
-                  saveNote(e.target.value);
+                  saveNote(notePlace, e.target.value);
                 }}
                 placeholder="Schreib dir etwas auf …"
                 rows={3}
@@ -1404,6 +1388,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
                   boxSizing: 'border-box',
                 }}
               />
+              {!noteText && <OldNotesHint />}
             </div>
           )}
 
