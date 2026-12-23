@@ -12,6 +12,7 @@ import { whyEvaluationPayload } from '../../utils/whyEvaluation.js';
 import { answerBoxText } from '../../utils/answerBox.js';
 import { verdictOf, verdictView } from '../../utils/cardVerdict.js';
 import { startCardRequest } from '../../utils/cardRequest.js';
+import { isActiveTab, markChanged } from '../../utils/activeTab.js';
 import YoutubePanel from '../../components/YoutubePanel.jsx';
 import { getBlockColor } from '../../utils/subjectColors.js';
 import { SkeletonCardScreen } from '../../components/SkeletonLoader.jsx';
@@ -270,6 +271,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
   }
 
   function saveNote(text) {
+    if (!isActiveTab()) return;
     try {
       const key = `lumo_note_${block.id}_${currentCard?.concept}`;
       if (text.trim()) {
@@ -277,6 +279,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
       } else {
         localStorage.removeItem(key);
       }
+      markChanged();
     } catch {}
   }
 

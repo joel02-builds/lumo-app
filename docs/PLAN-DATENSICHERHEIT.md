@@ -54,7 +54,7 @@ Alle neuen Felder sind freiwillig. Fehlen sie, gilt das bisherige Verhalten. Nic
 | 3 | `localStorage` | `lumo_idb_behind` | dazu `lumo_idb_unread` (IndexedDB war beim Start nicht lesbar: Sie wird dann nicht beschrieben, und der nächste lesbare Start führt beide Kopien zusammen) |
 | 3 | IndexedDB, nur dort | – | `_newerThanLs: true` im Stand: Schreiben in `localStorage` ist gescheitert (voll), dieser Stand ist der neuere. Geplant war ein eigener Schlüssel im `localStorage`, aber der ist in dem Moment ja voll |
 | 3 | Fach-Nummer | wird beim Bestätigen des Materials oder beim ersten Block vergeben | schon mit dem Ergebnis der Analyse. Sonst liegt ein frisches Fach ohne Nummer auf dem Server, und eine Löschmarkierung trifft es dort nicht |
-| 4 | `localStorage` | – | `lumo_active_tab`: Kennung des aktiven Tabs |
+| 4 | `localStorage` | – | `lumo_active_tab`: `<Tab>.<Inhalt>`, zwei zufällige Kennungen. Die erste sagt, welcher Tab schreiben darf. Die zweite ändert sich mit jeder gespeicherten Änderung: Ist sie bei „Hier weitermachen“ noch dieselbe, geht es ohne Neuladen weiter |
 | 5 | Fach in `projects[]` | ohne Datum, Sprint, Lernstil, Dateiname | dazu `goalDate`, `sprintMode`, `learningStyle`, `materialName` |
 | 5 | Notizen im `localStorage` | `lumo_notes` und `lumo_note_<Block>_<Begriff>` | neu geschrieben wird nur noch `lumo_note_fach_<Fach>_<Block>_…`. Die alten Schlüssel bleiben unverändert liegen |
 | 5 | Backup-Datei | `notes` (nur `lumo_note_…`) | dazu `blockNotes` (Inhalt von `lumo_notes`) |
@@ -83,6 +83,8 @@ Alle neuen Felder sind freiwillig. Fehlen sie, gilt das bisherige Verhalten. Nic
 | Sync bleibt nach verstellter Uhr stehen | der Server nennt seine Nummer, der Client zählt von dort weiter |
 | Ein altes Browser-Profil wird zurückgespielt und überschreibt den neueren Server-Stand | die Nummer des Servers ist dann höher als die zuletzt gesendete: Es wird zusammengeführt wie bisher |
 | Nutzer ist aus der App ausgesperrt | fehlende Kennung oder blockierter Speicher heißt „aktiv“; „Hier weitermachen“ geht immer |
+| Ein versehentlich geöffneter zweiter Tab bricht Analyse oder Lerneinheit im ersten ab | Der erste Tab blendet seinen Inhalt nur aus. Hat der zweite nichts geändert, geht es genau dort weiter. Hat er etwas geändert, gilt dessen Stand: Eine laufende Analyse, angefangener Text oder noch nicht angekommene Karteikarten im ersten Tab sind dann weg |
+| Tab lädt im Hintergrund und löst den benutzten ab (Browserstart, neue Version) | Er startet die App erst, wenn man ihn ansieht |
 | Notizen landen auf dem Server | Notizen bleiben außerhalb des Standes, wie bisher nur auf dem Gerät |
 
 ## 6. Rückweg

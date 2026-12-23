@@ -21,6 +21,9 @@
  *   • Gelöschtes wird vorher auf beiden Seiten entfernt (deletions.js). Hat ein Tab ein Backup eingespielt, gilt dessen
  *     Stand ganz: Der andere stammt noch aus der Zeit davor.
  *
+ * Seit Dez 2026 schreibt nur noch ein Tab (activeTab.js). Dieser Abgleich bleibt für Tabs, in denen noch eine ältere
+ * App-Version läuft, und für Browser, in denen der Eintrag des aktiven Tabs nicht geschrieben werden kann.
+ *
  * Rein und ohne Browser-Globals testbar: `storage` wird übergeben.
  */
 import { countProgress, hasSavedValue } from './progress.js';
@@ -90,7 +93,7 @@ export function createTabSync({ storage } = {}) {
     try { store = globalThis.localStorage; } catch { store = null; }
   }
   if (!store) {
-    return { beforeSave: () => ({ action: 'write', adopt: false }), afterSave() {}, checkIncoming: () => ({ adopt: false }) };
+    return { beforeSave: () => ({ action: 'write', adopt: false }), afterSave: () => false, checkIncoming: () => ({ adopt: false }) };
   }
 
   let lastSeen = safeGet(store, REV_KEY);
@@ -137,14 +140,15 @@ export function createTabSync({ storage } = {}) {
       return res;
     },
 
-    /** Direkt nach dem localStorage-Write aufrufen. Neue Revision nur, wenn sich der Inhalt änderte. */
+    /** Direkt nach dem localStorage-Write aufrufen. Neue Revision nur, wenn sich der Inhalt änderte (Rückgabe). */
     afterSave() {
+      if (safeGet(store, PROJECT_KEY) === prevProject) return false; // nichts geändert → kein Lärm für andere Tabs
       try {
-        if (safeGet(store, PROJECT_KEY) === prevProject) return; // nichts geändert → kein Lärm für andere Tabs
         const rev = newRev();
         store.setItem(REV_KEY, rev);
         lastSeen = rev;
       } catch { /* Speicher voll/gesperrt – dann gibt es auch keinen Abgleich */ }
+      return true;
     },
 
     /** Bei storage-Event / Tab wieder sichtbar: veraltet? Dann Stand übernehmen (kein Schreiben). */

@@ -107,6 +107,9 @@ class Element extends Node {
   matches(sel) { return sel.split(',').some((s) => { const m = /^\s*([a-z]*)(?:\[([\w-]+)(?:="?([^"\]]*)"?)?\])?\s*$/i.exec(s); return Boolean(m) && (!m[1] || m[1] === this.localName) && (!m[2] || (m[2] in this.attrs && (m[3] === undefined || this.attrs[m[2]] === m[3]))); }); }
   closest(sel) { for (let n = this; n?.nodeType === 1; n = n.parentNode) if (n.matches(sel)) return n; return null; }
   find(test, out = []) { for (const c of this.childNodes) if (c.nodeType === 1) { if (test(c)) out.push(c); c.find(test, out); } return out; }
+  /** Wie find und textContent, aber ohne ausgeblendete Bereiche (display: none): was der Nutzer wirklich sieht. */
+  shown(test, out = []) { if (this.style.display !== 'none') for (const c of this.childNodes) if (c.nodeType === 1) { if (test(c)) out.push(c); c.shown(test, out); } return out; }
+  get shownText() { return this.style.display === 'none' || this.nodeName === 'STYLE' ? '' : this.childNodes.map((c) => (c.nodeType === 1 ? c.shownText : c.textContent)).join(''); }
   querySelectorAll(sel) { return this.find((e) => e.matches(sel)); }
   querySelector(sel) { return this.querySelectorAll(sel)[0] ?? null; }
   /** Beschriftung, wie sie ein Mensch oder Screenreader liest. */
