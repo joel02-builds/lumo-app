@@ -41,7 +41,8 @@ beforeEach(() => {
     readAsText(f) { f.text().then((t) => this.onload({ target: { result: t } })).catch(() => this.onerror?.()); }
   };
 });
-afterEach(() => {
+afterEach(async () => {
+  (await loadStorage()).unblockStorageWrites(); // nach einem Import lädt die App neu, bis dahin schreibt sie nichts
   Object.assign(globalThis, { localStorage: saved.localStorage, document: saved.document, FileReader: saved.FileReader });
   URL.createObjectURL = saved.create; URL.revokeObjectURL = saved.revoke;
 });
@@ -54,6 +55,13 @@ const ALT = {
   blocks: [{ id: 1, title: 'Zelle', status: 'completed', confidence: 'sicher' }, { id: 2, title: 'ATP', status: 'not-started' }],
   flashcards: [{ id: 'alt', concept: 'Membran', difficulty: 4.93, easeFactor: 2.1, interval: 6, repetitions: 3 }, { id: 'neu', concept: 'ATP', difficulty: 'leicht', fsrs: { reps: 2, state: 2 } }],
   sessionsTotal: 1,
+};
+
+/** Eingespielt ist genau der Stand aus der Datei, dazu nur die Zeit des Einspielens (deletions.js). */
+const importedProject = () => {
+  const { restoredAt, ...project } = JSON.parse(ls.getItem('lumo_project'));
+  assert.ok(Math.abs(Date.now() - restoredAt) < 60_000, 'Zeit des Einspielens');
+  return project;
 };
 
 const loadExport = () => import('../src/utils/projectExport.js');
@@ -127,7 +135,7 @@ describe('CE-02 v1-Import', () => {
     const text = await blobs.at(-1).text();
     ls.store.clear();
     assert.equal(await importProject(fileOf(text)), true);
-    assert.deepEqual(JSON.parse(ls.getItem('lumo_project')), ALT);
+    assert.deepEqual(importedProject(), ALT);
     assert.deepEqual(JSON.parse(ls.getItem('lumo_streak')), { days: 2, lastDate: 'x' });
     assert.equal(ls.getItem('lumo_note_1_Zelle'), 'N');
     assert.match(ls.getItem('lumo_import_pending'), /^\d+$/);
@@ -162,7 +170,7 @@ describe('CE-02 v1-Import', () => {
     const { importProject } = await loadExport();
     await importProject(fileOf({ version: '1.0', project: ALT, notes: { lumo_cookie_consent: 'accepted', lumo_project: 'ÜBERSCHRIEBEN', lumo_note_1_Zelle: 'N' } }));
     assert.equal(ls.getItem('lumo_cookie_consent'), null);
-    assert.deepEqual(JSON.parse(ls.getItem('lumo_project')), ALT);
+    assert.deepEqual(importedProject(), ALT);
     assert.equal(ls.getItem('lumo_note_1_Zelle'), 'N');
   });
 
@@ -205,7 +213,7 @@ describe('CE-03 zwei Formate', () => {
     assert.equal(v2._lumoExport, true);
     assert.equal('version' in v2, false);
     assert.equal(await importProject(fileOf(v2)), true);
-    assert.deepEqual(JSON.parse(ls.getItem('lumo_project')), ALT);
+    assert.deepEqual(importedProject(), ALT);
   });
 
   it('Backup aus den Einstellungen (v1) wird von importFromFile (v2) abgelehnt; importFromFile hat in der App keinen Aufrufer', async () => {

@@ -117,6 +117,8 @@ function buildSnapshot(state) {
     sessionsTotal: state.sessionsTotal,
     flashcards: state.flashcards,
     pendingRounds: state.pendingRounds?.length ? state.pendingRounds : undefined, // nur solange etwas offen ist
+    deletions: state.deletions || undefined, // erst nach dem ersten Löschen
+    restoredAt: state.restoredAt || undefined, // erst nach dem ersten Backup-Import
   };
 }
 
@@ -410,7 +412,7 @@ export default function App() {
 
     // Server-Sync — der Controller prüft die Einwilligung und ob schon abgeglichen ist.
     syncRef.current.save(snapshot);
-  }, [state.topic, state.fileName, state.goalType, state.goalDate, state.sprintMode, state.blocks, state.recommendedOrder, state.subjectColor, state.learningStyle, state.subjectHistory, state.projects, state.activeProjectId, state.examResult, state.examResultAskedAt, state.blocksAnalyzedTotal, state.sessionsTotal, state.flashcards, state.pendingRounds]);
+  }, [state.topic, state.fileName, state.goalType, state.goalDate, state.sprintMode, state.blocks, state.recommendedOrder, state.subjectColor, state.learningStyle, state.subjectHistory, state.projects, state.activeProjectId, state.examResult, state.examResultAskedAt, state.blocksAnalyzedTotal, state.sessionsTotal, state.flashcards, state.pendingRounds, state.deletions, state.restoredAt]);
 
   // ── Abgeleitete Werte — VOR allen useCallbacks, die sie referenzieren ────
   // WICHTIG: Diese Konstanten MÜSSEN vor den useCallback-Hooks stehen.

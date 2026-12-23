@@ -12,11 +12,14 @@
  *   • Wiederholungen einer Karte oder eine wiederholte Karte selbst.
  *     Ausnahme: Die Zählung beginnt neu (höchstens 1) UND die Karte wurde später wiederholt. Das macht
  *     FSRS selbst, wenn eine Karte defekt ist (fsrs.js: fsrs = null) – sonst käme die defekte immer zurück.
- * Absichtliches Löschen (Fach, Karte, Backup-Import) nimmt den Weg POST /api/state/replace.
+ * Absichtliches Löschen (Fach, Karte) erklärt sich durch die Löschmarkierungen im Stand (src/utils/deletions.js) und gilt
+ * dann nicht als Verlust. Backup-Import und alte App-Versionen nehmen den Weg POST /api/state/replace.
  *
- * Bewusst ohne Abhängigkeiten und ohne Fortschritts-„Summe“: Fachwechsel verschieben Blöcke zwischen
- * „aktiv“ und „gespeichert“ und dürfen nicht wie ein Verlust aussehen.
+ * Bewusst ohne Fortschritts-„Summe“: Fachwechsel verschieben Blöcke zwischen „aktiv“ und „gespeichert“ und dürfen nicht wie
+ * ein Verlust aussehen.
  */
+import { applyMarks, joinMarks, withoutPresent } from '../src/utils/deletions.js';
+
 const list = (v) => (Array.isArray(v) ? v.filter(Boolean) : []);
 
 function completedKeys(state) {
@@ -57,4 +60,29 @@ export function lostProgress(stored, incoming) {
     if (after < before && !restarted) return 'karten';
   }
   return null;
+}
+
+/** `sync` aus einer Anfrage: Kennung des Browsers und steigende Nummer der Sicherung. Fehlt bei alten App-Versionen → null. */
+export function cleanSync(value) {
+  const { by, seq } = value && typeof value === 'object' ? value : {};
+  return typeof by === 'string' && by.length > 0 && by.length <= 64 && Number.isSafeInteger(seq) && seq > 0 ? { by, seq } : null;
+}
+
+/**
+ * Was soll nach einer Sicherung in der Datenbank stehen? Die Nummer der Sicherung liegt als `_sync` mit im Stand (keine
+ * Migration nötig) und verlässt den Server nur neben ihm, nie darin.
+ * @returns {{ reject: 'outdated' | 'less_progress' } | { state: object }}
+ */
+export function planSave(stored, incoming, { sync = null, replace = false } = {}) {
+  const { _sync: last, ...before } = stored || {};
+  const { _sync: _notFromClient, ...sent } = incoming;
+  // Unterwegs überholt: Eine jüngere Sicherung desselben Browsers ist schon da.
+  if (sync && last?.by === sync.by && sync.seq <= last.seq) return { reject: 'outdated' };
+
+  // Was gelöscht ist, bleibt gelöscht, auch wenn ein anderer Tab es noch mitschickt. Alte App-Versionen (ohne `sync`) kennen
+  // keine Markierungen: Die gespeicherten bleiben, außer sie ersetzen den Stand bewusst.
+  const marks = joinMarks(!sync && replace ? withoutPresent(before, sent) : before, sent);
+  const next = applyMarks(sent, marks);
+  if (!replace && lostProgress(applyMarks(before, marks), next)) return { reject: 'less_progress' };
+  return { state: sync ? { ...next, _sync: sync } : next };
 }

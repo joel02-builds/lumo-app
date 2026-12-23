@@ -238,6 +238,7 @@ describe('Speicherformat und Verdrahtung', () => {
       'subjectColor', 'learningStyle', 'subjectHistory', 'projects', 'activeProjectId', 'examResult',
       'examResultAskedAt', 'blocksAnalyzedTotal', 'sessionsTotal', 'flashcards',
       'pendingRounds', // nur solange Bewertungen offen sind, sonst steht es nicht im Stand (rating-journal.test.js RJ-05)
+      'deletions', 'restoredAt', // erst nach dem ersten Löschen bzw. Backup-Import (deletions.test.js LM-01)
     ]);
     // der Schutz schreibt nie ein Feld in den Projekt-Stand
     const tabSyncSrc = readFileSync(new URL('../src/utils/tabSync.js', import.meta.url), 'utf8');

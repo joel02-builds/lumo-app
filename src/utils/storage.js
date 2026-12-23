@@ -17,6 +17,7 @@
  * Daten-Schema: lumo_v2 (IDB) / lumo_project (localStorage legacy)
  */
 import { hasSavedValue } from './progress.js';
+import { mergeStates } from './stateMerge.js';
 
 export const IDB_NAME = 'lumo_db';
 const IDB_VERSION = 1;
@@ -32,6 +33,18 @@ const LS_PERSIST_FLAG = 'lumo_persist_requested';
 const IDB_BEHIND_KEY = 'lumo_idb_behind';
 let idbKnown = false;   // erst wenn IndexedDB gelesen (oder geschrieben) ist, wissen wir, dass unser Stand der neuere ist
 let behind = null;      // { data, token } des letzten Stands, der noch nach IndexedDB muss
+
+// Merker „IndexedDB war nicht lesbar“: iOS verliert die Verbindung manchmal. Dort kann ein neuerer Stand liegen, den diese
+// Seite nicht kennt. Sie schreibt deshalb nicht hinein, und der nächste Start führt beide Stände zusammen.
+const IDB_UNREAD_KEY = 'lumo_idb_unread';
+const IDB_READ_TRIES = 3;
+const IDB_RETRY_MS = 150;
+let idbUnreadable = false;
+let loading = null;     // das erste Lesen läuft noch: So lange schreibt niemand nach IndexedDB
+const LOAD_SETTLE_MS = 300; // danach hat die App den geladenen Stand übernommen
+
+let latest = null;      // der letzte Stand dieser Seite …
+let lsFailed = false;   // … und ob localStorage ihn nicht mehr aufnehmen konnte (voll oder gesperrt)
 
 // ─── IndexedDB Grundoperationen ───────────────────────────────────────────
 
@@ -58,7 +71,7 @@ function openDB() {
 async function idbGet(key) {
   try {
     const db = await openDB();
-    return new Promise((resolve, reject) => {
+    return await new Promise((resolve, reject) => {
       const tx = db.transaction(IDB_STORE, 'readonly');
       const req = tx.objectStore(IDB_STORE).get(key);
       req.onsuccess = (e) => resolve(e.target.result ?? null);
@@ -72,7 +85,7 @@ async function idbGet(key) {
 async function idbSet(key, value) {
   try {
     const db = await openDB();
-    return new Promise((resolve, reject) => {
+    return await new Promise((resolve, reject) => {
       const tx = db.transaction(IDB_STORE, 'readwrite');
       const req = tx.objectStore(IDB_STORE).put(value, key);
       req.onsuccess = () => resolve(true);
@@ -104,6 +117,7 @@ const PERSIST_RETRY_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 
 function lsGet(key) { try { return localStorage.getItem(key); } catch { return null; } }
 function lsSet(key, value) { try { localStorage.setItem(key, value); } catch { /* ignore */ } }
+function lsRemove(key) { try { localStorage.removeItem(key); } catch { /* gesperrt */ } }
 
 /**
  * Bittet den Browser um persistenten Speicher (Schutz vor Eviction). Safari iOS gewährt das
@@ -201,7 +215,13 @@ async function migrateFromLocalStorage() {
  * Lädt den gespeicherten Projektstand.
  * Reihenfolge: IDB → localStorage-Migration → null
  */
-export async function loadProjectAsync() {
+export function loadProjectAsync() {
+  const run = readNewest().finally(() => { if (loading === run) loading = null; });
+  loading = run;
+  return run;
+}
+
+async function readNewest() {
   // 0. localStorage ist nachweislich neuer. Ein Stand ohne Wert gewinnt nie gegen IndexedDB.
   // Sofort gelesen, vor jedem await: Der erste Speicher-Effekt der App läuft, während wir auf IDB warten.
   if (lsGet(IDB_BEHIND_KEY)) {
@@ -209,20 +229,32 @@ export async function loadProjectAsync() {
     if (local) { idbKnown = true; return local; }
   }
 
-  // 1. IDB versuchen
-  let data = null;
-  try {
+  // 1. IDB lesen, notfalls ein zweites und drittes Mal
+  let data = await idbGet(IDB_KEY);
+  for (let n = 1; data === undefined && n < IDB_READ_TRIES; n += 1) {
+    await pause(IDB_RETRY_MS);
     data = await idbGet(IDB_KEY);
-    if (data !== undefined) idbKnown = true; // nur nach echtem Lesen, sonst gälte ein alter Stand als neuer
-  } catch { /* IDB nicht verfügbar */ }
+  }
+  if (data === undefined) {
+    idbUnreadable = true;
+    lsSet(IDB_UNREAD_KEY, '1');
+    return loadProjectSync();
+  }
+  idbKnown = true; // nur nach echtem Lesen, sonst gälte ein alter Stand als neuer
 
   // 2. Wenn IDB leer: aus localStorage migrieren
   if (!data) {
     data = await migrateFromLocalStorage();
+    return hasSavedValue(data) ? data : null;
   }
 
+  // 3. Beim letzten Mal war IDB nicht lesbar: Beide Stände können etwas haben, das dem anderen fehlt.
+  const local = lsGet(IDB_UNREAD_KEY) ? loadProjectSync() : null;
+  if (local) data = { ...mergeStates(local, data), _newerThanLs: true };
   return hasSavedValue(data) ? data : null;
 }
+
+const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
 /**
  * Synchroner Load für useReducer-Init (nur localStorage, IDB ist async).
@@ -245,20 +277,28 @@ export function loadProjectSync() {
  */
 export async function saveProjectAsync(data) {
   if (writesBlocked) return true; // beim Löschen der lokalen Daten: nichts zurückschreiben
+  if (loading) {
+    // Dieser Stand entstand, bevor IndexedDB gelesen war, und darf dort nichts Neueres ersetzen.
+    await loading;
+    await pause(LOAD_SETTLE_MS);
+    if (writesBlocked || (latest && latest !== data)) return true; // der neuere sichert sich selbst
+  }
   // IDB (primär)
   const seen = behind;
-  const idbOk = await idbSet(IDB_KEY, data);
+  // Passt der Stand nicht mehr in localStorage, ist IndexedDB der einzige aktuelle Speicher. Der Vermerk steht im Stand
+  // selbst (localStorage ist ja voll) und lässt ihn beim nächsten Start gewinnen.
+  const onlyHere = lsFailed && latest === data;
+  const idbOk = !idbUnreadable && await idbSet(IDB_KEY, onlyHere ? { ...data, _newerThanLs: true } : data);
   if (idbOk) {
     idbKnown = true;
     // Nur wenn genau dieser Stand der letzte war (nicht, wenn inzwischen neu gespeichert wurde, auch in einem anderen Tab)
-    if (behind?.data === data && lsGet(IDB_BEHIND_KEY) === behind.token) {
-      try { localStorage.removeItem(IDB_BEHIND_KEY); } catch { /* gesperrt */ }
-    }
+    if (behind?.data === data && lsGet(IDB_BEHIND_KEY) === behind.token) lsRemove(IDB_BEHIND_KEY);
+    if (latest === data) lsRemove(IDB_UNREAD_KEY);
   }
 
   // localStorage (Fallback/Sicherheitskopie), außer es kam während des Wartens ein neuerer Stand dazu:
   // Der steht dort schon, und dieser hier brächte z. B. eine eben gelöschte Karte zurück.
-  if (behind !== seen) return idbOk;
+  if (writesBlocked || behind !== seen) return idbOk;
   try {
     localStorage.setItem(LS_KEY, JSON.stringify(data));
   } catch {
@@ -275,17 +315,33 @@ export async function saveProjectAsync(data) {
 export function saveProjectSync(data) {
   // Rückgabe: ob der Schreibvorgang geklappt hat (für den Hinweis „kann nichts speichern“).
   if (writesBlocked) return true; // beim Löschen der lokalen Daten: absichtlich nichts schreiben
+  latest = data;
   try {
     localStorage.setItem(LS_KEY, JSON.stringify(data));
+    lsFailed = false;
     // Vor dem ersten Lesen von IndexedDB keinen neuen Merker setzen, einen vorhandenen aber mitführen.
     behind = { data, token: idbKnown ? `${Date.now()}-${Math.random()}` : lsGet(IDB_BEHIND_KEY) };
     if (idbKnown) lsSet(IDB_BEHIND_KEY, behind.token);
     return true;
   } catch {
     // localStorage voll: Dort steht noch der ältere Stand, er darf nicht als neuer gelten.
-    try { localStorage.removeItem(IDB_BEHIND_KEY); } catch { /* gesperrt */ }
+    lsFailed = true;
+    lsRemove(IDB_BEHIND_KEY);
     return false;
   }
+}
+
+/** Der Stand dieser Seite, falls localStorage ihn nicht aufnehmen konnte, sonst null (für den Backup-Export). */
+export const unsavedProject = () => (lsFailed ? latest : null);
+
+/**
+ * Eingespieltes Backup: ersetzt den Stand in beiden Speichern, auch während die App selbst nicht schreiben darf.
+ * Wirft, wenn localStorage voll ist. Klappt IndexedDB nicht, gilt beim nächsten Start localStorage (Merker).
+ */
+export async function replaceProject(data) {
+  localStorage.setItem(LS_KEY, JSON.stringify(data));
+  lsSet(IDB_BEHIND_KEY, `${Date.now()}-backup`);
+  if (await idbSet(IDB_KEY, data)) { lsRemove(IDB_BEHIND_KEY); lsRemove(IDB_UNREAD_KEY); }
 }
 
 // Während „Daten auf diesem Gerät löschen“ läuft (in diesem und in anderen Tabs), schreibt die App nichts,
@@ -312,17 +368,23 @@ export async function clearProjectAsync() {
 
 // ─── Export / Import ──────────────────────────────────────────────────────
 
+/** Der neueste Stand auf diesem Gerät: der dieser Seite, sonst IndexedDB, außer sie hinkt hinterher oder war nicht lesbar. */
+async function newestProject() {
+  if (lsFailed) return latest;
+  const stored = idbUnreadable || lsGet(IDB_BEHIND_KEY) ? null : await idbGet(IDB_KEY);
+  if (stored) {
+    const { _newerThanLs, ...data } = stored;
+    return data;
+  }
+  try { return JSON.parse(localStorage.getItem(LS_KEY)); } catch { return null; }
+}
+
 /**
  * Exportiert alle Lumo-Daten als JSON-Datei (Download im Browser).
  * Vollständiges Backup: Projekte, Blöcke, Karteikarten, Streaks, alles.
  */
 export async function exportAllData() {
-  const data = await idbGet(IDB_KEY) || (() => {
-    try {
-      const raw = localStorage.getItem(LS_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch { return null; }
-  })();
+  const data = await newestProject();
 
   if (!data) throw new Error('Keine Daten zum Exportieren gefunden.');
 

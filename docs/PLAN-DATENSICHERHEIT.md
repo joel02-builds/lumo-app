@@ -51,7 +51,9 @@ Alle neuen Felder sind freiwillig. Fehlen sie, gilt das bisherige Verhalten. Nic
 | 3 | Stand | – | `restoredAt`: Zeit des letzten Backup-Imports. Ältere Löschmarkierungen gelten danach nicht mehr |
 | 3 | Anfrage `POST /api/state*` | `{ state }` | `{ state, sync: { by, seq } }`: zufällige Kennung dieses Speichers und aufsteigende Nummer. Der Server merkt sich beides im gespeicherten JSON, lehnt Älteres desselben Geräts ab und nennt es beim Laden |
 | 3 | `localStorage` | – | `lumo_sync_sent`: zuletzt gesendetes `{ by, seq }`. Kennt das Gerät den Server-Stand als eigene, ältere Sicherung, gilt der Stand auf dem Gerät ganz, ohne Zusammenführen |
-| 3 | `localStorage` | `lumo_idb_behind` | dazu `lumo_ls_behind` (Schreiben in `localStorage` ist gescheitert, IndexedDB ist neuer) und `lumo_idb_unread` (IndexedDB war beim Start nicht lesbar; beim nächsten lesbaren Start werden beide Kopien zusammengeführt) |
+| 3 | `localStorage` | `lumo_idb_behind` | dazu `lumo_idb_unread` (IndexedDB war beim Start nicht lesbar: Sie wird dann nicht beschrieben, und der nächste lesbare Start führt beide Kopien zusammen) |
+| 3 | IndexedDB, nur dort | – | `_newerThanLs: true` im Stand: Schreiben in `localStorage` ist gescheitert (voll), dieser Stand ist der neuere. Geplant war ein eigener Schlüssel im `localStorage`, aber der ist in dem Moment ja voll |
+| 3 | Fach-Nummer | wird beim Bestätigen des Materials oder beim ersten Block vergeben | schon mit dem Ergebnis der Analyse. Sonst liegt ein frisches Fach ohne Nummer auf dem Server, und eine Löschmarkierung trifft es dort nicht |
 | 4 | `localStorage` | – | `lumo_active_tab`: Kennung des aktiven Tabs |
 | 5 | Fach in `projects[]` | ohne Datum, Sprint, Lernstil, Dateiname | dazu `goalDate`, `sprintMode`, `learningStyle`, `materialName` |
 | 5 | Notizen im `localStorage` | `lumo_notes` und `lumo_note_<Block>_<Begriff>` | neu geschrieben wird nur noch `lumo_note_fach_<Fach>_<Block>_…`. Die alten Schlüssel bleiben unverändert liegen |

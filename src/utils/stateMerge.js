@@ -12,10 +12,10 @@
  *   • Karten, die nur der Verlierer kennt, werden angehängt (Reihenfolge des Gewinners bleibt).
  * Verändert die Eingaben nicht; gibt dieselbe Liste zurück, wenn sich nichts ändert.
  *
- * Grenze (bewusst): Es gibt keine Löschmarkierungen. Eine Karte, die auf einer Seite gelöscht wurde,
- * kommt zurück, wenn die andere Seite sie noch hat (Entwurf F009 Stufe 2, Szenario 12).
+ * Gelöschtes wird vorher auf beiden Seiten entfernt (Löschmarkierungen, deletions.js), sonst käme es hier zurück.
  */
 import { cardReps } from './progress.js';
+import { applyMarks, isRestoredAfter, joinMarks } from './deletions.js';
 
 /** Ist `b` für dieselbe Karte „weiter“ als `a`? */
 export function isFurther(a, b) {
@@ -65,113 +65,172 @@ export function hasNewerCards(payloadCards, stateCards) {
 // ─── Nichts verlieren: erledigte Blöcke, Fächer und Sitzungszähler ────────────
 // Der Gewinner bleibt die Grundlage. Alles, was nur der andere Stand an Fortschritt hat, wird ergänzt
 // (nie entfernt). Damit hat das Ergebnis immer mindestens so viel Fortschritt wie beide Seiten, und der
-// Server nimmt es an. Gelöschtes kann dabei zurückkommen – absichtliches Löschen läuft deshalb nicht
-// über den Abgleich (syncController.js, markReplace).
+// Server nimmt es an.
 
 /** Ein Block ist derselbe, wenn Nummer UND Titel passen (Nummern allein beginnen je Analyse bei 1). */
 export const blockKey = (b) => `${b?.id}|${b?.title}`;
 const list = (v) => (Array.isArray(v) ? v.filter(Boolean) : []);
-const containers = (s) => [list(s?.blocks), ...list(s?.projects).map((p) => list(p.blocks))];
+const time = (iso) => Date.parse(iso) || 0;
+const isDone = (b) => b?.status === 'completed';
 
 export function isEmptyState(s) {
   return !s || (list(s.blocks).length === 0 && list(s.projects).length === 0 && list(s.flashcards).length === 0);
 }
 
-/** Liegt in `local` vorne ein Fach, von dem `other` keinen einzigen Block kennt? */
+/** Der Arbeitsstand in der Form eines gespeicherten Fachs. */
+const workAsProject = (s) => ({
+  id: s.activeProjectId || null, topic: s.projectName || '', goalType: s.goalType || null,
+  blocks: s.blocks, recommendedOrder: s.recommendedOrder || [], subject: list(s.blocks)[0]?.subject || null,
+  subjectColor: s.subjectColor || null, examResult: s.examResult || null,
+  examResultAskedAt: s.examResultAskedAt || null, savedAt: new Date().toISOString(),
+});
+
+/** Alle Fächer eines Stands, zuerst der Arbeitsstand. Er und seine gespeicherte Kopie tragen dieselbe Nummer. */
+function subjectsOf(s) {
+  return [
+    { id: s?.activeProjectId || '', blocks: list(s?.blocks), exam: s, toProject: () => workAsProject(s) },
+    ...list(s?.projects).map((p) => ({ id: p.id || '', blocks: list(p.blocks), exam: p, toProject: () => p })),
+  ].filter((subject) => subject.blocks.length > 0);
+}
+
+/**
+ * Welche Fächer der anderen Seite (`others`) sind dasselbe wie `subject` von dieser Seite (`own`)? Gleiche Nummer und
+ * mindestens ein gleicher Block. Zwei Fächer aus gleichem Material haben gleiche Blöcke, aber verschiedene Nummern: Sie
+ * bleiben getrennt, sonst wäre im zweiten erledigt, was nur im ersten gelernt wurde.
+ * Alte Stände kennen die Nummer teils noch nicht. Dann genügen die Blöcke, außer das andere Fach hat sein Gegenstück schon.
+ */
+const rootId = (id) => String(id).replace(/(-sync)+$/, ''); // von keepProgress angehängt
+function twinsOf(subject, own, others) {
+  const keys = new Set(subject.blocks.map(blockKey));
+  const alike = others.filter((o) => o.blocks.some((b) => keys.has(blockKey(b))));
+  const has = (side, id) => side.some((s) => rootId(s.id) === rootId(id));
+  if (has(others, subject.id)) return alike.filter((o) => has([subject], o.id));
+  return alike.filter((o) => (!o.id || !subject.id) && !has(own, o.id));
+}
+
+/** Liegt in `local` vorne ein Fach, das `other` nicht kennt? */
 export function isUnknownSubject(local, other) {
-  const active = list(local?.blocks);
-  if (active.length === 0) return false;
-  const known = new Set(containers(other).flat().map(blockKey));
-  return active.every((b) => !known.has(blockKey(b)));
+  const work = { id: local?.activeProjectId || '', blocks: list(local?.blocks) };
+  return work.blocks.length > 0 && twinsOf(work, subjectsOf(local), subjectsOf(other)).length === 0;
 }
 
-// Wie oft ist ein Block erledigt, je Fach gezählt (das aktive Fach und sein gespeicherter Stand sind eines)?
-function completedCounts(s) {
-  const bySubject = new Map();
-  const add = (id, blocks) => {
-    const keys = bySubject.get(id) || new Set();
-    for (const b of list(blocks)) if (b.status === 'completed') keys.add(blockKey(b));
-    bySubject.set(id, keys);
-  };
-  add(s?.activeProjectId || '', s?.blocks);
-  for (const p of list(s?.projects)) add(p.id, p.blocks);
-  const counts = new Map();
-  for (const keys of bySubject.values()) for (const k of keys) counts.set(k, (counts.get(k) || 0) + 1);
-  return counts;
-}
-
-// Blöcke, bei denen die Karten schon bewertet sind und nur CHECK fehlt (cardsDone), je Fach.
-function pausedKeys(s) {
-  const keys = new Set();
-  const add = (id, blocks) => list(blocks).forEach((b) => { if (b.cardsDone && b.status !== 'completed') keys.add(`${id}|${blockKey(b)}`); });
-  add(s?.activeProjectId || '', s?.blocks);
-  for (const p of list(s?.projects)) add(p.id, p.blocks);
-  return keys;
+/** Derselbe Block auf zwei Seiten: Welcher Eintrag gilt? */
+function furtherBlock(mine, other) {
+  if (isDone(other)) {
+    if (!isDone(mine)) return other;
+    // Beide erledigt: das jüngere Ergebnis. Ohne Zeitangabe (alte Stände) das bessere, wie bisher.
+    const a = time(mine.completedAt), b = time(other.completedAt);
+    return b > a || (b === a && other.confidence === 'sicher' && mine.confidence !== 'sicher') ? other : mine;
+  }
+  // Karten schon bewertet, nur CHECK fehlt: Der Merker kommt mit, sonst beginnt der Block wieder bei Karte 1 und die
+  // Karten werden doppelt bewertet. Ein erledigter Block bekommt ihn nie.
+  return !isDone(mine) && other.cardsDone && !mine.cardsDone ? { ...mine, cardsDone: true } : mine;
 }
 
 export function keepProgress(winner, loser) {
   if (!winner || !loser) return winner || loser;
-  // Ergänzt wird nur, was dem Gewinner wirklich fehlt. Sonst würde ein zweites Fach mit gleichen Blocktiteln
-  // (gleiches Material neu angelegt) beim Abgleich „erledigt“, selbst bei zwei gleichen Ständen.
-  const mine = completedCounts(winner);
-  const theirs = completedCounts(loser);
-  const done = new Map();
-  for (const blocks of containers(loser)) {
-    for (const b of blocks) {
-      const k = blockKey(b);
-      if (b.status === 'completed' && theirs.get(k) > (mine.get(k) || 0)) done.set(k, b);
-    }
-  }
-
-  const paused = pausedKeys(loser);
+  const ours = subjectsOf(winner);
+  const theirs = subjectsOf(loser);
   let changed = false;
-  const fill = (blocks, subjectId) => {
-    if (!Array.isArray(blocks)) return blocks;
-    let touched = false;
-    const next = blocks.map((b) => {
-      const other = b && b.status !== 'completed' ? done.get(blockKey(b)) : undefined;
-      if (!other) {
-        // Der Merker kommt mit, sonst beginnt der Block wieder bei Karte 1 und die Karten werden doppelt bewertet.
-        if (!b || b.status === 'completed' || b.cardsDone || !paused.has(`${subjectId}|${blockKey(b)}`)) return b;
-        touched = true;
-        return { ...b, cardsDone: true };
-      }
-      touched = true;
-      return other;
-    });
-    if (touched) changed = true;
-    return touched ? next : blocks;
+
+  // Ergänzt wird nur innerhalb desselben Fachs.
+  const fill = (holder, subject, own = ours, others = theirs) => {
+    const twins = twinsOf(subject, own, others);
+    if (!twins.length) return holder;
+    const known = twins.flatMap((s) => s.blocks);
+    const blocks = holder.blocks.map((b) => b && known.filter((o) => blockKey(o) === blockKey(b)).reduce(furtherBlock, b));
+    const next = blocks.some((b, i) => b !== holder.blocks[i]) ? { ...holder, blocks } : holder;
+    // Prüfungsergebnis: das später eingetragene
+    const exam = twins.map((s) => s.exam).reduce((a, b) => (time(b.examResultAskedAt) > time(a.examResultAskedAt) ? b : a), holder);
+    const done = exam === holder ? next : { ...next, examResult: exam.examResult ?? null, examResultAskedAt: exam.examResultAskedAt };
+    if (done !== holder) changed = true;
+    return done;
   };
 
-  const blocks = fill(winner.blocks, winner.activeProjectId || '');
-  let projects = list(winner.projects).map((p) => {
-    const next = fill(p.blocks, p.id);
-    return next === p.blocks ? p : { ...p, blocks: next };
-  });
+  let result = Array.isArray(winner.blocks) ? fill(winner, { id: winner.activeProjectId || '', blocks: list(winner.blocks) }) : winner;
+  let projects = list(winner.projects).map((p) => (Array.isArray(p.blocks) ? fill(p, { id: p.id || '', blocks: list(p.blocks) }) : p));
 
-  // Was jetzt noch fehlt, kommt als eigenes Fach dazu (Fächer, die nur der andere Stand kennt).
-  const known = new Set(containers({ blocks, projects }).flat().map(blockKey));
+  // Was jetzt noch fehlt, kommt als eigenes Fach dazu: Fächer, die nur der andere Stand kennt, und erledigte Blöcke, die
+  // im selben Fach keinen Platz haben (z. B. nach einer neuen Analyse).
+  const have = subjectsOf({ ...result, projects });
   const ids = new Set(projects.map((p) => p.id));
   const extra = [];
-  const addSubject = (project) => {
-    if (!list(project.blocks).some((b) => !known.has(blockKey(b)))) return;
-    let id = project.id || 'sync';
+  for (const subject of theirs) {
+    const twins = twinsOf(subject, theirs, have);
+    const isKept = (b) => twins.some((s) => s.blocks.some((x) => isDone(x) && blockKey(x) === blockKey(b)));
+    if (twins.length && subject.blocks.every((b) => !isDone(b) || isKept(b))) continue;
+    let id = subject.id || 'sync';
     while (ids.has(id)) id = `${id}-sync`;
     ids.add(id);
-    list(project.blocks).forEach((b) => known.add(blockKey(b)));
-    extra.push({ ...project, id });
-  };
-  list(loser.projects).forEach(addSubject);
-  addSubject({
-    id: loser.activeProjectId || null, topic: loser.projectName || '', goalType: loser.goalType || null,
-    blocks: loser.blocks, recommendedOrder: loser.recommendedOrder || [], subject: list(loser.blocks)[0]?.subject || null,
-    subjectColor: loser.subjectColor || null, examResult: loser.examResult || null,
-    examResultAskedAt: loser.examResultAskedAt || null, savedAt: new Date().toISOString(),
-  });
-  if (extra.length) { projects = [...projects, ...extra]; changed = true; }
+    extra.push(fill({ ...subject.toProject(), id }, subject, theirs, have));
+    have.push({ ...subject, id });
+  }
+  if (extra.length) {
+    // Reihenfolge wie im anderen Stand (der Arbeitsstand steht dort an der Stelle seiner gespeicherten Kopie)
+    const order = list(loser.projects).map((p) => p.id);
+    const place = (p) => { const i = order.indexOf(p.id); return i < 0 ? order.length : i; };
+    projects = [...projects, ...extra.sort((a, b) => place(a) - place(b))];
+    changed = true;
+  }
 
   const sessionsTotal = Math.max(winner.sessionsTotal || 0, loser.sessionsTotal || 0);
   if (sessionsTotal !== (winner.sessionsTotal || 0)) changed = true;
 
-  return changed ? { ...winner, blocks, projects, sessionsTotal } : winner;
+  return changed ? { ...result, projects, sessionsTotal } : winner;
+}
+
+// ─── Zwei Stände abgleichen ───────────────────────────────────────────────────
+
+/**
+ * Was wirklich gelernt ist: erledigte Blöcke (je Fach einmal), Sitzungen, Wiederholungen. Bewusst ohne „sicher“ und ohne
+ * blocksAnalyzedTotal: Ein wiederholter Block darf schlechter ausfallen, und den Zähler führt der Server. Beides ließ
+ * vorher einen älteren Server-Stand gewinnen, und mit ihm sprangen Prüfungsdatum und Ergebnisse zurück.
+ */
+function learned(state) {
+  const done = new Map(); // Arbeitsstand und gespeicherte Kopie sind ein Fach: die weitere zählt
+  for (const s of subjectsOf(state)) done.set(s.id || s, Math.max(done.get(s.id) ?? 0, s.blocks.filter(isDone).length));
+  const blocks = [...done.values()].reduce((sum, n) => sum + n, 0);
+  return blocks * 10 + (state.sessionsTotal || 0) * 2 + list(state.flashcards).reduce((sum, c) => sum + cardReps(c), 0);
+}
+
+/**
+ * Führt den Stand des Geräts mit dem des Servers zusammen (oder localStorage mit IndexedDB, storage.js).
+ * Grundlage ist der Stand des Geräts, außer der andere ist wirklich weiter. Warum kein Zeitstempel für den ganzen Stand?
+ * Uhren gehen falsch, Gelerntes nicht. Liegt auf dem Server nur ein eigener älterer Stand, wird gar nicht erst
+ * abgeglichen (syncController.js).
+ */
+export function mergeStates(localState, serverState) {
+  if (!serverState) return localState;
+  if (!localState) return serverState;
+  if (isRestoredAfter(localState, serverState)) return localState;
+  // Gelöschtes zuerst auf beiden Seiten entfernen, sonst brächte es die andere Seite zurück.
+  const marks = joinMarks(localState, serverState);
+  const local = applyMarks(localState, marks);
+  const server = applyMarks(serverState, marks);
+
+  // Leerer oder frischer lokaler Stand: nie gegen einen vorhandenen Server-Stand gewinnen. Liegt hier ein Fach vorne, das
+  // der Server noch gar nicht kennt (gerade angelegt), bleibt es vorne und das vom Server kommt dazu.
+  const isLocalEmpty = isEmptyState(local) && !isEmptyState(server);
+  if (isLocalEmpty || (learned(server) > learned(local) && !isUnknownSubject(local, server))) {
+    console.log(isLocalEmpty ? '[Sync] Lokaler Stand ist leer — Server gewinnt' : '[Sync] Server-State hat mehr Fortschritt — Server gewinnt');
+    const cards = mergeCardLists(server.flashcards, local.flashcards);
+    return keepProgress(cards === server.flashcards ? server : { ...server, flashcards: cards }, local);
+  }
+
+  if (learned(local) > learned(server)) console.log('[Sync] Lokaler State hat mehr Fortschritt — Lokal gewinnt');
+  const cards = mergeCardLists(local.flashcards, server.flashcards);
+  return keepProgress({
+    ...local,
+    ...(cards === local.flashcards ? {} : { flashcards: cards }),
+    ...((server.blocksAnalyzedTotal || 0) > (local.blocksAnalyzedTotal || 0) ? { blocksAnalyzedTotal: server.blocksAnalyzedTotal } : {}),
+    streak: mergeStreak(local.streak, server.streak),
+  }, server);
+}
+
+function mergeStreak(localStreak, serverStreak) {
+  if (!localStreak && !serverStreak) return undefined;
+  if (!localStreak) return serverStreak;
+  if (!serverStreak) return localStreak;
+  // Höherer Streak gewinnt
+  return (localStreak.days || 0) >= (serverStreak.days || 0) ? localStreak : serverStreak;
 }

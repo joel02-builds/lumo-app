@@ -21,13 +21,14 @@ export function cardReps(card) {
 /**
  * Steht in einem gespeicherten Stand etwas von Wert? Karteikarten und Zähler zählen auch ohne Block und Fach:
  * Nach dem Löschen des letzten Fachs bleiben Karten ohne projectId übrig. Vorher galt so ein Stand als leer
- * und wurde beim nächsten Start überschrieben (Gegenprüfung 22.12.2026, Befund 1).
+ * und wurde beim nächsten Start überschrieben (Gegenprüfung 22.12.2026, Befund 1). Auch Löschmarkierungen allein zählen:
+ * Gingen sie verloren, käme das Gelöschte vom Server zurück.
  */
 export function hasSavedValue(data) {
   if (!data || typeof data !== 'object') return false;
   const filled = (v) => Array.isArray(v) && v.length > 0;
   return filled(data.blocks) || filled(data.projects) || filled(data.flashcards)
-    || data.sessionsTotal > 0 || data.blocksAnalyzedTotal > 0;
+    || data.sessionsTotal > 0 || data.blocksAnalyzedTotal > 0 || Boolean(data.deletions);
 }
 
 export function countProgress(state) {
