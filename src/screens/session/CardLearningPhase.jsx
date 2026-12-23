@@ -26,7 +26,7 @@ const SHORT_RETRY_MAX_S = 30;
 // Technischer Fehler bei der Bewertung: kein Urteil über die Antwort, nur der Weg zum Selbstvergleich.
 const EVAL_FAILED_TEXT = 'Die Bewertung klappt gerade nicht. Vergleiche selbst mit der Antwort.';
 
-export default function CardLearningPhase({ block, goalType, mood, learningStyle, elapsedSeconds, onDone, onExit, onAskFreely, onCardsReady, onCardProgress, timeRow }) {
+export default function CardLearningPhase({ block, goalType, mood, learningStyle, elapsedSeconds, onDone, onRate, onExit, onAskFreely, onCardsReady, onCardProgress, timeRow }) {
   const subjectColor = getBlockColor(block);
   const [cards, setCards] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -455,6 +455,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
     if (leftIndexRef.current === currentIndex) return; // zweiter Tipp: Der erste zählt
     // Track für FSRS Bridge (überschreibt evtl. früheren Wert bei Retry)
     setAnswerResults((prev) => ({ ...prev, [currentCard.concept]: quality }));
+    onRate?.(currentCard.concept, quality); // sofort sichern: Die Runde kann jederzeit abbrechen (ratingJournal.js)
     // Again + Hard → In-Session-Wiederholung am Ende (max. 1x pro Karte)
     if (quality <= 1) {
       setWeakCardQueue((q) => {

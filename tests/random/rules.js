@@ -90,6 +90,8 @@ export function check(u, { final = false } = {}) {
   const mine = comparable(p); const idb = differing(comparable(JSON.parse(world.idb.get('lumo_v2') ?? 'null')), mine);
   if (idb) add('geraet-uneins', `IndexedDB und localStorage: ${idb}`);
   const states = server.states();
+  if (p.pendingRounds) add('bewertung-verloren', 'Eine Kartenrunde ist noch offen, obwohl keine Seite mehr läuft');
+  if (states.some((x) => x && 'pendingRounds' in x)) add('server-ungleich', 'Offene Bewertungen liegen auf dem Server');
   if (world.store.get(CONSENT) === 'accepted') {
     const other = states.length === 1 ? differing(comparable(states[0]), mine) : `${states.length} Stände auf dem Server`;
     if (other) add('server-ungleich', other);

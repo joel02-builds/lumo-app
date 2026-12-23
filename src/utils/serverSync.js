@@ -65,8 +65,8 @@ export async function loadServerState() {
  * @returns {Promise<'ok'|'stale'|'fail'>}  stale = der Server hat mehr und hat abgelehnt
  */
 export async function sendServerState(state, { replace = false } = {}) {
-  // Materialdaten nicht senden (zu groß)
-  const { fileBase64, materialText, ...syncState } = state;
+  // Materialdaten nicht senden (zu groß), offene Bewertungen auch nicht (gehören dem Gerät, ratingJournal.js)
+  const { fileBase64, materialText, pendingRounds, ...syncState } = state;
   try {
     const res = await fetch(`${BASE_URL}${replace ? '/api/state/replace' : '/api/state'}`, {
       method: 'POST',

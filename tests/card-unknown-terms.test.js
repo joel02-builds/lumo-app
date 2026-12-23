@@ -173,8 +173,11 @@ describe('Wiederholungsrunde', () => {
     // FSRS rechnet nur mit der Selbstbewertung (answerResults), nie mit retryResults.
     const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
     const from = app.indexOf('const handleSaveCardResults');
-    const body = app.slice(app.indexOf('=> {', from), app.indexOf('}, [state.flashcards,', from));
+    const body = app.slice(app.indexOf('=> {', from), app.indexOf('}, [handleLeaveCards]', from));
+    assert.ok(from > 0 && body.length > 10 && body.length < 200, 'Handler nicht gefunden');
     assert.doesNotMatch(body, /retryResults/);
+    const session = readFileSync(new URL('../src/screens/session/SessionScreen.jsx', import.meta.url), 'utf8');
+    assert.match(session, /onRate=\{resumed \? undefined : \(concept, quality\) => onRateCard\?\.\(roundId, concept, quality\)\}/);
   });
 });
 

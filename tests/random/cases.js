@@ -17,9 +17,9 @@ const withCards = [subject(1), finish(0), wait(20000)];
 
 export const CASES = [
   // Teil 2: Bewertungen sofort sichern
-  { part: 2, rule: 'bewertung-verloren', name: 'Neuladen mitten in den Karten', steps: seeded(1, [...withCards, rate(1), reload]) },
-  { part: 2, rule: 'bewertung-verloren', name: '„frei nachfragen“ mitten in den Karten', steps: seeded(1, [...withCards, rate(1), { op: 'fragen', b: 0 }]) },
-  { part: 2, rule: 'bewertung-verloren', name: 'Pause mitten in den Karten', steps: seeded(1, [...withCards, rate(1), { op: 'pause' }]) },
+  { open: false, part: 2, rule: 'bewertung-verloren', name: 'Neuladen mitten in den Karten', steps: seeded(1, [...withCards, rate(1), reload]) },
+  { open: false, part: 2, rule: 'bewertung-verloren', name: '„frei nachfragen“ mitten in den Karten', steps: seeded(1, [...withCards, rate(1), { op: 'fragen', b: 0 }]) },
+  { open: false, part: 2, rule: 'bewertung-verloren', name: 'Pause mitten in den Karten', steps: seeded(1, [...withCards, rate(1), { op: 'pause' }]) },
 
   // Teil 3: Löschen gilt, Abgleich
   { part: 3, rule: 'fach-zurueck', also: ['karte-des-fachs-zurueck', 'server-ungleich'], name: 'Fach gelöscht, bevor der Server geantwortet hat', steps: seeded(1, [consent, subject(2), finish(0), wait(20000), net('langsam'), reload, { op: 'fachLoeschen', i: 0 }]) },
@@ -32,11 +32,11 @@ export const CASES = [
   { part: 3, rule: 'block-offen', also: ['karte-weg'], name: 'IndexedDB nicht lesbar, aber beschreibbar', steps: seeded(1, [subject(1, 2), { op: 'speicher', mode: 'voll' }, finish(0), wait(20000), { op: 'speicher', mode: 'lesefehler' }, reload]) },
   { part: 3, rule: 'karte-zurueck', also: ['reihenfolge'], name: 'Karte gelöscht, während localStorage voll ist', steps: seeded(1, [...withCards, { op: 'speicher', mode: 'voll' }, { op: 'karteLoeschen' }]) },
   { part: 3, rule: 'server-nach-loeschen', name: '„Serverdaten löschen“ und eine Sicherung unterwegs', steps: seeded(2, [consent, subject(1, 2), net('langsam'), { op: 'einwilligung', an: false }]) },
-  { part: 3, rule: 'fortschritt-fremd', also: ['bewertung-doppelt', 'karte-weg'], name: 'Späte KI-Antwort überschreibt ein eingespieltes Backup', steps: seeded(3, [subject(1), { op: 'backup' }, finish(0, { qs: [2, 0] }), { op: 'importieren', form: 'neu' }]) },
+  { part: 3, rule: 'fortschritt-fremd', also: ['bewertung-doppelt', 'karte-weg'], name: 'Späte KI-Antwort überschreibt ein eingespieltes Backup', steps: seeded(1, [subject(1), { op: 'backup' }, finish(0, { qs: [2, 0] }), { op: 'importieren', form: 'neu' }]) },
   { part: 3, rule: 'block-offen', name: 'Backup bei vollem localStorage enthält einen alten Stand', steps: seeded(1, [{ op: 'speicher', mode: 'voll' }, subject(1), finish(0), wait(20000), { op: 'backup' }, { op: 'importieren', form: 'neu' }]) },
 
   // Teil 4: nur ein aktiver Tab
-  { part: 4, rule: 'karte-zurueck', also: ['fach-zurueck', 'karte-des-fachs-zurueck', 'zaehler', 'reihenfolge'], name: 'Karte in einem Tab gelöscht, der andere bringt sie zurück', steps: seeded(1, [...withCards, rate(2), { op: 'tab' }, { op: 'karteLoeschen' }, { op: 'tab', i: 0 }, finish(0)]) },
+  { part: 4, rule: 'karte-zurueck', also: ['fach-zurueck', 'karte-des-fachs-zurueck', 'zaehler', 'reihenfolge'], name: 'Karte in einem Tab gelöscht, der andere bringt sie zurück', steps: seeded(1, [...withCards, { op: 'tab' }, { op: 'tab', i: 0 }, { op: 'lernen', b: 0 }, { op: 'tab', i: 1 }, { op: 'karteLoeschen' }, { op: 'tab', i: 0 }, { op: 'karteikarten', n: 2, q: 2 }]) },
   { part: 4, rule: 'fortschritt-fremd', also: ['block-fremd', 'block-offen', 'karte-falsches-fach', 'karte-weg', 'fach-weg', 'termin'], name: 'Lerneinheit landet im Fach des anderen Tabs', steps: seeded(1, [subject(3, 1, { then: 'starten' }), { op: 'tab' }, subject(2), { op: 'tab', i: 0 }, finish(0)]) },
   { part: 4, rule: 'block-veraendert', also: ['karte-veraendert', 'bewertung-doppelt', 'bewertung-verloren'], name: 'Pausen-Merker geht im anderen Tab verloren', steps: seeded(1, [subject(1, 2), finish(0), wait(9000), { op: 'lernen', b: 1 }, { op: 'tab' }, rate(2, 1), rate(2, 1), { op: 'pause' }, { op: 'tab', i: 0 }, { op: 'karteikarten', n: 1, q: 2 }, wait(6000)]) },
 
@@ -63,8 +63,8 @@ export const FAULTS = [
   { rules: ['karte-veraendert', 'karte-doppelt', 'reihenfolge', 'schleife', 'bewertung-doppelt'], steps: seeded(1, [consent, ...withCards, rate(2), rate(2), { op: 'karteLoeschen' }, wait(6000)]),
     patch: [['src/state/appReducer.js', 'flashcards: state.flashcards.filter(card => card.id !== action.payload),', "flashcards: state.flashcards.filter(card => card.id !== action.payload).map((c) => ({ ...c, hint: `${c.hint}!` })).reverse(),"],
       ['src/state/appReducer.js', '...stamped] };', '...stamped, stamped[0]] };'],
-      ['src/utils/syncController.js', 'if (replace && latest === snapshot) setFlag(false);', 'if (replace && latest === snapshot) setFlag(false); schedule(snapshot);'],
-      ['src/App.jsx', 'const updated = calculateNextReview(card, quality);', 'const updated = calculateNextReview({ ...card, ...calculateNextReview(card, quality) }, quality);']] },
+      ['src/utils/syncController.js', 'if (replace && latest === snapshot) setFlag(false);', 'if (replace && latest === snapshot) setFlag(false); confirmed = null; schedule(snapshot);'],
+      ['src/utils/ratingJournal.js', 'const updated = reviewAt(card, quality, when);', 'const updated = reviewAt({ ...card, ...reviewAt(card, quality, when) }, quality, when);']] },
   { rules: ['server-ungleich'], steps: consentToo,
     patch: [['src/utils/syncController.js', 'timer = setTimeout(flush, debounceMs);', '']] },
 ];

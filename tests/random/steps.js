@@ -52,7 +52,7 @@ export function createUser(world, server) {
   const at = {
     form: () => shown('Jetzt analysieren →'),
     home: () => has('Einstellungen öffnen'),
-    check: () => has('Pause machen') && shown('Abschicken'),
+    check: () => has('Pause machen') && shown('Abschicken') && !has('Pause'), // „Pause“ steht nur über den Karten; der Pausen-Vorschlag hat auch „Pause machen“
     cards: () => !at.check() && (has(CLICKED) || has('Ja, verstanden') || has(/^(Okay, kurz nochmal →|Lieber überspringen)$/) || RATINGS.every(has) || (has(/^Pause/) && shown(SEND)) || has('Fertig ✓')),
     flash: () => /Karteikarten↓ Export/.test(s().text()),
   };
@@ -109,6 +109,7 @@ export function createUser(world, server) {
   const enter = (k, title) => { page().session = { k, title }; u.touched[`${k}|${title}`] = Infinity; };
   const startBlock = async (index) => {
     if (at.cards() || at.check()) { if (page().session) enter(page().session.k, page().session.title); return true; }
+    if (page().round) endRound(page()); // Ein Schritt kann eine Runde verlassen und gleich die nächste beginnen
     if (has(/^Jetzt starten/) && has('Alle Blöcke ansehen →')) { enter(page().k, `M${u.planned[page().k]?.m} Block 1`); await tap(/^Jetzt starten/); }
     else {
       if (!await home()) return false;

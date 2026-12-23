@@ -7,13 +7,24 @@ Regeln: nur Entwurfs-PRs, **kein Merge**, kein Deploy, keine echten KI-Aufrufe, 
 |---|---|---|---|
 | 0 Plan | `test/zufallstester` | `main` | fertig |
 | 1 Zufallstester | `test/zufallstester` | `main` | fertig |
-| 2 Bewertungen sofort sichern | `fix/bewertungen-sofort-sichern` | PR 1 | offen |
+| 2 Bewertungen sofort sichern | `fix/bewertungen-sofort-sichern` | PR 1 | fertig |
 | 3 Löschen gilt | `fix/loeschen-gilt` | PR 2 | offen |
 | 4 Nur ein aktiver Tab | `fix/ein-aktiver-tab` | PR 3 | offen |
 | 5 Alles hängt am Fach | `fix/alles-am-fach` | PR 4 | offen |
 | 6 Gegenprüfung | – | alle | offen |
 
-**Nächster Schritt:** Phase 2. Zuerst in `tests/random/cases.js` die drei Fälle mit `part: 2` auf `open: false` stellen (sie schlagen dann fehl), danach bauen.
+**Nächster Schritt:** Phase 3. Zuerst in `tests/random/cases.js` die Fälle mit `part: 3` auf `open: false` stellen (sie schlagen dann fehl), danach bauen.
+
+## Phase 2: Ergebnis
+
+| Punkt | Stand |
+|---|---|
+| Wie | Jeder Tipp steht sofort als offene Runde im Stand (`pendingRounds`). Die Karten ändern sich beim Verlassen der Kartenphase, Rechnen und Entfernen sind ein Schritt (`src/utils/ratingJournal.js`) |
+| `bewertung-verloren`, 11.000 Abläufe (Startwerte 1 bis 11000) | vorher 1104, nachher 57. Der Rest braucht zwei Tabs oder einen Speicherfehler (Teil 3 und 4) |
+| Dasselbe ohne zweiten Tab und ohne Speicherfehler, 6.000 Abläufe (Startwerte 20001 bis 26000) | 0 verlorene, 0 doppelte Bewertungen |
+| FSRS | Ende einer normalen Runde byte-gleich (200 Zufallsstände im Test). Dazu alte gegen neue `fsrs.js` mit 20.000 Karten bei fester Uhr: 0 Abweichungen (Wegwerf-Skript) |
+| Tester korrigiert | Zwei Zählfehler im Merkbuch (`steps.js`): Runde endet auch, wenn ein Schritt gleich die nächste beginnt; der Pausen-Vorschlag galt als Abschlussfrage. Die Abläufe je Startwert blieben gleich |
+| Neuer Ablauf für „Karte in einem Tab gelöscht, der andere bringt sie zurück“ | Mit dem alten Ablauf holt der zweite Tab die offene Bewertung nach, dadurch gewinnt sein Stand. Der Fehler selbst ist noch da (Teil 4) |
 
 ## Zufallstester gegen den heutigen Stand (vorher)
 

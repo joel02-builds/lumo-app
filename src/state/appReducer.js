@@ -3,6 +3,7 @@ import { pickNewCards } from '../utils/cardLimits.js';
 import { activeIdForWork, countLostCompletedBlocks, freshProjectId, lateSubject } from '../utils/projectGuard.js';
 import { countProgress, hasSavedValue } from '../utils/progress.js';
 import { hasNewerCards, mergeCardLists } from '../utils/stateMerge.js';
+import { applyRounds, cleanRounds, isOwnRound, noteRating } from '../utils/ratingJournal.js';
 
 export const SCREENS = {
   ONBOARDING: 'onboarding',
@@ -42,6 +43,7 @@ export const initialState = {
   blocksAnalyzedTotal: 0,
   sessionsTotal: 0,
   flashcards: [], // Alle generierten Karteikarten über alle Blöcke
+  pendingRounds: [], // Bewertungen laufender Kartenrunden, noch nicht auf die Karten angewendet (ratingJournal.js)
 };
 
 // Lazy-Init für useReducer: baut den Startzustand aus einem evtl. in
@@ -73,6 +75,7 @@ export function createInitialState(savedProject) {
     blocksAnalyzedTotal: savedProject.blocksAnalyzedTotal || 0,
     sessionsTotal: savedProject.sessionsTotal || 0,
     flashcards: savedProject.flashcards || [],
+    pendingRounds: cleanRounds(savedProject.pendingRounds),
   };
 }
 
@@ -140,6 +143,8 @@ export function appReducer(state, action) {
         blocksAnalyzedTotal: p.blocksAnalyzedTotal || state.blocksAnalyzedTotal,
         sessionsTotal: p.sessionsTotal || state.sessionsTotal,
         flashcards: running && p.flashcards ? mergeCardLists(p.flashcards, state.flashcards) : (p.flashcards || state.flashcards),
+        // Offen ist, was der übernommene Stand sagt; dazu die Runde, die auf dieser Seite schon läuft.
+        pendingRounds: [...cleanRounds(p.pendingRounds), ...state.pendingRounds.filter(isOwnRound)],
       };
     }
 
@@ -343,6 +348,21 @@ export function appReducer(state, action) {
           b.id === action.blockId && b.status === 'not-started' ? { ...b, status: 'in-progress' } : b
         ),
       };
+
+    // Bewertung einer Lernkarte: sofort festhalten, die Karteikarten ändern sich erst am Ende der Runde (ratingJournal.js).
+    case 'RATE_CARD': {
+      const block = state.blocks.find((b) => b?.id === state.currentBlockId);
+      const where = { projectId: state.activeProjectId, blockId: block?.id, blockTitle: block?.title };
+      return { ...state, pendingRounds: noteRating(state.pendingRounds, action.round, where, action) };
+    }
+
+    // Die Kartenphase ist verlassen: fertig, „frei nachfragen“ oder Pause. Ohne diese Runde ändert sich nichts.
+    case 'APPLY_ROUND':
+      return applyRounds(state, state.pendingRounds.filter((r) => r.id === action.round), { now: action.now });
+
+    // Beim Start: Runden, die mit einer früheren Seite endeten (neu geladen, abgestürzt).
+    case 'APPLY_LEFT_ROUNDS':
+      return applyRounds(state, state.pendingRounds.filter((r) => !isOwnRound(r)), { now: action.now, left: true });
 
     // Kartenphase fertig und bewertet: Nach einer Pause geht es bei CHECK weiter statt bei Karte 1 – sonst würden
     // dieselben Karteikarten ein zweites Mal bewertet. Steht am Block (reist mit Fach, Speicher und Abgleich mit);
@@ -590,6 +610,7 @@ export function appReducer(state, action) {
         blocksAnalyzedTotal: state.blocksAnalyzedTotal,
         sessionsTotal: state.sessionsTotal,
         flashcards: state.flashcards,
+        pendingRounds: state.pendingRounds,
         onboardingStep: 1,
       };
     }
