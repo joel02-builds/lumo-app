@@ -17,9 +17,10 @@
  *     Speicher-Effekt den Stand sofort wieder zurück. Scheitert das Löschen, wird das Schreiben wieder
  *     freigegeben.
  *   • Andere offene Tabs hören auf einen BroadcastChannel: bei „start“ hören sie auf zu schreiben, bei
- *     „done“ laden sie neu, bei „failed“ schreiben sie wieder.
+ *     „done“ laden sie neu (außer einem abgelösten, activeTab.js), bei „failed“ schreiben sie wieder.
  */
 import { IDB_NAME, blockStorageWrites, unblockStorageWrites } from './storage.js';
+import { isActiveTab } from './activeTab.js';
 
 export const KEY_PREFIX = 'lumo_';
 export const CHANNEL_NAME = 'lumo-local-delete';
@@ -110,7 +111,7 @@ export function listenForLocalDelete({ onStart = blockStorageWrites, onDone, onF
   if (!ch) return () => {};
   ch.onmessage = (e) => {
     if (e?.data?.type === 'start') onStart?.();
-    else if (e?.data?.type === 'done') onDone?.();
+    else if (e?.data?.type === 'done') { if (isActiveTab()) onDone?.(); } // ein abgelöster Tab übernähme beim Neuladen
     else if (e?.data?.type === 'failed') onFailed?.();
   };
   return () => { try { ch.close(); } catch { /* egal */ } };

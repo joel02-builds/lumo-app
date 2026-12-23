@@ -13,6 +13,7 @@ import {
 import { loadServerState, sendServerState, mergeStates, syncStreak } from './utils/serverSync.js';
 import { createSyncController } from './utils/syncController.js';
 import { IMPORT_PENDING_KEY, areStorageWritesBlocked } from './utils/storage.js';
+import { claimTab, continueHere, isActiveTab, markChanged, watchActiveTab } from './utils/activeTab.js';
 import { listenForLocalDelete } from './utils/localDataDelete.js';
 import { resolveTopic } from './utils/topic.js';
 import { clearAllNotes } from './utils/notesStorage.js';
@@ -21,6 +22,7 @@ import { startCardRequest } from './utils/cardRequest.js';
 import { createDoubleTapGuard } from './utils/doubleTap.js';
 import StorageWarningBanner from './components/StorageWarningBanner.jsx';
 import StorageBlockedNotice from './components/StorageBlockedNotice.jsx';
+import InactiveTabNotice from './components/InactiveTabNotice.jsx';
 import UpdatePrompt from './components/UpdatePrompt.jsx';
 // P-FE-11: Code Splitting — Screens in zwei Kategorien:
 //
@@ -131,7 +133,10 @@ function canApplyServerState(s) {
 }
 
 export default function App() {
-  const [state, dispatch] = useReducer(appReducer, null, () => createInitialState(loadProject()));
+  // Zuerst übernehmen, dann lesen: Der bisherige Tab schreibt ab jetzt nichts mehr, der gelesene Stand ist der letzte.
+  const [state, dispatch] = useReducer(appReducer, null, () => { claimTab(); return createInitialState(loadProject()); });
+  const [tabActive, setTabActive] = useState(true);
+  useEffect(() => watchActiveTab(setTabActive), []);
 
   // F009: Abgleich mit anderen Tabs/der PWA. Wird direkt nach dem Laden des Stands angelegt,
   // merkt sich damit die zu diesem Stand passende Revision.
@@ -242,12 +247,12 @@ export default function App() {
       // Zähler-Anzeige = Server-Wert (zählt auch Neu-Analysen), unabhängig vom Abgleich
       onServerState: (s) => dispatch({ type: 'SERVER_BLOCKS_TOTAL', total: s.blocksAnalyzedTotal }),
       onError: () => setSyncError(true),
-      // Nur mit Einwilligung (ePrivacy) und nie, während lokale Daten gelöscht werden
+      // Nur mit Einwilligung (ePrivacy), nie, während lokale Daten gelöscht werden, und nur aus dem aktiven Tab
       allowed: () => {
-        if (areStorageWritesBlocked()) return false;
+        if (areStorageWritesBlocked() || !isActiveTab()) return false;
         try { return localStorage.getItem('lumo_cookie_consent') === 'accepted'; } catch { return false; }
       },
-      storage: { getItem: (k) => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v), removeItem: (k) => localStorage.removeItem(k) },
+      storage: { getItem: (k) => localStorage.getItem(k), setItem: (k, v) => { if (isActiveTab()) localStorage.setItem(k, v); }, removeItem: (k) => { if (isActiveTab()) localStorage.removeItem(k); } },
     });
   }
   const idbDebounceRef = useRef(null); // P-FE-01: Debounce für IDB-Write
@@ -309,7 +314,7 @@ export default function App() {
 
   // Server-Abgleich: erst laden und auswerten, dann darf geschrieben werden. Läuft beim Start und auch,
   // wenn die Einwilligung erst später kommt (z. B. nach verlorenem lokalem Speicher).
-  useEffect(() => { if (localLoaded && consent === 'accepted') syncRef.current.connect(); }, [localLoaded, consent]);
+  useEffect(() => { if (localLoaded && consent === 'accepted') syncRef.current.connect(); }, [localLoaded, consent, tabActive]);
   useEffect(() => { syncRef.current.screenChanged(); }, [state.screen]);
   useEffect(() => {
     const onOnline = () => syncRef.current.online();
@@ -351,6 +356,7 @@ export default function App() {
   useEffect(() => {
     function checkOtherTabs() {
       const s = stateRef.current;
+      if (!isActiveTab()) return; // „Hier weitermachen“ holt den neuesten Stand
       if (s.screen === SCREENS.SESSION) return;
       const res = tabSyncRef.current.checkIncoming(buildSnapshot(s));
       if (res.adopt) dispatch({ type: 'ADOPT_SNAPSHOT', payload: res.snapshot });
@@ -376,6 +382,7 @@ export default function App() {
   useEffect(() => {
     // Beim Löschen der lokalen Daten nichts zurückschreiben (auch nicht rev-Schlüssel oder Server-Sync)
     if (areStorageWritesBlocked()) return;
+    if (!isActiveTab()) return; // Nach „Hier weitermachen“ wird nachgeholt: `tabActive` steht in der Liste unten
     // Immer persistieren, auch wenn blocks/projects gerade leer sind (z. B.
     // nach dem Löschen des letzten Projekts) – loadProject() entscheidet beim
     // nächsten Start anhand des Inhalts, ob der gespeicherte Stand gültig ist (auch nur Karten oder Zähler).
@@ -390,7 +397,8 @@ export default function App() {
 
     // Sync: sofortiger localStorage-Write (Sicherheitsnetz, kein IDB-Overhead)
     lastLocalSaveOkRef.current = saveProject(snapshot) !== false;
-    tabSyncRef.current.afterSave();
+    const changed = tabSyncRef.current.afterSave();
+    if (changed || !lastLocalSaveOkRef.current) markChanged(); // voller Speicher: Der neue Stand steht nur in IndexedDB
 
     // Async: IDB-Write debounced — P-FE-01: bei schnellen State-Updates (z. B.
     // Karteikarten-Flipping) wird nur der letzte Stand innerhalb von 300 ms
@@ -412,7 +420,7 @@ export default function App() {
 
     // Server-Sync — der Controller prüft die Einwilligung und ob schon abgeglichen ist.
     syncRef.current.save(snapshot);
-  }, [state.topic, state.fileName, state.goalType, state.goalDate, state.sprintMode, state.blocks, state.recommendedOrder, state.subjectColor, state.learningStyle, state.subjectHistory, state.projects, state.activeProjectId, state.examResult, state.examResultAskedAt, state.blocksAnalyzedTotal, state.sessionsTotal, state.flashcards, state.pendingRounds, state.deletions, state.restoredAt]);
+  }, [state.topic, state.fileName, state.goalType, state.goalDate, state.sprintMode, state.blocks, state.recommendedOrder, state.subjectColor, state.learningStyle, state.subjectHistory, state.projects, state.activeProjectId, state.examResult, state.examResultAskedAt, state.blocksAnalyzedTotal, state.sessionsTotal, state.flashcards, state.pendingRounds, state.deletions, state.restoredAt, tabActive]);
 
   // ── Abgeleitete Werte — VOR allen useCallbacks, die sie referenzieren ────
   // WICHTIG: Diese Konstanten MÜSSEN vor den useCallback-Hooks stehen.
@@ -565,7 +573,7 @@ export default function App() {
         const newDays = streak.lastDate === new Date(Date.now() - 86400000).toDateString()
           ? streak.days + 1   // gestern gelernt → Streak läuft weiter
           : 1;                 // länger nicht gelernt → Streak startet neu bei 1
-        localStorage.setItem('lumo_streak', JSON.stringify({ days: newDays, lastDate: today }));
+        if (isActiveTab()) localStorage.setItem('lumo_streak', JSON.stringify({ days: newDays, lastDate: today }));
       }
       // Wenn lastDate === today: bereits heute einen Block abgeschlossen – kein Update nötig
     } catch {
@@ -579,9 +587,9 @@ export default function App() {
     // Nur mit Einwilligung: /api/state/streak ist eine Sync-Route und würde
     // sonst auch bei "Nur lokal" eine Server-Session samt Cookie anlegen.
     const cookieConsent = (() => { try { return localStorage.getItem('lumo_cookie_consent'); } catch { return null; } })();
-    if (cookieConsent === 'accepted') {
+    if (cookieConsent === 'accepted' && isActiveTab()) {
       syncStreak().then(serverStreak => {
-        if (typeof serverStreak === 'number' && serverStreak > 0) {
+        if (typeof serverStreak === 'number' && serverStreak > 0 && isActiveTab()) {
           try {
             localStorage.setItem('lumo_streak', JSON.stringify({
               days: serverStreak,
@@ -627,6 +635,10 @@ export default function App() {
 
   return (
     <>
+      {!tabActive && <InactiveTabNotice onContinue={continueHere} />}
+      {/* Nur ausgeblendet, nicht entfernt: Laufende Analyse, Lerneinheit und angefangener Text bleiben für den Fall, dass
+          es hier ohne Neuladen weitergeht. display: contents ist wie kein Rahmen (Höhen gelten weiter ab #root). */}
+      <div style={{ display: tabActive ? 'contents' : 'none' }}>
       {/* LegalScreen überlagert alles — via showLegal aus jedem Screen erreichbar */}
       {showLegal && (
         <Suspense fallback={<LazyFallback />}>
@@ -850,6 +862,7 @@ export default function App() {
         </>
         </Suspense>
       )}
+      </div>
     </>
   );
 }

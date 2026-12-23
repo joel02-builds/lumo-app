@@ -45,6 +45,8 @@ There is **no TypeScript, no router, no state library, no CSS framework, no comp
 
 6. Settings → „Daten auf diesem Gerät löschen“ (`LocalDataDelete.jsx`, `utils/localDataDelete.js`) removes IndexedDB `lumo_db`, every localStorage key with the prefix `lumo_` and sessionStorage, and stops all writes meanwhile (`blockStorageWrites`). A new `lumo_*` key is covered automatically; a new storage layer must be added to `deleteLocalData`.
 
+7. Only one tab writes (`src/utils/activeTab.js`, `tests/active-tab.test.js`). The page opened last takes over: `claimTab()` runs before the saved state is read, localStorage `lumo_active_tab` holds `<tab>.<content>` (two random ids). **Every write asks `isActiveTab()` directly before writing** (state, IndexedDB, server, notes, streak, import); if other tabs need to know about the change, call `markChanged()` afterwards (state, notes, consent and import do). The older tab shows `InactiveTabNotice.jsx` („Hier weitermachen“) and keeps its own content mounted but hidden: if nothing was changed meanwhile it simply goes on, otherwise it reloads. A missing key or blocked storage means active, so nobody is locked out. A page that loads in the background waits until it is seen (`StartWhenSeen.jsx`). `tabSync.js` stays for tabs that still run an older app version. The random tester reports a write from the wrong tab as `zwei-schreiber`.
+
 ### One learning session (`src/screens/session/SessionScreen.jsx`)
 
 `FOCUS_RITUAL` (mood check, optional breathing) → `ELABORATION` (what do you already know?) → `CARDS` (`CardLearningPhase`: read, answer, feedback, self-rating, in-session repeat) → `CHECK` (explain the whole block; AI grades it) → `COMPLETE` (block is marked done **here**, on entering) → `LERNZETTEL` → optional `CONCEPT_MAP` → `SESSION_SUMMARY`.
@@ -121,13 +123,13 @@ npm ci                 # install exactly what package-lock.json says (needs Node
 npm run dev            # frontend http://localhost:5173 + backend http://localhost:3001
 npm run build          # production build into dist/
 npm start              # run the server only (production mode needs NODE_ENV, DB_PATH, FRONTEND_URL)
-npm test               # 1465 tests in 121 files, no network, no API cost (Anthropic client is mocked)
+npm test               # 1489 tests in 122 files, no network, no API cost (Anthropic client is mocked)
 npm run test:random    # long random run (4000 sequences, about 2 minutes, no API cost); see "Random tester" below
 node --test tests/input-validation.test.js    # run one test file
 node scripts/golden-set-eval.mjs --quick --yes   # 10 REAL Claude calls (~5 cents) against the running dev server; without --yes it is a dry run. Measures F024 (misconceptions found / invented).
 ```
 
-**Random tester** (`tests/random/`, short part in `tests/random-tester.test.js`): the real app (`src/main.jsx`, real React) runs in a simulated browser with virtual time against the real Express server with a throwaway database; only the AI is mocked. It taps visible buttons, keeps a "book" of what the user did (`steps.js`) and compares it with the stored state (`rules.js`: nothing disappears, nothing deleted comes back, every rating counts once, everything stays in its subject, device and server agree, nothing is sent without consent). Every run is repeatable from its start value: `node tests/random/run.js --seed 17 --shrink`. `cases.js` holds one directed sequence per known bug: `open: true` = still there, `open: false` = fixed and must stay fixed. After a change to state, storage, sync, sessions, notes or cards run `npm run test:random`; a new button text must be added in `steps.js`, a new saved field usually needs a rule.
+**Random tester** (`tests/random/`, short part in `tests/random-tester.test.js`): the real app (`src/main.jsx`, real React) runs in a simulated browser with virtual time against the real Express server with a throwaway database; only the AI is mocked. It taps visible buttons, keeps a "book" of what the user did (`steps.js`) and compares it with the stored state (`rules.js`: nothing disappears, nothing deleted comes back, every rating counts once, everything stays in its subject, device and server agree, nothing is sent without consent). Every run is repeatable from its start value: `node tests/random/run.js --seed 17 --shrink`. `cases.js` holds one directed sequence per known bug: `open: true` = still there, `open: false` = fixed and must stay fixed. `tester.open()` gives a test a browser it drives itself. After a change to state, storage, sync, sessions, notes or cards run `npm run test:random`; a new button text must be added in `steps.js`, a new saved field usually needs a rule.
 
 - Required Node version is **22** (`engines`, `.node-version`).
 - `.env` needs `ANTHROPIC_API_KEY`. See `.env.example` for the rest.

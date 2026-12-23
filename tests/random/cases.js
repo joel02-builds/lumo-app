@@ -13,6 +13,7 @@ const wait = (ms) => ({ op: 'warten', ms });
 const net = (mode) => ({ op: 'netz', mode });
 const reload = { op: 'neuladen' };
 const rate = (q, b = 0) => ({ op: 'karte', q, b });
+const tab = (i) => ({ op: 'tab', hinten: false, ...(i === undefined ? {} : { i }) }); // ohne i: zweiten Tab öffnen
 const withCards = [subject(1), finish(0), wait(20000)];
 
 export const CASES = [
@@ -34,13 +35,17 @@ export const CASES = [
   { open: false, part: 3, rule: 'server-nach-loeschen', name: '„Serverdaten löschen“ und eine Sicherung unterwegs', steps: seeded(2, [consent, subject(1, 2), net('langsam'), { op: 'einwilligung', an: false }]) },
   { open: false, part: 3, rule: 'fortschritt-fremd', also: ['bewertung-doppelt', 'karte-weg'], name: 'Späte KI-Antwort überschreibt ein eingespieltes Backup', steps: seeded(1, [subject(1), { op: 'backup' }, finish(0, { qs: [2, 0] }), { op: 'importieren', form: 'neu' }]) },
   { open: false, part: 3, rule: 'block-offen', name: 'Backup bei vollem localStorage enthält einen alten Stand', steps: seeded(1, [{ op: 'speicher', mode: 'voll' }, subject(1), finish(0), wait(20000), { op: 'backup' }, { op: 'importieren', form: 'neu' }]) },
-  { open: false, part: 3, rule: 'karte-zurueck', also: ['fach-zurueck', 'karte-des-fachs-zurueck', 'zaehler', 'reihenfolge'], name: 'Karte in einem Tab gelöscht, der andere bringt sie zurück', steps: seeded(1, [...withCards, { op: 'tab' }, { op: 'tab', i: 0 }, { op: 'lernen', b: 0 }, { op: 'tab', i: 1 }, { op: 'karteLoeschen' }, { op: 'tab', i: 0 }, { op: 'karteikarten', n: 2, q: 2 }]) },
+  { open: false, part: 3, rule: 'karte-zurueck', also: ['fach-zurueck', 'karte-des-fachs-zurueck', 'zaehler', 'reihenfolge'], name: 'Karte in einem Tab gelöscht, der andere bringt sie zurück', steps: seeded(1, [...withCards, tab(), tab(0), { op: 'lernen', b: 0 }, tab(1), { op: 'karteLoeschen' }, tab(0), { op: 'karteikarten', n: 2, q: 2 }]) },
   { open: false, part: 3, rule: 'fach-zurueck', name: 'Frisch analysiertes Fach gesichert, dann offline gelöscht', steps: seeded(1, [consent, subject(3, 1, { then: 'nichts' }), wait(3000), net('offline'), reload, { op: 'fachLoeschen', i: 0 }]) },
   { open: false, part: 3, rule: 'fortschritt-fremd', name: 'Gleiches Material frisch analysiert, localStorage voll, neu geladen', steps: seeded(1, [consent, subject(2, 2), finish(0), { op: 'speicher', mode: 'voll' }, wait(30000), subject(2, 2, { then: 'nichts' }), reload]) },
 
   // Teil 4: nur ein aktiver Tab
-  { part: 4, rule: 'fortschritt-fremd', also: ['block-fremd', 'block-offen', 'karte-falsches-fach', 'karte-weg', 'fach-weg', 'termin'], name: 'Lerneinheit landet im Fach des anderen Tabs', steps: seeded(1, [subject(3, 1, { then: 'starten' }), { op: 'tab' }, subject(2), { op: 'tab', i: 0 }, finish(0)]) },
-  { part: 4, rule: 'block-veraendert', also: ['karte-veraendert', 'bewertung-doppelt', 'bewertung-verloren'], name: 'Pausen-Merker geht im anderen Tab verloren', steps: seeded(1, [subject(1, 2), finish(0), wait(9000), { op: 'lernen', b: 1 }, { op: 'tab' }, rate(2, 1), rate(2, 1), { op: 'pause' }, { op: 'tab', i: 0 }, { op: 'karteikarten', n: 1, q: 2 }, wait(6000)]) },
+  { open: false, part: 4, rule: 'fortschritt-fremd', also: ['block-fremd', 'block-offen', 'karte-falsches-fach', 'karte-weg', 'fach-weg', 'termin'], name: 'Lerneinheit landet im Fach des anderen Tabs', steps: seeded(1, [subject(3, 1, { then: 'starten' }), tab(), subject(2), tab(0), finish(0)]) },
+  { open: false, part: 4, rule: 'block-veraendert', also: ['karte-veraendert', 'bewertung-doppelt', 'bewertung-verloren'], name: 'Pausen-Merker geht im anderen Tab verloren', steps: seeded(1, [subject(1, 2), finish(0), wait(9000), { op: 'lernen', b: 1 }, tab(), rate(2, 1), rate(2, 1), { op: 'pause' }, tab(0), { op: 'karteikarten', n: 1, q: 2 }, wait(6000)]) },
+  { open: false, part: 4, rule: 'fach-weg', also: ['block-fremd'], name: 'Ein Tab wartet im Formular und benennt danach das Fach des anderen um', steps: seeded(1, [tab(), subject(2, 1, { then: 'starten' }), { op: 'tabZu' }, subject(3, 1, { then: 'abbrechen' })]) },
+  { open: false, part: 4, rule: 'bewertung-verloren', name: 'Der zweite Tab überschreibt die Karten, die der erste gerade bekommen hat', steps: seeded(1, [subject(3), finish(0), { op: 'pause' }, tab(), rate(2)]) },
+  { open: false, part: 4, rule: 'karte-weg', name: 'Späte Karten aus dem ersten Tab verschwinden wieder', steps: seeded(1, [consent, subject(2, 1, { then: 'starten' }), finish(0), { op: 'karteLoeschen' }, tab(), { op: 'notiz', b: 0, text: 'Notiz', chat: false }, { op: 'wechseln', i: 0 }]) },
+  { open: false, part: 4, rule: 'zaehler', also: ['karte-veraendert'], name: 'Fach in einem Tab gelöscht, der andere setzt den Sitzungszähler zurück', steps: seeded(1, [{ op: 'alt', form: 'zwei-faecher' }, consent, rate(3), tab(), finish(1, { qs: [2, 1] }), { op: 'fachLoeschen', i: 2 }, tab(0), { op: 'karteLoeschen' }]) },
 
   // Teil 5: alles hängt am Fach
   { part: 5, rule: 'notiz-verloren', name: '„Neues Fach“ löscht die Notizen', steps: seeded(1, [subject(1), { op: 'notiz', b: 0, text: 'Meine Notiz', chat: true }, subject(2, 1, { then: 'nichts' })]) },
@@ -67,6 +72,9 @@ export const FAULTS = [
       ['src/state/appReducer.js', '...stamped] };', '...stamped, stamped[0]] };'],
       ['src/utils/syncController.js', 'if (replace && latest === snapshot) setFlag(false);', 'if (replace && latest === snapshot) setFlag(false); confirmed = null; schedule(snapshot);'],
       ['src/utils/ratingJournal.js', 'const updated = reviewAt(card, quality, when);', 'const updated = reviewAt({ ...card, ...reviewAt(card, quality, when) }, quality, when);']] },
+  { rules: ['zwei-schreiber', 'stumm'], steps: seeded(1, [...withCards, tab(), tab(0), { op: 'karteikarten', n: 1, q: 2 }]),
+    patch: [['src/utils/storage.js', 'const mayWrite = () => !writesBlocked && isActiveTab();', 'const mayWrite = () => !writesBlocked;'],
+      ['src/App.jsx', 'if (!isActiveTab()) return; // Nach „Hier weitermachen“', '// Nach „Hier weitermachen“'], ['src/App.jsx', 'useEffect(() => watchActiveTab(setTabActive), []);', '']] },
   { rules: ['server-ungleich'], steps: consentToo,
     patch: [['src/utils/syncController.js', 'timer = setTimeout(flush, debounceMs);', '']] },
 ];

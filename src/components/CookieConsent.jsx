@@ -24,6 +24,7 @@
  */
 
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { markChanged } from '../utils/activeTab.js';
 
 const CONSENT_KEY = 'lumo_cookie_consent';
 
@@ -35,11 +36,13 @@ export function useCookieConsent() {
 
   function accept() {
     try { localStorage.setItem(CONSENT_KEY, 'accepted'); } catch {}
+    markChanged();
     setConsent('accepted');
   }
 
   function decline() {
     try { localStorage.setItem(CONSENT_KEY, 'declined'); } catch {}
+    markChanged();
     setConsent('declined');
   }
 

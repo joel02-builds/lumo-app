@@ -1,6 +1,7 @@
 import React, { Component, useEffect } from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App.jsx';
+import StartWhenSeen from './components/StartWhenSeen.jsx';
 import { isChunkLoadError, shouldAutoReload } from './utils/chunkError.js';
 import './styles/fonts.css'; // F005: selbst gehostete Schriften, keine Verbindung zu Google
 import './styles/index.css';
@@ -101,6 +102,8 @@ class ErrorBoundary extends Component {
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <ErrorBoundary>
-    <App />
+    <StartWhenSeen>
+      <App />
+    </StartWhenSeen>
   </ErrorBoundary>
 );

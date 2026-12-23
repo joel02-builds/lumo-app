@@ -19,6 +19,7 @@ import { blockStorageWrites, replaceProject, unblockStorageWrites, unsavedProjec
 import { parseBackup } from './backupFormat.js';
 import { asRestored } from './deletions.js';
 import { announceNewState } from './tabSync.js';
+import { isActiveTab, markChanged } from './activeTab.js';
 import { plural, blocksOf } from './countTexts.js';
 // Gespeichert wird `status: 'completed'`; `completed`/`completionCount` und `topic` bleiben als alte Form gültig.
 const isDone = (b) => b?.status === 'completed' || Boolean(b?.completed) || (b?.completionCount || 0) > 0;
@@ -191,6 +192,8 @@ export function importProject(file) {
         // irgendetwas geschrieben wird (src/utils/backupFormat.js). Fehlertexte sind ruhig und deutsch.
         let backup;
         try { backup = parseBackup(data); } catch (err) { reject(err); return; }
+        // Solange die Dateiauswahl offen war, kann ein anderer Tab übernommen haben. Der hat jetzt den gültigen Stand.
+        if (!isActiveTab()) { reject(new Error('Lumo ist gerade in einem anderen Tab offen. Es wurde nichts verändert.')); return; }
         // Bis zum Neuladen schreibt die App nichts mehr: Sonst ersetzte z. B. eine späte KI-Antwort das Backup durch den
         // Stand von vorher.
         blockStorageWrites();
@@ -206,6 +209,7 @@ export function importProject(file) {
         Object.entries(backup.notes).forEach(([key, value]) => {
           localStorage.setItem(key, value);
         });
+        markChanged();
         resolve(true);
       } catch {
         unblockStorageWrites();

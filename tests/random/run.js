@@ -20,14 +20,19 @@ export async function createTester({ root, oldRoot, patch, server: shared } = {}
   const app = await buildApp(root, patch); const server = shared ?? await startServer();
   const oldApp = oldRoot ? await buildApp(oldRoot) : null;
   const did = {}; const answers = {}; // was die Abläufe wirklich getan haben (für den Bericht)
-  /** Führt einen Ablauf aus. Ergebnis: Liste der Verstöße (Regel, Einzelheit, Schritt). */
-  async function run(steps, { trace = null } = {}) {
+  /** Ein frischer Browser mit einem offenen Tab. Für Tests, die ihn selbst bedienen; am Ende `world.destroy()`. */
+  async function open() {
     server.wipe(); server.ai.mode = 'ok'; server.ai.calls = 0;
     const world = createWorld({ app, server, startAt: START });
     const u = createUser(world, server); u.oldApp = oldApp;
+    u.openTab(); await world.advance(2500);
+    return { world, u };
+  }
+  /** Führt einen Ablauf aus. Ergebnis: Liste der Verstöße (Regel, Einzelheit, Schritt). */
+  async function run(steps, { trace = null } = {}) {
+    const { world, u } = await open();
     const found = []; const collect = (list, at) => { for (const v of list) if (!found.some((f) => f.rule === v.rule && f.detail === v.detail)) found.push({ ...v, at }); };
     try {
-      u.openTab(); await world.advance(2500);
       for (const [i, step] of steps.entries()) {
         await u.run(step);
         const list = check(u); collect(list, i);
@@ -36,6 +41,7 @@ export async function createTester({ root, oldRoot, patch, server: shared } = {}
       // Am Ende wird alles wieder normal: Netz da, alle Tabs zu Ende, Browser zu, neu geöffnet.
       world.rand = prng(7); world.net = { mode: 'ok', idb: 'ok', local: 'ok' }; server.ai.mode = 'ok';
       for (const tab of [...world.tabs]) { tab.focus(); await world.advance(3000); }
+      u.sync(); collect(check(u), 'Ende'); // was der letzte Schritt noch angestoßen hat
       await world.advance(45000); u.sync();
       for (const tab of [...world.tabs]) tab.close();
       await world.advance(8000);
@@ -61,7 +67,7 @@ export async function createTester({ root, oldRoot, patch, server: shared } = {}
     for (let i = 0; i < best.length; i++) for (const key of ['cut', 'crash', 'doppelt', 'date', 'nochmal']) if (best[i][key]) { const next = best.map((s, j) => { if (j !== i) return s; const { [key]: _, ...rest } = s; return rest; }); if (await fails(next)) best = next; }
     return best;
   }
-  return { run, shrink, server, did, answers, stop: () => server.stop() };
+  return { open, run, shrink, server, did, answers, stop: () => server.stop() };
 }
 
 export const show = (steps) => steps.map(({ op, seed, ...p }) => `${op}${Object.keys(p).length ? ` ${JSON.stringify(p)}` : ''}`).join(' → ');

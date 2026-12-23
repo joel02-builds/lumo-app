@@ -88,7 +88,7 @@ function dataOf(p, state) {
   const pick = (v, fallback) => (v !== undefined && Array.isArray(v) === Array.isArray(fallback) ? v : fallback);
   return {
     topic: pick(p.projectName, state.topic),
-    fileName: pick(p.materialName, state.fileName),
+    fileName: pick(p.materialName, state.fileName) || '', // ältere Stände: null. Sonst gälte schon ein nur geöffneter Tab als Änderung (activeTab.js)
     goalType: pick(p.goalType, state.goalType),
     goalDate: pick(p.goalDate, state.goalDate),
     sprintMode: pick(p.sprintMode, state.sprintMode),
@@ -216,7 +216,7 @@ export function appReducer(state, action) {
         materialText: action.materialText,
         files: action.files || [],
         // Legacy: first file's name for display in downstream components
-        fileName: (action.files?.length > 0 ? action.files[0].name : null) || action.fileName || null,
+        fileName: (action.files?.length > 0 ? action.files[0].name : null) || action.fileName || '',
         fileBase64: action.files?.[0]?.base64 || action.fileBase64 || null,
         fileMediaType: action.files?.[0]?.mediaType || action.fileMediaType || null,
         onboardingStep: 3,
