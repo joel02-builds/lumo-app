@@ -227,6 +227,12 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
 
   const currentCard = cards[currentIndex];
   const isLast = currentIndex === cards.length - 1;
+  // Kein Kartenindex darf ins Leere führen: Fehlt die Karte, endet der Kartenteil ruhig, und die bisherigen
+  // Bewertungen werden wie sonst gemeldet. Vorher stürzte die Sitzung ab, und die Runde war weg.
+  const cardMissing = !currentCard && ['reading', 'answering', 'feedback'].includes(phase);
+  // Karte, die schon verlassen wurde: Bis die nächste erscheint, vergehen 300 ms, in denen ein zweiter Tipp
+  // sonst noch einmal weiterschaltet und eine Karte überspringt (tests/double-tap.test.js).
+  const leftIndexRef = useRef(-1);
   const answerBox = answerBoxText({ isGood: isGoodAnswer, evalFailed, card: currentCard });
   // Der Verweis auf die Musterantwort steht nur da, wenn die Box darunter sie auch zeigt.
   const answerHint = isGoodAnswer ? '' : unknownTerms.length > 0 ? 'Ein Begriff ist mir neu' : answerBox ? 'Vergleiche mit der Musterantwort' : '';
@@ -242,6 +248,8 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
       onCardProgress?.(inCards ? currentIndex + 1 : 0, cards.length);
     }
   }, [currentIndex, cards.length, phase]);
+
+  useEffect(() => { if (cardMissing) setPhase('done'); }, [cardMissing]);
 
   // Kartenteil fertig → Bewertungen genau einmal melden, danach folgt CHECK. Früher geschah das beim Verlassen
   // des Schritts „Gesamtblock“, der dieselbe Erklärung zweimal verlangte. Als Effekt, nicht in den Handlern:
@@ -400,6 +408,8 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
   }
 
   function handleNext() {
+    if (leftIndexRef.current === currentIndex) return;
+    leftIndexRef.current = currentIndex;
     setAnimating(true);
     window.speechSynthesis?.cancel();
     setSpeaking(false);
@@ -426,7 +436,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
         });
         resetCardState();
       } else {
-        setCurrentIndex((i) => i + 1);
+        setCurrentIndex(currentIndex + 1);
         setPhase('reading');
         resetCardState();
       }
@@ -442,6 +452,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
   // - Good  (2): Weiter, kein Repeat
   // - Easy  (3): Weiter, kein Repeat
   function handleRating(quality) {
+    if (leftIndexRef.current === currentIndex) return; // zweiter Tipp: Der erste zählt
     // Track für FSRS Bridge (überschreibt evtl. früheren Wert bei Retry)
     setAnswerResults((prev) => ({ ...prev, [currentCard.concept]: quality }));
     // Again + Hard → In-Session-Wiederholung am Ende (max. 1x pro Karte)
@@ -946,7 +957,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
   }
 
   // Kartenteil fertig: Der Effekt oben meldet die Bewertungen, SessionScreen wechselt sofort zu CHECK.
-  if (phase === 'done') return <div style={{ minHeight: 'var(--dvh, 100dvh)', background: 'var(--bg)' }} />;
+  if (phase === 'done' || cardMissing) return <div style={{ minHeight: 'var(--dvh, 100dvh)', background: 'var(--bg)' }} />;
 
   return (
     <div style={{
@@ -1410,34 +1421,7 @@ export default function CardLearningPhase({ block, goalType, mood, learningStyle
               }} />
               {currentIndex === 0 && currentCard?.concept === 'Überblick' ? (
                 <button
-                  onClick={() => {
-                    setAnimating(true);
-                    window.speechSynthesis?.cancel();
-                    setSpeaking(false);
-                    setTimeout(() => {
-                      setCurrentIndex(1);
-                      setPhase('reading');
-                      setAnswer('');
-                      setFeedback(null);
-                      setEvalFailed(false);
-
-                      setMisconception('');
-                      setUnknownTerms([]);
-                      setClickedCheck(false);
-                      setAlternativeExplanation('');
-                      setActiveTerm(null);
-                      setTermExplanation('');
-                      setNoteOpen(false);
-                      setNoteText('');
-                      setPretestAnswer('');
-                      setPretestDone(false);
-                      setWhyAnswer('');
-                      setWhyMode(false);
-                      setWhyFeedback('');
-                      setShowYoutube(false);
-                      setAnimating(false);
-                    }, 300);
-                  }}
+                  onClick={handleNext}
                   style={{
                     width: '100%',
                     background: 'var(--gold)',

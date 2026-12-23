@@ -19,6 +19,7 @@ import { clearAllNotes } from './utils/notesStorage.js';
 import { findRateTarget } from './utils/rateTarget.js';
 import { startKeepAlive } from './utils/keepAlive.js';
 import { startCardRequest } from './utils/cardRequest.js';
+import { createDoubleTapGuard } from './utils/doubleTap.js';
 import StorageWarningBanner from './components/StorageWarningBanner.jsx';
 import StorageBlockedNotice from './components/StorageBlockedNotice.jsx';
 import UpdatePrompt from './components/UpdatePrompt.jsx';
@@ -151,6 +152,15 @@ export default function App() {
 
   // F016: Screen-Name für Fehlermeldungen merken (nur der Name, nie Inhalte).
   useEffect(() => { setReportScreen(state.screen); }, [state.screen]);
+
+  // Doppeltippen: Der zweite Tipp soll nicht den Knopf des nächsten Bildschirms auslösen. In der Fangphase, damit
+  // kein Knopf ihn sieht; stopPropagation reicht (das Karten-Menü lauscht selbst am document).
+  useEffect(() => {
+    const isStrayTap = createDoubleTapGuard();
+    const onClick = (e) => { if (isStrayTap(e)) { e.stopPropagation(); e.preventDefault(); } };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, []);
 
   // F021: Session-Chunk im Leerlauf vorladen, sobald der Nutzer auf Dashboard/Willkommen ist
   // (dort startet er den nächsten Block). Reines Laden einer statischen Datei, kein API-Aufruf.
