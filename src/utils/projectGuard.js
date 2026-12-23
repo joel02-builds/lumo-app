@@ -1,4 +1,5 @@
-// Schutz vor Überschreiben: Ein gespeichertes Fach darf beim Speichern keinen erledigten Block verlieren.
+// Schutz vor Überschreiben: Ein gespeichertes Fach darf beim Speichern keinen erledigten Block verlieren und nicht durch
+// ganz anderes Material ersetzt werden.
 // Hintergrund: Nach neuem Material oder „Neu analysieren“ zeigte activeProjectId noch auf das alte Fach.
 // Das nächste „Meine Fächer“ ersetzte es dann durch das neue (altes Onboarding-Problem, siehe
 // docs/PLAN-KARTE-FACH.md, Schritt 0). Der Maßstab ist derselbe wie im Server (server/progressGuard.js):
@@ -6,9 +7,8 @@
 import { reportClientError } from './errorReport.js';
 import { pickNewCards } from './cardLimits.js';
 
-const completedKeys = (blocks) => new Set(
-  (Array.isArray(blocks) ? blocks : []).filter((b) => b?.status === 'completed').map((b) => `${b.id}|${b.title}`),
-);
+const keysOf = (blocks, test) => new Set((Array.isArray(blocks) ? blocks : []).filter(test).map((b) => `${b.id}|${b.title}`));
+const completedKeys = (blocks) => keysOf(blocks, (b) => b?.status === 'completed');
 
 /** Wie viele erledigte Blöcke des gespeicherten Fachs fehlen im aktuellen Stand (erledigt)? */
 export function countLostCompletedBlocks(storedBlocks, currentBlocks) {
@@ -16,6 +16,17 @@ export function countLostCompletedBlocks(storedBlocks, currentBlocks) {
   let lost = 0;
   for (const key of completedKeys(storedBlocks)) if (!have.has(key)) lost += 1;
   return lost;
+}
+
+/**
+ * Ginge das gespeicherte Fach verloren, wenn der aktuelle Stand es ersetzt? Ja, wenn ein erledigter Block fehlt, und auch,
+ * wenn beide keinen einzigen Block gemeinsam haben: Dann sind es zwei Fächer (derselbe Maßstab wie im Abgleich,
+ * stateMerge.js). Vorher war ein Fach, in dem noch nichts erledigt war, nicht geschützt.
+ */
+export function wouldReplaceOther(storedBlocks, currentBlocks) {
+  if (countLostCompletedBlocks(storedBlocks, currentBlocks) > 0) return true;
+  const stored = keysOf(storedBlocks, Boolean); const current = keysOf(currentBlocks, Boolean);
+  return stored.size > 0 && current.size > 0 && ![...stored].some((key) => current.has(key));
 }
 
 /** Neue Fach-Nummer: die Uhrzeit wie bisher, bei Kollision mit Zähler (nie eine vorhandene Nummer). */
@@ -28,21 +39,19 @@ export function freshProjectId(projects) {
   return `${base}-${n}`;
 }
 
-/** Wie viele erledigte Blöcke des Fachs unter activeProjectId fehlen dem Arbeitsstand? */
-function lostFromStored(state) {
-  const stored = state.activeProjectId ? (state.projects || []).find((p) => p?.id === state.activeProjectId) : null;
-  return stored ? countLostCompletedBlocks(stored.blocks, state.blocks) : 0;
-}
+/** Die Blöcke des gespeicherten Fachs unter activeProjectId. */
+const storedBlocksOf = (state) => (state.activeProjectId ? (state.projects || []).find((p) => p?.id === state.activeProjectId)?.blocks : null);
+/** Wie viele erledigte Blöcke davon fehlen dem Arbeitsstand? */
+const lostFromStored = (state) => countLostCompletedBlocks(storedBlocksOf(state), state.blocks);
 
 /**
  * Zu welchem Fach gehört die Arbeit im Arbeitsstand? Die vorhandene Nummer, sonst (oder wenn sie noch auf ein
- * ANDERES Fach mit erledigten Blöcken zeigt, die dem Arbeitsstand fehlen) eine neue. Schreibt nichts.
+ * ANDERES Fach zeigt) eine neue. Schreibt nichts.
  * @returns {{ id: string, lostBlocks: number }}
  */
 export function activeIdForWork(state) {
   const id = state.activeProjectId;
-  const lostBlocks = lostFromStored(state);
-  return { id: !id || lostBlocks > 0 ? freshProjectId(state.projects) : id, lostBlocks };
+  return { id: !id || wouldReplaceOther(storedBlocksOf(state), state.blocks) ? freshProjectId(state.projects) : id, lostBlocks: lostFromStored(state) };
 }
 
 /**

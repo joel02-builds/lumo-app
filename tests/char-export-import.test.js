@@ -80,7 +80,7 @@ describe('CE-01 v1-Export', () => {
     assert.deepEqual(data.streak, { days: 4, lastDate: 'Mon Dec 01 2026' });
   });
 
-  it('Notizen: nur Schlüssel mit Präfix lumo_note_; das zweite Schema „lumo_notes" fehlt (Punkt 4 der Bekannten Fehler)', async () => {
+  it('Notizen: Schlüssel mit Präfix lumo_note_ und das ältere „lumo_notes" (fehlte vorher, Punkt 4 der Bekannten Fehler), sonst nichts', async () => {
     const { exportProject } = await loadExport();
     ls.setItem('lumo_project', JSON.stringify(ALT));
     ls.setItem('lumo_note_1_Zelle', 'Meine Notiz');
@@ -88,7 +88,7 @@ describe('CE-01 v1-Export', () => {
     ls.setItem('lumo_cookie_consent', 'accepted');
     exportProject();
     const data = await lastBlobJson();
-    assert.deepEqual(data.notes, { lumo_note_1_Zelle: 'Meine Notiz' });
+    assert.deepEqual(data.notes, { lumo_note_1_Zelle: 'Meine Notiz', lumo_notes: '{"a":"b"}' });
   });
 
   it('kein Projekt gespeichert → Datei mit project: null (Export meldet trotzdem true)', async () => {
@@ -247,14 +247,13 @@ describe('CE-04 v2-Export/-Import ohne IndexedDB', () => {
     assert.equal(blobs.length, 0);
   });
 
-  it('BEFUND (klein): v2-Export enthält keine Notizen (v1 schon)', async () => {
+  it('v2-Export enthält die Notizen wie v1 (fehlten vorher: BEFUND, klein)', async () => {
     const { exportAllData } = await loadStorage();
     ls.setItem('lumo_project', JSON.stringify(ALT));
     ls.setItem('lumo_note_1_Zelle', 'Meine Notiz');
     await exportAllData();
     const data = await lastBlobJson();
-    assert.equal('notes' in data, false);
-    assert.equal(JSON.stringify(data).includes('Meine Notiz'), false);
+    assert.deepEqual(data.notes, { lumo_note_1_Zelle: 'Meine Notiz' });
   });
 
   it('importFromFile: Prüfungen und Ergebnis; schreibt Projekt in localStorage, setzt NICHT die Markierung „neuester Stand"', async () => {

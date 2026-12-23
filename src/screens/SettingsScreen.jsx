@@ -1,10 +1,11 @@
 import { exportProject, importProject, exportProgressReport } from '../utils/projectExport.js';
 import { deleteServerState, loadServerState } from '../utils/serverSync.js';
+import { looseNotes } from '../utils/notesStorage.js';
 import { useEffect, useRef, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import LocalDataDelete from '../components/LocalDataDelete.jsx';
 
-export default function SettingsScreen({ onBack, blocksAnalyzedTotal, onShowLegal, onResetOnboarding }) {
+export default function SettingsScreen({ onBack, blocksAnalyzedTotal, subjectIds = [], onShowLegal, onResetOnboarding }) {
   const importRef = useRef(null);
   const [importing, setImporting] = useState(false);
   const [message, setMessage] = useState('');
@@ -35,6 +36,9 @@ export default function SettingsScreen({ onBack, blocksAnalyzedTotal, onShowLega
     return () => { cancelled = true; };
   }, []);
   const shownBlocksTotal = serverBlocksTotal ?? blocksAnalyzedTotal;
+  // Notizen aus älteren Versionen kennen ihr Fach nicht. Statt zu raten, sind sie hier zu lesen.
+  const [notes] = useState(() => looseNotes(subjectIds));
+  const [showNotes, setShowNotes] = useState(false);
 
   function handleResetOnboarding() {
     if (!confirmResetOnboarding) {
@@ -120,6 +124,14 @@ export default function SettingsScreen({ onBack, blocksAnalyzedTotal, onShowLega
       action: () => window.open('mailto:lumo.perceive@gmail.com?subject=Lumo Feedback', '_blank'),
       icon: 'mail',
     },
+    // Als letzter Eintrag, damit die Liste direkt darunter aufgeht.
+    ...(notes.length > 0 ? [{
+      label: 'Notizen ohne Fach',
+      sub: 'Ältere Notizen, bei denen Lumo das Fach nicht kennt.',
+      action: () => setShowNotes((shown) => !shown),
+      open: showNotes,
+      icon: 'note',
+    }] : []),
   ];
 
   return (
@@ -138,6 +150,7 @@ export default function SettingsScreen({ onBack, blocksAnalyzedTotal, onShowLega
             <button
               key={i}
               onClick={item.action}
+              aria-expanded={item.open}
               style={{
                 width: '100%',
                 background: 'var(--bg-card)',
@@ -185,6 +198,19 @@ export default function SettingsScreen({ onBack, blocksAnalyzedTotal, onShowLega
               Abbrechen
             </button>
           </div>
+        )}
+
+        {showNotes && (
+          <ul aria-label="Notizen ohne Fach" style={{ width: '100%', boxSizing: 'border-box', listStyle: 'none', margin: 0, textAlign: 'left', background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: '14px', padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            {notes.map((note) => (
+              <li key={note.key}>
+                <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '0 0 2px' }}>
+                  Block {note.block}{note.concept && ` · ${note.concept}`}
+                </p>
+                <p style={{ fontSize: '15px', color: 'var(--text-primary)', margin: 0, lineHeight: 1.5, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{note.text}</p>
+              </li>
+            ))}
+          </ul>
         )}
 
         {message && (

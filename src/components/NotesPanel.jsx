@@ -1,16 +1,17 @@
 import { useState } from 'react';
 import { loadNote, saveNote } from '../utils/notesStorage.js';
+import OldNotesHint from './OldNotesHint.jsx';
 
 // Dezente, rein opt-in Notizfunktion: Stift-Icon unten rechts, Panel schiebt
-// sich von unten hoch. Notizen sind pro Block in localStorage gespeichert.
-export default function NotesPanel({ blockId }) {
+// sich von unten hoch. Notizen sind je Fach und Block in localStorage gespeichert.
+export default function NotesPanel({ projectId, blockId }) {
   const [open, setOpen] = useState(false);
-  const [text, setText] = useState(() => loadNote(blockId));
+  const [text, setText] = useState(() => loadNote({ projectId, blockId }));
 
   function handleChange(e) {
     const value = e.target.value;
     setText(value);
-    saveNote(blockId, value);
+    saveNote({ projectId, blockId }, value);
   }
 
   return (
@@ -45,6 +46,7 @@ export default function NotesPanel({ blockId }) {
             placeholder="Allgemeine Notizen zu diesem Block …"
             autoFocus
           />
+          {!text && <OldNotesHint />}
         </div>
       )}
     </>
