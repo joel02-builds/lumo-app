@@ -5,8 +5,8 @@
 import { CONSENT } from './browser.js';
 import { numberOf, repsOf } from './steps.js';
 
-/** Felder, die absichtlich nur auf einer Seite stehen: Zähler und Serie gehören dem Server, offene Bewertungen dem Gerät. */
-const ONE_SIDED = ['blocksAnalyzedTotal', 'streak', 'pendingRounds', '_seq', '_migratedAt'];
+/** Felder, die absichtlich nur auf einer Seite stehen: Zähler, Serie und Nummer der Sicherung gehören dem Server, offene Bewertungen dem Gerät. */
+const ONE_SIDED = ['blocksAnalyzedTotal', 'streak', 'pendingRounds', '_seq', '_migratedAt', '_sync', '_newerThanLs'];
 const sorted = (v) => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v);
 const comparable = (p) => sorted(Object.fromEntries(Object.entries(p ?? {}).filter(([k, v]) => !ONE_SIDED.includes(k) && v != null && v !== ''))); // leer ist leer
 /** Namen der Felder, in denen sich zwei Stände unterscheiden ('' = gleich). */

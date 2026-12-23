@@ -83,12 +83,16 @@ it('DS-04 Import markiert sich als neuester Stand', async () => {
     const { importProject } = await import('../src/utils/projectExport.js');
     const project = { projectName: 'Alt', blocks: [{ id: 1 }], flashcards: [{ id: 'f', difficulty: 4.93, fsrs: { due: '2026-11-02T08:00:00.000Z' } }] };
     await importProject(new File([JSON.stringify({ version: '1.0', project })], 'b.json'));
-    assert.deepEqual(JSON.parse(ls.getItem('lumo_project')), project);
+    const { restoredAt, ...stored } = JSON.parse(ls.getItem('lumo_project')); // Zeit des Einspielens, siehe deletions.js
+    assert.deepEqual(stored, project);
+    assert.ok(restoredAt > 0);
     assert.match(ls.getItem('lumo_import_pending'), /^\d+$/);
   } finally {
+    (await import('../src/utils/storage.js')).unblockStorageWrites(); // nach einem Import lädt die App neu
     globalThis.localStorage = saved.localStorage; globalThis.FileReader = saved.FileReader;
   }
-  assert.match(read('src/utils/projectExport.js'), /await saveProjectAsync\(backup\.project\)/);
+  // auch IndexedDB (load-path.test.js LP-08 prüft das Verhalten)
+  assert.match(read('src/utils/projectExport.js'), /await replaceProject\(asRestored\(backup\.project, /);
 });
 
 it('DS-05 Start mit Markierung überschreibt den Import nicht', () => {

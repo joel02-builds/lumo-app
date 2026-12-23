@@ -294,17 +294,24 @@ describe('SG-05 Echte Routen (eigene Datenbank)', () => {
     assert.deepEqual((await call('/api/state')).body.state.blocks, []);
   });
 
-  it('Fach gelöscht (Karten mit Wiederholungen weg): /api/state lehnt ab, /replace nimmt es an', async () => {
+  it('Fach gelöscht (Karten mit Wiederholungen weg): ohne Löschmarkierung lehnt /api/state ab, /replace nimmt es an', async () => {
     // Ohne erledigten Block, damit wirklich die Karten den Ausschlag geben.
     const subject = (id) => ({ id, blocks: [B(1)] });
     const stored = { ...initialState, blocks: [B(1)], activeProjectId: 'p-b', projects: [subject('p-a'), subject('p-b')], sessionsTotal: 0,
       flashcards: [{ ...card('a1', 3), projectId: 'p-a' }, { ...card('b1', 2), projectId: 'p-b' }, card('alt', 4)] };
     const after = appReducer(stored, { type: 'DELETE_PROJECT', payload: 'p-a' });
     assert.equal(lostProgress(stored, after), 'karten');
+    const left = async () => (await call('/api/state')).body.state.flashcards.map((c) => c.id);
+    const { deletions, ...oldApp } = after; // so schickt ihn eine ältere App-Version
     assert.deepEqual((await call('/api/state/replace', stored)).body, { ok: true });
-    assert.equal((await call('/api/state', after)).status, 409);
-    assert.deepEqual((await call('/api/state/replace', after)).body, { ok: true });
-    assert.deepEqual((await call('/api/state')).body.state.flashcards.map((c) => c.id), ['b1', 'alt']);
+    assert.equal((await call('/api/state', oldApp)).status, 409);
+    assert.deepEqual((await call('/api/state/replace', oldApp)).body, { ok: true });
+    assert.deepEqual(await left(), ['b1', 'alt']);
+    // Mit Markierung ist der Verlust erklärt: auch der normale Weg nimmt ihn an.
+    assert.ok(deletions.subjects['p-a'] > 0);
+    assert.deepEqual((await call('/api/state/replace', stored)).body, { ok: true });
+    assert.deepEqual((await call('/api/state', after)).body, { ok: true });
+    assert.deepEqual(await left(), ['b1', 'alt']);
   });
 
   it('/replace prüft wie /api/state (kein Objekt → 400) und nimmt große Stände an (über 100 KB)', async () => {

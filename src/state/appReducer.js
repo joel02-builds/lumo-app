@@ -4,6 +4,7 @@ import { activeIdForWork, countLostCompletedBlocks, freshProjectId, lateSubject 
 import { countProgress, hasSavedValue } from '../utils/progress.js';
 import { hasNewerCards, mergeCardLists } from '../utils/stateMerge.js';
 import { applyRounds, cleanRounds, isOwnRound, noteRating } from '../utils/ratingJournal.js';
+import { addMark, applyMarks, joinMarks } from '../utils/deletions.js';
 
 export const SCREENS = {
   ONBOARDING: 'onboarding',
@@ -44,6 +45,8 @@ export const initialState = {
   sessionsTotal: 0,
   flashcards: [], // Alle generierten Karteikarten über alle Blöcke
   pendingRounds: [], // Bewertungen laufender Kartenrunden, noch nicht auf die Karten angewendet (ratingJournal.js)
+  deletions: null, // Löschmarkierungen für Fächer und Karten (deletions.js)
+  restoredAt: 0,   // letztes eingespieltes Backup: ältere Markierungen gelten nicht mehr
 };
 
 // Lazy-Init für useReducer: baut den Startzustand aus einem evtl. in
@@ -76,7 +79,51 @@ export function createInitialState(savedProject) {
     sessionsTotal: savedProject.sessionsTotal || 0,
     flashcards: savedProject.flashcards || [],
     pendingRounds: cleanRounds(savedProject.pendingRounds),
+    ...joinMarks(savedProject),
   };
+}
+
+/** Gespeicherter Stand → Felder des Reducers. Was der Stand nicht kennt (ältere App-Version) oder kaputt ist, bleibt, wie es ist. */
+function dataOf(p, state) {
+  const pick = (v, fallback) => (v !== undefined && Array.isArray(v) === Array.isArray(fallback) ? v : fallback);
+  return {
+    topic: pick(p.projectName, state.topic),
+    fileName: pick(p.materialName, state.fileName),
+    goalType: pick(p.goalType, state.goalType),
+    goalDate: pick(p.goalDate, state.goalDate),
+    sprintMode: pick(p.sprintMode, state.sprintMode),
+    blocks: pick(p.blocks, state.blocks),
+    recommendedOrder: pick(p.recommendedOrder, state.recommendedOrder),
+    subjectColor: pick(p.subjectColor, state.subjectColor),
+    learningStyle: pick(p.learningStyle, state.learningStyle),
+    subjectHistory: pick(p.subjectHistory, state.subjectHistory),
+    projects: pick(p.projects, state.projects),
+    activeProjectId: pick(p.activeProjectId, state.activeProjectId),
+    examResult: pick(p.examResult, state.examResult),
+    examResultAskedAt: pick(p.examResultAskedAt, state.examResultAskedAt),
+    blocksAnalyzedTotal: pick(p.blocksAnalyzedTotal, state.blocksAnalyzedTotal),
+    sessionsTotal: pick(p.sessionsTotal, state.sessionsTotal),
+    flashcards: pick(p.flashcards, state.flashcards),
+  };
+}
+
+/** Markierungen beider Stände vereinigen und auf beide anwenden, damit bei der Übernahme nichts Gelöschtes zurückkommt. */
+function withoutDeleted(state, payload) {
+  const marks = joinMarks(state, payload);
+  return [applyMarks(state, marks, { topic: '', currentBlockId: null }), applyMarks(payload, marks)];
+}
+
+/** Fehlt nach der Übernahme, was die Ansicht zeigt (Fach woanders gelöscht), geht es eine Ebene zurück statt auf eine leere Seite. */
+const NEEDS_BLOCKS = [SCREENS.DASHBOARD, SCREENS.WELCOME_BACK, SCREENS.SESSION, SCREENS.WEAK_SPOTS, SCREENS.EXAM_RESULT];
+function settleScreen(next, before) {
+  const showsBlock = (s) => (s.blocks || []).some((b) => b && b.id === s.currentBlockId);
+  if (before.blocks?.length && !next.blocks?.length && NEEDS_BLOCKS.includes(next.screen)) {
+    return { ...next, currentBlockId: null, onboardingStep: 1, screen: next.projects?.length ? SCREENS.PROJECTS : SCREENS.ONBOARDING };
+  }
+  if (next.screen === SCREENS.SESSION && showsBlock({ ...before, currentBlockId: next.currentBlockId }) && !showsBlock(next)) {
+    return { ...next, currentBlockId: null, screen: SCREENS.DASHBOARD };
+  }
+  return next;
 }
 
 export function appReducer(state, action) {
@@ -93,10 +140,11 @@ export function appReducer(state, action) {
     }
 
     case 'HYDRATE_FROM_STORAGE': {
-      const p = action.payload;
+      // Auch ein Stand, der nicht übernommen wird, kann wissen, was gelöscht ist.
+      const [mine, p] = withoutDeleted(state, action.payload);
       const hasBlocks = Array.isArray(p.blocks) && p.blocks.length > 0;
       const hasProjects = Array.isArray(p.projects) && p.projects.length > 0;
-      if (!hasSavedValue(p)) return state;
+      if (!hasSavedValue(p)) return settleScreen(mine, state);
 
       // Nur hydratisieren wenn der State noch im Initialzustand ist oder der Payload der neuere Stand ist.
       // F009 Variante A: derselbe Maßstab wie mergeStates (serverSync.js), nämlich countProgress.
@@ -105,16 +153,17 @@ export function appReducer(state, action) {
       // überschrieb den Server mit dem älteren Stand (F2-03). Jetzt: mehr Fortschritt → übernehmen;
       // Mehr Blöcke (z. B. größere Neu-Analyse) wurde schon immer übernommen und bleibt so. Bei gleichem
       // Fortschritt zählen Karten, die der Stand noch nicht kennt oder die weiter sind.
+      // Weiß der Speicher, dass dieser Stand der neuere ist (localStorage war voll, storage.js), gilt er ohne Vergleich.
       const idbBlockCount = p.blocks?.length || 0;
-      const currentBlockCount = state.blocks?.length || 0;
+      const currentBlockCount = mine.blocks?.length || 0;
       const isOnboarding = state.screen === 'onboarding' && state.onboardingStep === 1;
-      if (!isOnboarding) {
+      if (!isOnboarding && !p._newerThanLs) {
         const payloadProgress = countProgress(p);
-        const currentProgress = countProgress(state);
+        const currentProgress = countProgress(mine);
         const newer = payloadProgress > currentProgress
           || idbBlockCount > currentBlockCount
-          || (payloadProgress === currentProgress && hasNewerCards(p.flashcards, state.flashcards));
-        if (!newer) return state;
+          || (payloadProgress === currentProgress && hasNewerCards(p.flashcards, mine.flashcards));
+        if (!newer) return settleScreen(mine, state);
       }
 
       // Antwortet der Server spät (Render Free schläft), kann der Nutzer schon lernen. Dann (Variante A):
@@ -123,29 +172,18 @@ export function appReducer(state, action) {
       // nicht gegen den Stand beim Start (siehe Fortschrittsvergleich oben).
       const running = !isOnboarding;
       const nextScreen = hasBlocks ? 'welcome-back' : hasProjects ? 'projects' : state.screen;
-      return {
-        ...state,
+      const data = dataOf(p, mine);
+      return settleScreen({
+        ...mine,
+        ...data,
         screen: running && state.screen === 'session' ? state.screen : nextScreen,
-        topic: p.projectName || state.topic,
-        fileName: p.materialName || state.fileName,
-        goalType: p.goalType || state.goalType,
-        goalDate: p.goalDate || state.goalDate,
-        sprintMode: p.sprintMode || state.sprintMode,
-        blocks: p.blocks || state.blocks,
-        recommendedOrder: p.recommendedOrder || state.recommendedOrder,
-        subjectColor: p.subjectColor || state.subjectColor,
-        learningStyle: p.learningStyle || state.learningStyle,
-        subjectHistory: p.subjectHistory || state.subjectHistory,
-        projects: p.projects || state.projects,
-        activeProjectId: p.activeProjectId || state.activeProjectId,
-        examResult: p.examResult || state.examResult,
-        examResultAskedAt: p.examResultAskedAt || state.examResultAskedAt,
-        blocksAnalyzedTotal: p.blocksAnalyzedTotal || state.blocksAnalyzedTotal,
-        sessionsTotal: p.sessionsTotal || state.sessionsTotal,
-        flashcards: running && p.flashcards ? mergeCardLists(p.flashcards, state.flashcards) : (p.flashcards || state.flashcards),
+        // Zähler fallen nie auf 0 zurück, nur weil der gespeicherte Stand sie nicht kennt
+        blocksAnalyzedTotal: p.blocksAnalyzedTotal || mine.blocksAnalyzedTotal,
+        sessionsTotal: p.sessionsTotal || mine.sessionsTotal,
+        flashcards: running && p.flashcards ? mergeCardLists(p.flashcards, mine.flashcards) : (data.flashcards || mine.flashcards),
         // Offen ist, was der übernommene Stand sagt; dazu die Runde, die auf dieser Seite schon läuft.
         pendingRounds: [...cleanRounds(p.pendingRounds), ...state.pendingRounds.filter(isOwnRound)],
-      };
+      }, state);
     }
 
     // Abgeglichener Server-Stand (syncController.js): nur Daten übernehmen, wie beim Tab-Abgleich.
@@ -163,31 +201,12 @@ export function appReducer(state, action) {
     // übernehmen. Anders als HYDRATE_FROM_STORAGE ohne Blockanzahl-Bedingung (ein
     // abgeschlossener Block ändert die Anzahl nicht) und ohne Screen-Wechsel – der Nutzer
     // bleibt, wo er ist. Nur Datenfelder, nie screen/currentBlockId/onboardingStep.
+    // Ausnahme: Das gezeigte Fach gibt es nicht mehr (settleScreen).
     // Idempotent: zweimal ausgeführt ergibt dasselbe.
     case 'ADOPT_SNAPSHOT': {
-      const p = action.payload;
-      if (!p || typeof p !== 'object') return state;
-      const pick = (v, fallback) => (v !== undefined ? v : fallback);
-      return {
-        ...state,
-        topic: pick(p.projectName, state.topic),
-        fileName: pick(p.materialName, state.fileName),
-        goalType: pick(p.goalType, state.goalType),
-        goalDate: pick(p.goalDate, state.goalDate),
-        sprintMode: pick(p.sprintMode, state.sprintMode),
-        blocks: pick(p.blocks, state.blocks),
-        recommendedOrder: pick(p.recommendedOrder, state.recommendedOrder),
-        subjectColor: pick(p.subjectColor, state.subjectColor),
-        learningStyle: pick(p.learningStyle, state.learningStyle),
-        subjectHistory: pick(p.subjectHistory, state.subjectHistory),
-        projects: pick(p.projects, state.projects),
-        activeProjectId: pick(p.activeProjectId, state.activeProjectId),
-        examResult: pick(p.examResult, state.examResult),
-        examResultAskedAt: pick(p.examResultAskedAt, state.examResultAskedAt),
-        blocksAnalyzedTotal: pick(p.blocksAnalyzedTotal, state.blocksAnalyzedTotal),
-        sessionsTotal: pick(p.sessionsTotal, state.sessionsTotal),
-        flashcards: pick(p.flashcards, state.flashcards),
-      };
+      if (!action.payload || typeof action.payload !== 'object') return state;
+      const [mine, p] = withoutDeleted(state, action.payload);
+      return settleScreen({ ...mine, ...dataOf(p, mine) }, state);
     }
 
     case 'SET_MATERIAL':
@@ -265,6 +284,9 @@ export function appReducer(state, action) {
       // nicht hier – der User könnte noch abbrechen oder neu hochladen.
       return {
         ...state,
+        // Ein Fach hat seine Nummer, sobald es Blöcke hat. Sonst liegt es ohne Nummer auf dem Server: Wird es danach
+        // gelöscht, trifft die Löschmarkierung es dort nicht, und zwei Fächer aus gleichem Material sind nicht zu unterscheiden.
+        activeProjectId: state.activeProjectId || freshProjectId(state.projects),
         // Nr. 26: ohne eigenes Thema heißt das Fach nach Datei oder erkanntem Fach (nie leer)
         topic: topicAfterAnalysis(state.topic, state.files, state.fileName, rawSubject),
         blocks,
@@ -500,6 +522,7 @@ export function appReducer(state, action) {
       return {
         ...state,
         flashcards: state.flashcards.filter(card => card.id !== action.payload),
+        deletions: addMark(state, 'cards', action.payload),
       };
     }
 
@@ -572,6 +595,7 @@ export function appReducer(state, action) {
       const flashcards = action.payload
         ? state.flashcards.filter(c => c?.projectId !== action.payload)
         : state.flashcards;
+      const deletions = addMark(state, 'subjects', action.payload); // sonst bringt der nächste Abgleich es zurück
       // Wird gerade das aktive Projekt gelöscht, muss auch der Arbeitsstand
       // geleert werden – sonst "lebt" es beim nächsten Aufruf von
       // 'Alle Projekte' (SAVE_CURRENT_PROJECT) sofort wieder auf.
@@ -580,6 +604,7 @@ export function appReducer(state, action) {
           ...state,
           projects,
           flashcards,
+          deletions,
           blocks: [],
           recommendedOrder: [],
           topic: '',
@@ -591,7 +616,7 @@ export function appReducer(state, action) {
           examResultAskedAt: null,
         };
       }
-      return { ...state, projects, flashcards };
+      return { ...state, projects, flashcards, deletions };
     }
 
     case 'START_NEW_PROJECT': {
@@ -611,6 +636,8 @@ export function appReducer(state, action) {
         sessionsTotal: state.sessionsTotal,
         flashcards: state.flashcards,
         pendingRounds: state.pendingRounds,
+        deletions: state.deletions,
+        restoredAt: state.restoredAt,
         onboardingStep: 1,
       };
     }

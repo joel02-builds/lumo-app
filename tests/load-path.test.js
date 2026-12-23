@@ -7,6 +7,9 @@
  *   LP-03  Der Merker schadet nie: ohne ihn, bei leerem oder älterem localStorage gilt IndexedDB wie bisher
  *   LP-05  Pause nach den Karten: Der Merker am Block überlebt das Neuladen
  *   LP-04  Alte Kartenformen und 200 Zufallsstände byte-gleich, Reducer zweimal gleich
+ *   LP-06  IndexedDB nicht lesbar: Der Stand dort wird nicht ersetzt, der nächste Start führt beide zusammen
+ *   LP-07  localStorage voll: Was nur in IndexedDB steht, gilt beim nächsten Start (auch Gelöschtes)
+ *   LP-08  Backup einspielen: beide Speicher, auch wenn einer nicht mitmacht
  */
 import { describe, it, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -176,8 +179,7 @@ describe('LP-03 IndexedDB gilt weiter, wenn localStorage nicht der neuere Stand 
       page.dispatch({ type: 'SET_LEARNING_STYLE', learningStyle: 'examples' });
       assert.equal(ls.has('lumo_idb_behind'), false, broken);
       idb.broken = null;
-      // „get“: Hier ersetzt schon immer die Übernahme aus localStorage den IndexedDB-Stand (migrateFromLocalStorage).
-      if (broken === 'open') assert.equal((await open()).state.sessionsTotal, 9);
+      assert.equal((await open()).state.sessionsTotal, 9, broken);
     }
   });
   it('Backup-Import schreibt beide Speicher, auch wenn davor schon gespeichert wurde', async () => {
@@ -226,6 +228,130 @@ describe('LP-04 Karten unverändert', () => {
       assert.deepEqual(appReducer(once, { type: 'HYDRATE_FROM_STORAGE', payload }), once);
       assert.equal(JSON.stringify(once.flashcards), JSON.stringify(payload.flashcards));
     }
+  });
+});
+
+describe('LP-06 IndexedDB nicht lesbar', () => {
+  const stand = (status, extra) => saved({ blocks: [block(1, 'A1'), block(2, 'A2', status)], projects: [subject('A', [block(1, 'A1'), block(2, 'A2', status)])], ...extra });
+  for (const broken of ['open', 'get']) {
+    it(`Fehler beim Lesen („${broken}“): Der neuere Stand dort bleibt, der nächste Start führt beide zusammen`, async () => {
+      seed(stand('not-started'));
+      idb.set('lumo_v2', stand('completed', { sessionsTotal: 4 }));
+      idb.broken = broken;
+      let page = await open();
+      assert.equal(page.state.blocks[1].status, 'not-started', 'die Seite kennt nur localStorage');
+      page.dispatch({ type: 'REMOVE_FLASHCARD', payload: 'a' });
+      idb.broken = null; // wieder erreichbar, aber diese Seite weiß nicht, was dort steht
+      await page.saveIdb();
+      assert.equal(idb.get('lumo_v2').blocks[1].status, 'completed', 'nicht überschrieben');
+      for (let i = 0; i < 2; i++) {
+        page = await open();
+        assert.equal(page.state.blocks[1].status, 'completed');
+        assert.equal(page.state.sessionsTotal, 4);
+        assert.equal(JSON.stringify(page.state.flashcards), JSON.stringify(OLD), 'gelöscht bleibt gelöscht, der Rest byte-gleich');
+        await page.saveIdb();
+        assert.equal(ls.has('lumo_idb_unread'), false);
+        assert.equal(idb.get('lumo_v2').flashcards.length, 2);
+      }
+    });
+  }
+  it('nur kurz gestört: Der zweite Versuch liest, nichts wird vermerkt', async () => {
+    seed(stand('not-started'));
+    idb.set('lumo_v2', stand('completed', { sessionsTotal: 4 }));
+    idb.broken = 'get';
+    setTimeout(() => { idb.broken = null; }, 50);
+    const page = await open();
+    assert.equal(page.state.blocks[1].status, 'completed');
+    assert.equal(ls.has('lumo_idb_unread'), false);
+  });
+  it('gar keine IndexedDB: Die App arbeitet mit localStorage, über mehrere Besuche', async () => {
+    seed(saved()); idb.clear(); idb.broken = 'open';
+    for (const action of [{ type: 'REMOVE_FLASHCARD', payload: 'a' }, { type: 'SET_LEARNING_STYLE', learningStyle: 'examples' }]) {
+      const page = await open();
+      page.dispatch(action);
+      assert.equal(await page.saveIdb(), false, 'meldet, dass IndexedDB nicht geht');
+    }
+    const page = await open();
+    assert.deepEqual(ids(page), ['1-1', '1-2']);
+    assert.equal(page.state.learningStyle, 'examples');
+  });
+  it('Speichern, solange IndexedDB noch gelesen wird, ersetzt dort nichts', async () => {
+    seed(saved({ sessionsTotal: 1 }));
+    idb.set('lumo_v2', saved({ sessionsTotal: 9 }));
+    const store = await import(`../src/utils/storage.js?besuch=${++visit}`);
+    const old = buildSnapshot(createInitialState(store.loadProjectSync()));
+    const reading = store.loadProjectAsync();
+    store.saveProjectSync(old);
+    const early = store.saveProjectAsync(old);
+    const loaded = await reading;
+    assert.equal(loaded.sessionsTotal, 9);
+    store.saveProjectSync(buildSnapshot(createInitialState(loaded))); // die App übernimmt ihn sofort
+    await early;
+    assert.equal(idb.get('lumo_v2').sessionsTotal, 9);
+  });
+});
+
+describe('LP-07 localStorage voll', () => {
+  it('gelöscht, als localStorage voll war: bleibt gelöscht, alte Karten byte-gleich; danach geht es normal weiter', async () => {
+    seed(twoSubjects());
+    let page = await open();
+    await page.saveIdb();
+    ls.full = true;
+    page.dispatch({ type: 'REMOVE_FLASHCARD', payload: 'a' });
+    page.dispatch({ type: 'DELETE_PROJECT', payload: 'B' });
+    await page.saveIdb();
+    const check = () => {
+      assert.deepEqual(page.state.projects.map((x) => x.id), ['A']);
+      assert.equal(JSON.stringify(page.state.flashcards), JSON.stringify(OLD));
+      assert.ok(!('_newerThanLs' in page.state));
+    };
+    for (let i = 0; i < 2; i++) { page = await open(); check(); await page.saveIdb(); }
+    ls.full = false;
+    page = await open(); check();
+    page.dispatch({ type: 'SET_LEARNING_STYLE', learningStyle: 'examples' });
+    page = await open(); check(); // IndexedDB noch nicht geschrieben: Jetzt ist localStorage wieder der neuere
+    assert.equal(page.state.learningStyle, 'examples');
+    await page.saveIdb();
+    assert.ok(!('_newerThanLs' in idb.get('lumo_v2')));
+  });
+  it('das Backup enthält den Stand dieser Seite, nicht den alten aus localStorage', async () => {
+    seed(saved());
+    const page = await open();
+    assert.equal(page.store.unsavedProject(), null, 'gespeichert: nichts Besonderes');
+    ls.full = true;
+    page.dispatch({ type: 'REMOVE_FLASHCARD', payload: 'a' });
+    assert.deepEqual(page.store.unsavedProject().flashcards.map((c) => c.id), ['1-1', '1-2']);
+  });
+});
+
+describe('LP-08 Backup einspielen', () => {
+  it('schreibt beide Speicher, auch während die App selbst nichts schreiben darf', async () => {
+    seed(saved());
+    let page = await open();
+    page.store.blockStorageWrites();
+    await page.store.replaceProject(saved({ sessionsTotal: 42 }));
+    page.dispatch({ type: 'REMOVE_FLASHCARD', payload: 'a' }); // z. B. eine späte Antwort vor dem Neuladen
+    await page.saveIdb();
+    for (const stored of [JSON.parse(ls.get('lumo_project')), idb.get('lumo_v2')]) assert.equal(JSON.stringify(stored), JSON.stringify(saved({ sessionsTotal: 42 })));
+    page = await open();
+    assert.equal(page.state.sessionsTotal, 42);
+    assert.equal(page.state.flashcards.length, 3);
+  });
+  it('IndexedDB geht gerade nicht: Beim nächsten Start gilt trotzdem das Backup', async () => {
+    seed(saved({ sessionsTotal: 50 }));
+    const page = await open();
+    idb.broken = 'open';
+    await page.store.replaceProject(saved({ sessionsTotal: 2 }));
+    idb.broken = null;
+    assert.equal((await open()).state.sessionsTotal, 2);
+  });
+  it('localStorage voll: wirft, der alte Stand bleibt', async () => {
+    seed(saved());
+    const page = await open();
+    ls.full = true;
+    await assert.rejects(page.store.replaceProject(saved({ sessionsTotal: 2 })));
+    ls.full = false;
+    assert.equal((await open()).state.sessionsTotal, 3);
   });
 });
 

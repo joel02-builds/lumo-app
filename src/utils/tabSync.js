@@ -18,11 +18,14 @@
  *     Feld-Mischung, Reihenfolge des Gewinners bleibt).
  *   • Tab-lokale Fortschritte in anderen Blöcken werden nicht gemischt – das wäre ein
  *     echter Merge (Stufe 2, braucht Versionszähler am Server).
+ *   • Gelöschtes wird vorher auf beiden Seiten entfernt (deletions.js). Hat ein Tab ein Backup eingespielt, gilt dessen
+ *     Stand ganz: Der andere stammt noch aus der Zeit davor.
  *
  * Rein und ohne Browser-Globals testbar: `storage` wird übergeben.
  */
-import { countProgress } from './progress.js';
+import { countProgress, hasSavedValue } from './progress.js';
 import { isFurther } from './stateMerge.js';
+import { applyMarks, isRestoredAfter, joinMarks } from './deletions.js';
 
 export const PROJECT_KEY = 'lumo_project';
 export const REV_KEY = 'lumo_project_rev';
@@ -34,16 +37,11 @@ function safeGet(storage, key) {
   try { return storage.getItem(key); } catch { return null; }
 }
 
-/** Gespeicherten Stand lesen. null, wenn nichts Brauchbares (leer, kaputt, ohne Blöcke/Projekte). */
+/** Gespeicherten Stand lesen. null, wenn nichts Brauchbares (leer, kaputt). Auch ein Stand ohne Fach zählt: letztes Fach gelöscht. */
 function readStoredSnapshot(storage) {
   try {
-    const raw = storage.getItem(PROJECT_KEY);
-    if (!raw) return null;
-    const data = JSON.parse(raw);
-    if (!data || typeof data !== 'object') return null;
-    const hasBlocks = Array.isArray(data.blocks) && data.blocks.length > 0;
-    const hasProjects = Array.isArray(data.projects) && data.projects.length > 0;
-    return hasBlocks || hasProjects ? data : null;
+    const data = JSON.parse(storage.getItem(PROJECT_KEY));
+    return hasSavedValue(data) ? data : null;
   } catch {
     return null;
   }
@@ -55,7 +53,12 @@ function readStoredSnapshot(storage) {
  * Gewinner-Stand + beste Karten des Verlierers (gleiche ID).
  * Verändert die Eingaben nicht. Gibt dasselbe Objekt zurück, wenn nichts ersetzt wird.
  */
-export function resolveSnapshots(mine, stored) {
+export function resolveSnapshots(ownSnapshot, storedSnapshot) {
+  const marks = joinMarks(ownSnapshot, storedSnapshot);
+  const stored = applyMarks(storedSnapshot, marks);
+  const mine = applyMarks(ownSnapshot, marks);
+  if (isRestoredAfter(storedSnapshot, ownSnapshot)) return stored;
+  if (isRestoredAfter(ownSnapshot, storedSnapshot)) return mine;
   const base = countProgress(stored) >= countProgress(mine) ? stored : mine;
   const other = base === stored ? mine : stored;
   if (!Array.isArray(base.flashcards) || !Array.isArray(other.flashcards)) return base;
@@ -70,6 +73,11 @@ export function resolveSnapshots(mine, stored) {
     return c;
   });
   return changed ? { ...base, flashcards: cards } : base;
+}
+
+/** Nach einem Backup-Import: Andere Tabs merken, dass sich der Stand geändert hat, und überschreiben ihn nicht. */
+export function announceNewState(storage = globalThis.localStorage) {
+  try { storage.setItem(REV_KEY, newRev()); } catch { /* Speicher voll/gesperrt */ }
 }
 
 /**

@@ -8,12 +8,23 @@ Regeln: nur Entwurfs-PRs, **kein Merge**, kein Deploy, keine echten KI-Aufrufe, 
 | 0 Plan | `test/zufallstester` | `main` | fertig |
 | 1 Zufallstester | `test/zufallstester` | `main` | fertig |
 | 2 Bewertungen sofort sichern | `fix/bewertungen-sofort-sichern` | PR 1 | fertig |
-| 3 Löschen gilt | `fix/loeschen-gilt` | PR 2 | offen |
+| 3 Löschen gilt | `fix/loeschen-gilt` | PR 2 | fertig |
 | 4 Nur ein aktiver Tab | `fix/ein-aktiver-tab` | PR 3 | offen |
 | 5 Alles hängt am Fach | `fix/alles-am-fach` | PR 4 | offen |
 | 6 Gegenprüfung | – | alle | offen |
 
-**Nächster Schritt:** Phase 3. Zuerst in `tests/random/cases.js` die Fälle mit `part: 3` auf `open: false` stellen (sie schlagen dann fehl), danach bauen.
+**Nächster Schritt:** Phase 4. Zuerst in `tests/random/cases.js` die Fälle mit `part: 4` auf `open: false` stellen (sie schlagen dann fehl), danach bauen.
+
+## Phase 3: Ergebnis
+
+| Punkt | Stand |
+|---|---|
+| Wie | Löschmarkierungen im Stand (`src/utils/deletions.js`), vor jedem Abgleich auf beide Seiten angewendet, auch am Server. Sicherungen tragen eine Nummer, es läuft nur eine zur Zeit (`syncController.js`, `server/progressGuard.js`). Abgleich nach Fach-Nummer statt nach Blocktitel (`stateMerge.js`) |
+| 11.000 Abläufe mit zweitem Tab (Startwerte 1 bis 11000) | `fach-zurueck` vorher 181, nachher 2; `karte-zurueck` 91 → 1; `karte-des-fachs-zurueck` 82 → 2; `server-nach-loeschen` 41 → 0; `zaehler` 41 → 1; `karte-weg` 18 → 8; `block-veraendert` 110 → 20; `bewertung-doppelt`, `reihenfolge` je 5 → 0; `server-ungleich` 2 → 1. Der Rest braucht zwei Tabs (Teil 4) |
+| Dieselben Startwerte ohne zweiten Tab | nur noch `notiz-verloren` 2902, `fach-weg` 715, `termin` 667, `notiz-fremd` 53, alle aus Teil 5 |
+| Neu gefunden und behoben | Frisch analysiertes Fach hatte auf dem Server noch keine Nummer (Startwert 8230: Fach kommt nach Löschen ohne Netz zurück; Startwerte 742 und 1194: Fortschritt aus dem Schwester-Fach) |
+| Tester korrigiert | Backup gilt im Merkbuch nur, wenn die App es bestätigt hat (Startwert 1651); Karten, die auf dem Weg zum Export ankamen, stehen im Backup (855); Plan und Merkbuch sind nach einem Import getrennt (114) |
+| Alte Daten | Stände ohne die neuen Felder bekommen keine. Alte App-Versionen dürfen weiter speichern und laden (`tests/deletions.test.js` LM-06) |
 
 ## Phase 2: Ergebnis
 
@@ -64,7 +75,7 @@ Die gekürzten Abläufe in `tests/random/cases.js` bleiben gültig.
 
 | Prüfung | Ergebnis |
 |---|---|
-| Jeder bekannte Fehler wird durch einen gezielten Ablauf gefunden (`cases.js`, 23 Fälle) | ja |
+| Jeder bekannte Fehler wird durch einen gezielten Ablauf gefunden (`cases.js`, 25 Fälle) | ja |
 | Fünf absichtlich eingebaute Fehler für Regeln, die heute nie anschlagen (Absturz, ausgesperrt, Versand ohne Einwilligung, Schleife, …) | werden gefunden |
 | Zufallslauf verletzt nur Regeln, zu denen es einen offenen Fall gibt | ja |
 
