@@ -1,0 +1,86 @@
+/**
+ * Der echte Express-Server mit einer Wegwerf-Datenbank im Temp-Ordner. Die KI ist nachgestellt: Antworten hängen nur von
+ * Marken im Text ab, der Tester erkennt daran, zu welchem Material etwas gehört. Jede Karteikarte trägt eine eigene
+ * Marke (n<Aufruf>-<Nummer>). Kein Aufruf verlässt den Rechner.
+ */
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import http from 'node:http';
+
+/** Marken im Material: [[M3/2]] = Material 3 mit 2 Blöcken. Marken in Antworten: [[unsicher]] = Lücken. */
+export const materialText = (m, blocks) => `[[M${m}/${blocks}]] ${Array.from({ length: 24 }, (_, i) => `Satz ${i} über das Thema M${m} für den Test.`).join(' ')}`;
+export const conceptsOf = (m, block) => [`M${m}.${block}a`, `M${m}.${block}b`];
+
+function aiReply(schema, text, call) {
+  const p = schema.properties;
+  const [, m, b] = /M(\d+) Block (\d+)/.exec(text) ?? [];
+  if (p.blocks) {
+    const [, mat, n] = /\[\[M(\d+)\/(\d+)\]\]/.exec(text) ?? [null, 0, 1];
+    const blocks = Array.from({ length: Number(n) }, (_, i) => ({ id: i + 1, title: `M${mat} Block ${i + 1}`, difficulty: 'mittel', estimatedMinutes: 5, content: `Inhalt M${mat} Block ${i + 1}`, subtopics: [`Teil ${i + 1}`] }));
+    return { blocks, totalBlocks: blocks.length, recommendedOrder: blocks.map((x) => x.id), subject: 'biologie', subject_color: '#8FB8A8' };
+  }
+  if (p.cards) return { cards: conceptsOf(m, b).map((c) => ({ concept: c, explanation: `Erklärung zu ${c}.`, question: `Was ist ${c}?`, visual_type: 'none', keywords: [] })) };
+  if (p.flashcards) return { flashcards: conceptsOf(m, b).map((c, i) => ({ id: String(i + 1), concept: c, question: `Frage zu ${c}? (n${call}-${i})`, answer: `Antwort ${c}`, hint: 'Tipp', difficulty: 'mittel', aspect: 'verstehen' }))
+    .concat({ id: '3', concept: conceptsOf(m, b)[0], question: `Anwendung zu ${conceptsOf(m, b)[0]}? (n${call}-9)`, answer: 'Antwort', hint: 'Tipp', difficulty: 'mittel', aspect: 'anwenden' }) };
+  if (p.sampleAnswer) {
+    const gaps = text.includes('[[unsicher]]');
+    return { status: gaps ? 'unsicher' : 'sicher', goodPoints: ['Kern genannt.'], uncertainPoints: gaps ? conceptsOf(m, b).slice(0, 1) : [], misconceptions: [], summaryText: 'Zusammenfassung.', sampleAnswer: 'Beispiel.' };
+  }
+  if (p.verdict) return { unknownTerms: [], verdict: 'stimmt', isGood: true, feedback: 'Kern erklärt.', misconception: '' };
+  if (p.points) return { title: 'Lernzettel', points: [{ keyword: 'A', explanation: 'B' }], merksatz: 'Merksatz.' };
+  if (p.nodes) return { nodes: [{ id: 'a', label: 'A', isCenter: true }], edges: [] };
+  if (p.hint) return { hint: 'Ein Hinweis.' };
+  if (p.explanation) return { explanation: 'Erklärung.' };
+  if (p.query) return { query: 'Thema' };
+  return { reply: 'Eine Antwort.' };
+}
+
+export async function startServer() {
+  const dir = mkdtempSync(join(tmpdir(), 'lumo-zufall-'));
+  // Vor dem Import setzen: .env enthält einen echten Schlüssel und überschreibt Gesetztes nicht.
+  Object.assign(process.env, { DB_PATH: dir, ANTHROPIC_API_KEY: 'test-key', NODE_ENV: 'test', DAILY_AI_BUDGET_USD: '100000', FREE_BLOCK_LIMIT: '100000' });
+  const real = { log: console.log, warn: console.warn, error: console.error };
+  const lines = [];
+  const quiet = (...a) => { lines.push(a.map(String).join(' ')); if (lines.length > 200) lines.shift(); };
+  Object.assign(console, { log: quiet, warn: quiet, error: quiet });
+  const mod = await import('../../server/index.js');
+  const { db } = await import('../../server/db.js');
+  const { AiBudgetError } = await import('../../server/aiBudget.js');
+  const ai = { mode: 'ok', calls: 0 }; // ok | fehler | pause
+  mod.__setClientForTesting({ messages: { stream(params) {
+    ai.calls += 1; const call = ai.calls;
+    return { finalMessage: async () => {
+      if (ai.mode === 'fehler') throw Object.assign(new Error('nachgestellter Fehler'), { status: 500 });
+      if (ai.mode === 'pause') throw new AiBudgetError('nachgestellte Tagespause');
+      const reply = aiReply(params.output_config.format.schema, JSON.stringify(params.messages[0].content), call);
+      return { content: [{ type: 'text', text: JSON.stringify(reply) }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } };
+    } };
+  } } });
+  const listener = mod.app.listen(0, '127.0.0.1');
+  await new Promise((r) => listener.once('listening', r));
+  const { port } = listener.address();
+  const agent = new http.Agent({ keepAlive: true, maxSockets: 8 });
+  return {
+    ai, lines, db,
+    say: (...a) => real.log(...a),
+    /** Eine echte HTTP-Anfrage. `cookie` ist nur gesetzt, wenn der Server das Cookie ändert (null = gelöscht). */
+    request: (path, { method, headers, body }) => new Promise((resolve, reject) => {
+      const req = http.request({ host: '127.0.0.1', port, path, method, headers, agent }, (res) => {
+        let text = ''; res.setEncoding('utf8'); res.on('data', (d) => { text += d; });
+        res.on('end', () => {
+          const set = (res.headers['set-cookie'] ?? []).find((c) => c.startsWith('lumo_uid='));
+          const value = set?.split(';')[0];
+          resolve({ status: res.statusCode, text, cookie: set === undefined ? undefined : value === 'lumo_uid=' ? null : value });
+        });
+      });
+      req.on('error', reject);
+      if (body !== undefined) req.write(body);
+      req.end();
+    }),
+    /** Alle gespeicherten Stände (je Lauf gibt es nur einen Nutzer). */
+    states: () => db.prepare('SELECT state_json FROM user_state').all().map((r) => JSON.parse(r.state_json)),
+    wipe: () => { db.exec('PRAGMA foreign_keys = OFF'); for (const { name } of db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all()) if (/user|session|state/i.test(name)) db.exec(`DELETE FROM ${name}`); db.exec('PRAGMA foreign_keys = ON'); },
+    async stop() { Object.assign(console, real); agent.destroy(); await new Promise((r) => { listener.close(r); listener.closeAllConnections?.(); }); db.close(); rmSync(dir, { recursive: true, force: true }); },
+  };
+}

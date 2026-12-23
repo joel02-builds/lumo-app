@@ -1,0 +1,53 @@
+/**
+ * Zufallstester (tests/random/): die echte App in einem nachgestellten Browser gegen den echten Server, KI nachgestellt.
+ * Hier läuft der kurze Teil mit festen Startwerten. Der lange Lauf ist ein eigener Befehl: npm run test:random
+ *
+ *   ZT-01 Gezielte Abläufe: Offene Fehler werden noch gefunden, behobene kommen nicht zurück (tests/random/cases.js).
+ *   ZT-02 Zufällige Abläufe verletzen nur Regeln, zu denen ein offener Fall bekannt ist.
+ *   ZT-03 Selbsttest: Absichtlich eingebaute Fehler lösen ihre Regel aus. So prüft jede Regel wirklich etwas.
+ */
+import { after, before, describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { createTester, show } from './random/run.js';
+import { randomSteps } from './random/steps.js';
+import { CASES, FAULTS } from './random/cases.js';
+
+const RUNS = 200; // feste Startwerte 1 bis 200; mit den gezielten Abläufen auch auf dem CI-Rechner unter einer Minute
+const text = (found) => found.map((v) => `${v.rule} (Schritt ${v.at}): ${v.detail}`).join('\n');
+
+describe('Zufallstester', { concurrency: false }, () => {
+  let tester;
+  before(async () => { tester = await createTester(); });
+  after(() => tester.stop());
+
+  describe('ZT-01 gezielte Abläufe', () => {
+    for (const { rule, name, steps, open } of CASES) {
+      it(`${open ? 'noch offen' : 'behoben'}: ${name}`, async () => {
+        const found = await tester.run(steps);
+        if (open) assert.ok(found.some((v) => v.rule === rule), `Der Tester findet „${rule}“ nicht mehr. Behoben? Dann in cases.js „open: false“ setzen.\n${text(found)}`);
+        else assert.deepEqual(found.filter((v) => v.rule === rule), [], text(found));
+      });
+    }
+  });
+
+  it(`ZT-02 ${RUNS} zufällige Abläufe: keine unbekannte Regelverletzung`, async () => {
+    const known = new Set(CASES.filter((c) => c.open).flatMap((c) => [c.rule, ...(c.also ?? [])]));
+    for (let seed = 1; seed <= RUNS; seed++) {
+      const steps = randomSteps(seed); const found = (await tester.run(steps)).filter((v) => !known.has(v.rule));
+      if (found.length) assert.fail(`Startwert ${seed}:\n${text(found)}\nKürzester Ablauf: ${show(await tester.shrink(steps, found[0].rule))}`);
+    }
+    // Hat der Lauf wirklich etwas getan? Sonst wäre „nichts gefunden“ wertlos.
+    for (const op of ['fach', 'pruefen', 'karte', 'karteikarten', 'karteLoeschen', 'fachLoeschen', 'wechseln', 'neuladen', 'tab', 'notiz', 'backup', 'einwilligung']) assert.ok(tester.did[op] > 0, `Schritt „${op}“ kam nie vor`);
+    assert.ok(tester.answers[200] > 100, 'Der Abgleich mit dem Server lief nicht');
+  });
+
+  describe('ZT-03 Selbsttest', () => {
+    for (const { rules, patch, steps } of FAULTS) {
+      it(`eingebauter Fehler wird gefunden: ${rules.join(', ')}`, async () => {
+        const broken = await createTester({ patch, server: tester.server });
+        const found = await broken.run(steps); const hit = new Set(found.map((v) => v.rule));
+        assert.deepEqual(rules.filter((r) => !hit.has(r)), [], `nicht gefunden, dafür:\n${text(found)}`);
+      });
+    }
+  });
+});

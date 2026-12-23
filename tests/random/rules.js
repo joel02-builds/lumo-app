@@ -1,0 +1,98 @@
+/**
+ * Was immer gelten muss: Vergleich zwischen Merkbuch (steps.js) und gespeichertem Stand. Jede Regel hat einen festen
+ * Namen; cases.js nennt die Regeln, die beim jeweiligen Stand der App noch verletzt werden dürfen.
+ */
+import { CONSENT } from './browser.js';
+import { numberOf, repsOf } from './steps.js';
+
+/** Felder, die absichtlich nur auf einer Seite stehen: Zähler und Serie gehören dem Server, offene Bewertungen dem Gerät. */
+const ONE_SIDED = ['blocksAnalyzedTotal', 'streak', 'pendingRounds', '_seq', '_migratedAt'];
+const sorted = (v) => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v);
+const comparable = (p) => sorted(Object.fromEntries(Object.entries(p ?? {}).filter(([k, v]) => !ONE_SIDED.includes(k) && v != null && v !== ''))); // leer ist leer
+/** Namen der Felder, in denen sich zwei Stände unterscheiden ('' = gleich). */
+const differing = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k])).join(', ');
+const list = (v) => (Array.isArray(v) ? v.filter(Boolean) : []);
+/** Alles am Block, was nur der Nutzer ändern darf. */
+const progressOf = ({ status, confidence, goodPoints, uncertainPoints, selfRating, completedAt, cardsDone }) => JSON.stringify([status, confidence, goodPoints, uncertainPoints, selfRating, completedAt, cardsDone]);
+const RANK = { 'not-started': 0, 'in-progress': 1, completed: 2 };
+/** Ging es am Block nur voran? Was ein Tipp anstößt (Karten fertig, Block bewertet), kann etwas später ankommen. */
+const forward = (before, now) => {
+  const [[was, , , , , wasAt], [is, , , , , isAt, done]] = [JSON.parse(before), JSON.parse(now)];
+  return isAt && (!wasAt || isAt > wasAt) ? is === 'completed' : isAt === wasAt && (RANK[is] > RANK[was] || (is === was && Boolean(done)));
+};
+const LATE_MS = 60_000;
+const MAX_WRITES_PER_STEP = 400; // mehr als das schafft kein Mensch: Dann schreibt die App im Kreis
+
+export function check(u, { final = false } = {}) {
+  const { world, server, book } = u; const { seen } = book; const out = world.problems.splice(0);
+  const add = (rule, detail) => out.push({ rule, detail });
+  for (const tab of world.tabs) if (!tab.page.dead && /Etwas ist schiefgelaufen/.test(tab.page.document.body.textContent)) add('absturz', 'Die App zeigt „Etwas ist schiefgelaufen.“');
+  if (world.writes > (final ? 20 : MAX_WRITES_PER_STEP)) add('schleife', `${world.writes} Schreibvorgänge`);
+  if (final && world.requests.filter((r) => r.path.startsWith('/api/state')).length > 6) add('schleife', 'Abgleich mit dem Server hört nicht auf');
+  // Bei gesperrtem Speicher kann nichts bleiben: Dann zählt nur, dass die App bedienbar ist.
+  // War localStorage voll, kommt der neueste Stand erst verzögert in IndexedDB an; geprüft wird dann am Ende.
+  if (world.locked) return out;
+  if (world.localFailed && !final) { for (const key of Object.keys(u.touched)) delete seen.blocks[key]; return out; }
+
+  const p = world.local() ?? {};
+  const found = {};
+  for (const x of list(p.projects)) { const k = numberOf(x.topic); if (k) found[k] = { id: x.id, blocks: list(x.blocks), examResult: x.examResult }; }
+  const front = numberOf(p.projectName);
+  if (front && list(p.blocks).length) found[front] = { id: p.activeProjectId, blocks: list(p.blocks), examResult: p.examResult, active: true };
+
+  for (const [k, sub] of Object.entries(book.subjects)) {
+    const real = found[k];
+    if (sub.deleted) { if (real) add('fach-zurueck', `Fach #${k}`); continue; }
+    if (!real) { add('fach-weg', `Fach #${k}`); continue; }
+    for (const b of real.blocks) {
+      const key = `${k}|${b.title}`; const now = progressOf(b); const before = seen.blocks[key]; seen.blocks[key] = now;
+      if (!b.title?.startsWith(`M${sub.m} `)) add('block-fremd', `Fach #${k} enthält „${b.title}“`);
+      else if (b.status === 'completed' && !sub.done.includes(b.title)) add('fortschritt-fremd', `Fach #${k}: „${b.title}“ gilt als erledigt`);
+      else if (before && before !== now && !(world.now - u.touched[key] < (forward(before, now) ? LATE_MS : 1))) add('block-veraendert', `Fach #${k}: „${b.title}“ ${before} → ${now}`);
+    }
+    for (const t of sub.done) if (real.blocks.find((b) => b.title === t)?.status !== 'completed') add('block-offen', `Fach #${k}: „${t}“ war erledigt`);
+    if (sub.result && real.examResult !== sub.result) add('ergebnis', `Fach #${k}: „${real.examResult}“ statt „${sub.result}“`);
+    if (!real.active || sub.unknown) continue;
+    if ((p.goalDate || '') !== sub.date) add('termin', `Fach #${k}: „${p.goalDate}“ statt „${sub.date}“`);
+    if (Boolean(p.sprintMode) !== sub.sprint) add('termin', `Fach #${k}: Sprint-Modus ${p.sprintMode} statt ${sub.sprint}`);
+    if (p.goalType !== sub.goal) add('termin', `Fach #${k}: Ziel „${p.goalType}“ statt „${sub.goal}“`);
+  }
+
+  const cards = new Map(list(p.flashcards).map((c) => [c.id, c]));
+  if (cards.size !== list(p.flashcards).length) add('karte-doppelt', 'Zwei Karten mit derselben Nummer');
+  for (const [id, c] of Object.entries(book.cards)) {
+    const real = cards.get(id);
+    if (c.deleted || book.subjects[c.k]?.deleted) { if (real) add(c.deleted ? 'karte-zurueck' : 'karte-des-fachs-zurueck', c.question); continue; }
+    if (!real) { add('karte-weg', c.question); continue; }
+    if (c.old ? real.projectId : found[c.k] && real.projectId !== found[c.k].id) add('karte-falsches-fach', `${c.question}: Fach ${real.projectId}, richtig wäre ${c.old ? 'keins' : found[c.k].id}`);
+    const reps = repsOf(real); const before = seen.cards[id]; const now = JSON.stringify(real); seen.cards[id] = { reps, json: now };
+    if (before && before.reps === reps && before.json !== now) {
+      const was = JSON.parse(before.json); // Die Karteikarten-Ansicht stellt alte SM-2-Karten beim Öffnen einmal auf FSRS um: gewollt.
+      if (was.fsrs || !real._migratedFromSM2) add('karte-veraendert', `${c.question}: ${differing(was, real)}`);
+    }
+    if (final && reps < c.reps) add('bewertung-verloren', `${c.question}: ${reps} statt ${c.reps}`);
+    if (final && reps > c.reps + c.maybe) add('bewertung-doppelt', `${c.question}: ${reps} statt ${c.reps}`);
+  }
+
+  // Reihenfolge: Was vorher und jetzt da ist, steht in derselben Folge.
+  for (const [name, now] of [['Fächer', list(p.projects).map((x) => x.id)], ['Karten', [...cards.keys()]], ...Object.entries(found).map(([k, f]) => [`Blöcke in Fach #${k}`, f.blocks.map((b) => b.title)])]) {
+    const before = (seen.order[name] ?? []).filter((x) => now.includes(x)); seen.order[name] = now;
+    if (before.join('|') !== now.filter((x) => before.includes(x)).join('|')) add('reihenfolge', name);
+  }
+  if ((p.sessionsTotal || 0) < seen.sessions) add('zaehler', `Sitzungen: ${p.sessionsTotal} statt ${seen.sessions}`);
+  seen.sessions = p.sessionsTotal || 0;
+  if (!final) return out;
+
+  const stored = [...world.store].filter(([k]) => k.startsWith('lumo_note')).map(([, v]) => v);
+  for (const text of [...book.oldNotes, ...Object.entries(book.notes).filter(([key]) => !book.subjects[key.split('|')[0]]?.deleted).map(([, t]) => t)]) {
+    if (!stored.some((v) => v.includes(text))) add('notiz-verloren', `„${text}“ steht nirgends mehr`);
+  }
+  const mine = comparable(p); const idb = differing(comparable(JSON.parse(world.idb.get('lumo_v2') ?? 'null')), mine);
+  if (idb) add('geraet-uneins', `IndexedDB und localStorage: ${idb}`);
+  const states = server.states();
+  if (world.store.get(CONSENT) === 'accepted') {
+    const other = states.length === 1 ? differing(comparable(states[0]), mine) : `${states.length} Stände auf dem Server`;
+    if (other) add('server-ungleich', other);
+  } else if (u.serverDeleted && states.length > 0) add('server-nach-loeschen', 'Der Server hat nach „Serverdaten löschen“ wieder einen Stand');
+  return out;
+}
