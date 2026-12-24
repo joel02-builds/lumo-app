@@ -16,6 +16,7 @@ const rate = (q, b = 0) => ({ op: 'karte', q, b });
 const tab = (i) => ({ op: 'tab', hinten: false, ...(i === undefined ? {} : { i }) }); // ohne i: zweiten Tab öffnen
 const clock = (days) => ({ op: 'uhr', ms: days * 864e5 }); // so weit geht die Uhr des Geräts ab jetzt falsch
 const withCards = [subject(1), finish(0), wait(20000)];
+const deleteOnServer = { op: 'stoebern', knoepfe: ['Einstellungen öffnen', /^Serverdaten löschen/, 1000, 'Ja, löschen', 3000] };
 
 export const CASES = [
   // Teil 2: Bewertungen sofort sichern
@@ -74,6 +75,7 @@ export const CASES = [
   { open: false, part: 7, rule: 'server-ungleich', name: 'Einwilligung und sofort Backup: Der Server wirft einen Teil davon weg', steps: seeded(1, [consent, clock(400), ...withCards, { op: 'backup' }, { op: 'fachLoeschen', i: 0 }, wait(30000), clock(0), { op: 'geraetLeer' }, subject(3), net('langsam'), consent, { op: 'importieren', form: 'neu' }, net('ok'), wait(30000), reload, wait(30000)]) },
   { open: false, part: 7, rule: 'fach-weg', name: 'IndexedDB antwortet nie: Das neue Fach ist beim nächsten Start weg', steps: seeded(1, [subject(1, 2), { op: 'speicher', mode: 'haengt' }, reload, subject(2), wait(6000)]) },
   { open: false, part: 7, rule: 'block-offen', also: ['fach-zurueck', 'zaehler', 'karte-weg', 'block-veraendert'], name: 'IndexedDB antwortet beim Einspielen eines Backups nicht: Die App wartet für immer und speichert nichts mehr', steps: seeded(1, [subject(1, 2), { op: 'backup' }, finish(0), { op: 'speicher', mode: 'haengt' }, { op: 'importieren', form: 'neu' }, finish(1)]) },
+  { open: false, part: 7, rule: 'ohne-einwilligung', name: '„Serverdaten löschen“ bei „Nur lokal“: Der Server legt dafür einen Nutzer an und setzt ein Cookie', steps: seeded(1, [{ op: 'einwilligung', an: false }, subject(1), deleteOnServer]) },
 ].map((c) => ({ open: true, ...c }));
 
 /**
@@ -91,6 +93,18 @@ export const FAULTS = [
     patch: [['src/App.jsx', 'allowed: () => {', 'allowed: () => { return true;'], ['src/App.jsx', "localLoaded && consent === 'accepted'", 'localLoaded'], ['src/utils/storage.js', 'export async function saveProjectAsync(data) {', 'export async function saveProjectAsync(data) { return true;']] },
   { rules: ['ohne-einwilligung'], steps: seeded(1, [subject(1), { op: 'stoebern', knoepfe: ['Einstellungen öffnen', /^Serverdaten löschen/, 1000] }]), // löscht schon vor der Rückfrage
     patch: [['src/screens/SettingsScreen.jsx', 'setConfirmDeleteServer(true);', 'setConfirmDeleteServer(true); deleteServerState();']] },
+  { rules: ['ohne-einwilligung'], steps: seeded(1, [subject(1), deleteOnServer]), // schickt die Anfrage zweimal
+    patch: [['src/screens/SettingsScreen.jsx', 'const result = await deleteServerState();', 'await deleteServerState(); const result = await deleteServerState();']] },
+  { rules: ['ohne-einwilligung'], steps: seeded(1, [subject(1), { op: 'geraetLeer', knopf: true }]), // „Daten auf diesem Gerät löschen“ meldet sich ungefragt beim Server
+    patch: [['src/components/LocalDataDelete.jsx', 'if (withServer && consent) {', 'if (true) {']] },
+  { rules: ['ohne-einwilligung'], steps: seeded(1, [subject(1), deleteOnServer]), // der Server vor der Korrektur: legt fürs Löschen einen Nutzer an
+    server: (real) => ({ ...real, request: async (path, options) => {
+      if (options.method !== 'DELETE' || options.headers.cookie) return real.request(path, options);
+      const { cookie } = await real.request('/api/state', { method: 'GET', headers: {} });
+      return { ...await real.request(path, { ...options, headers: { ...options.headers, cookie } }), gives: true };
+    } }) },
+  { rules: ['ohne-einwilligung'], steps: seeded(1, [subject(1)]), // eine KI-Anfrage bringt ein Cookie mit
+    server: (real) => ({ ...real, request: async (path, options) => ({ ...await real.request(path, options), ...(path.startsWith('/api/state') ? {} : { cookie: `lumo_uid=${'a'.repeat(64)}`, gives: true }) }) }) },
   { rules: ['karte-veraendert', 'karte-doppelt', 'reihenfolge', 'schleife', 'bewertung-doppelt'], steps: seeded(1, [consent, ...withCards, rate(2), rate(2), { op: 'karteLoeschen' }, wait(6000)]),
     patch: [['src/state/appReducer.js', 'flashcards: state.flashcards.filter(card => card.id !== action.payload),', "flashcards: state.flashcards.filter(card => card.id !== action.payload).map((c) => ({ ...c, hint: `${c.hint}!` })).reverse(),"],
       ['src/state/appReducer.js', '...stamped] };', '...stamped, stamped[0]] };'],

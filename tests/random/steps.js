@@ -26,6 +26,9 @@ export const clone = (v) => structuredClone(v);
 /** Leeres Merkbuch. `seen` ist der zuletzt gesehene Stand (für „Unbeteiligtes bleibt gleich“). */
 export const newBook = () => ({ subjects: {}, cards: {}, notes: {}, oldNotes: [], seen: { cards: {}, blocks: {}, order: {}, sessions: 0 } });
 
+/** Der bestätigende Knopf in „Serverdaten wirklich löschen?“. „Ja, löschen“ heißt auch der für die Daten auf dem Gerät: Der sendet ohne Einwilligung nichts. */
+const confirmsServerDelete = (button) => /^(Ja, löschen|Nochmal versuchen)$/.test(button.label) && /^Serverdaten wirklich löschen\?/.test(button.parentNode?.parentNode?.textContent ?? '');
+
 export function createUser(world, server) {
   const u = { world, server, book: newBook(), planned: {}, front: null, nextSubject: 1, backup: null, serverDeleted: false, onServer: null, touched: {}, did: {} };
   let left = Infinity; // „cut“: So viele Tipps macht der Schritt noch, dann bricht er ab (irgendwann in der Pause danach)
@@ -40,7 +43,7 @@ export function createUser(world, server) {
     if (left <= 0) throw new Cut();
     noteReturn();
     const spot = s().spot(button); const { label } = button;
-    if (label === 'Ja, löschen') page().deletesAsked += 1;
+    if (confirmsServerDelete(button)) page().deletesAsked += 1;
     s().press(button); left -= 1; u.taps += 1;
     if (double) { await wait(DOUBLE_TAP_MS); s().pressAt(label, spot); }
     await wait(left <= 0 ? ms * world.rand() : ms);

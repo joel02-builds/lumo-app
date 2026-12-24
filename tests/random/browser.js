@@ -59,7 +59,9 @@ const ACTIVE_TAB = 'lumo_active_tab';
 const USER_DATA = /^lumo_(project|project_rev|idb_behind|notes|note_.*|streak|sync_replace|sync_sent|import_pending)$/;
 const isState = (path) => path.startsWith('/api/state');
 
-export function createWorld({ app, server, startAt }) {
+/** `speech`: was `window` an Sprachausgabe und Spracheingabe hat; Vorgabe ist ein Browser, der vorlesen kann. */
+const SPEECH = { speechSynthesis: { cancel() {}, speak() {}, getVoices: () => [] }, SpeechSynthesisUtterance: class { constructor(text) { this.text = text; } } };
+export function createWorld({ app, server, startAt, speech = SPEECH }) {
   const world = {
     now: startAt, rand: prng(1), problems: [], requests: [],
     net: { mode: 'ok', idb: 'ok', local: 'ok' }, // ok | langsam | offline | 429 ; ok | lesefehler | haengt (antwortet nie) | gesperrt ; localStorage ok | voll | gesperrt
@@ -156,11 +158,13 @@ export function createWorld({ app, server, startAt }) {
   // ── Netz: Der Weg hin und zurück dauert getrennt, damit sich Anfragen überholen können ───────────────────────────
   const send = async (page, path, options, record) => {
     const headers = { 'Content-Type': 'application/json', ...(world.cookie ? { cookie: world.cookie } : {}) };
-    record.sent = true;
+    record.sent = true; const users = server.users();
     const work = server.request(path, { method: options.method || 'GET', headers, body: options.body });
     io.add(work);
     try {
-      const { status, text, cookie } = await work;
+      const { status, text, cookie, gives } = await work;
+      // Nutzer und Cookie entstehen nur beim Abgleich, und nur mit Einwilligung; nie beim Löschen und nie bei einer KI-Anfrage.
+      if ((gives || server.users() > users) && !(record.consent && isState(path))) report('ohne-einwilligung', `${record.method} ${path}: Der Server hat einen Nutzer angelegt oder ein Cookie gesetzt`);
       record.call = server.ai.calls; // Anfragen laufen nacheinander: Das ist die Nummer ihres KI-Aufrufs
       if (isState(path)) world.answers[status] = (world.answers[status] ?? 0) + 1;
       if (cookie !== undefined) world.cookie = cookie;
@@ -169,12 +173,12 @@ export function createWorld({ app, server, startAt }) {
   };
   const fetchFor = (page) => (url, options = {}) => new Promise((resolve, reject) => {
     const path = String(url); const { mode } = world.net; const state = isState(path);
-    const record = { path, method: options.method || 'GET', at: world.now, session: page.session && { ...page.session } };
+    const record = { path, method: options.method || 'GET', at: world.now, session: page.session && { ...page.session }, consent: world.store.get(CONSENT) === 'accepted' };
     world.requests.push(record);
-    // „Ja, löschen“ ist ein Befehl des Nutzers und überträgt nichts. Er darf ihn auch ohne Einwilligung geben (zweimal getippt, „Nur lokal“):
-    // Nach „Daten auf diesem Gerät löschen“ kann auf dem Server noch etwas liegen.
+    // Ohne Einwilligung geht nur eines hinaus: „Serverdaten löschen“, je Bestätigung genau einmal. Das überträgt nichts, und nach „Daten
+    // auf diesem Gerät löschen“ kann auf dem Server noch etwas liegen.
     const asked = record.method === 'DELETE' && page.deletesAsked > 0; if (asked) page.deletesAsked -= 1;
-    if (state && !asked && world.store.get(CONSENT) !== 'accepted') report('ohne-einwilligung', `${record.method} ${path}`);
+    if (state && !asked && !record.consent) report('ohne-einwilligung', `${record.method} ${path}`);
     if (state && record.method !== 'GET') writing(page, `${record.method} ${path}`);
     const slow = mode === 'langsam';
     const there = state ? between(slow ? 200 : 20, slow ? 6000 : 200) : between(100, 500);
@@ -207,7 +211,7 @@ export function createWorld({ app, server, startAt }) {
   };
   function loadPage(tab) {
     world.split = splitCards();
-    const page = { tab, dead: false, deletesAsked: 0 }; // deletesAsked: so oft „Ja, löschen“ getippt, ohne dass die Anfrage schon hinausging
+    const page = { tab, dead: false, deletesAsked: 0 }; // deletesAsked: so oft „Serverdaten wirklich löschen?“ bestätigt, ohne dass die Anfrage schon hinausging
     const session = tab.session;
     const base = {
       navigator: { onLine: true, userAgent: 'Zufallstester', platform: 'Win32', maxTouchPoints: 0, language: 'de', storage: { persist: async () => true, persisted: async () => true, estimate: async () => ({ usage: 0, quota: 1e9 }) } },
@@ -226,7 +230,7 @@ export function createWorld({ app, server, startAt }) {
       URL: { createObjectURL: (blob) => { world.downloads.push(blob.text); return 'blob:x'; }, revokeObjectURL() {} },
       console: { log() {}, info() {}, debug() {}, warn() {}, error: (...a) => { page.errors.push(a.map(String).join(' ')); } },
       alert() {}, requestAnimationFrame: (fn) => later(page, () => fn(world.now), 16), cancelAnimationFrame: (id) => { timers = timers.filter((t) => t.id !== id); },
-      ResizeObserver: undefined, speechSynthesis: { cancel() {}, speak() {}, getVoices: () => [] },
+      ResizeObserver: undefined, ...speech,
       matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), open() {}, scrollTo() {}, innerHeight: 800, innerWidth: 375,
       HTMLIFrameElement: class {}, HTMLElement: Element, getSelection: () => null, parentNode: undefined,
     };

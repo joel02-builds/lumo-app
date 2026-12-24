@@ -20,10 +20,10 @@ export async function createTester({ root, oldRoot, patch, server: shared } = {}
   const app = await buildApp(root, patch); const server = shared ?? await startServer();
   const oldApp = oldRoot ? await buildApp(oldRoot) : null;
   const did = {}; const answers = {}; // was die Abläufe wirklich getan haben (für den Bericht)
-  /** Ein frischer Browser mit einem offenen Tab. Für Tests, die ihn selbst bedienen; am Ende `world.destroy()`. */
-  async function open() {
+  /** Ein frischer Browser mit einem offenen Tab. Für Tests, die ihn selbst bedienen; am Ende `world.destroy()`. `browser`: siehe createWorld. */
+  async function open(browser = {}) {
     server.wipe(); server.ai.mode = 'ok'; server.ai.calls = 0;
-    const world = createWorld({ app, server, startAt: START });
+    const world = createWorld({ app, server, startAt: START, ...browser });
     const u = createUser(world, server); u.oldApp = oldApp;
     u.openTab(); await world.advance(2500);
     return { world, u };

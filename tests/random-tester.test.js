@@ -45,9 +45,9 @@ describe('Zufallstester', { concurrency: false }, () => {
 
   describe('ZT-03 Selbsttest', () => {
     it('jede Regel kommt vor', () => assert.deepEqual([...new Set(FAULTS.flatMap((f) => f.rules))].sort(), [...RULES].sort()));
-    for (const { rules, patch, steps } of FAULTS) {
+    for (const { rules, patch, server = (real) => real, steps } of FAULTS) {
       it(`eingebauter Fehler wird gefunden: ${rules.join(', ')}`, async () => {
-        const broken = await createTester({ patch, server: tester.server });
+        const broken = await createTester({ patch, server: server(tester.server) });
         const found = await broken.run(steps); const hit = new Set(found.map((v) => v.rule));
         assert.deepEqual(rules.filter((r) => !hit.has(r)), [], `nicht gefunden, dafür:\n${text(found)}`);
       });
