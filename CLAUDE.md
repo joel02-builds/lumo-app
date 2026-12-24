@@ -295,6 +295,7 @@ Check each still exists before relying on it. Do not fix them unasked, but do no
 10. `syncStreak()` returns an object, but `App.jsx` checks `typeof serverStreak === 'number'`, so the server streak is never written back.
 11. On Render Free the filesystem is ephemeral: with `DB_PATH=/tmp` every deploy wipes all server-side state. The server now logs a warning at production start if `DB_PATH` is volatile (`server/dbPath.js`), `render.yaml` holds a commented disk template, and `docs/RENDER-PERSISTENCE.md` has the switch steps and what happens after a wipe (clients re-upload their state; the free-limit counter and server streak restart). Owner decision pending (persistent disk or external database). See README "Deployment (Render)".
 12. Note for the design phase, not to be changed now: „gemeistert“ means two things. The dashboard tile counts cards of blocks graded `sicher`; the flashcard end screen counts FSRS status `mastered`.
+13. Settings → „Serverdaten löschen“ sends `DELETE /api/state` even if the user never consented (nothing is transferred). The session middleware then creates an empty user row and sets and clears the cookie in the same answer. Do not hide the button: after „Daten auf diesem Gerät löschen“ the server may still hold data, and this is the way to remove it. Smallest fix: no new session for `DELETE`.
 
 ## 10. How to work here
 

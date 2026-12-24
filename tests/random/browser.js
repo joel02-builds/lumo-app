@@ -167,7 +167,8 @@ export function createWorld({ app, server, startAt }) {
     const path = String(url); const { mode } = world.net; const state = isState(path);
     const record = { path, method: options.method || 'GET', at: world.now, session: page.session && { ...page.session } };
     world.requests.push(record);
-    // „Ja, löschen“ ist ein Befehl des Nutzers und überträgt nichts. Tippt er es zweimal, hat die erste Löschung die Einwilligung schon entfernt.
+    // „Ja, löschen“ ist ein Befehl des Nutzers und überträgt nichts. Er darf ihn auch ohne Einwilligung geben (zweimal getippt, „Nur lokal“):
+    // Nach „Daten auf diesem Gerät löschen“ kann auf dem Server noch etwas liegen.
     const asked = record.method === 'DELETE' && page.deletesAsked > 0; if (asked) page.deletesAsked -= 1;
     if (state && !asked && world.store.get(CONSENT) !== 'accepted') report('ohne-einwilligung', `${record.method} ${path}`);
     if (state && record.method !== 'GET') writing(page, `${record.method} ${path}`);
