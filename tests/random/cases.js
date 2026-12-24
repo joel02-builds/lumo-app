@@ -54,6 +54,15 @@ export const CASES = [
   { open: false, part: 5, rule: 'termin', name: 'Fachwechsel übernimmt den Termin des anderen Fachs', steps: seeded(1, [subject(1), subject(2, 1, { date: '2027-05-01' }), { op: 'wechseln', i: 0 }]) },
   { open: false, part: 5, rule: 'fach-weg', name: '„Neu analysieren“ abgebrochen, danach „+ Neues Fach“', steps: seeded(1, [subject(1, 1, { then: 'ansehen' }), reload, subject(2, 2, { then: 'neu', cut: 6 }), subject(3)]) },
   { open: false, part: 5, rule: 'fach-weg', name: 'Alter Stand: Nummer zeigt auf ein anderes Fach ohne erledigten Block', steps: seeded(1, [{ op: 'alt', form: 'luecke' }, { op: 'wechseln', i: 1 }]) },
+
+  // Teil 6: Gegenprüfung durch einen zweiten, unbeteiligten Prüfer
+  { open: false, part: 6, rule: 'fach-weg', name: '„+ Neues Fach“, „Zurück“, nochmal „+ Neues Fach“: Der Speicher ist leer', steps: seeded(1, [subject(1, 2), finish(0), subject(2), { op: 'stoebern', knoepfe: ['lumo', 'Andere Fächer', '+ Neues Fach', 'Zurück', '+ Neues Fach'] }]) },
+  { open: false, part: 6, rule: 'fach-weg', name: '„Neu analysieren“ scheitert, „Zurück“, „+ Neues Fach“: Die erste Analyse ist weg', steps: seeded(1, [subject(1), subject(2, 1, { then: 'nichts' }), { op: 'ki', mode: 'fehler' }, { op: 'stoebern', knoepfe: ['Neu analysieren', 9000, '← Zurück', '+ Neues Fach'] }]) },
+  { open: false, part: 6, rule: 'server-ungleich', also: ['block-offen', 'karte-weg'], name: 'Backup vor der Einwilligung eingespielt: Der Server lehnt danach jede Sicherung ab', steps: seeded(1, [consent, subject(1, 2), { op: 'backup' }, finish(0), wait(20000), { op: 'geraetLeer' }, subject(3), { op: 'importieren', form: 'neu' }, consent, wait(30000)]) },
+  { open: false, part: 6, rule: 'fach-weg', name: 'Fach kommt vom Server, während die Übersicht „Noch keine Fächer“ zeigt: „Erstes Fach starten“ verwirft es', steps: seeded(1, [consent, subject(1), wait(8000), { op: 'geraetLeer' }, subject(2), { op: 'fachLoeschen', i: 0 }, consent, wait(5000), { op: 'stoebern', knoepfe: ['Erstes Fach starten →'] }]) },
+  { open: false, part: 6, rule: 'block-offen', name: 'Fortschritt kommt vom Server, während die Übersicht offen ist: „Weiter lernen“ lädt die ältere Kopie des Fachs', steps: seeded(1, [consent, subject(1, 3, { n: 2 }), subject(2, 4), { op: 'wechseln', i: 0 }, finish(0), wait(20000), { op: 'geraetLeer' }, subject(3), { op: 'fachLoeschen', i: 0 }, consent, wait(5000), { op: 'wechseln', i: 0 }]) },
+  { open: false, part: 6, rule: 'bewertung-verloren', name: 'Der Server antwortet mitten in den Karten, dann über den Schriftzug hinaus: Die Übernahme überschreibt die Bewertung', steps: seeded(1, [consent, subject(1), wait(8000), { op: 'geraetLeer' }, subject(2), finish(0), wait(20000), rate(1), consent, { op: 'stoebern', knoepfe: ['lumo', 3000] }]) },
+  { open: false, part: 6, rule: 'fach-weg', name: 'Allererstes Fach: „Neu analysieren“ verlassen, zurück ins Formular, anderes Material: Es ersetzt das erste Fach', steps: seeded(1, [subject(1, 2, { then: 'neu', cut: 3 }), { op: 'stoebern', knoepfe: ['lumo', '← Zurück'] }, subject(2, 2)]) },
 ].map((c) => ({ open: true, ...c }));
 
 /**

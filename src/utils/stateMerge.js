@@ -15,7 +15,7 @@
  * Gelöschtes wird vorher auf beiden Seiten entfernt (Löschmarkierungen, deletions.js), sonst käme es hier zurück.
  */
 import { cardReps } from './progress.js';
-import { applyMarks, isRestoredAfter, joinMarks } from './deletions.js';
+import { applyMarks, joinMarks } from './deletions.js';
 
 /** Ist `b` für dieselbe Karte „weiter“ als `a`? */
 export function isFurther(a, b) {
@@ -205,11 +205,14 @@ function learned(state) {
  * Grundlage ist der Stand des Geräts, außer der andere ist wirklich weiter. Warum kein Zeitstempel für den ganzen Stand?
  * Uhren gehen falsch, Gelerntes nicht. Liegt auf dem Server nur ein eigener älterer Stand, wird gar nicht erst
  * abgeglichen (syncController.js).
+ *
+ * Auch ein eingespieltes Backup wird hier zusammengeführt. Mit Einwilligung kommt es gar nicht her (markReplace). Ohne sie hat
+ * der Nutzer den Stand auf dem Server nie gesehen: Ersetzte das Backup ihn, wäre neuerer Fortschritt weg, und der Server lehnt
+ * das zu Recht ab (progressGuard.js), bei jeder Sicherung wieder.
  */
 export function mergeStates(localState, serverState) {
   if (!serverState) return localState;
   if (!localState) return serverState;
-  if (isRestoredAfter(localState, serverState)) return localState;
   // Gelöschtes zuerst auf beiden Seiten entfernen, sonst brächte es die andere Seite zurück.
   const marks = joinMarks(localState, serverState);
   const local = applyMarks(localState, marks);

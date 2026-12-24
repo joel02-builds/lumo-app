@@ -1,7 +1,7 @@
 /**
  * projectStorage.js — Re-Export-Layer für Rückwärtskompatibilität
  *
- * Alle Aufrufe in der App, die `loadProject`, `saveProject`, `clearProject`
+ * Alle Aufrufe in der App, die `loadProject`, `saveProject`
  * importieren, funktionieren weiterhin identisch. Intern wird jetzt aber
  * das neue storage.js verwendet (IndexedDB primary + localStorage Fallback).
  *
@@ -18,7 +18,6 @@
 export {
   loadProjectSync    as loadProject,
   saveProjectSync    as saveProject,
-  clearProject,
   loadProjectAsync,
   saveProjectAsync,
   clearProjectAsync,

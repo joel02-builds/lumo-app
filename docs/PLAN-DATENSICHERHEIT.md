@@ -1,6 +1,6 @@
 # Plan: Datensicherheit
 
-Stand 2026-12-23, Basis `main` = `85429a0`. Umsetzung in fünf gestapelten Entwurfs-PRs, Fortschritt in `docs/SPRINT-STATUS.md`.
+Stand 2026-12-24, Basis `main` = `85429a0`. Umsetzung in sechs gestapelten Entwurfs-PRs, Fortschritt in `docs/SPRINT-STATUS.md`.
 „Nachgestellt“ heißt: mit einem Wegwerf-Skript gegen die echten Module gezeigt. „Gelesen“ heißt: nur Codestelle.
 
 ## 1. Ursachen am Code geprüft
@@ -17,7 +17,7 @@ Stand 2026-12-23, Basis `main` = `85429a0`. Umsetzung in fünf gestapelten Entwu
 | Ziel, Datum, Lernstil, Sprint je Fach | Ziel wird schon je Fach gespeichert, Datum, Sprint-Modus und Lernstil nicht. **Der Lernstil ist in der heutigen Oberfläche nirgends wählbar** (alle vier Wege im Onboarding senden `null`), es gibt ihn nur in alten Ständen | `appReducer.js` `SAVE_CURRENT_PROJECT`, `OnboardingScreen3.jsx` | gelesen |
 | Schutzlücke bei einem Fach ohne erledigten Block | stimmt: Das alte Fach wird durch das neue Material ersetzt | `projectGuard.js` `activeIdForWork` | nachgestellt |
 
-**Neu gefunden durch den Zufallstester** (alle nachgestellt, Abläufe in `tests/random/cases.js`):
+**Neu gefunden durch den Zufallstester** (alle nachgestellt, Abläufe in `tests/random/cases.js`) und durch die Fremdprüfung (F1 bis F7, ebenfalls nachgestellt); F8 bis F10 fand danach wieder der Zufallstester:
 
 | Neuer Fehler | Ursache | Codestelle | Teil |
 |---|---|---|---|
@@ -30,6 +30,17 @@ Stand 2026-12-23, Basis `main` = `85429a0`. Umsetzung in fünf gestapelten Entwu
 | Notiz der ersten Karte wird beim nächsten Mal nicht angezeigt, wer neu tippt, überschreibt sie | Die Notiz wird geladen, bevor die Karten da sind | `CardLearningPhase.jsx` (Effekt auf `currentIndex`) | 5 |
 | „Neu analysieren“ abgebrochen, danach „+ Neues Fach“: Das Fach ist weg | Die erste Analyse steht noch ungespeichert im Arbeitsstand, der Abbruch führt aber in die Fächer-Übersicht | `appReducer.js` `ANALYSIS_CANCELLED` | 5 |
 | Einspielen eines Backups scheitert an vollem Speicher, der Stand ist trotzdem schon ersetzt | Zuerst wird der Stand geschrieben, dann Streak und Notizen | `projectExport.js` `importProject` | 5 |
+| Alter Server-Stand ohne Fach-Nummer, zwei Fächer aus gleichem Material: Das zweite bekommt den Fortschritt des ersten (gefunden beim Wechsel alte → neue App-Version) | Ohne Nummer passten beide Fächer gleich gut | `stateMerge.js` `twinsOf` | 6 |
+| F1: „+ Neues Fach“ → „Zurück“ → „+ Neues Fach“ leert den Speicher des Geräts, nach dem nächsten Öffnen ist alles weg (**auch auf `main`**) | Der Knopf leerte den Speicher und verließ sich darauf, dass der Speicher-Effekt sofort zurückschreibt. Beim zweiten Mal ändert sich am Stand nichts, also schreibt er nicht | `App.jsx` `handleStartFreshProject`, `clearProject` (entfernt) | 6 |
+| F2: Abgleich dauerhaft gesperrt, der Server lehnt jede Sicherung ab (aus Teil 3) | Browser-Speicher weg, Cookie noch da, Backup **vor** der Einwilligung eingespielt: Der Stand vom Gerät sollte den auf dem Server ersetzen, der Server nimmt weniger Fortschritt aber nicht an | `stateMerge.js` `mergeStates` | 6 |
+| F3: „Neu analysieren“ scheitert, danach „Zurück“ und ein anderes Fach: Die erste Analyse ist weg (**auch auf `main`**) | Sie steht noch ungespeichert im Arbeitsstand, wie beim Abbrechen | `appReducer.js` `BACK_TO_STEP2` | 6 |
+| F4: Mit überlangen Nummern lässt sich der Stand auf dem Server aufblähen (nur mit Absicht, aus Teil 3) | Die Länge der Nummern in den Löschmarkierungen war nicht begrenzt | `deletions.js` `joinMarks` | 6 |
+| F5: Ein zweiter Tab wird nur geöffnet, trotzdem lädt der erste bei „Hier weitermachen“ neu: angefangener Text oder Platz in der Kartenrunde weg (aus Teil 4) | Schon das Öffnen ändert den Stand: Blöcke-Zähler vom Server, nachgeholte Kartenrunde | `App.jsx` Speicher-Effekt | 6 |
+| F6: Ein Tab mit alter App-Version neben einem neuen drückt ein gerade angelegtes Fach weg (**auch auf `main`**) | Die alte Version schreibt ungefragt, bei gleichem Fortschritt gilt der gespeicherte Stand | `tabSync.js` `resolveSnapshots` | bewusst nicht geändert, siehe Abschnitt 5 |
+| F7: Ein leerer Eintrag in einer gespeicherten Liste, und die App zeigt bei jedem Start die Fehlerseite (kein Auslöser bekannt, **auch auf `main`**) | Bildschirme und Reducer erwarten in jeder Liste nur Objekte | `appReducer.js` `withCleanLists` | 6 |
+| F8 (Zufallstester, Startwert 503157): Der Stand vom Server oder aus einem anderen Tab kommt an, während „Meine Fächer“ offen ist: Dort steht weiter „Noch keine Fächer“, „Erstes Fach starten“ verwirft das übernommene Fach, und „Weiter lernen“ lädt eine ältere Kopie, erledigte Blöcke sind dann wieder offen (**auch auf `main`**) | Die Übernahme legt das Fach nur in den Arbeitsstand. Die Übersicht zeigt und lädt aber nur die Liste | `appReducer.js` `ADOPT_SNAPSHOT` | 6 |
+| F9 (gezielter Zufallslauf, Startwert 8644): Allererstes Fach, „Neu analysieren“ verlassen oder gescheitert, mit „← Zurück“ ins Formular und anderes Material eingegeben: Die neue Analyse ersetzt das erste Fach (**auch auf `main`**) | Ohne gespeicherte Fächer führt der Weg ins Formular statt in die Übersicht, die erste Analyse steht dabei nur im Arbeitsstand | `appReducer.js` `SET_MATERIAL` | 6 |
+| F10 (gezielter Zufallslauf, Startwert 23271): Der Server antwortet, während jemand Lernkarten bewertet, und hat etwas, das hier fehlt. Beim Verlassen der Karten geht die Bewertung der Runde verloren (**auch auf `main`**) | Runde verrechnen und Server-Stand übernehmen passieren im selben Moment; abgeglichen wurde noch mit dem Stand vor der Bewertung | `appReducer.js` `APPLY_SERVER_STATE` | 6 |
 
 Leere Werte (z. B. kein Prüfungsdatum) werden beim Laden außerdem durch den alten Wert ersetzt (`p.x || state.x`).
 `FSRS` ist bei fester Uhrzeit wiederholbar (50-mal gleich), die Bewertung lässt sich also gefahrlos mit einem festen Zeitpunkt nachholen.
@@ -38,7 +49,9 @@ Leere Werte (z. B. kein Prüfungsdatum) werden beim Laden außerdem durch den al
 
 1. **Bewertung:** Je Runde und Begriff zählt die letzte Bewertung genau einmal, und nur bei genau einer passenden Karteikarte
    (`rateTarget.js`, unverändert). „Karten nochmal ansehen“ nach einem Wiedereinstieg zählt wie heute nicht.
-2. **Löschen** schlägt jede gleichzeitige Änderung. Ein **Import** ist ein bewusstes Ersetzen und schlägt ältere Löschungen.
+2. **Löschen** schlägt jede gleichzeitige Änderung. Ein **Import** ist ein bewusstes Ersetzen und schlägt ältere Löschungen: auf dem Gerät, in
+   anderen Tabs und, wenn schon eingewilligt ist, auf dem Server. Wer erst nach dem Import einwilligt, hat den Stand auf dem Server nie
+   gesehen. Dann wird zusammengeführt, sonst wäre neuerer Fortschritt dort still weg.
 3. **Gerät = Server** wird ohne `blocksAnalyzedTotal` und `streak` (gehören dem Server), Notizen und offene Bewertungen (bleiben auf dem Gerät) verglichen.
 
 ## 3. Datenform vorher und nachher
@@ -49,7 +62,7 @@ Alle neuen Felder sind freiwillig. Fehlen sie, gilt das bisherige Verhalten. Nic
 | Phase | Ort | Vorher | Nachher |
 |---|---|---|---|
 | 2 | Stand auf dem Gerät | – | `pendingRounds: [{ id, projectId, blockId, blockTitle, ratings: { Begriff: { q, at } } }]`; nur so lange, bis die Runde angewendet ist. Geht **nie** an den Server |
-| 3 | Stand (Gerät und Server) | – | `deletions: { subjects: { id: Zeit }, cards: { id: Zeit } }`: nur Nummern und Zeiten, höchstens 200 Fächer und 1.000 Karten, die ältesten fallen weg |
+| 3 | Stand (Gerät und Server) | – | `deletions: { subjects: { id: Zeit }, cards: { id: Zeit } }`: nur Nummern (höchstens 100 Zeichen) und Zeiten, höchstens 200 Fächer und 1.000 Karten, die ältesten fallen weg |
 | 3 | Stand | – | `restoredAt`: Zeit des letzten Backup-Imports. Ältere Löschmarkierungen gelten danach nicht mehr |
 | 3 | Anfrage `POST /api/state*` | `{ state }` | `{ state, sync: { by, seq } }`: zufällige Kennung dieses Speichers und aufsteigende Nummer. Der Server merkt sich beides im gespeicherten JSON, lehnt Älteres desselben Geräts ab und nennt es beim Laden |
 | 3 | `localStorage` | – | `lumo_sync_sent`: zuletzt gesendetes `{ by, seq }`. Kennt das Gerät den Server-Stand als eigene, ältere Sicherung, gilt der Stand auf dem Gerät ganz, ohne Zusammenführen |
@@ -61,6 +74,7 @@ Alle neuen Felder sind freiwillig. Fehlen sie, gilt das bisherige Verhalten. Nic
 | 5 | Notizen im `localStorage` | `lumo_notes` und `lumo_note_<Block>_<Begriff>` | neu geschrieben wird nur noch `lumo_note_fach_<Fach>_<Block>_…`. Die alten Schlüssel bleiben unverändert liegen |
 | 5 | Backup-Datei v1 | `notes` (nur `lumo_note_…`) | in `notes` steht auch `lumo_notes`. Ein eigenes Feld war geplant; so bleiben die Felder der Datei gleich |
 | 5 | Backup-Datei v2 | ohne Notizen | dazu `notes`, wenn es welche gibt |
+| 6 | alles | – | kein neues Feld. Leere oder unbrauchbare Einträge in Listen fallen beim Laden weg, Heiles bleibt dasselbe Objekt |
 
 ## 4. Alte Daten, alte App-Versionen, alte Backups
 
@@ -86,8 +100,9 @@ Alle neuen Felder sind freiwillig. Fehlen sie, gilt das bisherige Verhalten. Nic
 | Sync bleibt nach verstellter Uhr stehen | der Server nennt seine Nummer, der Client zählt von dort weiter |
 | Ein altes Browser-Profil wird zurückgespielt und überschreibt den neueren Server-Stand | die Nummer des Servers ist dann höher als die zuletzt gesendete: Es wird zusammengeführt wie bisher |
 | Nutzer ist aus der App ausgesperrt | fehlende Kennung oder blockierter Speicher heißt „aktiv“; „Hier weitermachen“ geht immer |
-| Ein versehentlich geöffneter zweiter Tab bricht Analyse oder Lerneinheit im ersten ab | Der erste Tab blendet seinen Inhalt nur aus. Hat der zweite nichts geändert, geht es genau dort weiter. Hat er etwas geändert, gilt dessen Stand: Eine laufende Analyse, angefangener Text oder noch nicht angekommene Karteikarten im ersten Tab sind dann weg |
+| Ein versehentlich geöffneter zweiter Tab bricht Analyse oder Lerneinheit im ersten ab | Der erste Tab blendet seinen Inhalt nur aus. Hat der zweite nichts geändert, geht es genau dort weiter. Was der zweite beim Öffnen von selbst tut (Zähler vom Server holen, offene Kartenrunde nachholen), zählt nicht als Änderung. Hat er etwas geändert, gilt dessen Stand: Eine laufende Analyse, angefangener Text oder noch nicht angekommene Karteikarten im ersten Tab sind dann weg |
 | Tab lädt im Hintergrund und löst den benutzten ab (Browserstart, neue Version) | Er startet die App erst, wenn man ihn ansieht |
+| Ein Tab mit alter App-Version ist noch neben der neuen offen (F6) | Er schreibt ungefragt wie heute, dagegen hilft in der neuen Version wenig. Geprüft: beide Stände vereinen statt einen zu wählen. In 3.000 gemischten Abläufen (Startwerte ab 10001) verschwand ein Fach dann 8- statt 11-mal, dafür kam ein gelöschtes 26- statt 16-mal zurück, weil die alte Version keine Markierung setzt. Deshalb bleibt es, wie es ist. Selten: Nach „Neu laden“ laden alle offenen Tabs neu (am Code der Bibliothek gelesen) |
 | Notizen landen auf dem Server | Notizen bleiben außerhalb des Standes, wie bisher nur auf dem Gerät |
 | Nutzer sucht nach dem Update seine alten Notizen im Notizfeld und hält sie für verloren | Am leeren Notizfeld steht „Ältere Notizen findest du in den Einstellungen.“, dort liegen sie unter „Notizen ohne Fach“ |
 
@@ -106,5 +121,6 @@ Speicher und im Backup. Am Server ist nichts umzustellen, weil Datenbank und Tab
 | 3 | Löschen gilt | PR 2 |
 | 4 | Nur ein aktiver Tab | PR 3 |
 | 5 | Alles hängt am Fach | PR 4 |
+| 6 | Gegenprüfung: Funde aus langem Lauf, Versionswechsel und Fremdprüfung | PR 5 |
 
 Gemergt wird von unten nach oben. Die Branches werden nicht gelöscht, deshalb muss die Basis des nächsten PRs vor seinem Merge auf `main` umgestellt werden.

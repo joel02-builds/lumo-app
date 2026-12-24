@@ -1,6 +1,6 @@
 /**
  * Zufallstester: einen Ablauf ausführen, Verstöße sammeln, auf den kürzesten Ablauf kürzen.
- *   node tests/random/run.js --runs 2000 --from 1 --jobs 8      langer Lauf (npm run test:random)
+ *   node tests/random/run.js --runs 2000 --from 1 --jobs 8      langer Lauf (npm run test:random; ab 1000001: später Server-Stand)
  *   node tests/random/run.js --runs 2000 --explain 2            dazu je Regel 2 Beispiele, auf den kürzesten Ablauf gekürzt
  *   node tests/random/run.js --seed 17 --shrink                 einen Startwert ansehen und kürzen
  */
@@ -47,7 +47,7 @@ export async function createTester({ root, oldRoot, patch, server: shared } = {}
       await world.advance(8000);
       u.openTab(); await world.advance(30000); u.sync();
       world.writes = 0; world.requests.length = 0; world.localFailed = false;
-      await world.advance(60000); u.sync();
+      await world.advance(60000); u.sync({ final: true });
       const list = check(u, { final: true });
       if (!await u.reach()) list.push({ rule: 'ausgesperrt', detail: 'Kein Weg zur Übersicht oder zum Einstieg' });
       collect(list, 'Ende');

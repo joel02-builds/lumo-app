@@ -28,7 +28,8 @@ const from = appSource.indexOf('function buildSnapshot');
 const buildSnapshot = new Function(`${appSource.slice(from, appSource.indexOf('\n}\n', from) + 2)}; return buildSnapshot;`)();
 const clone = (v) => structuredClone(v);
 const wire = (v) => JSON.parse(JSON.stringify(v)); // wie gespeichert oder gesendet
-const wait = (ms = 25) => new Promise((r) => { setTimeout(r, ms); });
+/** In kleinen Schritten: Hängt der Rechner kurz, kommen die Zeitgeber der App trotzdem vor dem Weiterlaufen des Tests dran. */
+const wait = async (ms = 25) => { for (let t = 0; t < ms; t += 5) await new Promise((r) => { setTimeout(r, 5); }); };
 const quiet = async (run) => { const log = console.log; console.log = () => {}; try { return await run(); } finally { console.log = log; } };
 
 // ── Stände ────────────────────────────────────────────────────────────────────
@@ -240,13 +241,22 @@ describe('LM-03 Backup', () => {
     assert.deepEqual(cardIds(mergeStates(clone(restored), later)), ['b', '1-0', '1-1']);
   }));
 
-  it('das Backup ersetzt den anderen Stand ganz, statt sich mit ihm zu mischen', () => {
-    const other = { ...base(), sessionsTotal: 50, projects: [subject('Z', [block(1, 'Z1', 'completed')])], flashcards: [card('z', { projectId: 'Z' })] };
+  const other = { ...base(), sessionsTotal: 50, projects: [subject('Z', [block(1, 'Z1', 'completed')])], flashcards: [card('z', { projectId: 'Z' })] };
+  it('das Backup ersetzt den Stand im anderen Tab ganz, statt sich mit ihm zu mischen', () => {
     const restored = wire(asRestored(base(), other));
-    assert.equal(mergeStates(restored, other), restored);
     assert.equal(resolveSnapshots(restored, other), restored);
     assert.equal(resolveSnapshots(other, restored), restored);
   });
+
+  it('Einwilligung erst nach dem Einspielen: Der Stand auf dem Server kommt dazu, und der Server nimmt das Ergebnis an', () => quiet(() => {
+    const restored = wire(asRestored(base(), null));
+    assert.deepEqual(planSave(other, restored, { sync: { by: 'x', seq: 1 } }), { reject: 'less_progress' }, 'ungemischt lehnt er ihn ab, bei jeder Sicherung');
+    const merged = wire(mergeStates(clone(restored), clone(other)));
+    assert.deepEqual([merged.activeProjectId, ...subjectIds(merged)].sort(), ['A', 'B', 'C', 'Z'], 'vorne oder in der Übersicht');
+    assert.deepEqual(cardIds(merged).sort(), ['1-0', '1-1', 'a', 'b', 'z']);
+    assert.deepEqual([merged.sessionsTotal, merged.restoredAt], [50, restored.restoredAt]);
+    assert.ok(planSave(other, merged, { sync: { by: 'x', seq: 1 } }).state);
+  }));
 
   it('Uhr zurückgestellt: Einspielen und Löschen zählen trotzdem als neuer', () => {
     const future = Date.now() + 9e8;
@@ -536,6 +546,17 @@ describe('LM-06 Echte Routen (eigene Datenbank)', () => {
     const { state, sync } = await stored();
     assert.equal(sync, undefined);
     assert.ok(!('_sync' in state));
+  });
+
+  it('überlange Nummern zählen nicht: Der gespeicherte Stand wächst nicht mit jeder Anfrage; die längsten echten passen', async () => {
+    await fresh(base(), mine(1));
+    const size = async () => JSON.stringify((await stored()).state).length;
+    const before = await size();
+    for (let i = 0; i < 8; i += 1) assert.deepEqual((await send({ ...base(), deletions: { cards: { [`${i}`.repeat(200_000)]: Date.now() }, subjects: { [`f${i}`.repeat(100_000)]: Date.now() } } }, mine(2 + i))).body, { ok: true });
+    assert.equal(await size(), before);
+    const longest = [`12-${'a'.repeat(36)}`, '1798069094222-sync-sync-sync-sync'];
+    await send({ ...base(), deletions: { cards: Object.fromEntries(longest.map((id) => [id, Date.now()])) } }, mine(20));
+    assert.deepEqual(Object.keys((await stored()).state.deletions.cards).sort(), longest.sort());
   });
 
   it('„Serverdaten löschen“ entfernt auch Markierungen und Nummer', async () => {
