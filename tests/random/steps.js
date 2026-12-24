@@ -83,14 +83,14 @@ export function createUser(world, server) {
   const openRound = () => {
     const { k, title } = page().session; const block = blocksOf(k).find((b) => b.title === title);
     // „Karten nochmal ansehen“ nach einem Wiedereinstieg zählt nicht (cardsDone steht schon am Block).
-    page().round ??= { blockId: block?.id, projectId: idOf(k), title, targets: {}, counts: !block?.cardsDone };
+    page().round ??= { blockId: block?.id, projectId: idOf(k), title, targets: {}, rated: new Set(), counts: !block?.cardsDone };
     return page().round;
   };
   const countOne = (card) => { card[world.split.has(card.question) ? 'maybe' : 'reps'] += 1; };
   /** Je Runde und Begriff zählt eine Bewertung. Ändert sich das Ziel bis zum Ende der Runde, ist beides erlaubt. */
   const noteRating = (concept) => {
     noteNew(); const round = openRound(); if (!round.counts || concept in round.targets) return;
-    const id = targetOf(concept, round); round.targets[concept] = id;
+    const id = targetOf(concept, round); round.targets[concept] = id; round.rated.add(id);
     if (u.book.cards[id]) countOne(u.book.cards[id]);
   };
   const compareTargets = (p) => {
@@ -386,7 +386,8 @@ export function createUser(world, server) {
     if (has(TAKE_OVER)) {
       await tap(TAKE_OVER, world.rand() < 0.5 ? 60 : 2500); // wer hier weitermacht, tippt zuerst darauf
       // Ohne Neuladen läuft die Runde hier weiter: Der andere Tab hatte sie mit der Uhrzeit des Tipps nachgeholt, jetzt zählt wieder ihr Ende.
-      for (const id of Object.values(page().round?.targets ?? {})) delete u.book.seen.cards[id];
+      // Nicht `targets` nehmen: Gilt eine Karte nach dem Nachholen als gemeistert, ist sie dort schon kein Ziel mehr.
+      for (const id of page().round?.rated ?? []) delete u.book.seen.cards[id];
     }
     left = step.cut ?? Infinity; double = Boolean(step.doppelt); u.taps = 0; world.writes = 0;
     for (const key of Object.keys(u.touched)) if (u.touched[key] === Infinity) u.touched[key] = u.lastEnd; // „berührt“ zählt ab dem Ende des Schritts

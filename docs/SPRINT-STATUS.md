@@ -1,21 +1,47 @@
 # Stand des Datensicherheits-Sprints
 
-Auftrag: Prompt 48 vom 2026-12-23. Plan: `docs/PLAN-DATENSICHERHEIT.md`. Eine neue Sitzung macht beim Punkt „Nächster Schritt“ weiter.
-Regeln: nur Entwurfs-PRs, **kein Merge**, kein Deploy, keine echten KI-Aufrufe, keine Aufrufe gegen die Live-Seite.
+Auftrag: Prompt 48 vom 2026-12-23 (Phasen 0 bis 6), Prompt 49 vom 2026-12-24 (Phasen 7 und 8). Plan: `docs/PLAN-DATENSICHERHEIT.md`. Eine neue Sitzung macht beim Punkt „Nächster Schritt“ weiter.
+
+| Freigabe des Eigentümers (Prompt 49) | |
+|---|---|
+| Mergen | #134 bis #139 der Reihe nach, zuletzt der Korrektur-PR (Phase 7). Nur mit Merge-Commit und grüner CI auf dem letzten Commit, Branches nicht löschen, kein `--admin`, kein Force-Push. Bedingung: kein offener Fund mit Datenverlust, Aussperren oder doppelten Bewertungen; F6 ist bekannt und bleibt |
+| Nicht mergen | der Entwurf zu Phase 8 (Inhalte der Lernkarten) |
+| Echte KI | nur für die Messung in Phase 8, höchstens 0,55 $ |
+| Nie | Deploy, Änderungen an Render, Aufrufe gegen die Live-Seite |
 
 | Phase | Branch | Basis | Stand |
 |---|---|---|---|
 | 0 Plan | `test/zufallstester` | `main` | fertig |
-| 1 Zufallstester | `test/zufallstester` | `main` | fertig |
-| 2 Bewertungen sofort sichern | `fix/bewertungen-sofort-sichern` | PR 1 | fertig |
-| 3 Löschen gilt | `fix/loeschen-gilt` | PR 2 | fertig |
-| 4 Nur ein aktiver Tab | `fix/ein-aktiver-tab` | PR 3 | fertig |
-| 5 Alles hängt am Fach | `fix/alles-am-fach` | PR 4 | fertig |
-| 6 Gegenprüfung | `fix/gegenpruefung` | PR 5 | fertig |
+| 1 Zufallstester | `test/zufallstester` | `main` | fertig (#134) |
+| 2 Bewertungen sofort sichern | `fix/bewertungen-sofort-sichern` | PR 1 | fertig (#135) |
+| 3 Löschen gilt | `fix/loeschen-gilt` | PR 2 | fertig (#136) |
+| 4 Nur ein aktiver Tab | `fix/ein-aktiver-tab` | PR 3 | fertig (#137) |
+| 5 Alles hängt am Fach | `fix/alles-am-fach` | PR 4 | fertig (#138) |
+| 6 Gegenprüfung | `fix/gegenpruefung` | PR 5 | fertig (#139) |
+| 7 Zweite Gegenprüfung, dazu Vorlesen und „Serverdaten löschen“ | `fix/gegenpruefung-2` | PR 6 | fertig, Korrektur-PR |
+| 8 Inhalte der Lernkarten | eigener Branch von `main`, nach dem Merge | `main` | noch nicht begonnen, wenn hier nichts anderes steht |
 
-**Nächster Schritt:** Der Eigentümer entscheidet über das Mergen. Reihenfolge: PR 1 bis PR 6, einer nach dem anderen. Jeder PR baut auf dem vorigen auf, deshalb vor jedem Merge die Basis auf `main` umstellen (`gh pr edit <Nr> --base main`) und die CI abwarten. Nicht gemergt, nicht deployt.
+**Nächster Schritt:** Mit `gh pr list --state all` nachsehen, was schon gemergt ist. Offene PRs in dieser Reihenfolge mergen: #134, #135, #136, #137, #138, #139, Korrektur-PR. Jeder baut auf dem vorigen auf, deshalb vor jedem Merge die Basis auf `main` umstellen (`gh pr edit <Nr> --base main`), „bereit“ setzen und die CI abwarten. Danach Tests, Build und CI auf `main` prüfen, dann Phase 8.
 
-**Erst deployen, wenn alle sechs gemergt sind, nicht dazwischen aufhören.** PR 3 und PR 4 bringen Fehler mit, die erst PR 6 behebt (F2, F4, F5), und machen einen alten schlimmer: F1 ist mit PR 4 leichter auszulösen und mit PR 3 kann es danach auch vom Server verschwinden (Fächer ohne erledigten Block, wenn der Server beim nächsten Öffnen nicht erreichbar ist und dann ein neues Fach entsteht).
+**In einem Zug mergen und erst danach deployen.** PR 3 und PR 4 bringen Fehler mit, die erst PR 6 und PR 7 beheben (F2, F4, F5, F14, F20), und machen einen alten schlimmer: F1 ist mit PR 4 leichter auszulösen und mit PR 3 kann es danach auch vom Server verschwinden (Fächer ohne erledigten Block, wenn der Server beim nächsten Öffnen nicht erreichbar ist und dann ein neues Fach entsteht).
+
+## Phase 7: Ergebnis
+
+| Punkt | Stand |
+|---|---|
+| Fremdprüfung | Der ganze Unterschied `main`…#139 wurde wie fremder Code gelesen, Schwerpunkt #139 und das Zusammenspiel von Löschmarkierungen, laufender Nummer, aktivem Tab, offener Kartenrunde und Fach-Zuordnung. 12 Funde (F11 bis F22, Plan Abschnitt 8), alle nachgestellt und behoben, je mit einem Test, der vorher rot war. Kein offener Fund mit Datenverlust, Aussperren oder doppelten Bewertungen |
+| Schwerpunkt der Funde | Falsche Geräteuhr (F11 bis F15, F18) und Speicher oder Server, die nie antworten (F17, F19) |
+| Bekannte Grenzen | vier seltene Fälle, Plan Abschnitt 8 |
+| Unverändertes #139 | 23.000 neue Abläufe (Startwerte 100001 bis 115000 und 1100001 bis 1108000): 0 echte Verstöße, 1 Zählfehler des Testers (100681). Mit falscher Uhr 1.200 Abläufe (2130001 bis 2131200): 31-mal `bewertung-verloren`, 2-mal `block-veraendert`, 1-mal `karte-veraendert` |
+| Mit den Korrekturen | 27.000 neue Abläufe: 210001 bis 225000, 1200001 bis 1205000, mit falscher Uhr 2300001 bis 2305000 und 3200001 bis 3202000: 0 echte Verstöße, 1 Zählfehler des Testers (211723, behoben). Dazu 2.744 gezielte Abläufe: offene Runde, zweiter Tab, Uhr vor dem Tipp, vor dem Wechsel und vor der Rückkehr je siebenmal anders, mit und ohne Einwilligung: 0 Verstöße |
+| Wechsel der App-Version | Echte App von `main` (`85429a0`), dann mitten im Ablauf die neue: 7.283 Abläufe bis zum Ende (Startwerte 500001 bis 501600, 510001 bis 514000, 1510001 bis 1512000, 2510001 bis 2511000). Kein Verlust durch den Wechsel. Alle 23 Treffer einzeln eingeordnet: 9 Fächer waren schon in der alten Version weg, 1 Fach ohne Nummer und ohne Fortschritt verschmilzt mit demselben Material, 10-mal fehlt der Termin, den die alte Version nie am Fach gespeichert hat, 2-mal hatte die alte Version nach „Serverdaten löschen“ noch einmal gesichert (seit PR 3 behoben), 1-mal wartet der Abgleich auf die Übersicht (nur Karten ohne Fach auf dem Gerät) |
+| Neue Reihe im Tester | Startwerte ab 2000001 (`CLOCK_FROM`): dieselben Abläufe, dazwischen geht die Uhr des Geräts um eine Stunde, drei oder 400 Tage vor oder nach, manchmal antwortet IndexedDB nicht |
+| Absichtlich eingebaute Fehler | sechs, nacheinander in einer Wegwerf-Kopie, alle gefunden. Löschen (Markierung gilt beim Abgleich nicht für den Server-Stand): 11 Tests. Tab („Hier weitermachen“ lädt nie neu): 6 Tests und der Zufallstester (9 von 3.000 Abläufen). Kartenrunde (Nachgeholtes zählt ungeprüft): 7 Tests und der Zufallstester (`bewertung-doppelt`, 2 von 3.000). Fach-Zuordnung (späte Karteikarten im offenen Fach): 11 Tests und der Zufallstester (`karte-falsches-fach`, 358 von 3.000). Notizen (Löschen nimmt alle mit): 3 Tests und der Zufallstester (`notiz-verloren`, 182 von 3.000). Laufende Nummer (Server nimmt Überholtes an): 2 Tests. Den ersten und den letzten findet der Zufallstester nicht: Dafür muss ein fremder Stand auf dem Server liegen oder eine Sicherung eine andere überholen, beides verhindert die App selbst schon |
+| Angepasste Tests aus PR 1 bis 6 | geprüft, keiner prüft weniger als nötig. Nur die Regel `ohne-einwilligung` war lockerer als nötig. Sie ist jetzt strenger als vorher: Ohne Einwilligung darf der Server nichts anlegen und kein Cookie setzen, auch nicht bei „Serverdaten löschen“ |
+| Vorlesen | Ohne `speechSynthesis` (oder nur mit der Hälfte davon) kein Absturz und nirgends ein Knopf (`src/utils/speechOutput.js`). Die Spracheingabe war schon richtig |
+| „Serverdaten löschen“ | legt ohne Sitzung nichts an und setzt kein Cookie. Scheitert die Datenbank, heißt es nicht mehr „gelöscht“ |
+| Browser | Gebaute App, echter lokaler Server mit Wegwerf-Datenbank, KI nachgestellt, 375 px. Stand mit der alten Version (`85429a0`) angelegt, dann die neue: Karten byte-gleich, alte Notiz lesbar, Termin da. Bewertung mitten in der Runde neu geladen: zählt einmal, mit der Uhrzeit des Tipps. Zwei echte Tabs: Hinweis, Text bleibt, Bewertung zählt einmal. Fach gelöscht und sofort neu geladen: bleibt weg, auch auf dem Server. Altes Backup, Karteikarten ohne Sprachausgabe, „Serverdaten löschen“ mit und ohne Einwilligung |
+| Nicht prüfbar im eingebauten Browser | Service Worker („Neu laden“ bei neuer Version): Er lässt sich dort nicht anmelden, auch nicht mit der alten Version |
 
 ## Phase 6: Ergebnis
 
@@ -25,7 +51,7 @@ Regeln: nur Entwurfs-PRs, **kein Merge**, kein Deploy, keine echten KI-Aufrufe, 
 | Selbst nachgefunden und behoben | F8, F9 und F10 durch weitere Zufallsläufe. Dazu ein Rest aus Teil 3: Bei alten Ständen ohne Fach-Nummer ging der Fortschritt auch an ein zweites Fach aus demselben Material (Startwerte 11925 und 12796 beim Versionswechsel) |
 | Schon auf `main` | F1, F3, F6, F7, F8, F9 und F10. F1, F3, F8 und F9 lassen schon mit einem einzigen Tab ganze Fächer verschwinden. Bei F1 mit „Nur lokal“ endgültig, mit Einwilligung kommt beim nächsten Öffnen alles vom Server zurück |
 | Lange Zufallsläufe mit dem Endstand | **47.000 Abläufe, 0 Verstöße**: Startwerte 1 bis 12000 und 600001 bis 612000, 1 bis 11000 ohne zweiten Tab, 1000001 bis 1012000 aus der gezielten Reihe. Zwei Treffer unterwegs: 603458 war ein Zählfehler des Testers (Karteikarte entsteht zwischen zwei Bewertungen desselben Begriffs). 1009701 war echtes Verhalten, die Regel dafür zu streng: „Serverdaten löschen“ fragt den Server auch ohne Einwilligung (nächste Zeile). Danach alle vier Reihen wiederholt |
-| „Serverdaten löschen“ ohne Einwilligung | Schon auf `main` so, nicht geändert. Wer nie eingewilligt hat und in den Einstellungen „Serverdaten löschen“ bestätigt, schickt eine Lösch-Anfrage ohne Inhalt. Der Server legt dafür eine leere Nutzerzeile an, setzt das Cookie und löscht es in derselben Antwort wieder. Den Knopf deshalb nicht verstecken: Nach „Daten auf diesem Gerät löschen“ kann auf dem Server noch etwas liegen, und er ist dann der Weg, es zu löschen. Kleinste Korrektur später: Der Server legt beim Löschen niemanden neu an |
+| „Serverdaten löschen“ ohne Einwilligung | (Behoben in Phase 7.) Schon auf `main` so, nicht geändert. Wer nie eingewilligt hat und in den Einstellungen „Serverdaten löschen“ bestätigt, schickt eine Lösch-Anfrage ohne Inhalt. Der Server legt dafür eine leere Nutzerzeile an, setzt das Cookie und löscht es in derselben Antwort wieder. Den Knopf deshalb nicht verstecken: Nach „Daten auf diesem Gerät löschen“ kann auf dem Server noch etwas liegen, und er ist dann der Weg, es zu löschen. Kleinste Korrektur später: Der Server legt beim Löschen niemanden neu an |
 | Wechsel der App-Version | Echte App von `main` (`85429a0`), dann die neue, mitten im Ablauf: 7.000 Abläufe (Startwerte 1001 bis 5000, 30001 bis 33000), dazu 4.000 neu → alt → neu (1 bis 4000). Ein echter Treffer (32409), die bekannte Grenze: Die alte Version legt ein frisches Fach ohne Nummer auf den Server. Wird es direkt nach dem Update ohne Netz gelöscht, kommt es einmal zurück, beim zweiten Löschen ist es endgültig weg |
 | Vorher und nachher | Zwei Fassungen des Testers, nicht vermischen. Fassung aus PR 1, Startwerte 1 bis 11000: auf `main` 6.193 Verstöße, nach PR 5 noch 0. Geschärfte Fassung, Startwerte 1 bis 6000: vor den Korrekturen F1 bis F10 (`8884cea`) 120 Abläufe mit Verstoß, danach 0 |
 | Tester geschärft | Tippt jetzt auch zufällige harmlose Knöpfe (`stoebern`), leert den Browser-Speicher bei erhaltenem Cookie (`geraetLeer`) und hat eine gezielte Reihe rund um Stellen, an denen schon Fehler saßen (Startwerte ab 1000001). Sein Cookie verhält sich jetzt wie im Browser (das letzte einer Antwort gilt). F8, F9 und F10 einzeln wieder ausgebaut: Die erste Fassung der gezielten Reihe fand in 9.000 Abläufen nur F8 (4-mal). Nachgeschärft findet sie jeden schon in 900 Abläufen: F8 37-mal `fach-weg` und 15-mal `block-offen`, F9 61-mal `fach-weg`, F10 44-mal `bewertung-verloren` |
