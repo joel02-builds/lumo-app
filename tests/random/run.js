@@ -1,6 +1,6 @@
 /**
  * Zufallstester: einen Ablauf ausführen, Verstöße sammeln, auf den kürzesten Ablauf kürzen.
- *   node tests/random/run.js --runs 2000 --from 1 --jobs 8      langer Lauf (npm run test:random; ab 1000001: später Server-Stand)
+ *   node tests/random/run.js --runs 2000 --from 1 --jobs 8      langer Lauf (npm run test:random; ab 1000001: gezielte Reihe)
  *   node tests/random/run.js --runs 2000 --explain 2            dazu je Regel 2 Beispiele, auf den kürzesten Ablauf gekürzt
  *   node tests/random/run.js --seed 17 --shrink                 einen Startwert ansehen und kürzen
  */

@@ -78,6 +78,8 @@ export const FAULTS = [
     patch: [['src/screens/WelcomeBackScreen.jsx', "export default function WelcomeBackScreen(", "export default function WelcomeBackScreen() { return null; }\nfunction Unused("], ['src/components/LumoWordmark.jsx', 'export default function LumoWordmark(', "export default function LumoWordmark() { return null; }\nfunction Unused("]] },
   { rules: ['ohne-einwilligung', 'geraet-uneins'], steps: seeded(1, withCards),
     patch: [['src/App.jsx', 'allowed: () => {', 'allowed: () => { return true;'], ['src/App.jsx', "localLoaded && consent === 'accepted'", 'localLoaded'], ['src/utils/storage.js', 'export async function saveProjectAsync(data) {', 'export async function saveProjectAsync(data) { return true;']] },
+  { rules: ['ohne-einwilligung'], steps: seeded(1, [subject(1), { op: 'stoebern', knoepfe: ['Einstellungen öffnen', /^Serverdaten löschen/, 1000] }]), // löscht schon vor der Rückfrage
+    patch: [['src/screens/SettingsScreen.jsx', 'setConfirmDeleteServer(true);', 'setConfirmDeleteServer(true); deleteServerState();']] },
   { rules: ['karte-veraendert', 'karte-doppelt', 'reihenfolge', 'schleife', 'bewertung-doppelt'], steps: seeded(1, [consent, ...withCards, rate(2), rate(2), { op: 'karteLoeschen' }, wait(6000)]),
     patch: [['src/state/appReducer.js', 'flashcards: state.flashcards.filter(card => card.id !== action.payload),', "flashcards: state.flashcards.filter(card => card.id !== action.payload).map((c) => ({ ...c, hint: `${c.hint}!` })).reverse(),"],
       ['src/state/appReducer.js', '...stamped] };', '...stamped, stamped[0]] };'],

@@ -9,12 +9,12 @@
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { createTester, show } from './random/run.js';
-import { LATE_FROM, randomSteps } from './random/steps.js';
+import { AIMED_FROM, randomSteps } from './random/steps.js';
 import { CASES, FAULTS } from './random/cases.js';
 import { RULES } from './random/rules.js';
 
-// Feste Startwerte 1 bis 200, dazu 60 mit spätem Server-Stand (steps.js); mit den gezielten Abläufen auch auf dem CI-Rechner unter einer Minute
-const SEEDS = [...Array.from({ length: 200 }, (_, i) => 1 + i), ...Array.from({ length: 60 }, (_, i) => LATE_FROM + 1 + i)];
+// Feste Startwerte 1 bis 200, dazu 60 aus der gezielten Reihe (steps.js); mit den gezielten Abläufen auch auf dem CI-Rechner unter einer Minute
+const SEEDS = [...Array.from({ length: 200 }, (_, i) => 1 + i), ...Array.from({ length: 60 }, (_, i) => AIMED_FROM + 1 + i)];
 const text = (found) => found.map((v) => `${v.rule} (Schritt ${v.at}): ${v.detail}`).join('\n');
 
 describe('Zufallstester', { concurrency: false }, () => {

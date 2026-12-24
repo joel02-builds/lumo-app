@@ -40,6 +40,7 @@ export function createUser(world, server) {
     if (left <= 0) throw new Cut();
     noteReturn();
     const spot = s().spot(button); const { label } = button;
+    if (label === 'Ja, löschen') page().deletesAsked += 1;
     s().press(button); left -= 1; u.taps += 1;
     if (double) { await wait(DOUBLE_TAP_MS); s().pressAt(label, spot); }
     await wait(left <= 0 ? ms * world.rand() : ms);
@@ -386,15 +387,19 @@ export function createUser(world, server) {
     await world.settle();
     if (world.localFailed) await wait(1000); // ohne localStorage sichert nur IndexedDB, 300 ms verzögert
     for (const tab of world.tabs) if (tab.page.round && (tab.page.dead || (tab === u.front && !has(TAKE_OVER) && !at.cards()))) endRound(tab.page);
-    // Hat ein anderer Tab übernommen, holt er die offenen Bewertungen des vorigen nach. Ändert er sonst nichts, geht dessen
-    // Runde bei „Hier weitermachen“ weiter, und je Begriff zählt immer noch eine Bewertung.
-    if (u.owner !== world.owner && u.owner?.round) (u.owner.dead ? endRound : compareTargets)(u.owner);
-    u.owner = world.owner;
-    noteNew();
+    changeOwner(); noteNew();
     u.lastEnd = world.now;
   };
-  /** Merkbuch nachziehen. `final`: Alles läuft wieder normal, der Server hat geantwortet. */
-  u.sync = ({ final = false } = {}) => { noteReturn(final && world.store.get(CONSENT) === 'accepted'); noteNew(); };
+  /**
+   * Hat ein anderer Tab übernommen, holt er die offenen Bewertungen des vorigen nach. Ändert er sonst nichts, geht dessen Runde
+   * bei „Hier weitermachen“ weiter, und je Begriff zählt immer noch eine Bewertung.
+   */
+  function changeOwner() {
+    if (u.owner !== world.owner && u.owner?.round) (u.owner.dead ? endRound : compareTargets)(u.owner);
+    u.owner = world.owner;
+  }
+  /** Merkbuch nachziehen, auch nach dem letzten Öffnen. `final`: Alles läuft wieder normal, der Server hat geantwortet. */
+  u.sync = ({ final = false } = {}) => { changeOwner(); noteReturn(final && world.store.get(CONSENT) === 'accepted'); noteNew(); };
   /** Kommt der Nutzer noch zu seinen Fächern oder zum Einstieg? Erst am Ende aufrufen, tippt sich durch. */
   u.reach = async () => { left = Infinity; double = false; await tap(TAKE_OVER, 3000); return at.form() || await home() || has(/^(Erstes Fach starten →|Projekt starten)$/); };
   return u;
@@ -429,11 +434,12 @@ const THEMES = [
   { fach: 20, pruefen: 25, ergebnis: 20, neuladen: 20, wechseln: 15, netz: 10, tage: 10 },                             // Termine und Prüfungsergebnis
 ];
 /**
- * Startwerte ab hier sind kurze Abläufe, in denen der Stand vom Server zu ungewöhnlichen Zeiten zurückkommt: Der
- * Browser-Speicher ist leer (das Cookie nicht) oder das Netz langsam, und der Nutzer tippt schon weiter.
+ * Startwerte ab hier sind kurze Abläufe rund um Stellen, an denen schon Fehler saßen, die der allgemeine Teil kaum trifft:
+ * Der Stand vom Server kommt spät zurück (Browser-Speicher leer, das Cookie nicht, oder Netz langsam), er kommt bei offener
+ * Übersicht oder mitten in einer Kartenrunde, oder das allererste Fach wird neu analysiert und der Nutzer geht vorher weg.
  */
-export const LATE_FROM = 1e6;
-const LATE = { fach: 14, fachLoeschen: 14, wechseln: 14, stoebern: 12, einwilligung: 16, warten: 10, pruefen: 9, neuladen: 8, netz: 7, karteLoeschen: 6, karteikarten: 5, karte: 4, notiz: 3, geraetLeer: 3, ergebnis: 2, tab: 2 };
+export const AIMED_FROM = 1e6;
+const AIMED = { fach: 14, fachLoeschen: 14, wechseln: 14, stoebern: 12, einwilligung: 16, warten: 10, pruefen: 9, neuladen: 8, netz: 7, karteLoeschen: 6, karteikarten: 5, karte: 4, notiz: 3, geraetLeer: 3, ergebnis: 2, tab: 2 };
 const DATES = ['2027-01-13', '2027-01-20', '2027-02-20', '2027-03-15', '2027-05-01'];
 export function randomSteps(seed, { without = [] } = {}) {
   const r = prng(seed); const step = (op, params = {}) => ({ op, seed: Math.floor(r() * 1e9), ...params });
@@ -449,19 +455,33 @@ export function randomSteps(seed, { without = [] } = {}) {
     warten: () => ({ ms: pick(r, [50, 150, 280, 350, 900, 2100, 6000, 30000]) }), tage: () => ({ n: pick(r, [1, 3, 10]) }),
     stoebern: () => ({ n: 1 + int(8) }), geraetLeer: () => ({ knopf: chance(0.5) }),
   };
-  const late = seed >= LATE_FROM; const list = [];
-  if (late) {
-    const add = (op, p = 1) => { if (chance(p)) list.push(step(op, make[op]())); };
-    list.push(step('einwilligung', { an: true })); add('fach'); add('pruefen', 0.7); add('fach', 0.5); add('wechseln', 0.4); add('pruefen', 0.4);
-    list.push(step('warten', { ms: pick(r, [2100, 6000, 20000]) }));
-    if (chance(0.65)) add('geraetLeer'); else { list.push(step('netz', { mode: 'langsam' })); add('neuladen'); }
+  const aimed = seed >= AIMED_FROM; const list = [];
+  if (aimed) {
+    const maybe = (p, op, more) => { if (chance(p)) list.push(step(op, { ...make[op]?.(), ...more })); }; const add = (op, more) => maybe(1, op, more);
+    const kind = r();
+    if (kind < 0.4) {
+      add('einwilligung', { an: true }); add('fach'); maybe(0.7, 'pruefen'); maybe(0.5, 'fach'); maybe(0.4, 'wechseln'); maybe(0.4, 'pruefen');
+      add('warten', { ms: pick(r, [2100, 6000, 20000]) });
+      if (chance(0.65)) add('geraetLeer'); else { add('netz', { mode: 'langsam' }); add('neuladen'); }
+    } else if (kind < 0.6) {
+      add('einwilligung', { an: true }); add('fach', { m: 1 }); maybe(0.6, 'fach', { m: 2 }); maybe(0.5, 'wechseln', { i: 0 }); maybe(0.5, 'pruefen'); add('warten', { ms: 20000 }); add('geraetLeer');
+      add('fach'); add('fachLoeschen', { i: 0 }); add('einwilligung', { an: true }); add('warten', { ms: pick(r, [900, 6000]) });
+      if (chance(0.4)) add('stoebern', { n: 0, knoepfe: ['Erstes Fach starten →'] }); else add(pick(r, ['wechseln', 'fach', 'pruefen']));
+    } else if (kind < 0.8) {
+      add('einwilligung', { an: true }); add('fach'); add('warten', { ms: 6000 }); add('geraetLeer');
+      add('fach'); add('pruefen', { b: 0, unsicher: true }); add('warten', { ms: 20000 }); add('karte', { b: 0 }); maybe(0.3, 'netz'); add('einwilligung', { an: true });
+      if (chance(0.4)) add('stoebern', { n: 0, knoepfe: ['lumo'] }); else add(pick(r, ['pause', 'fragen', 'wechseln', 'karte', 'neuladen']));
+    } else {
+      maybe(0.5, 'einwilligung'); list.push(step('fach', { m: 1 + int(3), n: 1 + int(2), then: 'neu', cut: 3 }));
+      maybe(0.8, 'stoebern', { n: 0, knoepfe: pick(r, [['lumo', '← Zurück'], ['Zurück', '← Zurück'], ['lumo'], ['Zurück']]) }); maybe(0.7, 'fach');
+    }
   } else {
     if (chance(0.25)) list.push(step('alt', make.alt())); else if (chance(0.04)) list.push(step('speicher', { mode: 'gesperrt' }));
     list.push(step('einwilligung', { an: chance(0.8) }), step('fach', { ...make.fach(), then: pick(r, ['starten', 'ansehen']) }));
     if (chance(0.7)) list.push(step('pruefen', { ...make.pruefen(), unsicher: true })); // sonst gäbe es oft gar keine Karten
   }
-  const weights = late ? LATE : pick(r, THEMES); const total = Object.values(weights).reduce((a, b) => a + b, 0);
-  const count = list.length + (late ? 3 + int(8) : 4 + int(13));
+  const weights = aimed ? AIMED : pick(r, THEMES); const total = Object.values(weights).reduce((a, b) => a + b, 0);
+  const count = list.length + (aimed ? 3 + int(8) : 4 + int(13));
   while (list.length < count) {
     let x = r() * total; const op = Object.keys(weights).find((name) => (x -= weights[name]) < 0);
     list.push(step(op, { ...make[op]?.(), ...(chance(0.12) ? { cut: 1 + int(12) } : {}), ...(chance(0.06) ? { doppelt: true } : {}) }));
