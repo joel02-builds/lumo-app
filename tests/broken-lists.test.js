@@ -21,6 +21,9 @@ const BROKEN = {
   'Karten sind keine Liste': (s) => ({ ...s, flashcards: 'x' }),
   'Blöcke sind keine Liste': (s) => ({ ...s, blocks: 'x' }),
   'Blöcke eines Fachs sind keine Liste': (s) => ({ ...s, projects: [{ ...s.projects[0], blocks: 7 }, s.projects[1]] }),
+  'Fach ohne Blöcke, keins ist offen': (s) => ({ ...s, blocks: [], activeProjectId: null, projects: [{ id: 'leer', topic: 'Leer' }, ...s.projects] }),
+  'Fach ohne Nummer, Name und Blöcke': (s) => ({ ...s, projects: [...s.projects, {}, []] }),
+  'null im Verlauf': (s) => ({ ...s, subjectHistory: [null, ...(s.subjectHistory || []), 3] }),
   'Reihenfolge und Verlauf sind keine Listen': (s) => ({ ...s, recommendedOrder: {}, subjectHistory: 5, projects: s.projects.map((p) => ({ ...p, recommendedOrder: 'x' })) }),
 };
 const good = () => oldState('zwei-faecher').state;
@@ -59,6 +62,7 @@ describe('Kaputte Listen', { concurrency: false }, () => {
       const next = appReducer(createInitialState(start), { type, payload: breakIt(good()) });
       for (const list of lists(next)) assert.ok(Array.isArray(list) && list.every((x) => x && typeof x === 'object'), type);
       for (const s of [next, ...next.projects]) assert.ok(Array.isArray(s.recommendedOrder), type);
+      assert.ok(appReducer(next, { type: 'TRACK_SUBJECT', payload: 'bio' }).subjectHistory.some((s) => s.subject === 'bio'), 'ein Block lässt sich starten');
     }
     for (const form of OLD_FORMS) {
       const { state } = oldState(form); const next = createInitialState(state);

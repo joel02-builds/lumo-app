@@ -318,7 +318,7 @@ export function createUser(world, server) {
     async speicher({ mode }) {
       if (world.locked) return;
       if (mode === 'gesperrt') { if (u.nextSubject > 1 || world.store.size) return; world.locked = true; world.net.idb = 'gesperrt'; world.net.local = 'gesperrt'; load(); await wait(2500); return; }
-      world.net.idb = mode === 'lesefehler' ? mode : 'ok'; world.net.local = mode === 'voll' ? mode : 'ok'; u.taps += 1;
+      world.net.idb = mode === 'lesefehler' || mode === 'haengt' ? mode : 'ok'; world.net.local = mode === 'voll' ? mode : 'ok'; u.taps += 1;
       if (mode === 'voll') world.localFailed = true;
       if (mode === 'voll' && world.store.has('lumo_idb_unread')) world.locked = true; // beide Speicher fallen aus: Nichts kann bleiben, die App sagt es
     },
@@ -362,6 +362,8 @@ export function createUser(world, server) {
       }
     },
     async warten({ ms }) { u.taps += 1; await wait(ms); },
+    /** Die Uhr des Geräts wird verstellt (von Hand, nach leerem Akku) oder wieder richtig gestellt (0). */
+    async uhr({ ms }) { world.skew = ms; u.taps += 1; },
     async tage({ n }) {
       u.taps += 1; if (world.rand() < 0.5) await home();
       for (const key of Object.keys(u.touched)) u.touched[key] += n * 864e5; // im Ruhezustand vergeht für die App keine Zeit
@@ -386,7 +388,9 @@ export function createUser(world, server) {
     if (u.taps) u.did[step.op] = (u.did[step.op] ?? 0) + 1;
     await world.settle();
     if (world.localFailed) await wait(1000); // ohne localStorage sichert nur IndexedDB, 300 ms verzögert
-    for (const tab of world.tabs) if (tab.page.round && (tab.page.dead || (tab === u.front && !has(TAKE_OVER) && !at.cards()))) endRound(tab.page);
+    // Zwischen zwei Karten ist kurz kein Knopf zu sehen. Die Runde läuft trotzdem noch: Sie steht offen im Stand.
+    const isOver = () => !has(TAKE_OVER) && !at.cards() && !state()?.pendingRounds;
+    for (const tab of world.tabs) if (tab.page.round && (tab.page.dead || (tab === u.front && isOver()))) endRound(tab.page);
     changeOwner(); noteNew();
     u.lastEnd = world.now;
   };
@@ -441,7 +445,22 @@ const THEMES = [
 export const AIMED_FROM = 1e6;
 const AIMED = { fach: 14, fachLoeschen: 14, wechseln: 14, stoebern: 12, einwilligung: 16, warten: 10, pruefen: 9, neuladen: 8, netz: 7, karteLoeschen: 6, karteikarten: 5, karte: 4, notiz: 3, geraetLeer: 3, ergebnis: 2, tab: 2 };
 const DATES = ['2027-01-13', '2027-01-20', '2027-02-20', '2027-03-15', '2027-05-01'];
+/**
+ * Startwerte ab hier sind die Abläufe der beiden Reihen oben (Startwert minus CLOCK_FROM), nur geht die Uhr des Geräts zwischendurch
+ * falsch: um eine Stunde, drei Tage oder 400 Tage, vor oder nach. Manchmal antwortet dazu IndexedDB eine Weile nicht.
+ */
+export const CLOCK_FROM = 2e6;
+const CLOCKS = [-400, -400, -3, -1 / 24, 1 / 24, 3, 400, 400].map((days) => days * 864e5);
+function withWrongClock(seed, options) {
+  const list = randomSteps(seed - CLOCK_FROM, options); const r = prng(seed);
+  const put = (at, op, params) => list.splice(at, 0, { op, seed: Math.floor(r() * 1e9), ...params });
+  const places = Array.from({ length: 1 + Math.floor(r() * 3) }, () => Math.floor(r() * (list.length + 1))).sort((a, b) => b - a);
+  for (const at of places) put(at, 'uhr', { ms: r() < 0.3 ? 0 : pick(r, CLOCKS) });
+  if (r() < 0.15) { const at = Math.floor(r() * (list.length + 1)); put(at, 'neuladen', {}); put(at, 'speicher', { mode: 'haengt' }); }
+  return list;
+}
 export function randomSteps(seed, { without = [] } = {}) {
+  if (seed >= CLOCK_FROM) return withWrongClock(seed, { without });
   const r = prng(seed); const step = (op, params = {}) => ({ op, seed: Math.floor(r() * 1e9), ...params });
   const int = (n) => Math.floor(r() * n); const chance = (p) => r() < p;
   const make = {

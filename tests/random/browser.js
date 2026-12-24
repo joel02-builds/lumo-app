@@ -62,8 +62,9 @@ const isState = (path) => path.startsWith('/api/state');
 export function createWorld({ app, server, startAt }) {
   const world = {
     now: startAt, rand: prng(1), problems: [], requests: [],
-    net: { mode: 'ok', idb: 'ok', local: 'ok' }, // ok | langsam | offline | 429 ; ok | lesefehler | gesperrt ; localStorage ok | voll | gesperrt
+    net: { mode: 'ok', idb: 'ok', local: 'ok' }, // ok | langsam | offline | 429 ; ok | lesefehler | haengt (antwortet nie) | gesperrt ; localStorage ok | voll | gesperrt
     tabs: [], store: new Map(), idb: new Map(), cookie: null, downloads: [], writes: 0, localFailed: false, locked: false, answers: {},
+    skew: 0, // so weit geht die Uhr des Geräts falsch (ms); die Zeit selbst vergeht richtig
     front: null, owner: null, // der Tab, den man sieht, und die Seite, die zuletzt „ich bin aktiv“ geschrieben hat
   };
   let timers = []; let nextTimer = 1; const io = new Set();
@@ -94,8 +95,8 @@ export function createWorld({ app, server, startAt }) {
   /** Gerät im Ruhezustand: Die Zeit springt, fällige Zeitgeber laufen danach je einmal. */
   world.sleep = async (ms) => { await settle(); world.now += ms; await world.advance(0); };
   const VirtualDate = class extends Date {
-    constructor(...a) { if (a.length) super(...a); else super(world.now); }
-    static now() { return Math.floor(world.now); }
+    constructor(...a) { if (a.length) super(...a); else super(world.now + world.skew); }
+    static now() { return Math.floor(world.now + world.skew); }
   };
 
   // ── Gemeinsamer Speicher ──────────────────────────────────────────────────────────────────────────────────────
@@ -129,7 +130,7 @@ export function createWorld({ app, server, startAt }) {
   const idbFor = (page) => {
     // Ein schon abgeschicktes Schreiben kann das Schließen der Seite überleben oder nicht.
     const request = (work, { write = false } = {}) => {
-      const req = {}; const survives = write && world.rand() < 0.5;
+      const req = {}; if (world.net.idb === 'haengt') return req; const survives = write && world.rand() < 0.5;
       later(null, () => {
         if (page.dead && !survives) return;
         let ok = true; let result;

@@ -10,8 +10,9 @@
  *   LP-06  IndexedDB nicht lesbar: Der Stand dort wird nicht ersetzt, der nächste Start führt beide zusammen
  *   LP-07  localStorage voll: Was nur in IndexedDB steht, gilt beim nächsten Start (auch Gelöschtes)
  *   LP-08  Backup einspielen: beide Speicher, auch wenn einer nicht mitmacht
+ *   LP-09  IndexedDB antwortet gar nicht: Nach einer kurzen Frist geht es ohne sie weiter, wie bei LP-06
  */
-import { describe, it, beforeEach, after } from 'node:test';
+import { describe, it, beforeEach, after, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { appReducer, createInitialState, SCREENS } from '../src/state/appReducer.js';
@@ -31,10 +32,10 @@ beforeEach(() => {
   const later = (run) => { const req = {}; setTimeout(() => { req.result = run(); req.onsuccess?.({ target: req }); }, 1); return req; };
   const fail = () => { const req = {}; setTimeout(() => req.onerror?.({ target: { error: new Error('nicht lesbar') } }), 1); return req; };
   const objectStore = () => ({
-    get: (k) => (idb.broken === 'get' ? fail() : later(() => (idb.has(k) ? structuredClone(idb.get(k)) : undefined))),
-    put: (v, k) => { const copy = structuredClone(v); return later(() => { idb.set(k, copy); }); },
+    get: (k) => (idb.broken === 'get' ? fail() : idb.broken === 'haengt' ? {} : later(() => (idb.has(k) ? structuredClone(idb.get(k)) : undefined))),
+    put: (v, k) => { const copy = structuredClone(v); return idb.broken === 'haengt' ? {} : later(() => { idb.set(k, copy); }); },
   });
-  globalThis.indexedDB = { open: () => (idb.broken === 'open' ? fail() : later(() => ({ close() {}, transaction: () => ({ objectStore }) }))) };
+  globalThis.indexedDB = { open: () => (idb.broken === 'open' ? fail() : idb.broken === 'haengt-schon-beim-oeffnen' ? {} : later(() => ({ close() {}, transaction: () => ({ objectStore }) }))) };
 });
 after(() => {
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, writable: true, value: realLs });
@@ -361,6 +362,62 @@ describe('LP-08 Backup einspielen', () => {
     await assert.rejects(page.store.replaceProject(saved({ sessionsTotal: 2 })));
     ls.full = false;
     assert.equal((await open()).state.sessionsTotal, 3);
+  });
+});
+
+describe('LP-09 IndexedDB antwortet nie', () => {
+  /** Zeit im Zeitraffer, bis `work` fertig ist. Mehr als `limit` ms wartet niemand auf den Speicher. */
+  async function hurry(work, limit = 6000) {
+    let result; let done = false; work.then((r) => { done = true; result = r; }, (e) => { done = true; result = e; });
+    for (let t = 0; t <= limit && !done; t += 50) { mock.timers.tick(50); for (let i = 0; i < 20; i += 1) await null; await new Promise(setImmediate); }
+    assert.ok(done, `nach ${limit} ms noch keine Antwort`); return result;
+  }
+  const timed = (name, run) => it(name, async () => { mock.timers.enable({ apis: ['setTimeout'] }); try { await run(); } finally { mock.timers.reset(); } });
+  for (const how of ['haengt', 'haengt-schon-beim-oeffnen']) {
+    timed(`Neues danach überlebt den nächsten Start („${how}“)`, async () => {
+      seed(saved()); idb.broken = how;
+      let page = await hurry(open());
+      page.dispatch({ type: 'REMOVE_FLASHCARD', payload: 'a' }); page.dispatch({ type: 'SET_LEARNING_STYLE', learningStyle: 'examples' });
+      page.dispatch({ type: 'ADOPT_SNAPSHOT', payload: { ...page.snapshot, projects: [...page.state.projects, subject('NEU', [block(1, 'N1', 'not-started')])] } });
+      assert.equal(await hurry(page.saveIdb()), false, 'meldet, dass IndexedDB nicht geht');
+      idb.broken = null; // beim nächsten Start antwortet sie wieder, mit dem alten Stand
+      for (let i = 0; i < 2; i++) {
+        page = await hurry(open());
+        assert.deepEqual([page.state.projects.map((p) => p.id), ids(page), page.state.learningStyle], [['A', 'NEU'], ['1-1', '1-2'], 'examples']);
+        await hurry(page.saveIdb()); assert.equal(ls.has('lumo_idb_unread'), false);
+      }
+    });
+  }
+  timed('Backup einspielen und Backup sichern warten nicht für immer', async () => {
+    seed(saved({ sessionsTotal: 50 })); const page = await hurry(open());
+    idb.broken = 'haengt';
+    await hurry(page.store.replaceProject(saved({ sessionsTotal: 2 })));
+    assert.deepEqual((await hurry(page.store.getStorageStatus())).layer, 'localStorage');
+    idb.broken = null;
+    assert.equal((await hurry(open())).state.sessionsTotal, 2);
+  });
+  timed('localStorage voll und IndexedDB hängt: Speichern meldet den Fehler, statt still zu warten', async () => {
+    seed(saved()); const page = await hurry(open()); await hurry(page.saveIdb());
+    idb.broken = 'haengt'; ls.full = true; page.dispatch({ type: 'REMOVE_FLASHCARD', payload: 'a' });
+    assert.equal(await hurry(page.saveIdb()), false);
+  });
+});
+
+describe('LP-06b beide Stände zusammenführen: die offene Kartenrunde', () => {
+  const round = (id, reps) => ({ id, projectId: 'A', blockId: 1, blockTitle: 'A1', ratings: { Ka: { q: 2, at: Date.parse('2026-12-20T08:00:00.000Z'), card: 'a', reps } } });
+  const repsOf = (page) => page.state.flashcards.find((c) => c.id === 'a').fsrs.reps;
+  const start = async () => { const page = await open(); page.dispatch({ type: 'APPLY_LEFT_ROUNDS', now: Date.parse('2026-12-21T08:00:00.000Z') }); return page; };
+  it('IndexedDB ist weiter, die Runde liegt nur in localStorage: Die Bewertung zählt, einmal', async () => {
+    seed(saved({ pendingRounds: [round('r', 3)] })); idb.set('lumo_v2', saved({ sessionsTotal: 9 })); ls.set('lumo_idb_unread', '1');
+    let page = await start(); assert.deepEqual([page.state.sessionsTotal, repsOf(page), page.state.pendingRounds], [9, 4, []]);
+    await page.saveIdb(); page = await start(); assert.equal(repsOf(page), 4);
+  });
+  it('auf einer Seite schon angewendet, auf der anderen noch offen: zählt nicht doppelt', async () => {
+    const done = saved().flashcards.map((c) => (c.id === 'a' ? { ...c, fsrs: { ...c.fsrs, reps: 4 }, lastReviewed: '2026-12-20T08:00:00.000Z' } : c));
+    for (const [local, stored] of [[saved({ flashcards: done }), saved({ pendingRounds: [round('r', 3)] })], [saved({ pendingRounds: [round('r', 3)] }), saved({ flashcards: done, sessionsTotal: 9 })]]) {
+      seed(local); idb.set('lumo_v2', stored); ls.set('lumo_idb_unread', '1');
+      const page = await start(); assert.deepEqual([repsOf(page), page.state.pendingRounds], [4, []]);
+    }
   });
 });
 

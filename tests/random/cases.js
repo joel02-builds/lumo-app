@@ -14,6 +14,7 @@ const net = (mode) => ({ op: 'netz', mode });
 const reload = { op: 'neuladen' };
 const rate = (q, b = 0) => ({ op: 'karte', q, b });
 const tab = (i) => ({ op: 'tab', hinten: false, ...(i === undefined ? {} : { i }) }); // ohne i: zweiten Tab öffnen
+const clock = (days) => ({ op: 'uhr', ms: days * 864e5 }); // so weit geht die Uhr des Geräts ab jetzt falsch
 const withCards = [subject(1), finish(0), wait(20000)];
 
 export const CASES = [
@@ -63,6 +64,16 @@ export const CASES = [
   { open: false, part: 6, rule: 'block-offen', name: 'Fortschritt kommt vom Server, während die Übersicht offen ist: „Weiter lernen“ lädt die ältere Kopie des Fachs', steps: seeded(1, [consent, subject(1, 3, { n: 2 }), subject(2, 4), { op: 'wechseln', i: 0 }, finish(0), wait(20000), { op: 'geraetLeer' }, subject(3), { op: 'fachLoeschen', i: 0 }, consent, wait(5000), { op: 'wechseln', i: 0 }]) },
   { open: false, part: 6, rule: 'bewertung-verloren', name: 'Der Server antwortet mitten in den Karten, dann über den Schriftzug hinaus: Die Übernahme überschreibt die Bewertung', steps: seeded(1, [consent, subject(1), wait(8000), { op: 'geraetLeer' }, subject(2), finish(0), wait(20000), rate(1), consent, { op: 'stoebern', knoepfe: ['lumo', 3000] }]) },
   { open: false, part: 6, rule: 'fach-weg', name: 'Allererstes Fach: „Neu analysieren“ verlassen, zurück ins Formular, anderes Material: Es ersetzt das erste Fach', steps: seeded(1, [subject(1, 2, { then: 'neu', cut: 3 }), { op: 'stoebern', knoepfe: ['lumo', '← Zurück'] }, subject(2, 2)]) },
+
+  // Teil 7: zweite Gegenprüfung – die Uhr des Geräts geht falsch, oder IndexedDB antwortet nie
+  { open: false, part: 7, rule: 'bewertung-verloren', also: ['karte-veraendert', 'block-veraendert'], name: 'Uhr zurückgestellt, dann eine schon wiederholte Karte bewertet: Ihr Lernstand beginnt bei null', steps: seeded(1, [...withCards, finish(0), clock(-3), finish(0)]) },
+  { open: false, part: 7, rule: 'bewertung-verloren', name: 'Karten entstanden bei vorgehender Uhr: Nach dem Neuladen zählt die Bewertung nicht', steps: seeded(1, [clock(400), ...withCards, clock(0), rate(1), reload]) },
+  { open: false, part: 7, rule: 'bewertung-verloren', name: 'Bewertet, während die Uhr nachging, dann richtig gestellt und neu geladen', steps: seeded(1, [...withCards, clock(-3), rate(1), clock(0), reload]) },
+  { open: false, part: 7, rule: 'fach-weg', also: ['karte-weg'], name: 'Backup vor der Einwilligung eingespielt, der Server kennt eine Löschmarkierung aus der Zukunft', steps: seeded(1, [consent, clock(400), ...withCards, { op: 'backup' }, { op: 'fachLoeschen', i: 0 }, wait(30000), clock(0), { op: 'geraetLeer' }, subject(3), { op: 'importieren', form: 'neu' }, consent, wait(30000)]) },
+  { open: false, part: 7, rule: 'fach-weg', also: ['karte-weg'], name: 'dasselbe, aber die Uhr geht beim Einspielen nach', steps: seeded(1, [consent, ...withCards, { op: 'backup' }, { op: 'fachLoeschen', i: 0 }, wait(30000), clock(-400), { op: 'geraetLeer' }, subject(3), { op: 'importieren', form: 'neu' }, consent, wait(30000)]) },
+  { open: false, part: 7, rule: 'server-ungleich', name: 'Einwilligung und sofort Backup: Der Server wirft einen Teil davon weg', steps: seeded(1, [consent, clock(400), ...withCards, { op: 'backup' }, { op: 'fachLoeschen', i: 0 }, wait(30000), clock(0), { op: 'geraetLeer' }, subject(3), net('langsam'), consent, { op: 'importieren', form: 'neu' }, net('ok'), wait(30000), reload, wait(30000)]) },
+  { open: false, part: 7, rule: 'fach-weg', name: 'IndexedDB antwortet nie: Das neue Fach ist beim nächsten Start weg', steps: seeded(1, [subject(1, 2), { op: 'speicher', mode: 'haengt' }, reload, subject(2), wait(6000)]) },
+  { open: false, part: 7, rule: 'block-offen', also: ['fach-zurueck', 'zaehler', 'karte-weg', 'block-veraendert'], name: 'IndexedDB antwortet beim Einspielen eines Backups nicht: Die App wartet für immer und speichert nichts mehr', steps: seeded(1, [subject(1, 2), { op: 'backup' }, finish(0), { op: 'speicher', mode: 'haengt' }, { op: 'importieren', form: 'neu' }, finish(1)]) },
 ].map((c) => ({ open: true, ...c }));
 
 /**

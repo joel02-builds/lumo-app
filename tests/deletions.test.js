@@ -226,6 +226,18 @@ describe('LM-02 Abgleich', () => {
   });
 });
 
+describe('LM-02b Zweitfach („-sync“) gelöscht', () => {
+  it('passt Erledigtes der anderen Seite nicht ins Fach, bekommt es eine freie Nummer, nie die eines gelöschten Fachs', () => quiet(() => {
+    const state = (title, extra) => ({ ...base(), blocks: [], activeProjectId: null, flashcards: [], projects: [subject('A', [block(1, 'A1', 'completed'), block(2, title, 'completed')])], ...extra });
+    // Beide haben Fach A, die Seiten kennen aber verschiedene Blöcke 2 (nach „Neu analysieren“). Ein früheres Zweitfach ist gelöscht.
+    const local = state('Neu', { deletions: { subjects: { 'A-sync': 5, 'A-sync-sync': 6 } } }); const server = state('Alt');
+    const merged = mergeStates(clone(local), clone(server));
+    assert.equal(lostProgress(server, merged), null, 'nichts Erledigtes fehlt');
+    assert.ok(planSave(server, wire(merged), { sync: { by: 'x', seq: 1 } }).state, 'der Server nimmt es an, sonst lehnte er jede Sicherung ab');
+    assert.equal(subjectIds(merged).length, 2); assert.ok(subjectIds(merged).every((id) => !merged.deletions.subjects[id]));
+  }));
+});
+
 describe('LM-03 Backup', () => {
   it('vorher Gelöschtes aus dem Backup bleibt, auch gegen Server und anderen Tab; später Gelöschtes ist wieder weg', () => quiet(() => {
     const now = act(base(), removeCard('a'), removeSubject('B'));
