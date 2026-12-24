@@ -69,7 +69,7 @@ export async function startServer() {
       const req = http.request({ host: '127.0.0.1', port, path, method, headers, agent }, (res) => {
         let text = ''; res.setEncoding('utf8'); res.on('data', (d) => { text += d; });
         res.on('end', () => {
-          const set = (res.headers['set-cookie'] ?? []).find((c) => c.startsWith('lumo_uid='));
+          const set = (res.headers['set-cookie'] ?? []).findLast((c) => c.startsWith('lumo_uid=')); // wie im Browser: Das letzte gilt
           const value = set?.split(';')[0];
           resolve({ status: res.statusCode, text, cookie: set === undefined ? undefined : value === 'lumo_uid=' ? null : value });
         });

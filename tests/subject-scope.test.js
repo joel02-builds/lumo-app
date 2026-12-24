@@ -165,6 +165,24 @@ describe('Fach-Schutz', () => {
     const none = appReducer({ ...running, blocks: [] }, { type: 'ANALYSIS_CANCELLED', prev: {} }); // neues Fach, noch nichts analysiert
     assert.deepEqual([none.screen, none.projects], [SCREENS.PROJECTS, [stored]]);
   });
+
+  it('AF-06b allererstes Fach: „Neu analysieren“ verlassen oder gescheitert, zurück ins Formular, anderes Material: beide Fächer bleiben', () => {
+    const analysed = (s, title) => appReducer(s, { type: 'ANALYSIS_SUCCESS', data: { subject: 'bio', blocks: [{ id: 1, title }] } });
+    const start = (s, topic) => appReducer(appReducer(s, { type: 'SET_MATERIAL', topic, materialText: topic, files: [] }), { type: 'START_ANALYSIS', goalType: 'exam', goalDate: '2027-03-01' });
+    const first = { ...analysed(start(createInitialState({}), 'Bio'), 'Zelle'), flashcards: [card('c', null)], blocksAnalyzedTotal: 4 };
+    const again = appReducer(first, { type: 'START_ANALYSIS', goalType: 'exam', goalDate: '2027-03-01' });
+    for (const leave of [{ type: 'ANALYSIS_CANCELLED', prev: { goalType: 'exam', goalDate: '2027-03-01' } }, { type: 'ANALYSIS_ERROR', message: 'x' }]) {
+      const form = appReducer(appReducer(again, leave), { type: 'BACK_TO_STEP2' });
+      const next = start(form, 'Chemie');
+      assert.deepEqual([next.blocks, next.topic, next.activeProjectId], [[], 'Chemie', null], leave.type);
+      const saved = appReducer(analysed(next, 'Atom'), { type: 'SAVE_CURRENT_PROJECT' });
+      assert.deepEqual(saved.projects.map((p) => [p.topic, p.blocks[0].title, p.goalDate]), [['Bio', 'Zelle', '2027-03-01'], ['Chemie', 'Atom', '2027-03-01']], leave.type);
+      assert.equal(saved.projects[0].id, first.activeProjectId); assert.notEqual(saved.projects[1].id, first.activeProjectId);
+      assert.deepEqual([saved.flashcards, saved.blocksAnalyzedTotal], [first.flashcards, 4], 'Karten und Zähler bleiben');
+    }
+    // Dasselbe Material noch einmal („Neu analysieren“ selbst, „Jetzt loslegen“): Das Fach behält seine Nummer, nichts kommt dazu
+    const same = analysed(again, 'Zelle neu'); assert.deepEqual([same.activeProjectId, same.projects], [first.activeProjectId, []]);
+  });
 });
 
 describe('Backup', () => {

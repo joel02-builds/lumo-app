@@ -124,10 +124,25 @@ describe('Echte App in zwei Tabs', { concurrency: false }, () => {
     const two = u.openTab(); await world.advance(2500);
     const counted = reps(); assert.equal(counted.reduce((a, b) => a + b, 0), before.reduce((a, b) => a + b, 0) + 1);
     assert.equal(project().pendingRounds, undefined);
+    await run('karteikarten', { n: 1, q: 2 }); const after = reps(); assert.notDeepEqual(after, counted, 'Tab 2 ändert wirklich etwas');
     const old = one.page; await takeOver(one);
-    assert.ok(one.page !== old, 'neu geladen, denn Tab 2 hat die Runde schon gezählt');
+    assert.ok(one.page !== old, 'neu geladen, denn Tab 2 ist weiter und hat die Runde schon gezählt');
     assert.ok(!notice(one)); assert.ok(notice(two));
-    await world.advance(30000); assert.deepEqual(reps(), counted);
+    await world.advance(30000); assert.deepEqual(reps(), after);
+  });
+
+  it('AT-06b mitten in der Runde den zweiten Tab nur geöffnet: Im ersten geht es bei derselben Karte weiter, gezählt wird einmal', async () => {
+    await learned(true);
+    const [one] = world.tabs; const before = reps(); const sum = (list) => list.reduce((a, b) => a + b, 0);
+    await run('karte', { b: 0, q: 1 }); const old = one.page; const place = text(one);
+    const two = u.openTab(); await world.advance(8000); // holt die Runde nach, sichert sie auch auf dem Server
+    assert.equal(sum(reps()), sum(before) + 1); assert.equal(project().pendingRounds, undefined);
+    two.close(); await takeOver(one); await world.advance(8000);
+    assert.ok(one.page === old, 'ohne Neuladen'); assert.ok(text(one) === place, 'dieselbe Stelle der Runde');
+    await run('stoebern', { knoepfe: [/^Pause/, 30000] }); // verlässt die Karten: Die Runde ist zu Ende
+    assert.equal(project().pendingRounds, undefined); assert.equal(sum(reps()), sum(before) + 1, 'genau einmal');
+    const [onServer] = tester.server.states(); assert.equal(JSON.stringify(onServer.flashcards), JSON.stringify(project().flashcards), 'auch auf dem Server');
+    u.sync({ final: true });
   });
 
   it('AT-07 zweiter Tab nur versehentlich geöffnet: Die laufende Analyse im ersten geht nicht verloren', async () => {
@@ -155,6 +170,34 @@ describe('Echte App in zwei Tabs', { concurrency: false }, () => {
     assert.ok(one.page === old, 'ohne Neuladen');
     assert.deepEqual(project().blocks.map((b) => b.title), ['M3 Block 1', 'M3 Block 2']);
     assert.equal(JSON.stringify(JSON.parse(world.idb.get('lumo_v2')).blocks), JSON.stringify(project().blocks), 'auch in IndexedDB');
+  });
+
+  it('AT-07c zweiter Tab nur geöffnet, der Server zählt mehr Blöcke: Der angefangene Text im ersten bleibt', async () => {
+    await run('einwilligung', { an: true }); await run('fach', { m: 1, n: 1, then: 'neu' }); await world.advance(8000); // „Neu analysieren“ zählt nur der Server
+    const [one] = world.tabs; await run('stoebern', { knoepfe: ['lumo', 'Andere Fächer', '+ Neues Fach', 2000] });
+    const field = () => one.screen.fields().filter((f) => f.localName === 'textarea').at(-1);
+    one.screen.type(field(), 'Mein angefangener Text'); await world.advance(5000);
+    const old = one.page; const counted = project().blocksAnalyzedTotal;
+    u.openTab(); await world.advance(8000);
+    assert.ok(project().blocksAnalyzedTotal > counted, 'der zweite Tab kennt den Zähler des Servers');
+    await takeOver(one); await world.advance(5000);
+    assert.ok(one.page === old, 'ohne Neuladen'); assert.equal(field()?.value, 'Mein angefangener Text');
+    await world.advance(20000); u.sync({ final: true });
+  });
+
+  it('AT-07d dasselbe, und im ersten kommt inzwischen die Analyse an: Sie wird nicht vom Stand des zweiten verdrängt', async () => {
+    await run('einwilligung', { an: true }); await run('fach', { m: 1, n: 1, then: 'neu' }); await world.advance(8000);
+    const [one] = world.tabs; const old = one.page; world.net.mode = 'langsam';
+    await run('fach', { m: 3, n: 2, then: 'nichts', cut: 4 }); world.net.mode = 'ok';
+    assert.equal(world.requests.filter((r) => r.path === '/api/analyze').length, 3); assert.equal(project().blocks.length, 0, 'die Antwort steht noch aus');
+    const counted = project().blocksAnalyzedTotal;
+    u.openTab(); await world.advance(30000);
+    assert.equal(project().blocks.length, 0, 'der abgelöste Tab schreibt nichts');
+    assert.ok(project().blocksAnalyzedTotal > counted, 'der zweite Tab kennt den Zähler des Servers');
+    await takeOver(one); await world.advance(30000);
+    assert.ok(one.page === old, 'ohne Neuladen');
+    assert.deepEqual(project().blocks.map((b) => b.title), ['M3 Block 1', 'M3 Block 2']);
+    u.sync({ final: true });
   });
 
   it('AT-08 ein Tab im Hintergrund übernimmt erst, wenn man ihn ansieht', async () => {

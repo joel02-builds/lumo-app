@@ -4,7 +4,6 @@ import { lumoApi } from './api/lumo.js';
 import {
   loadProject,
   saveProject,
-  clearProject,
   loadProjectAsync,
   saveProjectAsync,
   requestPersistentStorage,
@@ -91,6 +90,7 @@ import { cardsOfSubject } from './utils/cardsOfSubject.js';
 import { guardedBlocksFor, reportProjectGuard } from './utils/projectGuard.js';
 import { useChronoBias } from './hooks/useChronoBias.js';
 import { createTabSync } from './utils/tabSync.js';
+import { isOwnRound } from './utils/ratingJournal.js';
 
 const OFFLINE_CONFIRM_DELAY_MS = 2000;
 const PREFETCH_SESSION_TIMEOUT_MS = 2000; // spätestens nach 2 s vorladen, auch wenn der Browser nie „leer“ ist
@@ -232,6 +232,7 @@ export default function App() {
   const [storageBlocked, setStorageBlocked] = useState(false);
   const storageBlockedShownRef = useRef(false);
   const lastLocalSaveOkRef = useRef(true);
+  const lastSavedRef = useRef(null); // zuletzt gespeicherter Stand dieser Seite
   const idbHydrated = useRef(false);
   const [localLoaded, setLocalLoaded] = useState(false); // IndexedDB gelesen → erst dann mit dem Server abgleichen
 
@@ -397,8 +398,19 @@ export default function App() {
 
     // Sync: sofortiger localStorage-Write (Sicherheitsnetz, kein IDB-Overhead)
     lastLocalSaveOkRef.current = saveProject(snapshot) !== false;
-    const changed = tabSyncRef.current.afterSave();
-    if (changed || !lastLocalSaveOkRef.current) markChanged(); // voller Speicher: Der neue Stand steht nur in IndexedDB
+    // Schon ein nur geöffneter Tab ändert etwas: Er holt den Blöcke-Zähler vom Server und eine offene Kartenrunde nach.
+    // Zählte das für andere Tabs als Änderung, lüde der erste bei „Hier weitermachen“ neu: Angefangener Text, laufende
+    // Analyse oder der Platz in der Runde wären weg. So gilt dort sein eigener Stand weiter, samt der offenen Runde –
+    // auch dann zählt jede Bewertung einmal.
+    const before = lastSavedRef.current;
+    const caughtUp = before?.pendingRounds && !snapshot.pendingRounds && !before.pendingRounds.some(isOwnRound);
+    const quiet = caughtUp ? ['blocksAnalyzedTotal', 'pendingRounds', 'flashcards'] : ['blocksAnalyzedTotal'];
+    const nothingNew = Boolean(before) && Object.keys(snapshot).every((k) => snapshot[k] === before[k] || quiet.includes(k));
+    lastSavedRef.current = snapshot;
+    if (!nothingNew) {
+      const changed = tabSyncRef.current.afterSave();
+      if (changed || !lastLocalSaveOkRef.current) markChanged(); // voller Speicher: Der neue Stand steht nur in IndexedDB
+    }
 
     // Async: IDB-Write debounced — P-FE-01: bei schnellen State-Updates (z. B.
     // Karteikarten-Flipping) wird nur der letzte Stand innerhalb von 300 ms
@@ -493,10 +505,10 @@ export default function App() {
     [runAnalysis]
   );
 
-  // Verwirft den aktiven Arbeitsstand endgültig und startet frisch im Onboarding.
-  // Gespeicherte Projekte (state.projects) und alle Notizen bleiben davon unberührt.
+  // Startet ein frisches Fach im Onboarding. Gespeicherte Projekte (state.projects) und alle Notizen bleiben davon unberührt.
+  // Den Speicher hier nicht leeren: Beim zweiten „+ Neues Fach“ hintereinander ändert sich am Stand nichts, der
+  // Speicher-Effekt schreibt also nichts zurück, und nach dem nächsten Öffnen war alles weg.
   const handleStartFreshProject = useCallback(() => {
-    clearProject();
     dispatch({ type: 'START_NEW_PROJECT' });
   }, []);
 

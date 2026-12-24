@@ -128,6 +128,17 @@ describe('RJ-03 genau einmal', () => {
     mine = end(rate(mine, 'r1', 'B', 3, NOW - 30_000), 'r1');
     assert.equal(reps(mine, 'k1'), 4); assert.equal(reps(mine, 'k2'), 4);
   });
+  it('Server-Stand trifft im selben Moment ein, noch mit dem Stand vor der Bewertung abgeglichen: Sie zählt trotzdem, einmal', () => {
+    const start = rate(session([card('a', 'A'), card('b', 'B'), card('c', 'C')]), 'r1', 'A', 2);
+    const { pendingRounds, ...before } = JSON.parse(json({ ...start, projectName: start.topic })); // was der Abgleich kannte
+    const merged = { ...before, projects: [{ id: 'p-x', topic: 'Chemie', blocks: [{ id: 1, title: 'Atom' }] }], flashcards: [before.flashcards[0], { ...before.flashcards[1], fsrs: { ...before.flashcards[1].fsrs, reps: 7 } }, card('x', 'X', { projectId: 'p-x' })], deletions: { cards: { c: NOW } } };
+    const done = appReducer(end(start, 'r1'), { type: 'RETURN_TO_DASHBOARD' });
+    const s = appReducer(done, { type: 'APPLY_SERVER_STATE', payload: merged });
+    assert.deepEqual(s.flashcards.map((c) => [c.id, c.fsrs.reps]), [['a', 4], ['b', 7], ['x', 3]], 'a bewertet, b vom Server, c gelöscht, x neu');
+    assert.equal(json(s.flashcards[0]), json(done.flashcards[0])); assert.deepEqual([s.projects.length, s.pendingRounds], [1, []]);
+    assert.deepEqual(appReducer(s, { type: 'APPLY_SERVER_STATE', payload: merged }), s, 'zweimal: gleiches Ergebnis');
+    for (const payload of [null, undefined, { ...merged, flashcards: undefined }]) assert.equal(reps(appReducer(done, { type: 'APPLY_SERVER_STATE', payload }), 'a'), 4);
+  });
   it('eigene laufende Runde ist keine übrig gebliebene', () => {
     const id = newRoundId(); const s = rate(base, id, 'A', 2);
     assert.equal(left(s), s); assert.notEqual(newRoundId(), id);
@@ -156,7 +167,9 @@ describe('RJ-04 nachgeholte Runde', () => {
     const good = { id: 'x', projectId: 'p-a', blockId: 1, blockTitle: 'Zelle', ratings: { A: { q: 2, at: NOW }, B: 'kaputt', C: { q: 'x', at: NOW }, D: { q: 1 } } };
     for (const bad of [null, 'x', 5, {}, [null, 'x', {}, { id: 'y' }, { id: 'z', ratings: null }, { id: 'w', ratings: [] }]]) assert.deepEqual(cleanRounds(bad), []);
     assert.deepEqual(cleanRounds([null, good]), [{ ...good, ratings: { A: { q: 2, at: NOW } } }]);
-    const s = left(createInitialState({ projectName: 'Bio', activeProjectId: 'p-a', blocks: [{ id: 1, title: 'Zelle' }], flashcards: [null, card('k1', 'A')], pendingRounds: [7, good] }));
+    // Beim Laden fallen leere Karten seit der Gegenprüfung weg (broken-lists.test.js). Rechnen muss der Reducer trotzdem mit ihnen können.
+    const loaded = createInitialState({ projectName: 'Bio', activeProjectId: 'p-a', blocks: [{ id: 1, title: 'Zelle' }], flashcards: [card('k1', 'A')], pendingRounds: [7, good] });
+    const s = left({ ...loaded, flashcards: [null, ...loaded.flashcards] });
     assert.equal(s.flashcards[1].fsrs.reps, 4);
   });
   it('offene Runden überstehen Speichern, Fachwechsel, „Neues Fach“, fremde Stände und den Server-Stand', () => {

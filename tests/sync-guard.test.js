@@ -217,6 +217,32 @@ describe('SG-03 Szenarien', () => {
     assert.equal(appReducer(initialState, { type: 'APPLY_SERVER_STATE', payload }).screen, SCREENS.WELCOME_BACK);
   });
 
+  it('„Meine Fächer“ ist offen: Das übernommene Fach steht sofort in der Liste, „+ Neues Fach“ und „Weiter lernen“ verlieren nichts', () => {
+    const work = { projectName: 'Bio', activeProjectId: 'p1', goalType: 'exam', goalDate: '2027-02-01', examResult: 'gut' };
+    const open = { ...initialState, screen: SCREENS.PROJECTS };
+    for (const type of ['APPLY_SERVER_STATE', 'ADOPT_SNAPSHOT']) {
+      // Die Liste kennt das Fach noch nicht
+      const s = appReducer(open, { type, payload: snap([B(1, 'completed'), B(2)], work) });
+      assert.deepEqual([s.screen, s.projects.map((p) => [p.id, p.topic, p.goalDate, p.examResult, doneOf(p)])], [SCREENS.PROJECTS, [['p1', 'Bio', '2027-02-01', 'gut', [1]]]], type);
+      const fresh = appReducer(s, { type: 'START_NEW_PROJECT' });
+      assert.deepEqual([fresh.blocks, doneOf(fresh)], [[], [1]], type);
+      // Die Liste kennt es nur in einer älteren Fassung
+      const other = { id: 'p2', topic: 'Chemie', blocks: [{ ...B(1), title: 'Atom' }] }; const old = { id: 'p1', topic: 'Bio', blocks: [B(1), B(2)] };
+      const t = appReducer(open, { type, payload: snap([B(1, 'completed'), B(2)], { ...work, projects: [old, other] }) });
+      assert.deepEqual(t.projects.map((p) => p.id), ['p1', 'p2'], type); assert.equal(t.projects[1], other, 'anderes Fach unberührt');
+      const loaded = appReducer(t, { type: 'LOAD_PROJECT', payload: 'p1' });
+      assert.deepEqual([doneOf({ blocks: loaded.blocks }), loaded.goalDate, loaded.examResult], [[1], '2027-02-01', 'gut'], type);
+      // Zweimal übernommen: derselbe Eintrag. Mit neuem Zeitstempel schrieben zwei Tabs endlos hin und her.
+      assert.equal(appReducer(t, { type, payload: { ...snap(t.blocks, work), projects: t.projects } }).projects[0], t.projects[0], type);
+    }
+  });
+
+  it('in jeder anderen Ansicht bleibt die Liste, wie sie übernommen wurde; ohne Fach im Arbeitsstand auch in „Meine Fächer“', () => {
+    const projects = [{ id: 'p2', topic: 'Chemie', blocks: [{ ...B(1), title: 'Atom' }] }];
+    for (const screen of [SCREENS.DASHBOARD, SCREENS.SETTINGS, SCREENS.WEAK_SPOTS]) assert.equal(appReducer({ ...initialState, screen, blocks: [B(1)] }, { type: 'APPLY_SERVER_STATE', payload: snap([B(1, 'completed')], { activeProjectId: 'p1', projects }) }).projects.length, 1, screen);
+    assert.deepEqual(appReducer({ ...initialState, screen: SCREENS.PROJECTS }, { type: 'APPLY_SERVER_STATE', payload: snap([], { projects }) }).projects, projects);
+  });
+
   it('S4 App.jsx: Lerneinheit, Karteikarten, Analyse und Bestätigung gelten nicht als ruhig', () => {
     const app = readFileSync(u('src/App.jsx'), 'utf8');
     const calm = app.match(/const CALM_SCREENS = \[([^\]]*)\]/)[1];

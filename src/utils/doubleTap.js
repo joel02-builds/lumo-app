@@ -9,7 +9,9 @@ const SAME_SPOT_PX = 30;
 export function createDoubleTapGuard() {
   let last = null;
   return function isStrayTap(event) {
-    if (!event.detail) return false; // Tastatur und Klicks aus dem Code
+    // Tastatur, Klicks aus dem Code und Hilfsprogramme: Ohne Zähler oder ohne Stelle (0/0) ist es kein Finger. Sonst lägen
+    // für den Schutz alle Knöpfe an derselben Stelle.
+    if (!event.detail || (!event.clientX && !event.clientY)) return false;
     const tap = { at: event.timeStamp, x: event.clientX, y: event.clientY, button: event.target?.closest?.('button') ?? null };
     const stray = last !== null
       && tap.at - last.at < DOUBLE_TAP_MS
