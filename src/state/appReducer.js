@@ -54,15 +54,16 @@ const cleanEntries = (v, none) => (v === undefined || (Array.isArray(v) && v.eve
 const cleanOrder = (v, none) => (v === undefined || Array.isArray(v) ? v : none);
 /**
  * Gespeicherter Stand mit heilen Listen. Ein einziges `null` darin ließ die App sonst bei jedem Start abstürzen, und niemand
- * kam mehr an seine Daten. Heiles bleibt dasselbe Objekt; was keine Liste ist, gilt als nicht vorhanden (im Fach: leer).
+ * kam mehr an seine Daten. Heiles bleibt dasselbe Objekt; was keine Liste ist, gilt als nicht vorhanden (im Fach: leer, auch
+ * wenn die Blöcke dort ganz fehlen).
  */
 function withCleanLists(saved) {
   const changed = (from, to) => (Object.keys(to).every((key) => to[key] === from[key]) ? from : { ...from, ...to });
   const lists = (x, none) => ({ blocks: cleanEntries(x.blocks, none), recommendedOrder: cleanOrder(x.recommendedOrder, none) });
   const projects = cleanEntries(saved.projects);
-  const cleaned = projects?.map((p) => changed(p, lists(p, [])));
+  const cleaned = projects?.map((p) => changed(p, lists({ ...p, blocks: p.blocks ?? null }, [])));
   return changed(saved, {
-    ...lists(saved), flashcards: cleanEntries(saved.flashcards), subjectHistory: cleanOrder(saved.subjectHistory),
+    ...lists(saved), flashcards: cleanEntries(saved.flashcards), subjectHistory: cleanEntries(saved.subjectHistory),
     projects: cleaned?.some((p, i) => p !== projects[i]) ? cleaned : projects,
   });
 }
@@ -420,7 +421,7 @@ export function appReducer(state, action) {
     case 'RATE_CARD': {
       const block = state.blocks.find((b) => b?.id === state.currentBlockId);
       const where = { projectId: state.activeProjectId, blockId: block?.id, blockTitle: block?.title };
-      return { ...state, pendingRounds: noteRating(state.pendingRounds, action.round, where, action) };
+      return { ...state, pendingRounds: noteRating(state.pendingRounds, state.flashcards, action.round, where, action) };
     }
 
     // Die Kartenphase ist verlassen: fertig, „frei nachfragen“ oder Pause. Ohne diese Runde ändert sich nichts.

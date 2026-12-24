@@ -26,8 +26,13 @@ export { mergeStates } from './stateMerge.js';
 
 const BASE_URL = import.meta.env.VITE_API_URL || '';
 
-/** Danach gilt eine Sicherung als gescheitert. Es läuft immer nur eine; eine hängende hielte sonst alle weiteren auf. */
-const SEND_TIMEOUT_MS = 60_000;
+/** Danach gilt eine Anfrage als gescheitert. Es läuft immer nur eine Sicherung; eine hängende hielte sonst alle weiteren auf. */
+const REQUEST_TIMEOUT_MS = 60_000;
+function deadline() {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), REQUEST_TIMEOUT_MS);
+  return { signal: abort.signal, done: () => clearTimeout(timer) };
+}
 
 let lastSyncedAt = null;
 let sending = Promise.resolve(); // die laufende Sicherung
@@ -36,9 +41,11 @@ let deleting = null;             // „Serverdaten löschen“ läuft gerade
 // ─── Server-Kommunikation ─────────────────────────────────────────────────
 
 async function fetchWithCookies(path, options = {}) {
+  const limit = deadline(); // Antwortet der Server beim Laden nie, bliebe der Abgleich sonst aus, bis die Seite neu lädt.
   try {
     const res = await fetch(`${BASE_URL}${path}`, {
       ...options,
+      signal: limit.signal,
       credentials: 'include', // Cookie bei jedem Request mitsenden
       headers: {
         'Content-Type': 'application/json',
@@ -49,6 +56,8 @@ async function fetchWithCookies(path, options = {}) {
     return await res.json();
   } catch {
     return null; // Netzwerkfehler = stillschweigend ignorieren
+  } finally {
+    limit.done();
   }
 }
 
@@ -79,15 +88,14 @@ export async function sendServerState(state, options) {
 async function post(state, { replace = false, sync } = {}) {
   // Materialdaten nicht senden (zu groß), offene Bewertungen auch nicht (gehören dem Gerät, ratingJournal.js)
   const { fileBase64, materialText, pendingRounds, ...syncState } = state;
-  const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), SEND_TIMEOUT_MS);
+  const limit = deadline();
   try {
     const res = await fetch(`${BASE_URL}${replace ? '/api/state/replace' : '/api/state'}`, {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ state: syncState, sync }),
-      signal: abort.signal,
+      signal: limit.signal,
     });
     if (res.status === 409) return 'stale';
     const body = res.ok ? await res.json() : null;
@@ -97,7 +105,7 @@ async function post(state, { replace = false, sync } = {}) {
   } catch {
     return 'fail';
   } finally {
-    clearTimeout(timer);
+    limit.done();
   }
 }
 

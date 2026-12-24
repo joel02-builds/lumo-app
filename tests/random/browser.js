@@ -64,7 +64,9 @@ export function createWorld({ app, server, startAt }) {
     now: startAt, rand: prng(1), problems: [], requests: [],
     net: { mode: 'ok', idb: 'ok', local: 'ok' }, // ok | langsam | offline | 429 ; ok | lesefehler | haengt (antwortet nie) | gesperrt ; localStorage ok | voll | gesperrt
     tabs: [], store: new Map(), idb: new Map(), cookie: null, downloads: [], writes: 0, localFailed: false, locked: false, answers: {},
-    skew: 0, // so weit geht die Uhr des Geräts falsch (ms); die Zeit selbst vergeht richtig
+    localIsNewest: true, // falsch: localStorage war voll, und der neueste Stand steht seitdem nur in IndexedDB
+    split: new Set(),    // Karten, von denen es gerade zwei Stände gibt (siehe loadPage)
+    skew: 0, clockMoved: false, // so weit geht die Uhr des Geräts falsch (ms); die Zeit selbst vergeht richtig
     front: null, owner: null, // der Tab, den man sieht, und die Seite, die zuletzt „ich bin aktiv“ geschrieben hat
   };
   let timers = []; let nextTimer = 1; const io = new Set();
@@ -109,7 +111,8 @@ export function createWorld({ app, server, startAt }) {
       getItem: (k) => map.get(String(k)) ?? null,
       setItem: (k, v) => {
         if (page.dead) return;
-        if (shared && world.net.local === 'voll' && String(v).length > 800) throw Object.assign(new Error('Speicher voll'), { name: 'QuotaExceededError' });
+        const full = shared && world.net.local === 'voll' && String(v).length > 800; if (k === 'lumo_project') world.localIsNewest = !full;
+        if (full) throw Object.assign(new Error('Speicher voll'), { name: 'QuotaExceededError' });
         if (k === 'lumo_project') world.writes += 1;
         if (shared && k === ACTIVE_TAB) world.owner = page; else if (shared && USER_DATA.test(k)) writing(page, k);
         const old = map.get(String(k)) ?? null; map.set(String(k), String(v)); tell(String(k), old, String(v));
@@ -192,7 +195,18 @@ export function createWorld({ app, server, startAt }) {
 
   // ── Seite und Tab ─────────────────────────────────────────────────────────────────────────────────────────────
   const channels = new Set();
+  /**
+   * Fallen beide Speicher nacheinander aus (localStorage voll, danach IndexedDB beim Start nicht lesbar), lernt die Seite mit dem
+   * älteren Stand weiter, und der nächste Start führt beide zusammen. Von einer Karte, die in beiden Hälften bewertet wurde, bleibt
+   * dann nur die weitere: Das sagt keine App besser, also zählen diese Karten hier als „vielleicht“.
+   */
+  const splitCards = () => {
+    if (world.localIsNewest || !['lesefehler', 'haengt'].includes(world.net.idb)) return new Set();
+    const [old, latest] = [world.store.get('lumo_project'), world.idb.get('lumo_v2')].map((text) => new Map((JSON.parse(text ?? 'null')?.flashcards ?? []).map((c) => [c?.question, JSON.stringify(c)])));
+    return new Set([...old.keys(), ...latest.keys()].filter((question) => old.get(question) !== latest.get(question)));
+  };
   function loadPage(tab) {
+    world.split = splitCards();
     const page = { tab, dead: false, deletesAsked: 0 }; // deletesAsked: so oft „Ja, löschen“ getippt, ohne dass die Anfrage schon hinausging
     const session = tab.session;
     const base = {
@@ -253,8 +267,8 @@ export function createWorld({ app, server, startAt }) {
     world.tabs.push(tab); if (!hinten) bringToFront(tab); tab.load();
     return tab;
   };
-  /** Der gespeicherte Stand auf dem Gerät. War localStorage in diesem Lauf voll, steht der neueste nur in IndexedDB. */
-  world.local = () => { try { return JSON.parse((world.localFailed ? world.idb.get('lumo_v2') : null) ?? world.store.get('lumo_project') ?? 'null'); } catch { return null; } };
+  /** Der neueste gespeicherte Stand auf dem Gerät. War localStorage beim letzten Speichern voll, steht er nur in IndexedDB. */
+  world.local = () => { try { return JSON.parse((world.localIsNewest ? null : world.idb.get('lumo_v2')) ?? world.store.get('lumo_project') ?? 'null'); } catch { return null; } };
   world.settle = settle;
   world.destroy = () => { world.tabs.forEach((t) => { if (t.page) t.page.dead = true; }); world.tabs = []; timers = []; channels.clear(); };
   return world;

@@ -40,9 +40,9 @@ describe('CR-01 HYDRATE_FROM_STORAGE: wann wird übernommen?', () => {
   });
 
   it('nur Projekte, keine Blöcke: Bildschirm „projects"', () => {
-    const s = appReducer(initialState, { type: 'HYDRATE_FROM_STORAGE', payload: { projects: [{ id: 'p' }] } });
+    const s = appReducer(initialState, { type: 'HYDRATE_FROM_STORAGE', payload: { projects: [{ id: 'p', blocks: [] }] } });
     assert.equal(s.screen, 'projects');
-    assert.deepEqual(s.projects, [{ id: 'p' }]);
+    assert.deepEqual(s.projects, [{ id: 'p', blocks: [] }]);
   });
 
   it('weder Blöcke noch Projekte: nichts passiert (gleiches Objekt)', () => {

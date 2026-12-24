@@ -80,8 +80,10 @@ export function planSave(stored, incoming, { sync = null, replace = false } = {}
   if (sync && last?.by === sync.by && sync.seq <= last.seq) return { reject: 'outdated' };
 
   // Was gelöscht ist, bleibt gelöscht, auch wenn ein anderer Tab es noch mitschickt. Alte App-Versionen (ohne `sync`) kennen
-  // keine Markierungen: Die gespeicherten bleiben, außer sie ersetzen den Stand bewusst.
-  const marks = joinMarks(!sync && replace ? withoutPresent(before, sent) : before, sent);
+  // keine Markierungen: Die gespeicherten bleiben, außer sie ersetzen den Stand bewusst. Kommt ein Backup, das hier noch
+  // unbekannt ist, gelten nur seine eigenen: Alles Frühere war vorher, auch wenn eine falsche Uhr etwas anderes sagt.
+  const isNewBackup = sent.restoredAt > 0 && sent.restoredAt !== before.restoredAt;
+  const marks = isNewBackup ? joinMarks(sent) : joinMarks(!sync && replace ? withoutPresent(before, sent) : before, sent);
   const next = applyMarks(sent, marks);
   if (!replace && lostProgress(applyMarks(before, marks), next)) return { reject: 'less_progress' };
   return { state: sync ? { ...next, _sync: sync } : next };

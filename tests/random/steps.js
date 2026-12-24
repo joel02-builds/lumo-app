@@ -83,17 +83,18 @@ export function createUser(world, server) {
     page().round ??= { blockId: block?.id, projectId: idOf(k), title, targets: {}, counts: !block?.cardsDone };
     return page().round;
   };
+  const countOne = (card) => { card[world.split.has(card.question) ? 'maybe' : 'reps'] += 1; };
   /** Je Runde und Begriff zählt eine Bewertung. Ändert sich das Ziel bis zum Ende der Runde, ist beides erlaubt. */
   const noteRating = (concept) => {
     noteNew(); const round = openRound(); if (!round.counts || concept in round.targets) return;
     const id = targetOf(concept, round); round.targets[concept] = id;
-    if (u.book.cards[id]) u.book.cards[id].reps += 1;
+    if (u.book.cards[id]) countOne(u.book.cards[id]);
   };
   const compareTargets = (p) => {
     noteNew();
     for (const [concept, id] of Object.entries(p.round?.targets ?? {})) {
       const now = targetOf(concept, p.round); if (now === id) continue;
-      if (u.book.cards[id]) { u.book.cards[id].reps -= 1; u.book.cards[id].maybe += 1; }
+      if (u.book.cards[id] && !world.split.has(u.book.cards[id].question)) { u.book.cards[id].reps -= 1; u.book.cards[id].maybe += 1; }
       if (u.book.cards[now]) u.book.cards[now].maybe += 1;
       p.round.targets[concept] = null; // ab jetzt nur noch „vielleicht“
     }
@@ -216,12 +217,14 @@ export function createUser(world, server) {
       const button = nth(s().find('Weiter lernen →'), i); if (!button) return;
       page().k = rowNumber(button); await press(button, 500);
     },
+    // Ein Fach aus alter Zeit hat im Stand, der gerade nicht lesbar ist, noch keine Nummer. Dort trifft es keine Löschmarkierung: Es darf
+    // einmal zurückkommen (bekannte Grenze, docs/PLAN-DATENSICHERHEIT.md).
     async fachLoeschen({ i }) {
       if (!await subjects()) return;
       const button = nth(s().find('Projekt löschen'), i); if (!button) return;
       const k = rowNumber(button);
       await press(button, 100);
-      if (has('Löschen')) { const sub = u.book.subjects[k] ?? u.planned[k]; if (sub) sub.deleted = true; await tap('Löschen', 100); }
+      if (has('Löschen')) { const sub = u.book.subjects[k] ?? u.planned[k]; if (sub) { const unread = world.store.has('lumo_idb_unread') && JSON.parse(world.idb.get('lumo_v2') ?? 'null'); sub.mayReturn = Boolean(unread) && numberOf(unread.projectName) === k && unread.activeProjectId !== idOf(k); sub.deleted = true; } await tap('Löschen', 100); }
     },
     async lernen({ b }) { await startBlock(b); },
     async karte({ q, b, nochmal }) {
@@ -253,7 +256,7 @@ export function createUser(world, server) {
         if (!card || !face) return;
         s().press(face); await wait(400);
         const button = s().find(new RegExp(`^${REVIEWS[q]}`)).at(-1); if (!button) return;
-        if (left > 0) card.reps += 1;
+        if (left > 0) countOne(card);
         await press(button, 500);
       }
     },
@@ -341,7 +344,7 @@ export function createUser(world, server) {
       const field = s().fields().find((f) => f.type === 'file'); if (!field) return;
       const text = backupAs(form, u.backup.text); const old = u.book; const next = clone(u.backup.book);
       s().change(field, { files: [{ name: 'backup.json', text, size: text.length }] });
-      await wait(100);
+      await wait(100); if (world.net.idb === 'haengt') await until(() => /Import erfolgreich/.test(s().text()), 5000); // die App wartet kurz auf den Speicher
       if (!/Import erfolgreich/.test(s().text())) return; // voller Speicher: Die App sagt es und lässt alles, wie es war
       // Ab jetzt gilt das Backup. Was es nicht enthält, ist weg; Notizen kommen dazu, vorhandene bleiben.
       for (const [k, sub] of Object.entries({ ...u.planned, ...old.subjects })) next.subjects[k] ??= { ...sub, deleted: true };
@@ -363,7 +366,7 @@ export function createUser(world, server) {
     },
     async warten({ ms }) { u.taps += 1; await wait(ms); },
     /** Die Uhr des Geräts wird verstellt (von Hand, nach leerem Akku) oder wieder richtig gestellt (0). */
-    async uhr({ ms }) { world.skew = ms; u.taps += 1; },
+    async uhr({ ms }) { world.clockMoved ||= ms !== world.skew; world.skew = ms; u.taps += 1; },
     async tage({ n }) {
       u.taps += 1; if (world.rand() < 0.5) await home();
       for (const key of Object.keys(u.touched)) u.touched[key] += n * 864e5; // im Ruhezustand vergeht für die App keine Zeit

@@ -43,6 +43,14 @@ const IDB_UNREAD_KEY = 'lumo_idb_unread';
 const IDB_READ_TRIES = 3;
 const IDB_RETRY_MS = 150;
 let idbUnreadable = false;
+// Manchmal antwortet IndexedDB gar nicht, weder mit Ergebnis noch mit Fehler (Safari nach dem Aufwecken). Ohne Frist wartete die
+// App für immer: Beim nächsten Start galt dann der alte Stand dort, und ein eingespieltes Backup wurde nie fertig.
+const IDB_WAIT_MS = 4000;
+const LATE = Symbol('keine Antwort');
+const inTime = (work) => new Promise((resolve) => {
+  const timer = setTimeout(() => resolve(LATE), IDB_WAIT_MS);
+  work.then((value) => { clearTimeout(timer); resolve(value); });
+});
 let loading = null;     // das erste Lesen läuft noch: So lange schreibt niemand nach IndexedDB
 const LOAD_SETTLE_MS = 300; // danach hat die App den geladenen Stand übernommen
 
@@ -183,8 +191,8 @@ export async function getStorageStatus() {
 
   // Welcher Layer ist aktiv?
   try {
-    const idbData = await idbGet(IDB_KEY);
-    if (idbData) {
+    const idbData = await inTime(idbGet(IDB_KEY));
+    if (idbData && idbData !== LATE) {
       status.layer = 'idb';
       return status;
     }
@@ -207,7 +215,7 @@ async function migrateFromLocalStorage() {
     const data = JSON.parse(raw);
     if (!data) return null;
     // Migration: Daten in IDB schreiben
-    await idbSet(IDB_KEY, { ...data, _migratedAt: new Date().toISOString() });
+    await inTime(idbSet(IDB_KEY, { ...data, _migratedAt: new Date().toISOString() }));
     return data;
   } catch {
     return null;
@@ -234,13 +242,13 @@ async function readNewest() {
     if (local) { idbKnown = true; return local; }
   }
 
-  // 1. IDB lesen, notfalls ein zweites und drittes Mal
-  let data = await idbGet(IDB_KEY);
+  // 1. IDB lesen, notfalls ein zweites und drittes Mal. Kommt gar keine Antwort, hilft auch das nicht.
+  let data = await inTime(idbGet(IDB_KEY));
   for (let n = 1; data === undefined && n < IDB_READ_TRIES; n += 1) {
     await pause(IDB_RETRY_MS);
-    data = await idbGet(IDB_KEY);
+    data = await inTime(idbGet(IDB_KEY));
   }
-  if (data === undefined) {
+  if (data === undefined || data === LATE) {
     idbUnreadable = true;
     lsSet(IDB_UNREAD_KEY, '1');
     return loadProjectSync();
@@ -256,8 +264,15 @@ async function readNewest() {
   // 3. Beim letzten Mal war IDB nicht lesbar: Beide Stände können etwas haben, das dem anderen fehlt.
   const local = lsGet(IDB_UNREAD_KEY) ? loadProjectSync() : null;
   // Außer hier wurde inzwischen ein Backup eingespielt: Es ersetzt den Stand auf dem Gerät ganz.
-  if (local) data = { ...(isRestoredAfter(local, data) ? local : mergeStates(local, data)), _newerThanLs: true };
+  if (local) data = { ...(isRestoredAfter(local, data) ? local : { ...mergeStates(local, data), ...openRounds(local, data) }), _newerThanLs: true };
   return hasSavedValue(data) ? data : null;
+}
+
+/** Offene Kartenrunden beider Stände: mergeStates kennt nur die der Grundlage. Was schon zählt, zählt nicht wieder (ratingJournal.js). */
+function openRounds(local, stored) {
+  const [mine, others] = [local, stored].map((s) => (Array.isArray(s.pendingRounds) ? s.pendingRounds.filter(Boolean) : []));
+  const all = [...others.filter((r) => !mine.some((x) => x.id === r.id)), ...mine];
+  return { pendingRounds: all.length ? all : undefined };
 }
 
 const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
@@ -294,7 +309,7 @@ export async function saveProjectAsync(data) {
   // Passt der Stand nicht mehr in localStorage, ist IndexedDB der einzige aktuelle Speicher. Der Vermerk steht im Stand
   // selbst (localStorage ist ja voll) und lässt ihn beim nächsten Start gewinnen.
   const onlyHere = lsFailed && latest === data;
-  const idbOk = !idbUnreadable && await idbSet(IDB_KEY, onlyHere ? { ...data, _newerThanLs: true } : data);
+  const idbOk = !idbUnreadable && await inTime(idbSet(IDB_KEY, onlyHere ? { ...data, _newerThanLs: true } : data)) === true;
   if (!isActiveTab()) return true; // inzwischen abgelöst: Auch die Merker gehören jetzt dem anderen Tab
   if (idbOk) {
     idbKnown = true;
@@ -348,7 +363,7 @@ export const unsavedProject = () => (lsFailed ? latest : null);
 export async function replaceProject(data) {
   localStorage.setItem(LS_KEY, JSON.stringify(data));
   lsSet(IDB_BEHIND_KEY, `${Date.now()}-backup`);
-  if (await idbSet(IDB_KEY, data)) { lsRemove(IDB_BEHIND_KEY); lsRemove(IDB_UNREAD_KEY); }
+  if (await inTime(idbSet(IDB_KEY, data)) === true) { lsRemove(IDB_BEHIND_KEY); lsRemove(IDB_UNREAD_KEY); }
 }
 
 // Während „Daten auf diesem Gerät löschen“ läuft (in diesem und in anderen Tabs), schreibt die App nichts,
@@ -382,8 +397,8 @@ export async function clearProjectAsync() {
 /** Der neueste Stand auf diesem Gerät: der dieser Seite, sonst IndexedDB, außer sie hinkt hinterher oder war nicht lesbar. */
 async function newestProject() {
   if (lsFailed) return latest;
-  const stored = idbUnreadable || lsGet(IDB_BEHIND_KEY) ? null : await idbGet(IDB_KEY);
-  if (stored) {
+  const stored = idbUnreadable || lsGet(IDB_BEHIND_KEY) ? null : await inTime(idbGet(IDB_KEY));
+  if (stored && stored !== LATE) {
     const { _newerThanLs, ...data } = stored;
     return data;
   }

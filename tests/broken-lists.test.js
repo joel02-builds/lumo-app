@@ -61,7 +61,7 @@ describe('Kaputte Listen', { concurrency: false }, () => {
     for (const breakIt of Object.values(BROKEN)) for (const type of ['ADOPT_SNAPSHOT', 'APPLY_SERVER_STATE', 'HYDRATE_FROM_STORAGE']) for (const start of [good(), null]) {
       const next = appReducer(createInitialState(start), { type, payload: breakIt(good()) });
       for (const list of lists(next)) assert.ok(Array.isArray(list) && list.every((x) => x && typeof x === 'object'), type);
-      for (const s of [next, ...next.projects]) assert.ok(Array.isArray(s.recommendedOrder), type);
+      for (const s of [next, ...next.projects.filter((p) => p.recommendedOrder !== undefined)]) assert.ok(Array.isArray(s.recommendedOrder), type); // ganz fehlen darf sie
       assert.ok(appReducer(next, { type: 'TRACK_SUBJECT', payload: 'bio' }).subjectHistory.some((s) => s.subject === 'bio'), 'ein Block lässt sich starten');
     }
     for (const form of OLD_FORMS) {

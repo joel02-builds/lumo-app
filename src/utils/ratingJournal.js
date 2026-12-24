@@ -5,7 +5,9 @@
  * nachfragen“, Pause oder ein Absturz mitten in der Runde warfen sie weg.
  *
  * Jetzt steht jeder Tipp sofort als offene Runde im gespeicherten Stand:
- *   pendingRounds: [{ id, projectId, blockId, blockTitle, ratings: { Begriff: { q, at } } }]
+ *   pendingRounds: [{ id, projectId, blockId, blockTitle, ratings: { Begriff: { q, at, card, reps } } }]
+ * `card` und `reps` halten fest, welche Karteikarte beim Tipp gemeint war und wie oft sie da schon wiederholt war (keine:
+ * null). Daran und nicht an der Uhrzeit ist später zu sehen, ob der Tipp schon zählt: Uhren werden verstellt.
  * Auf die Karteikarten wirkt er wie bisher, wenn die Runde endet – egal, wie sie endet. Ausrechnen und Entfernen der
  * Runde sind EIN Schritt im Reducer (APPLY_ROUND), darum zählt jede Bewertung genau einmal. Runden einer früheren Seite
  * (neu geladen, abgestürzt) werden beim Start nachgeholt, mit der Uhrzeit des Tipps (APPLY_LEFT_ROUNDS).
@@ -14,6 +16,7 @@
  */
 import { findRateTarget } from './rateTarget.js';
 import { reviewAt } from './fsrs.js';
+import { cardReps } from './progress.js';
 
 // Kennung dieser Seite: Eine Runde, die hier begonnen hat, läuft womöglich noch und ist nicht „übrig geblieben“.
 const PAGE = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -35,17 +38,20 @@ export function cleanRounds(value) {
 }
 
 /** Bewertung eintragen. Je Runde und Begriff zählt die letzte. `where`: Fach und Block, sie gelten ab dem ersten Tipp. */
-export function noteRating(rounds, id, where, { concept, quality, at }) {
+export function noteRating(rounds, cards, id, where, { concept, quality, at }) {
   const open = rounds.find((r) => r.id === id) ?? { id, ...where, ratings: {} };
-  const next = { ...open, ratings: { ...open.ratings, [concept]: { q: quality, at } } };
+  const card = findRateTarget(cards, concept, open);
+  const next = { ...open, ratings: { ...open.ratings, [concept]: { q: quality, at, card: card?.id ?? null, reps: cardReps(card) } } };
   return [...rounds.filter((r) => r.id !== id), next];
 }
 
 /** Zählt diese Bewertung an der Karte schon? Dann hat ein anderer Tab die Runde nachgeholt. */
-function isCounted(card, at, { now, left }) {
-  const last = time(card.lastReview);
+function isCounted(card, rating, { now, left }) {
+  const { at } = rating; const last = time(card.lastReview);
   if (!left) return last === at; // in der laufenden Runde nur genau diese; eine spätere Wiederholung ist eine eigene
-  return time(card.createdAt) > at || (last >= at && last <= now); // last > now: Die Uhr war verstellt, lieber zählen
+  // Seit dem Tipp wiederholt, oder die Karte entstand erst danach. Rechnet FSRS nicht (defekte Karte), steigt keine Zahl.
+  if (rating.reps !== undefined) return rating.card !== card.id || cardReps(card) > rating.reps || time(card.lastReviewed) === at;
+  return time(card.createdAt) > at || (last >= at && last <= now); // Runde ohne diese Angaben; last > now: Uhr war verstellt
 }
 
 /**
@@ -54,13 +60,12 @@ function isCounted(card, at, { now, left }) {
  */
 function rateCards(cards, round, { now, left }) {
   const updates = new Map();
-  for (const [concept, { q, at }] of Object.entries(round.ratings)) {
+  for (const [concept, rating] of Object.entries(round.ratings)) {
     const card = findRateTarget(cards, concept, round);
-    if (!card || isCounted(card, at, { now, left })) continue;
+    if (!card || isCounted(card, rating, { now, left })) continue;
     // K-01: vier Stufen (0 = Again bis 3 = Easy)
-    const quality = Math.max(0, Math.min(3, Math.round(q)));
-    // Nachgeholt: Uhrzeit des Tipps, aber nie vor der letzten Wiederholung (FSRS rechnet nicht rückwärts).
-    const when = new Date(left ? Math.min(now, Math.max(at, time(card.fsrs?.last_review))) : now);
+    const quality = Math.max(0, Math.min(3, Math.round(rating.q)));
+    const when = new Date(left ? Math.min(now, rating.at) : now); // nachgeholt: Uhrzeit des Tipps, nie eine künftige
     const updated = reviewAt(card, quality, when);
     if (updated._algorithm === 'fallback') {
       // Kein Lerninhalt, keine Nutzerantworten – nur technische IDs

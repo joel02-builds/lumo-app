@@ -55,12 +55,15 @@ export function check(u, { final = false } = {}) {
 
   for (const [k, sub] of Object.entries(book.subjects)) {
     const real = found[k];
-    if (sub.deleted) { if (real) add('fach-zurueck', `Fach #${k}`); continue; }
+    if (sub.deleted) { if (real && !sub.mayReturn) add('fach-zurueck', `Fach #${k}`); continue; }
     if (!real) { add('fach-weg', `Fach #${k}`); continue; }
     for (const b of real.blocks) {
       const key = `${k}|${b.title}`; const now = progressOf(b); const before = seen.blocks[key]; seen.blocks[key] = now;
       if (!b.title?.startsWith(`M${sub.m} `)) add('block-fremd', `Fach #${k} enthält „${b.title}“`);
       else if (b.status === 'completed' && !sub.done.includes(b.title)) add('fortschritt-fremd', `Fach #${k}: „${b.title}“ gilt als erledigt`);
+      // Zwei Ergebnisse desselben Blocks: Müssen zwei Stände zusammengeführt werden, gilt das spätere Datum. Nach einer falschen Uhr kann
+      // das das ältere Ergebnis sein (bekannte Grenze). Erledigt bleibt der Block immer.
+      else if (world.clockMoved && [before, now].every((x) => x?.startsWith('["completed"'))) continue;
       else if (before && before !== now && !(world.now - u.touched[key] < (forward(before, now) ? LATE_MS : 1))) add('block-veraendert', `Fach #${k}: „${b.title}“ ${before} → ${now}`);
     }
     for (const t of sub.done) if (real.blocks.find((b) => b.title === t)?.status !== 'completed') add('block-offen', `Fach #${k}: „${t}“ war erledigt`);

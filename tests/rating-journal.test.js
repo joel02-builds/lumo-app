@@ -153,15 +153,20 @@ describe('RJ-04 nachgeholte Runde', () => {
     mock.timers.enable({ apis: ['Date'], now: at });
     try { assert.equal(json(done), json({ ...card('k1', 'A'), ...calculateNextReview(card('k1', 'A'), 2), lastReviewed: new Date(at).toISOString() })); } finally { mock.timers.reset(); }
   });
+  // Ob ein Tipp schon zählt, sagt die Zahl der Wiederholungen beim Tipp. Runden ohne sie gab es nur vor der zweiten Gegenprüfung:
+  // Für sie gilt weiter die Uhrzeit. Mehr dazu, auch mit verstellter Uhr: wrong-clock.test.js.
+  const withoutCount = (s) => ({ ...s, pendingRounds: s.pendingRounds.map((r) => ({ ...r, ratings: Object.fromEntries(Object.entries(r.ratings).map(([c, { q, at }]) => [c, { q, at }])) })) });
   it('Karte seither schon bewertet: zählt nicht doppelt; Uhr war verstellt: zählt trotzdem', () => {
-    const at = NOW - 60_000; const run = (lastReview) => left(reloaded(rate(session([card('k1', 'A', { lastReview })]), 'r1', 'A', 2, at)));
-    assert.equal(reps(run(new Date(at + 1000).toISOString()), 'k1'), 3);
-    assert.equal(reps(run('2031-01-01T00:00:00.000Z'), 'k1'), 4);
+    const at = NOW - 60_000; const open = reloaded(rate(session([card('k1', 'A')]), 'r1', 'A', 2, at));
+    const since = (lastReview, count) => ({ ...open, flashcards: [card('k1', 'A', { lastReview, fsrs: { ...card('k1', 'A').fsrs, reps: count } })] });
+    const later = new Date(at + 1000).toISOString();
+    assert.equal(reps(left(since(later, 4)), 'k1'), 4); assert.equal(reps(left(since('2031-01-01T00:00:00.000Z', 3)), 'k1'), 4);
+    assert.equal(reps(left(withoutCount(since(later, 3))), 'k1'), 3); assert.equal(reps(left(withoutCount(since('2031-01-01T00:00:00.000Z', 3))), 'k1'), 4);
   });
   it('Karte erst nach dem Tipp entstanden (beim Abschluss des Blocks): bleibt unbewertet wie bisher', () => {
     const fresh = card('neu', 'A', { fsrs: undefined, status: 'new', lastReview: undefined, createdAt: new Date(NOW - 1000).toISOString() });
-    const s = left(reloaded(rate(session([fresh]), 'r1', 'A', 2, NOW - 60_000)));
-    assert.equal(json(s.flashcards[0]), json(fresh)); assert.deepEqual(s.pendingRounds, []);
+    const open = { ...reloaded(rate(session([]), 'r1', 'A', 2, NOW - 60_000)), flashcards: [fresh] };
+    for (const s of [left(open), left(withoutCount(open))]) { assert.equal(json(s.flashcards[0]), json(fresh)); assert.deepEqual(s.pendingRounds, []); }
   });
   it('kaputte Einträge werden übergangen, der Rest zählt', () => {
     const good = { id: 'x', projectId: 'p-a', blockId: 1, blockTitle: 'Zelle', ratings: { A: { q: 2, at: NOW }, B: 'kaputt', C: { q: 'x', at: NOW }, D: { q: 1 } } };
@@ -191,7 +196,7 @@ describe('RJ-05 Format und Server', () => {
     const state = session([card('k1', 'A')]);
     assert.equal(json(buildSnapshot(state)).includes('pendingRounds'), false);
     const open = JSON.parse(json(buildSnapshot(rate(state, 'r1', 'A', 2))));
-    assert.deepEqual(open.pendingRounds, [{ id: 'r1', projectId: 'p-a', blockId: 1, blockTitle: 'Zelle', ratings: { A: { q: 2, at: NOW } } }]);
+    assert.deepEqual(open.pendingRounds, [{ id: 'r1', projectId: 'p-a', blockId: 1, blockTitle: 'Zelle', ratings: { A: { q: 2, at: NOW, card: 'k1', reps: 3 } } }]);
     const { pendingRounds, ...rest } = open; assert.equal(json(rest), json(buildSnapshot(state)));
   });
   it('alter Stand ohne das Feld lädt mit leerer Liste', () => { assert.deepEqual(createInitialState({ blocks: [{ id: 1 }] }).pendingRounds, []); assert.deepEqual(initialState.pendingRounds, []); });
