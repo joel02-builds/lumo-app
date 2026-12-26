@@ -346,10 +346,10 @@ export function createUser(world, server) {
     async importieren({ form }) {
       if (!u.backup || !await settings() || !await tap(/^Backup importieren/) || !await tap('Ja, Datei wählen', 50)) return;
       const field = s().fields().find((f) => f.type === 'file'); if (!field) return;
-      const text = backupAs(form, u.backup.text); const old = u.book; const next = clone(u.backup.book);
+      const text = backupAs(form, u.backup.text); const old = u.book; const next = clone(u.backup.book); const { unsaved } = page();
       s().change(field, { files: [{ name: 'backup.json', text, size: text.length }] });
       await wait(100); if (world.net.idb === 'haengt') await until(() => /Import erfolgreich/.test(s().text()), 5000); // die App wartet kurz auf den Speicher
-      if (!/Import erfolgreich/.test(s().text())) return; // voller Speicher: Die App sagt es und lässt alles, wie es war
+      if (!/Import erfolgreich/.test(s().text())) { page().unsaved = unsaved; return; } // voller Speicher: Die App sagt es und lässt alles, wie es war
       // Ab jetzt gilt das Backup. Was es nicht enthält, ist weg; Notizen kommen dazu, vorhandene bleiben.
       for (const [k, sub] of Object.entries({ ...u.planned, ...old.subjects })) next.subjects[k] ??= { ...sub, deleted: true };
       for (const [id, card] of Object.entries(old.cards)) next.cards[id] ??= { ...card, deleted: true };
