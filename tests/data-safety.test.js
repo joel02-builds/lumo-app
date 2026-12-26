@@ -6,13 +6,15 @@
  *   DS-03  Backup-Import erst nach Bestätigung, ruhiger Text, Ausweg „Erst Backup sichern“ und „Abbrechen“
  *   DS-04  Import schreibt Projekt + Markierung „neuester Stand“ (localStorage) und versucht IndexedDB
  *   DS-05  Start mit Markierung: kein IDB-Abgleich, kein Server-Abgleich, Markierung wird entfernt
- *   DS-06  Speichern gescheitert (localStorage UND IndexedDB): ruhiger Hinweis, einmal, mit Backup-Ausweg
+ *   DS-06  Speichern gescheitert (localStorage UND IndexedDB): ruhiger Hinweis, einmal je Ausfall, mit Backup-Ausweg
  *   DS-07  Backup aus dem Arbeitsspeicher hat dasselbe Format wie der normale Export
+ *   DS-08  Der Hinweis stimmt immer: Die App versucht es von selbst weiter und nimmt ihn weg, sobald der Stand gesichert ist (echte App)
  */
-import { it } from 'node:test';
+import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { appReducer, initialState } from '../src/state/appReducer.js';
+import { createTester } from './random/run.js';
 
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
@@ -141,4 +143,38 @@ it('DS-07 Backup aus dem Arbeitsspeicher, gleiches Format', async () => {
     Object.assign(globalThis, { localStorage: saved.localStorage, document: saved.document });
     URL.createObjectURL = saved.create; URL.revokeObjectURL = saved.revoke;
   }
+});
+
+describe('DS-08 „Lumo kann gerade nichts speichern“ stimmt immer', { concurrency: false }, () => {
+  let tester, world, u;
+  before(async () => { tester = await createTester(); ({ world, u } = await tester.open()); });
+  after(async () => { const { problems } = world; world.destroy(); await tester.stop(); assert.deepEqual(problems, []); });
+
+  let seed = 0;
+  const run = (op, params = {}) => u.run({ op, seed: ++seed, ...params });
+  const stores = (local, idb) => { world.net.local = local; world.net.idb = idb; };
+  const isShown = () => u.front.screen.has('Backup sichern');
+  const done = (key) => JSON.parse((key === 'IndexedDB' ? world.idb.get('lumo_v2') : world.store.get('lumo_project')) ?? '{}').blocks?.filter((b) => b.status === 'completed').length ?? 0;
+  const finish = (b) => run('pruefen', { b, qs: [2, 2], unsicher: false });
+
+  it('kommt beim Ausfall und geht, sobald gesichert ist, auch ohne weitere Änderung', async () => {
+    await run('fach', { m: 1, n: 3, then: 'ansehen' }); await world.advance(3000); assert.equal(isShown(), false);
+    stores('voll', 'gesperrt'); await finish(0); await world.advance(2000);
+    assert.equal(isShown(), true); assert.equal(done('IndexedDB'), 0);
+    stores('voll', 'ok'); await world.advance(6000);
+    assert.equal(isShown(), false); assert.equal(done('IndexedDB'), 1);
+  });
+  it('kommt beim nächsten Ausfall wieder, auch wenn nur localStorage sich erholt', async () => {
+    stores('voll', 'haengt'); await finish(1); await world.advance(5000);
+    assert.equal(isShown(), true); assert.equal(done('localStorage'), 0);
+    stores('ok', 'haengt'); await world.advance(10000);
+    assert.equal(isShown(), false); assert.equal(done('localStorage'), 2);
+  });
+  it('mit „Verstanden“ weggetippt bleibt er in diesem Ausfall weg, und gesichert wird trotzdem', async () => {
+    stores('voll', 'gesperrt'); await finish(2); await world.advance(2000); assert.equal(isShown(), true);
+    const { screen } = u.front; screen.press(screen.find('Verstanden').at(-1)); await world.advance(20000); assert.equal(isShown(), false);
+    const { writes } = world; stores('ok', 'ok'); await world.advance(6000);
+    assert.equal(done('localStorage'), 3); assert.equal(done('IndexedDB'), 3);
+    await world.advance(60000); assert.ok(world.writes - writes <= 2, 'danach ist Ruhe'); // kein Speichern im Kreis
+  });
 });

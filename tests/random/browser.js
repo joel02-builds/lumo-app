@@ -103,11 +103,15 @@ export function createWorld({ app, server, startAt, speech = SPEECH }) {
   };
 
   /**
-   * Die Seite mit dem neuesten Stand geht zu oder wird abgelöst, und er steht nirgends: Er ist weg. Verhindern kann das keine App, solange auch
-   * IndexedDB wirklich nicht geht (jetzt oder bei ihrem Versuch, genau diesen Stand zu sichern). Hat sie es nicht versucht, ist es ihr Fehler.
+   * Die Seite mit dem neuesten Stand geht zu oder wird abgelöst, und er steht nirgends: Er ist weg. Verhindern kann das keine App, solange
+   * wirklich keiner der beiden Speicher geht (jetzt oder bei ihrem letzten Versuch, genau diesen Stand zu sichern). Geht einer wieder und hat
+   * sie es seither nicht noch einmal versucht (alle 5 s, dazu 4 s Wartezeit auf eine hängende IndexedDB), ist es ihr Fehler.
    */
-  const lose = (page) => { if (page?.unsaved && (page.unsaved.failed || !['ok', 'traege'].includes(world.net.idb))) world.locked = true; };
-  const failed = (page) => { if (page.unsaved) page.unsaved.failed = true; };
+  const lose = (page) => {
+    const works = world.net.local === 'ok' || ['ok', 'traege'].includes(world.net.idb);
+    if (page?.unsaved && (!works || world.now - page.unsaved.failedAt < 12000)) world.locked = true;
+  };
+  const failed = (page) => { if (page.unsaved) page.unsaved.failedAt = world.now; };
   /** Steht dieser Stand in IndexedDB? saveProjectAsync hängt dort nur Merker an. */
   const holds = (stored, text) => Boolean(stored && text) && stored.startsWith(text.slice(0, -1));
 
