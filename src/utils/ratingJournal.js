@@ -49,13 +49,13 @@ export function noteRating(rounds, cards, id, where, { concept, quality, at }) {
 }
 
 /**
- * Eine Karteikarte ist wiederholt, und in einer Runde steht noch ein Tipp zu ihr offen: neu geladen mitten in der Runde, und
- * IndexedDB antwortet erst nach Sekunden. Die Wiederholung ist nicht dieser Tipp. `reps` rückt mit, sonst gälte er als schon gezählt.
+ * Karten sind weiter als vorher, aber nicht durch diese offenen Runden: als Karteikarte wiederholt, durch eine andere Runde, oder
+ * IndexedDB antwortete erst nach Sekunden und kennt mehr. `reps` rückt mit. Sonst gälte der offene Tipp später als schon gezählt.
  */
 export function keepOpen(rounds, before, after) {
-  const more = cardReps(after) - cardReps(before);
-  if (!more) return rounds;
-  const move = (r) => (r.card === after.id && r.reps !== undefined ? { ...r, reps: r.reps + more } : r);
+  if (rounds.length === 0) return rounds;
+  const [old, now] = [before, after].map((cards) => new Map(cards.map((c) => [c?.id, cardReps(c)])));
+  const move = (r) => { const more = now.get(r.card) - old.get(r.card); return more > 0 && r.reps !== undefined ? { ...r, reps: r.reps + more } : r; };
   return rounds.map((round) => ({ ...round, ratings: Object.fromEntries(Object.entries(round.ratings).map(([concept, r]) => [concept, move(r)])) }));
 }
 
@@ -84,7 +84,7 @@ export function review(card, q, when) {
  * Eine Runde auf die Karten anwenden (bis Dezember 2026 in App.jsx). Zuordnung wie bisher nur bei genau einer passenden
  * Karte (rateTarget.js). Unbeteiligte Karten bleiben dasselbe Objekt.
  */
-function rateCards(state, round, { now, left }) {
+function rateCards(state, round, { now, left = false }) {
   const updates = new Map(); const log = [];
   for (const [concept, rating] of Object.entries(round.ratings)) {
     const card = findRateTarget(state.flashcards, concept, round);
@@ -99,8 +99,10 @@ function rateCards(state, round, { now, left }) {
 }
 
 /** Runden anwenden und entfernen, in einem Schritt. */
-export function applyRounds(state, rounds, { now, left = false }) {
-  if (rounds.length === 0) return state;
-  const rated = rounds.reduce((s, round) => rateCards(s, round, { now, left }), state);
-  return { ...rated, pendingRounds: state.pendingRounds.filter((r) => !rounds.includes(r)) };
+export function applyRounds(state, rounds, options) {
+  return rounds.map((r) => r.id).reduce((s, id) => {
+    const round = s.pendingRounds.find((r) => r.id === id); if (!round) return s;
+    const rated = rateCards(s, round, options);
+    return { ...rated, pendingRounds: keepOpen(s.pendingRounds.filter((r) => r.id !== id), s.flashcards, rated.flashcards) };
+  }, state);
 }

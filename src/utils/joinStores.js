@@ -4,7 +4,8 @@
  * localStorage und IndexedDB enthalten nur dann Verschiedenes, wenn beide nacheinander ausfielen: Erst war localStorage voll,
  * das Neueste kam nur in IndexedDB an. Danach war IndexedDB beim Start nicht lesbar, und die App lernte mit dem älteren Stand
  * weiter. mergeStates nimmt je Karteikarte die weitere der beiden. Wurde dieselbe Karte in beiden Hälften bewertet, fehlte
- * danach eine der Bewertungen.
+ * danach eine der Bewertungen. Antwortet IndexedDB nur langsam, ist ihr Stand der neuere (`isNewer`): Er bleibt, wie er ist, und
+ * es kommen nur die Bewertungen dazu, die hier vor ihrer Antwort gefallen sind.
  *
  * Deshalb führt eine Seite ohne IndexedDB Buch über ihre Bewertungen (storage.js, `book`). Hier werden sie auf der Karte aus
  * IndexedDB nachgerechnet, mit der Uhrzeit des Tipps, als hätte dieselbe Seite einfach weitergelernt. Doppelt zählt nichts:
@@ -33,9 +34,10 @@ export const tapsOf = (ratings) => ratings.map(tapOf).filter(Boolean);
  * @param stored   Stand aus IndexedDB
  * @param book     Bewertungen, die in `local` stecken: [{ card, q, at, round? }]
  * @param counted  Tipps aus Kartenrunden, die in `stored` schon verrechnet sind (tapsOf)
+ * @param isNewer  `stored` ist nachweislich der neuere Stand, und seither lief keine Seite ohne ihn
  * @returns {{ data: object, counted: string[] }}  der gemeinsame Stand und die Tipps, die darin verrechnet sind
  */
-export function joinStores(local, stored, { book, counted, now = Date.now() }) {
+export function joinStores(local, stored, { book, counted, isNewer = false, now = Date.now() }) {
   // Außer hier wurde inzwischen ein Backup eingespielt: Es ersetzt den Stand auf dem Gerät ganz.
   if (isRestoredAfter(local, stored)) return { data: local, counted: [] };
   const [mine, theirs] = [local, stored].map((s) => settle(s, now));
@@ -44,7 +46,7 @@ export function joinStores(local, stored, { book, counted, now = Date.now() }) {
   const last = new Map(all.map((r, i) => [tapOf(r), i]));
   const missing = all.filter((r, i) => !r.round || (last.get(tapOf(r)) === i && !known.has(tapOf(r))));
 
-  const { ratingLog, pendingRounds, ...merged } = mergeStates(mine, theirs);
+  const { ratingLog, pendingRounds, ...merged } = isNewer ? theirs : mergeStates(mine, theirs);
   const there = new Map(theirs.flashcards.map((c) => [c?.id, c]));
   const flashcards = merged.flashcards.map((card) => {
     const start = there.get(card?.id);

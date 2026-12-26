@@ -270,13 +270,12 @@ async function readNewest() {
   }
 
   // 3. Beim letzten Mal war IDB nicht lesbar, oder nur dort steht das Neueste, und hier wurde schon bewertet, bevor die Antwort
-  // kam: Beide Stände können etwas haben, das dem anderen fehlt.
+  // kam (auch auf einer Seite, die davor schon wieder zu war): Beide Stände können etwas haben, das dem anderen fehlt.
   counted = (wasUnread || data._newerThanLs) && Array.isArray(data._counted) ? data._counted : []; // sonst sind beide Speicher gleich
-  const isAhead = wasUnread || (data._newerThanLs && ratings.length > 0);
-  const local = isAhead ? (hasSavedValue(latest) ? latest : loadProjectSync()) : null;
-  if (local) {
+  const local = hasSavedValue(latest) ? latest : loadProjectSync();
+  if (local && (wasUnread || (data._newerThanLs && (ratings.length > 0 || local.pendingRounds?.length > 0)))) {
     const book = [...readBook(), ...ratings.filter((r) => !noted.has(r))];
-    const joined = joinStores(local, data, { book, counted });
+    const joined = joinStores(local, data, { book, counted, isNewer: !wasUnread });
     counted = joined.counted;
     data = { ...joined.data, _newerThanLs: true };
   }

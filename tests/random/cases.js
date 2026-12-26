@@ -131,7 +131,7 @@ export const FAULTS = [
   { rules: ['server-nach-loeschen'], steps: seeded(1, [consent, subject(1), wait(6000), { op: 'einwilligung', an: false }]),
     patch: [['src/utils/serverSync.js', "deleting = sending.then(() => fetchWithCookies('/api/state', { method: 'DELETE' }));", 'deleting = Promise.resolve({ ok: true });']] },
   { rules: ['bewertung-verloren'], steps: seeded(1, [...withCards, rate(2)]),
-    patch: [['src/utils/ratingJournal.js', 'if (rounds.length === 0) return state;', 'return { ...state, pendingRounds: [] };']] },
+    patch: [['src/utils/ratingJournal.js', 'return rounds.map((r) => r.id).reduce(', 'if (rounds.length) return { ...state, pendingRounds: [] }; return rounds.map((r) => r.id).reduce(']] },
   { rules: ['notiz-fremd', 'notiz-verloren'], steps: seeded(1, [subject(2, 2), subject(3, 2), { op: 'notiz', b: 1, text: 'Meine Notiz', chat: true }, { op: 'wechseln', i: 0 }, { op: 'notiz', b: 1, text: 'Andere Notiz', chat: true }]),
     patch: [['src/utils/notesStorage.js', "${projectId || ''}", '']] },
   { rules: ['termin', 'block-offen', 'block-veraendert', 'ergebnis', 'zaehler'], steps: seeded(1, [subject(1, 1, { date: '2027-01-20' }), finish(0), { op: 'tage', n: 10 }, reload, { op: 'ergebnis', note: 'Gut' }, subject(2)]),

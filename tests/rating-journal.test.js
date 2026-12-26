@@ -171,6 +171,20 @@ describe('RJ-04 nachgeholte Runde', () => {
     const again = left({ ...all, pendingRounds: early.pendingRounds }); assert.deepEqual([reps(again, 'k1'), reps(again, 'k2')], [6, 4], 'ein anderer Tab hat sie nachgeholt');
     const old = review(withoutCount(open), 'k1'); assert.equal(json(old.pendingRounds), json(withoutCount(open).pendingRounds), 'Runden ohne die Angabe bleiben, wie sie sind');
   });
+  it('dieselbe Karte in zwei Runden offen: Beide Tipps zählen, egal wann die erste nachgeholt wird', () => {
+    const cards = () => session([card('k1', 'A')]); const both = (s) => rate(rate(s, 'r1', 'A', 0, NOW - 60_000), 'r2', 'A', 0, NOW - 30_000);
+    const all = left(reloaded(both(cards()))); assert.deepEqual([reps(all, 'k1'), all.pendingRounds], [5, []], 'beide Seiten zu, dann beide nachgeholt');
+    // Die zweite Runde läuft schon, wenn die erste nachgeholt wird; danach endet auch diese Seite mittendrin
+    const own = newRoundId(); const one = rate({ ...reloaded(rate(cards(), 'r1', 'A', 0, NOW - 60_000)), currentBlockId: 1 }, own, 'A', 0, NOW - 30_000);
+    const caughtUp = left(one); assert.deepEqual([reps(caughtUp, 'k1'), caughtUp.pendingRounds.map((r) => r.id)], [4, [own]]);
+    assert.equal(reps(left(reloaded(caughtUp)), 'k1'), 5); assert.equal(reps(end(caughtUp, own), 'k1'), 5);
+  });
+  it('mitten in der Runde kommt ein weiterer Stand derselben Karte an, dann endet die Seite: Der Tipp zählt trotzdem', () => {
+    const own = newRoundId(); const open = rate(session([card('k1', 'A'), card('k2', 'B')]), own, 'A', 0, NOW - 60_000);
+    const payload = { projectName: 'Bio', activeProjectId: 'p-a', blocks: open.blocks, flashcards: [card('k1', 'A', { fsrs: { ...card('k1', 'A').fsrs, reps: 4 } }), card('k2', 'B')], _newerThanLs: true };
+    const next = appReducer(open, { type: 'HYDRATE_FROM_STORAGE', payload }); assert.equal(reps(next, 'k1'), 4);
+    const again = left(reloaded(next)); assert.deepEqual([reps(again, 'k1'), reps(again, 'k2')], [5, 3]); assert.equal(reps(end(next, own), 'k1'), 5);
+  });
   it('Karte erst nach dem Tipp entstanden (beim Abschluss des Blocks): bleibt unbewertet wie bisher', () => {
     const fresh = card('neu', 'A', { fsrs: undefined, status: 'new', lastReview: undefined, createdAt: new Date(NOW - 1000).toISOString() });
     const open = { ...reloaded(rate(session([]), 'r1', 'A', 2, NOW - 60_000)), flashcards: [fresh] };

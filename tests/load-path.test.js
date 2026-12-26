@@ -532,6 +532,17 @@ describe('LP-10 beide Speicher fielen nacheinander aus: Jede Bewertung zählt ge
     store.loadProjectAsync(); page.dispatch = (action) => { page.state = appReducer(page.state, action); }; rate(page);
     store.noteRatings(page.state.ratingLog); store.saveProjectSync(buildSnapshot(page.state)); await settled(5);
   });
+  it('… auch ein Tipp in einer Runde, die noch offen ist; was sonst nur in IndexedDB steht, bleibt', async () => {
+    for (const settings of [false, true]) {
+      ls.clear(); idb.clear(); idb.broken = null; seed(learning({ learningStyle: 'analogies' }));
+      await firstHalf((page) => (settings ? page.dispatch({ type: 'SET_LEARNING_STYLE', learningStyle: 'examples' }) : rate(page))); idb.broken = null; const newest = structuredClone(idb.get('lumo_v2'));
+      const store = await import(`../src/utils/storage.js?besuch=${++visit}`); const page = { state: createInitialState(store.loadProjectSync()) };
+      store.loadProjectAsync(); page.dispatch = (action) => { page.state = appReducer(page.state, action); }; tap(page, `frühere-Seite-${inSession(page)}`, 1);
+      store.noteRatings(page.state.ratingLog); store.saveProjectSync(buildSnapshot(page.state));
+      assert.equal(ls.has(KEY), false, 'nichts weist auf eine zweite Hälfte hin'); const reps = settings ? 4 : 5;
+      const next = await start(); assert.equal(repsOf(next), reps); assert.equal(next.state.learningStyle, newest.learningStyle ?? next.state.learningStyle); if (settings) assert.equal(newest.learningStyle, 'examples'); await next.saveIdb(); await settled(reps);
+    }
+  });
   it('die Runde läuft schon, wenn IndexedDB antwortet: Sie steht einmal da und zählt einmal', async () => {
     for (const second of [false, true]) {
       ls.clear(); idb.clear(); idb.broken = null; seed(learning()); await firstHalf((page) => rate(page)); if (second) rate(await start()); idb.broken = null; let r;

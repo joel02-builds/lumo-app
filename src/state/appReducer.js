@@ -217,6 +217,7 @@ export function appReducer(state, action) {
       const running = !isOnboarding;
       const nextScreen = hasBlocks ? 'welcome-back' : hasProjects ? 'projects' : state.screen;
       const data = dataOf(p, mine);
+      const flashcards = running && p.flashcards ? mergeCardLists(p.flashcards, mine.flashcards) : (data.flashcards || mine.flashcards);
       return stayInSubject(settleScreen({
         ...mine,
         ...data,
@@ -224,9 +225,9 @@ export function appReducer(state, action) {
         // Zähler fallen nie auf 0 zurück, nur weil der gespeicherte Stand sie nicht kennt
         blocksAnalyzedTotal: p.blocksAnalyzedTotal || mine.blocksAnalyzedTotal,
         sessionsTotal: p.sessionsTotal || mine.sessionsTotal,
-        flashcards: running && p.flashcards ? mergeCardLists(p.flashcards, mine.flashcards) : (data.flashcards || mine.flashcards),
+        flashcards,
         // Offen ist, was der übernommene Stand sagt; dazu die Runde, die auf dieser Seite schon läuft.
-        pendingRounds: [...cleanRounds(p.pendingRounds), ...state.pendingRounds.filter(isOwnRound)],
+        pendingRounds: [...cleanRounds(p.pendingRounds), ...keepOpen(state.pendingRounds.filter(isOwnRound), mine.flashcards, flashcards)],
       }, state), state);
     }
 
@@ -557,7 +558,7 @@ export function appReducer(state, action) {
       if (idx === -1) return state;
       const flashcards = [...state.flashcards];
       flashcards[idx] = { ...flashcards[idx], ...updates, lastReviewed: new Date().toISOString() };
-      const next = { ...state, flashcards, pendingRounds: keepOpen(state.pendingRounds, state.flashcards[idx], flashcards[idx]) };
+      const next = { ...state, flashcards, pendingRounds: keepOpen(state.pendingRounds, state.flashcards, flashcards) };
       if (quality === undefined) return next; // nur umgestellt (SM-2 → FSRS), nicht bewertet
       const at = Date.parse(updates.lastReview ?? flashcards[idx].lastReviewed);
       return { ...next, ratingLog: [...state.ratingLog, { card: id, q: quality, at }] };
