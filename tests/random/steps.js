@@ -80,24 +80,23 @@ export function createUser(world, server) {
       && c.status !== 'mastered' && (c.projectId ? c.projectId === projectId : c.blockTitle === title));
     return hits.length === 1 ? hits[0].id : null;
   };
-  const openRound = () => {
+  /** `again`: „Karten nochmal ansehen“ nach einem Wiedereinstieg, das zählt nicht. */
+  const openRound = (again = false) => {
     const { k, title } = page().session; const block = blocksOf(k).find((b) => b.title === title);
-    // „Karten nochmal ansehen“ nach einem Wiedereinstieg zählt nicht (cardsDone steht schon am Block).
-    page().round ??= { blockId: block?.id, projectId: idOf(k), title, targets: {}, rated: new Set(), counts: !block?.cardsDone };
+    page().round ??= { blockId: block?.id, projectId: idOf(k), title, targets: {}, rated: new Set(), counts: !again };
     return page().round;
   };
-  const countOne = (card) => { card[world.split.has(card.question) ? 'maybe' : 'reps'] += 1; };
   /** Je Runde und Begriff zählt eine Bewertung. Ändert sich das Ziel bis zum Ende der Runde, ist beides erlaubt. */
   const noteRating = (concept) => {
     noteNew(); const round = openRound(); if (!round.counts || concept in round.targets) return;
     const id = targetOf(concept, round); round.targets[concept] = id; round.rated.add(id);
-    if (u.book.cards[id]) countOne(u.book.cards[id]);
+    if (u.book.cards[id]) u.book.cards[id].reps += 1;
   };
   const compareTargets = (p) => {
     noteNew();
     for (const [concept, id] of Object.entries(p.round?.targets ?? {})) {
       const now = targetOf(concept, p.round); if (now === id) continue;
-      if (u.book.cards[id] && !world.split.has(u.book.cards[id].question)) { u.book.cards[id].reps -= 1; u.book.cards[id].maybe += 1; }
+      if (u.book.cards[id]) { u.book.cards[id].reps -= 1; u.book.cards[id].maybe += 1; }
       if (u.book.cards[now]) u.book.cards[now].maybe += 1;
       p.round.targets[concept] = null; // ab jetzt nur noch „vielleicht“
     }
@@ -232,7 +231,7 @@ export function createUser(world, server) {
     async lernen({ b }) { await startBlock(b); },
     async karte({ q, b, nochmal }) {
       if (!await startBlock(b)) return;
-      if (nochmal && at.check()) { openRound(); await tap('Karten nochmal ansehen'); }
+      if (nochmal && at.check() && has('Karten nochmal ansehen')) { openRound(true); await tap('Karten nochmal ansehen'); }
       if (at.cards()) await oneCard(q);
     },
     async fragen({ b, weiter }) {
@@ -259,7 +258,7 @@ export function createUser(world, server) {
         if (!card || !face) return;
         s().press(face); await wait(400);
         const button = s().find(new RegExp(`^${REVIEWS[q]}`)).at(-1); if (!button) return;
-        if (left > 0) countOne(card);
+        if (left > 0) card.reps += 1;
         await press(button, 500);
       }
     },
@@ -283,8 +282,8 @@ export function createUser(world, server) {
       if (left > 0 && sub) sub.result = { Gut: 'gut', Ausreichend: 'ausreichend' }[note];
       await tap('Weiter lernen');
     },
-    /** Seite neu laden. `crash`: ohne dass die Seite sich verabschieden kann (Absturz, vom System beendet). */
-    async neuladen({ crash }) { load({ crash }); u.taps += 1; await wait(world.rand() < 0.5 ? 60 : 2500); },
+    /** Seite neu laden. `crash`: ohne dass die Seite sich verabschieden kann (Absturz, vom System beendet). `kurz`: gleich weitertippen. */
+    async neuladen({ crash, kurz }) { load({ crash }); u.taps += 1; await wait(kurz || world.rand() < 0.5 ? 60 : 2500); },
     /** Zweiten Tab öffnen (`hinten`: im Hintergrund) oder zwischen beiden wechseln. */
     async tab({ i, hinten = world.rand() < 0.2 }) {
       u.taps += 1;
@@ -321,12 +320,16 @@ export function createUser(world, server) {
       u.book = newBook(); u.planned = {}; u.touched = {}; u.taps += 1;
       if (!knopf) { world.store.clear(); world.idb.clear(); world.owner = null; openTab(); await wait(2500); }
     },
-    async speicher({ mode }) {
+    /** `neu`: Der Speicher ändert sich zwischen zwei Seitenaufrufen, nicht mitten in einem. `kurz`: Dort geht es weiter, bevor feststeht, was mit IndexedDB ist. */
+    async speicher({ mode, neu, kurz }) {
       if (world.locked) return;
       if (mode === 'gesperrt') { if (u.nextSubject > 1 || world.store.size) return; world.locked = true; world.net.idb = 'gesperrt'; world.net.local = 'gesperrt'; load(); await wait(2500); return; }
-      world.net.idb = mode === 'lesefehler' || mode === 'haengt' ? mode : 'ok'; world.net.local = mode === 'voll' ? mode : 'ok'; u.taps += 1;
+      if (neu) u.front.unload();
+      const noStore = !neu && page().idbFailed && !page().idbRead; // diese Seite konnte IndexedDB nicht lesen und schreibt deshalb auch nicht hinein
+      world.net.idb = ['lesefehler', 'haengt', 'traege'].includes(mode) ? mode : 'ok'; world.net.local = mode === 'voll' ? mode : 'ok'; u.taps += 1;
       if (mode === 'voll') world.localFailed = true;
-      if (mode === 'voll' && world.store.has('lumo_idb_unread')) world.locked = true; // beide Speicher fallen aus: Nichts kann bleiben, die App sagt es
+      if (neu) { load(); await wait(kurz ? 60 : mode === 'haengt' || mode === 'traege' ? 6000 : 2500); return; }
+      if (mode === 'voll' && noStore) world.locked = true; // beide Speicher fallen aus: Nichts kann bleiben, die App sagt es
     },
     async einstieg() { if (await settings() && await tap(/^Onboarding neu starten/)) await tap('Ja, zurücksetzen'); },
     async backup() {
@@ -466,7 +469,35 @@ function withWrongClock(seed, options) {
   if (r() < 0.15) { const at = Math.floor(r() * (list.length + 1)); put(at, 'neuladen', {}); put(at, 'speicher', { mode: 'haengt' }); }
   return list;
 }
+/**
+ * Startwerte ab hier: Die beiden Speicher des Geräts fallen nacheinander aus, und dazwischen lernt jemand weiter. Ist localStorage voll,
+ * steht der neueste Stand nur in IndexedDB; ist die danach nicht lesbar oder träge, geht es mit dem älteren weiter. Manchmal geht
+ * dazu die Uhr falsch.
+ */
+export const STORAGE_FROM = 4e6;
+function withStorageLoss(seed, { without = [] } = {}) {
+  const r = prng(seed); const chance = (p) => r() < p; const int = (n) => Math.floor(r() * n);
+  const list = []; const add = (op, params = {}) => list.push({ op, seed: Math.floor(r() * 1e9), ...params, ...(chance(0.05) ? { cut: 1 + int(9) } : {}) });
+  add('einwilligung', { an: chance(0.5) }); add('fach', { m: 1, n: 1 + int(2), then: 'ansehen' }); add('pruefen', { b: 0, qs: [2, int(4)], unsicher: true });
+  if (chance(0.3)) { add('fach', { m: 1 + int(2), n: 1, then: 'ansehen' }); add('pruefen', { b: 0, qs: [2], unsicher: true }); }
+  add('warten', { ms: 20000 });
+  const actions = {
+    karteikarten: () => ({ n: 1 + int(4), q: int(4) }), karte: () => ({ q: int(4), b: 0 }), pruefen: () => ({ b: int(2), qs: [2, int(4)], unsicher: chance(0.6) }), pause: () => ({}), fragen: () => ({ b: 0, weiter: false }),
+    neuladen: () => ({ crash: chance(0.5), ...(chance(0.5) ? { kurz: true } : {}) }), tab: () => ({ i: int(2), hinten: chance(0.2) }), karteLoeschen: () => ({}), wechseln: () => ({ i: int(3) }), fachLoeschen: () => ({ i: int(3) }),
+    warten: () => ({ ms: pick(r, [50, 350, 900, 2100, 6000]) }), uhr: () => ({ ms: chance(0.3) ? 0 : pick(r, CLOCKS) }), netz: () => ({ mode: pick(r, ['ok', 'langsam', 'offline']) }), backup: () => ({}), importieren: () => ({ form: 'neu' }),
+  };
+  const weights = { karteikarten: 26, karte: 22, pruefen: 8, pause: 8, fragen: 4, neuladen: 10, tab: 14, karteLoeschen: 3, wechseln: 2, fachLoeschen: 1, warten: 4, uhr: 2, netz: 2, backup: 1, importieren: 1 };
+  const total = Object.values(weights).reduce((a, b) => a + b, 0);
+  const parts = 2 + int(4); let mode = 'ok';
+  for (let i = 0; i < parts; i += 1) {
+    mode = pick(r, { ok: ['voll', 'voll', 'voll', 'lesefehler', 'traege'], voll: ['lesefehler', 'lesefehler', 'haengt', 'traege', 'voll'] }[mode] ?? ['voll', 'ok', 'lesefehler', 'traege', 'haengt']);
+    add('speicher', { mode, ...(chance(i > 0 ? 0.7 : 0.3) ? { neu: true, ...(chance(0.4) ? { kurz: true } : {}) } : {}) });
+    for (let n = 1 + int(3); n > 0; n -= 1) { let x = r() * total; const op = Object.keys(weights).find((name) => (x -= weights[name]) < 0); add(op, actions[op]()); }
+  }
+  return list.filter((x) => !without.includes(x.op));
+}
 export function randomSteps(seed, { without = [] } = {}) {
+  if (seed >= STORAGE_FROM) return withStorageLoss(seed, { without });
   if (seed >= CLOCK_FROM) return withWrongClock(seed, { without });
   const r = prng(seed); const step = (op, params = {}) => ({ op, seed: Math.floor(r() * 1e9), ...params });
   const int = (n) => Math.floor(r() * n); const chance = (p) => r() < p;

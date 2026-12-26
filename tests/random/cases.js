@@ -14,6 +14,8 @@ const net = (mode) => ({ op: 'netz', mode });
 const reload = { op: 'neuladen' };
 const rate = (q, b = 0) => ({ op: 'karte', q, b });
 const tab = (i) => ({ op: 'tab', hinten: false, ...(i === undefined ? {} : { i }) }); // ohne i: zweiten Tab öffnen
+const store = (mode, more) => ({ op: 'speicher', mode, ...more });
+const review = (q) => ({ op: 'karteikarten', n: 3, q }); // alle drei Karten aus withCards
 const clock = (days) => ({ op: 'uhr', ms: days * 864e5 }); // so weit geht die Uhr des Geräts ab jetzt falsch
 const withCards = [subject(1), finish(0), wait(20000)];
 const deleteOnServer = { op: 'stoebern', knoepfe: ['Einstellungen öffnen', /^Serverdaten löschen/, 1000, 'Ja, löschen', 3000] };
@@ -75,6 +77,17 @@ export const CASES = [
   { open: false, part: 7, rule: 'server-ungleich', name: 'Einwilligung und sofort Backup: Der Server wirft einen Teil davon weg', steps: seeded(1, [consent, clock(400), ...withCards, { op: 'backup' }, { op: 'fachLoeschen', i: 0 }, wait(30000), clock(0), { op: 'geraetLeer' }, subject(3), net('langsam'), consent, { op: 'importieren', form: 'neu' }, net('ok'), wait(30000), reload, wait(30000)]) },
   { open: false, part: 7, rule: 'fach-weg', name: 'IndexedDB antwortet nie: Das neue Fach ist beim nächsten Start weg', steps: seeded(1, [subject(1, 2), { op: 'speicher', mode: 'haengt' }, reload, subject(2), wait(6000)]) },
   { open: false, part: 7, rule: 'block-offen', also: ['fach-zurueck', 'zaehler', 'karte-weg', 'block-veraendert'], name: 'IndexedDB antwortet beim Einspielen eines Backups nicht: Die App wartet für immer und speichert nichts mehr', steps: seeded(1, [subject(1, 2), { op: 'backup' }, finish(0), { op: 'speicher', mode: 'haengt' }, { op: 'importieren', form: 'neu' }, finish(1)]) },
+  // … oder beide Speicher fallen nacheinander aus: Erst steht der neueste Stand nur in IndexedDB, dann lernt eine Seite ohne ihn weiter.
+  { open: false, part: 7, rule: 'bewertung-verloren', name: 'localStorage voll, dann IndexedDB nicht lesbar: dieselbe Karteikarte in beiden Hälften bewertet', steps: seeded(1, [...withCards, store('voll'), review(2), store('lesefehler', { neu: true }), review(2), store('ok'), reload]) },
+  { open: false, part: 7, rule: 'bewertung-verloren', name: 'dasselbe mit Lernkarten: In jeder Hälfte eine Runde, die zweite endet mit einem Absturz', steps: seeded(1, [...withCards, store('voll'), rate(2), { op: 'pause' }, store('lesefehler', { neu: true }), rate(3), { op: 'neuladen', crash: true }, store('ok'), reload]) },
+  { open: false, part: 7, rule: 'bewertung-verloren', name: 'dasselbe, aber die Seite ist wieder zu, bevor feststeht, dass IndexedDB nicht antwortet', steps: seeded(1, [...withCards, store('voll'), review(2), store('haengt'), { op: 'neuladen', kurz: true }, { ...review(2), n: 1 }, store('ok', { neu: true })]) },
+  { open: false, part: 7, rule: 'bewertung-verloren', name: 'dasselbe zweimal hintereinander, dazwischen ist localStorage weiter voll', steps: seeded(1, [...withCards, store('voll'), review(2), store('lesefehler', { neu: true }), review(2), store('voll', { neu: true }), review(2), store('lesefehler', { neu: true }), review(2), store('ok'), reload]) },
+  { open: false, part: 7, rule: 'bewertung-doppelt', also: ['bewertung-verloren'], name: 'Eine offene Runde steht in beiden Speichern, und jede Hälfte holt sie nach: Sie zählt einmal', steps: seeded(1, [...withCards, rate(2), store('voll'), { op: 'pause' }, store('lesefehler', { neu: true }), review(1), store('ok'), reload]) },
+  { open: false, part: 7, rule: 'bewertung-doppelt', name: 'Zwei Tabs, beide ohne IndexedDB: Der zweite holt die offene Runde nach, dann geht sie im ersten weiter', steps: seeded(1, [...withCards, store('haengt', { neu: true }), rate(1), tab(), wait(6000), tab(0), { op: 'pause' }, store('ok'), reload]) },
+  { open: false, part: 7, rule: 'bewertung-doppelt', name: 'dasselbe, aber der zweite Tab kann IndexedDB wieder lesen und führt zusammen', steps: seeded(1, [...withCards, store('lesefehler', { neu: true }), rate(1), store('ok'), tab(), wait(6000), tab(0), { op: 'pause' }, wait(3000)]) },
+  { open: false, part: 7, rule: 'bewertung-verloren', name: 'Zweimal ohne IndexedDB, dazwischen mitten in der Runde neu geladen: Die Karte ist schon wiederholt, bevor die Runde nachgeholt ist', steps: seeded(1, [...withCards, store('lesefehler', { neu: true }), rate(1), store('haengt', { neu: true, kurz: true }), review(2)]) },
+  { open: false, part: 7, rule: 'bewertung-verloren', name: 'Mitten in der Runde neu geladen, IndexedDB antwortet langsam: Auch da ist die Karte vorher wiederholt', steps: seeded(4, [...withCards, rate(1), store('traege', { neu: true, kurz: true }), review(2)]) },
+  { open: false, part: 7, rule: 'block-offen', also: ['fortschritt-fremd'], name: 'Der neueste Stand steht nur in IndexedDB, dort ist ein anderes Fach offen, und sie antwortet erst mitten in der Sitzung', steps: seeded(1, [subject(1, 2), subject(2, 2), wait(20000), store('voll'), { op: 'wechseln', i: 0 }, store('traege', { neu: true, kurz: true }), finish(0)]) },
   { open: false, part: 7, rule: 'ohne-einwilligung', name: '„Serverdaten löschen“ bei „Nur lokal“: Der Server legt dafür einen Nutzer an und setzt ein Cookie', steps: seeded(1, [{ op: 'einwilligung', an: false }, subject(1), deleteOnServer]) },
 ].map((c) => ({ open: true, ...c }));
 

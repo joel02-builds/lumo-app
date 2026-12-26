@@ -6,7 +6,7 @@ import { CONSENT } from './browser.js';
 import { numberOf, repsOf, TAKE_OVER } from './steps.js';
 
 /** Felder, die absichtlich nur auf einer Seite stehen: Zähler, Serie und Nummer der Sicherung gehören dem Server, offene Bewertungen dem Gerät. */
-const ONE_SIDED = ['blocksAnalyzedTotal', 'streak', 'pendingRounds', '_seq', '_migratedAt', '_sync', '_newerThanLs'];
+const ONE_SIDED = ['blocksAnalyzedTotal', 'streak', 'pendingRounds', '_seq', '_migratedAt', '_sync', '_newerThanLs', '_counted'];
 const sorted = (v) => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v);
 const comparable = (p) => sorted(Object.fromEntries(Object.entries(p ?? {}).filter(([k, v]) => !ONE_SIDED.includes(k) && v != null && v !== ''))); // leer ist leer
 /** Namen der Felder, in denen sich zwei Stände unterscheiden ('' = gleich). */
@@ -107,7 +107,8 @@ export function check(u, { final = false } = {}) {
   if (idb) add('geraet-uneins', `IndexedDB und localStorage: ${idb}`);
   const states = server.states();
   if (p.pendingRounds) add('bewertung-verloren', 'Eine Kartenrunde ist noch offen, obwohl keine Seite mehr läuft');
-  if (states.some((x) => x && 'pendingRounds' in x)) add('server-ungleich', 'Offene Bewertungen liegen auf dem Server');
+  if (world.store.has('lumo_idb_unread')) add('geraet-uneins', 'Es wird noch Buch geführt, obwohl beide Speicher gelesen sind');
+  if (states.some((x) => x && ['pendingRounds', '_newerThanLs', '_counted'].some((k) => k in x))) add('server-ungleich', 'Auf dem Server liegt etwas, das nur das Gerät angeht');
   if (world.store.get(CONSENT) === 'accepted') {
     const other = states.length === 1 ? differing(comparable(states[0]), mine) : `${states.length} Stände auf dem Server`;
     if (other) add('server-ungleich', other);

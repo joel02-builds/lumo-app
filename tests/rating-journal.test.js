@@ -163,6 +163,14 @@ describe('RJ-04 nachgeholte Runde', () => {
     assert.equal(reps(left(since(later, 4)), 'k1'), 4); assert.equal(reps(left(since('2031-01-01T00:00:00.000Z', 3)), 'k1'), 4);
     assert.equal(reps(left(withoutCount(since(later, 3))), 'k1'), 3); assert.equal(reps(left(withoutCount(since('2031-01-01T00:00:00.000Z', 3))), 'k1'), 4);
   });
+  it('als Karteikarte wiederholt, bevor die alte Runde nachgeholt ist: Beides zählt, und die Runde trotzdem nie zweimal', () => {
+    const review = (s, id) => { const c = s.flashcards.find((x) => x.id === id); return appReducer(s, { type: 'UPDATE_FLASHCARD', payload: { id, updates: calculateNextReview(c, 0), quality: 0 } }); }; // „Keine Ahnung“: gemeistert wäre sie kein Ziel mehr
+    const open = reloaded(rate(rate(session([card('k1', 'A'), card('k2', 'B')]), 'r1', 'A', 2, NOW - 60_000), 'r1', 'B', 2, NOW - 50_000));
+    const early = review(review(open, 'k1'), 'k1'); assert.deepEqual([reps(early, 'k1'), reps(early, 'k2')], [5, 3]);
+    const all = left(early); assert.deepEqual([reps(all, 'k1'), reps(all, 'k2'), all.pendingRounds], [6, 4, []]);
+    const again = left({ ...all, pendingRounds: early.pendingRounds }); assert.deepEqual([reps(again, 'k1'), reps(again, 'k2')], [6, 4], 'ein anderer Tab hat sie nachgeholt');
+    const old = review(withoutCount(open), 'k1'); assert.equal(json(old.pendingRounds), json(withoutCount(open).pendingRounds), 'Runden ohne die Angabe bleiben, wie sie sind');
+  });
   it('Karte erst nach dem Tipp entstanden (beim Abschluss des Blocks): bleibt unbewertet wie bisher', () => {
     const fresh = card('neu', 'A', { fsrs: undefined, status: 'new', lastReview: undefined, createdAt: new Date(NOW - 1000).toISOString() });
     const open = { ...reloaded(rate(session([]), 'r1', 'A', 2, NOW - 60_000)), flashcards: [fresh] };

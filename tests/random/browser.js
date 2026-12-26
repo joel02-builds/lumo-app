@@ -56,7 +56,7 @@ export function prng(seed) {
 export const CONSENT = 'lumo_cookie_consent';
 const ACTIVE_TAB = 'lumo_active_tab';
 /** Daten des Nutzers: Die schreibt nur der Tab, der zuletzt übernommen hat. */
-const USER_DATA = /^lumo_(project|project_rev|idb_behind|notes|note_.*|streak|sync_replace|sync_sent|import_pending)$/;
+const USER_DATA = /^lumo_(project|project_rev|idb_behind|idb_unread|notes|note_.*|streak|sync_replace|sync_sent|import_pending)$/;
 const isState = (path) => path.startsWith('/api/state');
 
 /** `speech`: was `window` an Sprachausgabe und Spracheingabe hat; Vorgabe ist ein Browser, der vorlesen kann. */
@@ -64,10 +64,9 @@ const SPEECH = { speechSynthesis: { cancel() {}, speak() {}, getVoices: () => []
 export function createWorld({ app, server, startAt, speech = SPEECH }) {
   const world = {
     now: startAt, rand: prng(1), problems: [], requests: [],
-    net: { mode: 'ok', idb: 'ok', local: 'ok' }, // ok | langsam | offline | 429 ; ok | lesefehler | haengt (antwortet nie) | gesperrt ; localStorage ok | voll | gesperrt
+    net: { mode: 'ok', idb: 'ok', local: 'ok' }, // ok | langsam | offline | 429 ; ok | lesefehler | haengt (antwortet nie) | traege (erst nach Sekunden) | gesperrt ; localStorage ok | voll | gesperrt
     tabs: [], store: new Map(), idb: new Map(), cookie: null, downloads: [], writes: 0, localFailed: false, locked: false, answers: {},
     localIsNewest: true, // falsch: localStorage war voll, und der neueste Stand steht seitdem nur in IndexedDB
-    split: new Set(),    // Karten, von denen es gerade zwei Stände gibt (siehe loadPage)
     skew: 0, clockMoved: false, // so weit geht die Uhr des Geräts falsch (ms); die Zeit selbst vergeht richtig
     front: null, owner: null, // der Tab, den man sieht, und die Seite, die zuletzt „ich bin aktiv“ geschrieben hat
   };
@@ -132,10 +131,12 @@ export function createWorld({ app, server, startAt, speech = SPEECH }) {
       ownKeys: () => (locked(), [...map.keys()]), getOwnPropertyDescriptor: (o, k) => (map.has(k) ? { enumerable: true, configurable: true, value: map.get(k) } : undefined),
     });
   };
+  let idbReady = 0; // Eine träge Datenbank antwortet trotzdem in der Reihenfolge der Anfragen
+  const idbDelay = () => { if (world.net.idb !== 'traege') return between(1, 6); idbReady = Math.max(idbReady, world.now + between(600, 1800)); return idbReady - world.now; };
   const idbFor = (page) => {
     // Ein schon abgeschicktes Schreiben kann das Schließen der Seite überleben oder nicht.
     const request = (work, { write = false } = {}) => {
-      const req = {}; if (world.net.idb === 'haengt') return req; const survives = write && world.rand() < 0.5;
+      const req = {}; if (world.net.idb === 'haengt') { page.idbFailed = true; return req; } const survives = write && world.rand() < 0.5;
       later(null, () => {
         if (page.dead && !survives) return;
         let ok = true; let result;
@@ -143,11 +144,11 @@ export function createWorld({ app, server, startAt, speech = SPEECH }) {
         if (page.dead) return;
         req.result = result;
         try { (ok ? req.onsuccess : req.onerror)?.({ target: req }); } catch (err) { page.window.reportError(err); }
-      }, between(1, 6));
+      }, idbDelay());
       return req;
     };
     const store = {
-      get: (k) => request(() => { if (world.net.idb === 'lesefehler') throw new Error('IDB: UnknownError'); const v = world.idb.get(k); return v === undefined ? undefined : JSON.parse(v); }),
+      get: (k) => request(() => { if (world.net.idb === 'lesefehler') { page.idbFailed = true; throw new Error('IDB: UnknownError'); } page.idbRead = true; const v = world.idb.get(k); return v === undefined ? undefined : JSON.parse(v); }),
       put: (v, k) => { writing(page, 'IndexedDB'); const text = JSON.stringify(v); return request(() => { world.idb.set(k, text); }, { write: true }); },
       delete: (k) => { writing(page, 'IndexedDB (löschen)'); return request(() => { world.idb.delete(k); }, { write: true }); },
     };
@@ -199,18 +200,7 @@ export function createWorld({ app, server, startAt, speech = SPEECH }) {
 
   // ── Seite und Tab ─────────────────────────────────────────────────────────────────────────────────────────────
   const channels = new Set();
-  /**
-   * Fallen beide Speicher nacheinander aus (localStorage voll, danach IndexedDB beim Start nicht lesbar), lernt die Seite mit dem
-   * älteren Stand weiter, und der nächste Start führt beide zusammen. Von einer Karte, die in beiden Hälften bewertet wurde, bleibt
-   * dann nur die weitere: Das sagt keine App besser, also zählen diese Karten hier als „vielleicht“.
-   */
-  const splitCards = () => {
-    if (world.localIsNewest || !['lesefehler', 'haengt'].includes(world.net.idb)) return new Set();
-    const [old, latest] = [world.store.get('lumo_project'), world.idb.get('lumo_v2')].map((text) => new Map((JSON.parse(text ?? 'null')?.flashcards ?? []).map((c) => [c?.question, JSON.stringify(c)])));
-    return new Set([...old.keys(), ...latest.keys()].filter((question) => old.get(question) !== latest.get(question)));
-  };
   function loadPage(tab) {
-    world.split = splitCards();
     const page = { tab, dead: false, deletesAsked: 0 }; // deletesAsked: so oft „Serverdaten wirklich löschen?“ bestätigt, ohne dass die Anfrage schon hinausging
     const session = tab.session;
     const base = {
