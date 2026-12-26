@@ -188,6 +188,16 @@ describe('UH-06 wiederholter Block', () => {
       const ahead = { ...saved(old), sessionsTotal: 5 }; assert.deepEqual(result(mergeStates(saved(next), ahead)), ['sicher', ['neu']], `${where}, der alte Stand ist sonst weiter`);
     }
   }));
+  it('Daten einer älteren App-Version: Vorne steht das neue Ergebnis mit dem früheren Datum, in der Fächerliste noch das alte mit dem späteren. Der Abgleich dreht das nicht um', () => quiet(() => {
+    const entry = { ...subject('p-a', []), blocks: [{ ...block(1, 'Zelle'), confidence: 'unsicher', goodPoints: ['alt'], completedAt: iso(NOW + 3 * DAY) }] };
+    const old = { ...saved(work(NOW)), projects: [entry] }; old.blocks = [{ ...old.blocks[0], confidence: 'sicher', goodPoints: ['neu'], completedAt: iso(NOW - 400 * DAY) }];
+    const elsewhere = { ...old, activeProjectId: 'p-b', projectName: 'Chemie', blocks: [block(1, 'Atom')], projects: [{ ...entry, blocks: old.blocks }, subject('p-b', [block(1, 'Atom')])] }; // dort ist inzwischen ein anderes Fach offen
+    for (const [name, other] of [['derselbe Stand', old], ['mehr Sitzungen', { ...old, sessionsTotal: 7 }], ['weniger Sitzungen', { ...old, sessionsTotal: 0 }]]) {
+      assert.deepEqual(result(mergeStates(old, wire(other))), ['sicher', ['neu']], name); assert.deepEqual(result(mergeStates(wire(other), old)), ['sicher', ['neu']], name);
+    }
+    const bio = (s) => (s.activeProjectId === 'p-a' ? s : s.projects.find((p) => p.id === 'p-a'));
+    for (const both of [[old, elsewhere], [elsewhere, old]]) assert.deepEqual(result(bio(mergeStates(...both))), ['sicher', ['neu']], 'hier und dort ist ein anderes Fach offen');
+  }));
   it('Uhr richtig: Es gilt genau die Uhrzeit von jetzt. Zweimal gemeldet oder ein kaputtes Datum davor stört nicht', () => {
     setClock(NOW); const once = finish(work(NOW - DAY)); assert.equal(once.blocks[0].completedAt, iso(NOW)); assert.equal(once.sessionsTotal, 1);
     assert.deepEqual(result(finish(once)), ['sicher', ['neu']]);

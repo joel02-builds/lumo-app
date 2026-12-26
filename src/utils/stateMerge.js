@@ -88,8 +88,17 @@ const workAsProject = (s) => ({
 
 const workOf = (s) => ({ id: s?.activeProjectId || '', name: s?.projectName || '', blocks: list(s?.blocks), exam: s, toProject: () => workAsProject(s) });
 const savedOf = (p) => ({ id: p.id || '', name: p.topic || '', blocks: list(p.blocks), exam: p, toProject: () => p });
-/** Alle Fächer eines Stands, zuerst der Arbeitsstand. Er und seine gespeicherte Kopie tragen dieselbe Nummer. */
-const subjectsOf = (s) => [workOf(s), ...list(s?.projects).map(savedOf)].filter((subject) => subject.blocks.length > 0);
+/**
+ * Alle Fächer eines Stands, zuerst der Arbeitsstand. Er und seine gespeicherte Kopie tragen dieselbe Nummer, und die Kopie ist nie die
+ * neuere. Ist ein Block in beiden erledigt, gilt deshalb das Ergebnis aus dem Arbeitsstand: In Daten älterer App-Versionen kann es das
+ * frühere Datum tragen (falsche Geräteuhr), dann käme beim Abgleich das alte Ergebnis zurück.
+ */
+function subjectsOf(s) {
+  const work = workOf(s);
+  const done = new Map(work.id ? work.blocks.filter(isDone).map((b) => [blockKey(b), b]) : []);
+  const saved = list(s?.projects).map(savedOf).map((p) => (p.id === work.id && done.size > 0 ? { ...p, blocks: p.blocks.map((b) => (isDone(b) && done.get(blockKey(b))) || b) } : p));
+  return [work, ...saved].filter((subject) => subject.blocks.length > 0);
+}
 
 /**
  * Welche Fächer der anderen Seite (`others`) sind dasselbe wie `subject` von dieser Seite (`own`)? Gleiche Nummer und
