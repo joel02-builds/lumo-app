@@ -325,11 +325,9 @@ export function createUser(world, server) {
       if (world.locked) return;
       if (mode === 'gesperrt') { if (u.nextSubject > 1 || world.store.size) return; world.locked = true; world.net.idb = 'gesperrt'; world.net.local = 'gesperrt'; load(); await wait(2500); return; }
       if (neu) u.front.unload();
-      const noStore = !neu && page().idbFailed && !page().idbRead; // diese Seite konnte IndexedDB nicht lesen und schreibt deshalb auch nicht hinein
       world.net.idb = ['lesefehler', 'haengt', 'traege'].includes(mode) ? mode : 'ok'; world.net.local = mode === 'voll' ? mode : 'ok'; u.taps += 1;
       if (mode === 'voll') world.localFailed = true;
-      if (neu) { load(); await wait(kurz ? 60 : mode === 'haengt' || mode === 'traege' ? 6000 : 2500); return; }
-      if (mode === 'voll' && noStore) world.locked = true; // beide Speicher fallen aus: Nichts kann bleiben, die App sagt es
+      if (neu) { load(); await wait(kurz ? 60 : mode === 'haengt' || mode === 'traege' ? 6000 : 2500); }
     },
     async einstieg() { if (await settings() && await tap(/^Onboarding neu starten/)) await tap('Ja, zurücksetzen'); },
     async backup() {

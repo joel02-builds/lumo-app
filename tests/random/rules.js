@@ -31,6 +31,8 @@ const forward = (before, now) => {
   return isAt && (!wasAt || isAt > wasAt) ? is === 'completed' : isAt === wasAt && (RANK[is] > RANK[was] || (is === was && Boolean(done)));
 };
 const LATE_MS = 60_000;
+export const SAVE_MS = 9_000; // spätestens dann ist gespeichert oder steht fest, dass es nicht geht: IndexedDB beim Lesen und beim Schreiben je 4 s
+const NO_STORE = /Lumo kann gerade nichts auf diesem Gerät speichern/; // StorageBlockedNotice.jsx, einmal je Seitenaufruf
 const MAX_WRITES_PER_STEP = 400; // mehr als das schafft kein Mensch: Dann schreibt die App im Kreis
 
 export function check(u, { final = false } = {}) {
@@ -42,10 +44,13 @@ export function check(u, { final = false } = {}) {
   if (world.owner && !page.dead && !app && screen.has(TAKE_OVER) === (world.owner === page)) add('stumm', world.owner === page ? 'Hinweis, obwohl dieser Tab aktiv ist' : 'Dieser Tab sichert nichts mehr und sagt es nicht');
   if (world.writes > (final ? 20 : MAX_WRITES_PER_STEP)) add('schleife', `${world.writes} Schreibvorgänge`);
   if (final && world.requests.filter((r) => r.path.startsWith('/api/state')).length > 6) add('schleife', 'Abgleich mit dem Server hört nicht auf');
+  // Der neueste Stand steht nirgends, weil beide Speicher ausgefallen sind: Dann muss die App es sagen.
+  if (NO_STORE.test(page.document.body.textContent)) page.told = true;
+  if (page.unsaved && !page.dead && world.owner === page && world.now - page.unsaved.since > SAVE_MS && !page.told) add('stumm', 'Der neueste Stand steht nirgends, und die App sagt es nicht');
   // Bei gesperrtem Speicher kann nichts bleiben: Dann zählt nur, dass die App bedienbar ist.
   // War localStorage voll, kommt der neueste Stand erst verzögert in IndexedDB an; geprüft wird dann am Ende.
   if (world.locked) return out;
-  if (world.localFailed && !final) { for (const key of Object.keys(u.touched)) delete seen.blocks[key]; return out; }
+  if ((world.localFailed || page.unsaved) && !final) { for (const key of Object.keys(u.touched)) delete seen.blocks[key]; return out; }
 
   const p = world.local() ?? {};
   const found = {};

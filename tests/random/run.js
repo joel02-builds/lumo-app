@@ -10,7 +10,7 @@ import { availableParallelism } from 'node:os';
 import { buildApp, createWorld, prng } from './browser.js';
 import { startServer } from './server.js';
 import { createUser, randomSteps } from './steps.js';
-import { check } from './rules.js';
+import { check, SAVE_MS } from './rules.js';
 
 process.env.TZ = 'Europe/Berlin';
 const START = Date.UTC(2027, 0, 11, 8, 30); // fester Tag, damit jeder Lauf gleich bleibt
@@ -38,6 +38,7 @@ export async function createTester({ root, oldRoot, patch, server: shared } = {}
         const list = check(u); collect(list, i);
         trace?.({ i, step, screen: u.front.screen.text().replace(/^Zum Inhalt springen(lumo)?/, '').slice(0, 90), list, u });
       }
+      if (u.front.page.unsaved) { await world.advance(SAVE_MS + 500); collect(check(u), 'Ende'); } // Zeit für den Hinweis der App
       // Am Ende wird alles wieder normal: Netz da, alle Tabs zu Ende, Browser zu, neu geöffnet.
       world.rand = prng(7); world.net = { mode: 'ok', idb: 'ok', local: 'ok' }; server.ai.mode = 'ok';
       for (const tab of [...world.tabs]) { tab.focus(); await world.advance(3000); }

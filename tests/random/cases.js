@@ -126,6 +126,8 @@ export const FAULTS = [
   { rules: ['zwei-schreiber', 'stumm'], steps: seeded(1, [...withCards, tab(), tab(0), { op: 'karteikarten', n: 1, q: 2 }]),
     patch: [['src/utils/storage.js', 'const mayWrite = () => !writesBlocked && isActiveTab();', 'const mayWrite = () => !writesBlocked;'],
       ['src/App.jsx', 'if (!isActiveTab()) return; // Nach „Hier weitermachen“', '// Nach „Hier weitermachen“'], ['src/App.jsx', 'useEffect(() => watchActiveTab(setTabActive), []);', '']] },
+  { rules: ['stumm'], steps: seeded(1, [...withCards, store('lesefehler', { neu: true }), store('voll'), review(2)]), // beide Speicher ausgefallen, ohne den Hinweis
+    patch: [['src/App.jsx', '            setStorageBlocked(true);', '']] },
   { rules: ['server-ungleich'], steps: consentToo,
     patch: [['src/utils/syncController.js', 'timer = setTimeout(flush, debounceMs);', '']] },
   { rules: ['server-nach-loeschen'], steps: seeded(1, [consent, subject(1), wait(6000), { op: 'einwilligung', an: false }]),

@@ -102,6 +102,11 @@ export function createWorld({ app, server, startAt, speech = SPEECH }) {
     static now() { return Math.floor(world.now + world.skew); }
   };
 
+  /** Beide Speicher sind ausgefallen, und die Seite mit dem neuesten Stand geht zu oder wird abgelöst: Er ist weg, das kann keine App verhindern. */
+  const lose = (page) => { if (page?.unsaved && page.idbFailed) world.locked = true; };
+  /** Steht dieser Stand in IndexedDB? saveProjectAsync hängt dort nur Merker an. */
+  const holds = (stored, text) => Boolean(stored && text) && stored.startsWith(text.slice(0, -1));
+
   // ── Gemeinsamer Speicher ──────────────────────────────────────────────────────────────────────────────────────
   const storageFor = (page, map, shared) => {
     const tell = (key, oldValue, newValue) => {
@@ -112,10 +117,13 @@ export function createWorld({ app, server, startAt, speech = SPEECH }) {
       getItem: (k) => map.get(String(k)) ?? null,
       setItem: (k, v) => {
         if (page.dead) return;
-        const full = shared && world.net.local === 'voll' && String(v).length > 800; if (k === 'lumo_project') world.localIsNewest = !full;
+        const full = shared && world.net.local === 'voll' && String(v).length > 800;
+        if (k === 'lumo_project' && !(full && map.get(k) === String(v))) { // steht er schon genau so dort, schadet der zweite Versuch nicht
+          world.localIsNewest = !full; page.unsaved = full && !holds(world.idb.get('lumo_v2'), String(v)) ? { text: String(v), since: page.unsaved?.since ?? world.now } : null;
+        }
         if (full) throw Object.assign(new Error('Speicher voll'), { name: 'QuotaExceededError' });
         if (k === 'lumo_project') world.writes += 1;
-        if (shared && k === ACTIVE_TAB) world.owner = page; else if (shared && USER_DATA.test(k)) writing(page, k);
+        if (shared && k === ACTIVE_TAB) { if (world.owner !== page) lose(world.owner); world.owner = page; } else if (shared && USER_DATA.test(k)) writing(page, k);
         const old = map.get(String(k)) ?? null; map.set(String(k), String(v)); tell(String(k), old, String(v));
       },
       removeItem: (k) => {
@@ -149,7 +157,10 @@ export function createWorld({ app, server, startAt, speech = SPEECH }) {
     };
     const store = {
       get: (k) => request(() => { if (world.net.idb === 'lesefehler') { page.idbFailed = true; throw new Error('IDB: UnknownError'); } page.idbRead = true; const v = world.idb.get(k); return v === undefined ? undefined : JSON.parse(v); }),
-      put: (v, k) => { writing(page, 'IndexedDB'); const text = JSON.stringify(v); return request(() => { world.idb.set(k, text); }, { write: true }); },
+      put: (v, k) => {
+        writing(page, 'IndexedDB'); const text = JSON.stringify(v);
+        return request(() => { world.idb.set(k, text); if (k === 'lumo_v2' && holds(text, page.unsaved?.text)) page.unsaved = null; }, { write: true });
+      },
       delete: (k) => { writing(page, 'IndexedDB (löschen)'); return request(() => { world.idb.delete(k); }, { write: true }); },
     };
     const db = { objectStoreNames: { contains: () => true }, createObjectStore() {}, close() {}, transaction: () => ({ objectStore: () => store }) };
@@ -253,7 +264,7 @@ export function createWorld({ app, server, startAt, speech = SPEECH }) {
       const { page } = tab;
       if (!page || page.dead) return;
       if (!crash) { page.document.visibilityState = 'hidden'; page.document.dispatchEvent({ type: 'visibilitychange' }); page.window.dispatchEvent({ type: 'pagehide', persisted: false, bubbles: false }); }
-      page.dead = true; timers = timers.filter((t) => t.page !== page);
+      lose(page); page.dead = true; timers = timers.filter((t) => t.page !== page);
     };
     tab.close = (o) => { tab.unload(o); world.tabs.splice(world.tabs.indexOf(tab), 1); };
     /** Tab in den Vordergrund holen. */
