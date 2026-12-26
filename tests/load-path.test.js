@@ -12,6 +12,7 @@
  *   LP-08  Backup einspielen: beide Speicher, auch wenn einer nicht mitmacht
  *   LP-09  IndexedDB antwortet gar nicht: Nach einer kurzen Frist geht es ohne sie weiter, wie bei LP-06
  *   LP-10  Beide Speicher fielen nacheinander aus, dieselbe Karte in beiden Hälften bewertet: Jede Bewertung zählt genau einmal
+ *   LP-11  IndexedDB war beim Start nicht lesbar und geht wieder, dann läuft localStorage voll: Es wird dort gesichert, nichts geht verloren
  */
 import { describe, it, beforeEach, after, mock } from 'node:test';
 import assert from 'node:assert/strict';
@@ -30,7 +31,7 @@ beforeEach(() => {
   ls = new Map(); idb = new Map(); ls.full = false; idb.broken = null;
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, writable: true, value: {
     getItem: (k) => ls.get(k) ?? null, removeItem: (k) => ls.delete(k),
-    setItem(k, v) { if (ls.full) throw new DOMException('voll', 'QuotaExceededError'); ls.set(k, String(v)); },
+    setItem(k, v) { if (ls.full === true || (ls.full === 'nichts Größeres' && String(v).length > (ls.get(k) ?? '').length)) throw new DOMException('voll', 'QuotaExceededError'); ls.set(k, String(v)); },
   } });
   const later = (run) => { const req = {}; setTimeout(() => { req.result = run(); req.onsuccess?.({ target: req }); }, 1); return req; };
   const fail = () => { const req = {}; setTimeout(() => req.onerror?.({ target: { error: new Error('nicht lesbar') } }), 1); return req; };
@@ -604,6 +605,79 @@ describe('LP-10 beide Speicher fielen nacheinander aus: Jede Bewertung zählt ge
       ls.clear(); idb.clear(); idb.broken = null; seed(saved()); await firstHalf((page) => rate(page)); ls.set(KEY, junk);
       let page = await start(); rate(page); const book = ls.get(KEY); page = await start(); assert.equal(ls.get(KEY), book, 'ein weiterer Start lässt es stehen'); await settled(5);
     }
+  });
+
+  describe('LP-11 IndexedDB war beim Start nicht lesbar und geht wieder, dann läuft localStorage voll', () => {
+    /** Diese Seite konnte IndexedDB nicht lesen und lernt mit localStorage weiter. Dann geht IndexedDB wieder, und localStorage ist voll. */
+    async function recovered(how = 'open', before = () => {}) { idb.broken = how; const page = await start(); before(page); await page.saveIdb(); idb.broken = null; ls.full = true; return page; }
+    const saves = async (page, message) => assert.equal(await page.saveIdb(), true, message ?? 'gesichert, also auch kein Hinweis');
+    /** Der nächste Start, localStorage ist noch voll. Danach geht wieder alles. */
+    async function next(reps, id = 'a') { ls.full = true; const page = await start(); assert.equal(repsOf(page, id), reps, 'nächster Start'); await page.saveIdb(); ls.full = false; await settled(reps, id); }
+
+    for (const how of ['open', 'get']) {
+      it(`Karteikarten bewertet, mehrmals gesichert („${how}“)`, async () => {
+        seed(saved()); const page = await recovered(how); rate(page); await saves(page); rate(page, 0); rate(page, 3); await saves(page); await saves(page); await next(6);
+      });
+    }
+    it('dieselbe Karte schon in der ersten Hälfte und vor dem vollen Speicher bewertet: alles zählt einmal', async () => {
+      seed(saved()); await firstHalf((page) => rate(page)); const page = await recovered('open', (early) => rate(early));
+      rate(page); await saves(page); assert.equal(repsOf(page), 5, 'die Seite selbst lernt mit ihrem Stand weiter'); rate(page); await saves(page); await next(7);
+    });
+    it('eine Runde: mitten darin geschlossen, zu Ende gebracht, und zwischen zwei Sicherungen weitergetippt', async () => {
+      for (const how of ['offen', 'zu Ende', 'dazwischen gesichert']) {
+        ls.clear(); idb.clear(); ls.full = false; seed(learning()); await firstHalf((page) => rate(page)); const page = await recovered();
+        const r = `${how === 'offen' ? 'frühere-Seite-' : ''}${inSession(page)}`; tap(page, r, 1); if (how !== 'zu Ende') await saves(page); tap(page, r, 3); if (how !== 'offen') finish(page, r); await saves(page); await next(5);
+      }
+    });
+    it('was nur in IndexedDB steht, bleibt dort; was hier neu ist oder gelöscht wird, kommt dazu', async () => {
+      seed(learning()); await firstHalf((page) => page.dispatch({ type: 'ADD_FLASHCARDS', payload: [{ id: 'neu', blockId: 1, blockTitle: 'A1', concept: 'Neu', question: 'Nur dort?', answer: 'x' }] }));
+      assert.equal(idb.get('lumo_v2').flashcards.length, 4); const page = await recovered();
+      page.dispatch({ type: 'REMOVE_FLASHCARD', payload: 'a' }); page.dispatch({ type: 'BLOCK_FINISHED', blockId: 1, status: 'sicher' }); await saves(page); ls.full = false;
+      for (let i = 0; i < 2; i += 1) { const later = await start(); assert.deepEqual([later.state.flashcards.map((c) => c.question), later.state.sessionsTotal], [['F1-1?', 'q', 'Nur dort?'], 4]); await later.saveIdb(); }
+    });
+    it('localStorage geht wieder, IndexedDB fällt wieder aus: Es zählt weiter alles einmal', async () => {
+      for (const order of [['ls'], ['idb'], ['idb', 'ls'], ['ls', 'idb'], ['ls', 'voll']]) {
+        ls.clear(); idb.clear(); idb.broken = null; ls.full = false; seed(saved()); await firstHalf((page) => rate(page)); const page = await recovered(); rate(page); await saves(page); let reps = 5;
+        for (const what of order) { if (what === 'idb') idb.broken = 'open'; else ls.full = what === 'voll'; rate(page); reps += 1; await page.saveIdb(); }
+        if (ls.full && idb.broken) { idb.broken = null; await saves(page, 'sobald IndexedDB wieder geht'); } // so lange stand es nirgends, die App sagt es
+        await (ls.full ? next : settled)(reps);
+      }
+    });
+    it('beide gehen gerade nicht: Die App erfährt es, und der nächste Versuch holt alles nach', async () => {
+      seed(saved()); const page = await recovered(); idb.broken = 'get'; rate(page); assert.equal(await page.saveIdb(), false); assert.equal(idb.get('lumo_v2').flashcards[0].fsrs.reps, 3);
+      idb.broken = null; await saves(page, 'ohne neue Änderung'); await next(4);
+    });
+    it('eine laufende Runde steht offen in IndexedDB und gilt dort nicht als schon gezählt', async () => {
+      seed(learning()); await firstHalf((page) => rate(page)); const page = await recovered(); const r = inSession(page); tap(page, r, 1); await saves(page);
+      const { pendingRounds: [open], flashcards } = idb.get('lumo_v2'); assert.deepEqual([open.id, open.ratings.Ka.reps, flashcards[0].fsrs.reps], [r, 4, 4]);
+      idb.get('lumo_v2').pendingRounds[0].id = `frühere-Seite-${r}`; await next(5); // Absturz: Für den nächsten Start ist es eine fremde Runde
+    });
+    it('in localStorage passt der Stand noch, aber weder Merker noch Buch: Auch dann geht nichts verloren', async () => {
+      seed(saved()); await firstHalf((page) => rate(page)); ls.full = 'nichts Größeres'; const page = await start();
+      ls.set('lumo_project', ls.get('lumo_project').padEnd(4000)); idb.broken = null; rate(page); assert.equal(JSON.parse(ls.get('lumo_project')).flashcards[0].fsrs.reps, 4); assert.equal(ls.has(KEY), false);
+      await saves(page); await next(5);
+    });
+    it('das Backup enthält beide Hälften', async () => {
+      seed(saved()); await firstHalf((page) => rate(page)); const page = await recovered(); rate(page); await saves(page);
+      for (const full of [true, false]) { ls.full = full; rate(page); const backup = page.store.unsavedProject(); assert.equal(backup.flashcards[0].fsrs.reps, full ? 6 : 7); for (const k of ['_newerThanLs', '_counted']) assert.equal(k in backup, false, k); }
+    });
+    it('Kaputtes in IndexedDB hält die Sicherung nicht auf', async () => {
+      for (const broken of [{}, 'x', 7, [], { flashcards: { a: 1 } }, { flashcards: [null, 5], blocks: 'x', projects: [null], pendingRounds: 3, _counted: 'x', deletions: 5 }]) {
+        ls.clear(); idb.clear(); idb.broken = null; ls.full = false; seed(saved()); const page = await recovered(); idb.set('lumo_v2', broken); rate(page); await saves(page, JSON.stringify(broken)); await next(4);
+      }
+    });
+    it('zwei Sicherungen überholen sich, und währenddessen wird weiter bewertet', async () => {
+      seed(saved()); await firstHalf((page) => rate(page)); const page = await recovered(); rate(page);
+      const first = page.saveIdb(); rate(page); const second = page.saveIdb(); rate(page); await Promise.all([first, second]); await saves(page); await next(7);
+    });
+    it('IndexedDB ist inzwischen leer: Der Stand dieser Seite steht danach dort', async () => {
+      seed(saved()); const page = await recovered(); idb.clear(); rate(page); await saves(page); await next(4);
+    });
+    it('die Uhr wird zwischen Bewertung und Sicherung zurückgestellt: zählt einmal', async () => {
+      seed(saved()); const page = await recovered(); rate(page); const realNow = Date.now;
+      mock.timers.enable({ apis: ['Date'], now: realNow() - 86_400_000 }); try { await saves(page); await saves(page); } finally { mock.timers.reset(); }
+      rate(page); await saves(page); await next(5);
+    });
   });
 });
 
