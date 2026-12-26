@@ -30,7 +30,7 @@ export const newBook = () => ({ subjects: {}, cards: {}, notes: {}, oldNotes: []
 const confirmsServerDelete = (button) => /^(Ja, löschen|Nochmal versuchen)$/.test(button.label) && /^Serverdaten wirklich löschen\?/.test(button.parentNode?.parentNode?.textContent ?? '');
 
 export function createUser(world, server) {
-  const u = { world, server, book: newBook(), planned: {}, front: null, nextSubject: 1, backup: null, serverDeleted: false, onServer: null, touched: {}, did: {} };
+  const u = { world, server, book: newBook(), planned: {}, front: null, nextSubject: 1, backup: null, serverDeleted: false, onServer: null, touched: {}, results: {}, did: {} };
   let left = Infinity; // „cut“: So viele Tipps macht der Schritt noch, dann bricht er ab (irgendwann in der Pause danach)
   let double = false;  // „doppelt“: Jeder Tipp kommt zweimal, der zweite an derselben Stelle
   class Cut extends Error {}
