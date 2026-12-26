@@ -7,7 +7,7 @@
  * Funktion deleteServerState); scheitert das, wird lokal NICHTS gelöscht.
  */
 import { useEffect, useRef, useState } from 'react';
-import { exportProject } from '../utils/projectExport.js';
+import { saveBackup } from '../utils/projectExport.js';
 import { deleteServerState } from '../utils/serverSync.js';
 import { deleteLocalData, serverDeleteConfirmed } from '../utils/localDataDelete.js';
 import Icon from './Icon.jsx';
@@ -46,6 +46,11 @@ export default function LocalDataDelete() {
   }, [step]);
 
   function close() { setStep(0); setProblem(''); setNote(''); setWithServer(false); setServerFailed(false); }
+
+  async function backup() {
+    setNote('Einen Moment …'); // zu sehen nur, wenn der Gerätespeicher nicht gleich antwortet
+    setNote(await saveBackup());
+  }
 
   async function run() {
     setStep(3); setProblem(''); setServerFailed(false);
@@ -98,7 +103,7 @@ export default function LocalDataDelete() {
           <p style={{ fontSize: '15px', color: 'var(--text-primary)', margin: 0, lineHeight: 1.5 }}>
             Das entfernt alles, was Lumo auf diesem Gerät gespeichert hat: Fächer, Fortschritt, Karteikarten, Notizen und deinen Streak. Vorher ein Backup sichern?
           </p>
-          <button type="button" onClick={() => { exportProject(); setNote('Backup gespeichert.'); }} style={quiet}>Erst Backup sichern</button>
+          <button type="button" onClick={backup} style={quiet}>Erst Backup sichern</button>
           {note && <p role="status" style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: 0 }}>{note}</p>}
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             <button type="button" onClick={() => setStep(2)} style={{ ...primary, flex: '1 1 140px' }}>Weiter</button>

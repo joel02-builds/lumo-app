@@ -14,6 +14,7 @@ const CLICKED = /klick gemacht/;
 const NEXT = /^(Weiter →|Fertig ✓)$/;
 const SEND = /^(Abschicken|Antworten)$/; // „Antworten“ heißt der Knopf in der Schlussrunde
 const DOUBLE_TAP_MS = 60;
+const HALF_BACKUP = /konnte gerade nicht alles auf diesem Gerät lesen/; // backupText in projectExport.js
 export const TAKE_OVER = 'Hier weitermachen'; // der Hinweis im Tab, den ein anderer abgelöst hat
 /** Knöpfe, die am Gelernten nichts ändern: für den Schritt „stoebern“. */
 const HARMLESS = /^(← ?)?Zurück( zur Übersicht)?$|^\+ Neues Fach$|^Neues Fach( starten)?$|^lumo$|^Andere Fächer$|^Alle Blöcke( ansehen →)?$|Mein Lernstand|^Einstellungen öffnen$|^Blöcke anpassen$|^Fachfarbe ändern$|^Neu analysieren$|^Nochmal versuchen$|^Abbrechen$|^Schließen$|^Fertig$|^Karteikarten ansehen/;
@@ -36,8 +37,11 @@ export function createUser(world, server) {
   class Cut extends Error {}
   const s = () => u.front.screen;
   const page = () => u.front.page;
-  /** Der Stand dieser Seite: was sie zuletzt sichern wollte, auch wenn es nicht ging. Sonst fiele nicht auf, was nie gespeichert wurde. */
-  const state = () => (page().mine ? JSON.parse(page().mine) : world.local());
+  /**
+   * Der Stand dieser Seite: was sie zuletzt sichern wollte, auch wenn es nicht ging. Sonst fiele nicht auf, was nie gespeichert wurde.
+   * In einem abgelösten Tab gilt der gespeicherte Stand: Sein eigener liegt überholt unter dem Hinweis.
+   */
+  const state = () => (page().mine && (!world.owner || world.owner === page()) ? JSON.parse(page().mine) : world.local());
   const wait = (ms) => world.advance(ms);
   const until = async (test, ms = 30000) => { for (let t = 0; t < ms && !test(); t += 250) await wait(250); return test(); };
   const press = async (button, ms) => {
@@ -217,7 +221,7 @@ export function createUser(world, server) {
       if (then === 'starten') await startBlock(0); else if (then !== 'nichts') await tap('Alle Blöcke ansehen →');
     },
     async wechseln({ i }) {
-      if (!await subjects()) return;
+      if (!await subjects() || !has('+ Neues Fach')) return; // antwortet ein langsamer Speicher genau jetzt, steht dort „Willkommen zurück“
       const button = nth(s().find('Weiter lernen →'), i); if (!button) return;
       page().k = rowNumber(button); await press(button, 500);
     },
@@ -340,8 +344,10 @@ export function createUser(world, server) {
       if (world.localFailed) await wait(1000);
       noteNew(); // auch Karten, die erst auf dem Weg hierher angekommen sind, stehen im Backup
       const before = world.downloads.length; const book = clone(u.book);
-      if (await tap(notice ? 'Backup sichern' : /^Backup exportieren/) && world.downloads.length > before) {
+      if (await tap(notice ? 'Backup sichern' : /^Backup exportieren/) && await until(() => world.downloads.length > before, 5000)) { // sie fragt IndexedDB noch einmal
         const text = world.downloads.at(-1); noteNew(); // … und was im letzten Augenblick noch in die Datei kam
+        // Eine Hälfte war nicht lesbar, und die App hat es gesagt: Auf so ein Backup verlässt sich niemand. Sagt sie es nicht, zählt es als vollständig.
+        if (HALF_BACKUP.test(s().text())) { if (!notice) await tap('← Zurück'); return; }
         for (const c of JSON.parse(text).project?.flashcards ?? []) if (u.book.cards[c?.id]) book.cards[c.id] ??= clone(u.book.cards[c.id]);
         u.backup = { text, book };
       }
@@ -402,7 +408,8 @@ export function createUser(world, server) {
     try { await steps[step.op](step); } catch (err) { if (!(err instanceof Cut)) throw err; }
     if (u.taps) u.did[step.op] = (u.did[step.op] ?? 0) + 1;
     await world.settle();
-    if (world.localFailed) { await wait(1000); await until(() => !page().unsaved, 1500); } // ohne localStorage sichert nur IndexedDB, 300 ms verzögert
+    // Ohne localStorage sichert nur IndexedDB, und zwar sofort: Bis zu vier Zugriffe mit je höchstens 6 ms müssen reichen. Nur eine gestörte bekommt mehr Zeit.
+    if (world.localFailed) { await wait(30); if (world.net.idb !== 'ok') { await wait(1000); await until(() => !page().unsaved, 1500); } }
     // Zwischen zwei Karten ist kurz kein Knopf zu sehen. Die Runde läuft trotzdem noch: Sie steht offen im Stand.
     const isOver = () => !has(TAKE_OVER) && !at.cards() && !state()?.pendingRounds;
     for (const tab of world.tabs) if (tab.page.round && (tab.page.dead || (tab === u.front && isOver()))) endRound(tab.page);

@@ -150,8 +150,8 @@ export function createWorld({ app, server, startAt, speech = SPEECH }) {
       ownKeys: () => (locked(), [...map.keys()]), getOwnPropertyDescriptor: (o, k) => (map.has(k) ? { enumerable: true, configurable: true, value: map.get(k) } : undefined),
     });
   };
-  let idbReady = 0; // Eine träge Datenbank antwortet trotzdem in der Reihenfolge der Anfragen
-  const idbDelay = () => { if (world.net.idb !== 'traege') return between(1, 6); idbReady = Math.max(idbReady, world.now + between(600, 1800)); return idbReady - world.now; };
+  let idbReady = 0; // Auch eine träge Datenbank antwortet in der Reihenfolge der Anfragen, und was sie noch vor sich hat, geht Neuem vor
+  const idbDelay = () => { const slow = world.net.idb === 'traege'; idbReady = Math.max(idbReady, world.now + between(slow ? 600 : 1, slow ? 1800 : 6)); return idbReady - world.now; };
   const idbFor = (page) => {
     // Ein schon abgeschicktes Schreiben kann das Schließen der Seite überleben oder nicht.
     const request = (work, { write = false } = {}) => {

@@ -67,6 +67,7 @@ const noted = new WeakSet();  // … und welche davon schon im Buch stehen
 // Tipps aus Kartenrunden, die in IndexedDB schon verrechnet sind (joinStores.js). Woanders kann so eine Runde noch offen sein: in
 // localStorage, wenn es voll war und den älteren Stand behielt, oder in einem abgelösten Tab. Sie zählte sonst ein zweites Mal.
 let counted = [];
+let justJoined = false;       // beim Start beide Hälften zusammengelegt, und noch kein anderer Tab weiß davon
 
 // ─── IndexedDB Grundoperationen ───────────────────────────────────────────
 
@@ -281,6 +282,7 @@ async function readNewest() {
     const book = [...readBook(), ...ratings.filter((r) => !noted.has(r))];
     const joined = joinStores(local, data, { book, counted, isNewer: !wasUnread });
     counted = joined.counted;
+    justJoined = true;
     data = { ...joined.data, _newerThanLs: true };
   }
   return hasSavedValue(data) ? data : null;
@@ -417,6 +419,9 @@ export function saveProjectSync(data) {
   // Rückgabe: ob der Schreibvorgang geklappt hat (für den Hinweis „kann nichts speichern“).
   if (!mayWrite()) return true; // absichtlich nichts geschrieben, kein Fehler
   latest = data;
+  // Ein abgelöster Tab, der IndexedDB nicht lesen konnte, kennt nur eine der beiden Hälften. Er muss neu laden, auch wenn man
+  // zu ihm zurückkehrt, bevor IndexedDB das Zusammengelegte bestätigt hat. Sonst überschriebe er die andere Hälfte.
+  if (justJoined) { justJoined = false; markChanged(); }
   try {
     localStorage.setItem(LS_KEY, JSON.stringify(data));
     lsFailed = false;
@@ -435,6 +440,17 @@ export function saveProjectSync(data) {
 
 /** Der neueste Stand, falls er nicht (oder nur zur Hälfte) in localStorage steht, sonst null (für den Backup-Export). */
 export const unsavedProject = () => (other ? joinOther(latest).data : lsFailed ? latest : null);
+
+/**
+ * Vor jedem Backup. War IndexedDB beim Start nicht lesbar, kann dort eine Hälfte liegen, die hier niemand sieht: Meist geht sie längst
+ * wieder, dann gehört sie mit in die Datei.
+ * @returns {Promise<boolean>} false: Sie ist weiter nicht lesbar, im Backup fehlt vielleicht etwas. Das muss die App sagen (backupText).
+ */
+export async function readOtherHalf() {
+  if (loading) { await loading; await pause(LOAD_SETTLE_MS); }
+  if (idbUnreadable && latest) await askAgain();
+  return !idbUnreadable;
+}
 
 /**
  * Eingespieltes Backup: ersetzt den Stand in beiden Speichern, auch während die App selbst nicht schreiben darf.
@@ -489,8 +505,10 @@ async function newestProject() {
 /**
  * Exportiert alle Lumo-Daten als JSON-Datei (Download im Browser).
  * Vollständiges Backup: Projekte, Blöcke, Karteikarten, Streaks, Notizen, alles.
+ * @returns {Promise<boolean>} ob wirklich alles lesbar war (readOtherHalf)
  */
 export async function exportAllData() {
+  const complete = await readOtherHalf();
   const data = await newestProject();
 
   if (!data) throw new Error('Keine Daten zum Exportieren gefunden.');
@@ -524,6 +542,7 @@ export async function exportAllData() {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+  return complete;
 }
 
 /**

@@ -417,7 +417,8 @@ export default function App() {
 
     // Async: IDB-Write debounced — P-FE-01: bei schnellen State-Updates (z. B.
     // Karteikarten-Flipping) wird nur der letzte Stand innerhalb von 300 ms
-    // in IDB geschrieben. localStorage hält jeden Zwischenstand als Fallback.
+    // in IDB geschrieben. localStorage hält jeden Zwischenstand als Fallback. Ist es voll, gibt es diesen
+    // Fallback nicht: Dann geht jeder Stand sofort nach IDB, sonst wäre er weg, wenn die Seite gleich zugeht.
     clearTimeout(idbDebounceRef.current);
     const saveAsync = () => {
       saveProjectAsync(snapshot)
@@ -443,7 +444,8 @@ export default function App() {
           // IDB-Fehler allein sind nicht kritisch – localStorage ist der Fallback
         });
     };
-    idbDebounceRef.current = setTimeout(saveAsync, 300);
+    if (lastLocalSaveOkRef.current) idbDebounceRef.current = setTimeout(saveAsync, 300);
+    else saveAsync();
 
     // Server-Sync — der Controller prüft die Einwilligung und ob schon abgeglichen ist.
     syncRef.current.save(snapshot);

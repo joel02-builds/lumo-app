@@ -231,6 +231,18 @@ describe('Echte App in zwei Tabs', { concurrency: false }, () => {
     assert.equal(project().flashcards.length, 2, 'die gelöschte Karte bleibt weg');
   });
 
+  it('AT-10b der erste Tab konnte IndexedDB nicht lesen und ist mitten in einer Runde, der zweite legt beide Hälften zusammen: Zurück im ersten fehlt nichts', async () => {
+    await learned();
+    const [one] = world.tabs; const sum = () => reps().reduce((a, b) => a + b, 0); const before = sum();
+    world.net.local = 'voll'; await run('karteikarten', { n: 1, q: 2 }); assert.equal(sum(), before, 'steht nur in IndexedDB');
+    world.net.local = 'ok'; world.net.idb = 'lesefehler'; one.load(); await world.advance(2500); await run('karte', { b: 0, q: 1 });
+    world.net.idb = 'traege'; u.openTab(); for (let i = 0; i < 200 && sum() === before; i += 1) await world.advance(50);
+    assert.equal(sum(), before + 2, 'zusammengelegt'); assert.ok(world.store.has('lumo_idb_behind'), 'nach IndexedDB ist das noch unterwegs');
+    const old = one.page; await takeOver(one); assert.ok(one.page !== old, 'neu geladen: Er baut auf einem überholten Stand auf');
+    await world.advance(5000); await run('karteikarten', { n: 1, q: 2 }); await world.advance(5000);
+    world.net.idb = 'ok'; one.load(); await world.advance(5000); assert.equal(sum(), before + 3);
+  });
+
   it('AT-11 „Daten auf diesem Gerät löschen“ im zweiten Tab: Der erste bringt nichts zurück und drängt sich nicht vor', async () => {
     await learned();
     const [one] = world.tabs; const two = u.openTab(); await world.advance(2500);
