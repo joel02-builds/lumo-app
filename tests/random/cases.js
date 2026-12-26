@@ -14,7 +14,11 @@ const net = (mode) => ({ op: 'netz', mode });
 const reload = { op: 'neuladen' };
 const rate = (q, b = 0) => ({ op: 'karte', q, b });
 const tab = (i) => ({ op: 'tab', hinten: false, ...(i === undefined ? {} : { i }) }); // ohne i: zweiten Tab öffnen
+const store = (mode, more) => ({ op: 'speicher', mode, ...more });
+const review = (q) => ({ op: 'karteikarten', n: 3, q }); // alle drei Karten aus withCards
+const clock = (days) => ({ op: 'uhr', ms: days * 864e5 }); // so weit geht die Uhr des Geräts ab jetzt falsch
 const withCards = [subject(1), finish(0), wait(20000)];
+const deleteOnServer = { op: 'stoebern', knoepfe: ['Einstellungen öffnen', /^Serverdaten löschen/, 1000, 'Ja, löschen', 3000] };
 
 export const CASES = [
   // Teil 2: Bewertungen sofort sichern
@@ -63,6 +67,29 @@ export const CASES = [
   { open: false, part: 6, rule: 'block-offen', name: 'Fortschritt kommt vom Server, während die Übersicht offen ist: „Weiter lernen“ lädt die ältere Kopie des Fachs', steps: seeded(1, [consent, subject(1, 3, { n: 2 }), subject(2, 4), { op: 'wechseln', i: 0 }, finish(0), wait(20000), { op: 'geraetLeer' }, subject(3), { op: 'fachLoeschen', i: 0 }, consent, wait(5000), { op: 'wechseln', i: 0 }]) },
   { open: false, part: 6, rule: 'bewertung-verloren', name: 'Der Server antwortet mitten in den Karten, dann über den Schriftzug hinaus: Die Übernahme überschreibt die Bewertung', steps: seeded(1, [consent, subject(1), wait(8000), { op: 'geraetLeer' }, subject(2), finish(0), wait(20000), rate(1), consent, { op: 'stoebern', knoepfe: ['lumo', 3000] }]) },
   { open: false, part: 6, rule: 'fach-weg', name: 'Allererstes Fach: „Neu analysieren“ verlassen, zurück ins Formular, anderes Material: Es ersetzt das erste Fach', steps: seeded(1, [subject(1, 2, { then: 'neu', cut: 3 }), { op: 'stoebern', knoepfe: ['lumo', '← Zurück'] }, subject(2, 2)]) },
+
+  // Teil 7: zweite Gegenprüfung – die Uhr des Geräts geht falsch, oder IndexedDB antwortet nie
+  { open: false, part: 7, rule: 'bewertung-verloren', also: ['karte-veraendert', 'block-veraendert'], name: 'Uhr zurückgestellt, dann eine schon wiederholte Karte bewertet: Ihr Lernstand beginnt bei null', steps: seeded(1, [...withCards, finish(0), clock(-3), finish(0)]) },
+  { open: false, part: 7, rule: 'bewertung-verloren', name: 'Karten entstanden bei vorgehender Uhr: Nach dem Neuladen zählt die Bewertung nicht', steps: seeded(1, [clock(400), ...withCards, clock(0), rate(1), reload]) },
+  { open: false, part: 7, rule: 'bewertung-verloren', name: 'Bewertet, während die Uhr nachging, dann richtig gestellt und neu geladen', steps: seeded(1, [...withCards, clock(-3), rate(1), clock(0), reload]) },
+  { open: false, part: 7, rule: 'fach-weg', also: ['karte-weg'], name: 'Backup vor der Einwilligung eingespielt, der Server kennt eine Löschmarkierung aus der Zukunft', steps: seeded(1, [consent, clock(400), ...withCards, { op: 'backup' }, { op: 'fachLoeschen', i: 0 }, wait(30000), clock(0), { op: 'geraetLeer' }, subject(3), { op: 'importieren', form: 'neu' }, consent, wait(30000)]) },
+  { open: false, part: 7, rule: 'fach-weg', also: ['karte-weg'], name: 'dasselbe, aber die Uhr geht beim Einspielen nach', steps: seeded(1, [consent, ...withCards, { op: 'backup' }, { op: 'fachLoeschen', i: 0 }, wait(30000), clock(-400), { op: 'geraetLeer' }, subject(3), { op: 'importieren', form: 'neu' }, consent, wait(30000)]) },
+  { open: false, part: 7, rule: 'server-ungleich', name: 'Einwilligung und sofort Backup: Der Server wirft einen Teil davon weg', steps: seeded(1, [consent, clock(400), ...withCards, { op: 'backup' }, { op: 'fachLoeschen', i: 0 }, wait(30000), clock(0), { op: 'geraetLeer' }, subject(3), net('langsam'), consent, { op: 'importieren', form: 'neu' }, net('ok'), wait(30000), reload, wait(30000)]) },
+  { open: false, part: 7, rule: 'block-veraendert', name: 'Uhr zurückgestellt, dann einen Block wiederholt: Beim Zusammenführen kommt sein altes Ergebnis zurück', steps: seeded(1, [...withCards, clock(-400), store('lesefehler', { neu: true }), finish(0, { unsicher: false }), store('ok'), reload]) },
+  { open: false, part: 7, rule: 'fach-weg', name: 'IndexedDB antwortet nie: Das neue Fach ist beim nächsten Start weg', steps: seeded(1, [subject(1, 2), { op: 'speicher', mode: 'haengt' }, reload, subject(2), wait(6000)]) },
+  { open: false, part: 7, rule: 'block-offen', also: ['fach-zurueck', 'zaehler', 'karte-weg', 'block-veraendert'], name: 'IndexedDB antwortet beim Einspielen eines Backups nicht: Die App wartet für immer und speichert nichts mehr', steps: seeded(1, [subject(1, 2), { op: 'backup' }, finish(0), { op: 'speicher', mode: 'haengt' }, { op: 'importieren', form: 'neu' }, finish(1)]) },
+  // … oder beide Speicher fallen nacheinander aus: Erst steht der neueste Stand nur in IndexedDB, dann lernt eine Seite ohne ihn weiter.
+  { open: false, part: 7, rule: 'bewertung-verloren', name: 'localStorage voll, dann IndexedDB nicht lesbar: dieselbe Karteikarte in beiden Hälften bewertet', steps: seeded(1, [...withCards, store('voll'), review(2), store('lesefehler', { neu: true }), review(2), store('ok'), reload]) },
+  { open: false, part: 7, rule: 'bewertung-verloren', name: 'dasselbe mit Lernkarten: In jeder Hälfte eine Runde, die zweite endet mit einem Absturz', steps: seeded(1, [...withCards, store('voll'), rate(2), { op: 'pause' }, store('lesefehler', { neu: true }), rate(3), { op: 'neuladen', crash: true }, store('ok'), reload]) },
+  { open: false, part: 7, rule: 'bewertung-verloren', name: 'dasselbe, aber die Seite ist wieder zu, bevor feststeht, dass IndexedDB nicht antwortet', steps: seeded(1, [...withCards, store('voll'), review(2), store('haengt'), { op: 'neuladen', kurz: true }, { ...review(2), n: 1 }, store('ok', { neu: true })]) },
+  { open: false, part: 7, rule: 'bewertung-verloren', name: 'dasselbe zweimal hintereinander, dazwischen ist localStorage weiter voll', steps: seeded(1, [...withCards, store('voll'), review(2), store('lesefehler', { neu: true }), review(2), store('voll', { neu: true }), review(2), store('lesefehler', { neu: true }), review(2), store('ok'), reload]) },
+  { open: false, part: 7, rule: 'bewertung-doppelt', also: ['bewertung-verloren'], name: 'Eine offene Runde steht in beiden Speichern, und jede Hälfte holt sie nach: Sie zählt einmal', steps: seeded(1, [...withCards, rate(2), store('voll'), { op: 'pause' }, store('lesefehler', { neu: true }), review(1), store('ok'), reload]) },
+  { open: false, part: 7, rule: 'bewertung-doppelt', name: 'Zwei Tabs, beide ohne IndexedDB: Der zweite holt die offene Runde nach, dann geht sie im ersten weiter', steps: seeded(1, [...withCards, store('haengt', { neu: true }), rate(1), tab(), wait(6000), tab(0), { op: 'pause' }, store('ok'), reload]) },
+  { open: false, part: 7, rule: 'bewertung-doppelt', name: 'dasselbe, aber der zweite Tab kann IndexedDB wieder lesen und führt zusammen', steps: seeded(1, [...withCards, store('lesefehler', { neu: true }), rate(1), store('ok'), tab(), wait(6000), tab(0), { op: 'pause' }, wait(3000)]) },
+  { open: false, part: 7, rule: 'bewertung-verloren', name: 'Zweimal ohne IndexedDB, dazwischen mitten in der Runde neu geladen: Die Karte ist schon wiederholt, bevor die Runde nachgeholt ist', steps: seeded(1, [...withCards, store('lesefehler', { neu: true }), rate(1), store('haengt', { neu: true, kurz: true }), review(2)]) },
+  { open: false, part: 7, rule: 'bewertung-verloren', name: 'Mitten in der Runde neu geladen, IndexedDB antwortet langsam: Auch da ist die Karte vorher wiederholt', steps: seeded(4, [...withCards, rate(1), store('traege', { neu: true, kurz: true }), review(2)]) },
+  { open: false, part: 7, rule: 'block-offen', also: ['fortschritt-fremd'], name: 'Der neueste Stand steht nur in IndexedDB, dort ist ein anderes Fach offen, und sie antwortet erst mitten in der Sitzung', steps: seeded(1, [subject(1, 2), subject(2, 2), wait(20000), store('voll'), { op: 'wechseln', i: 0 }, store('traege', { neu: true, kurz: true }), finish(0)]) },
+  { open: false, part: 7, rule: 'ohne-einwilligung', name: '„Serverdaten löschen“ bei „Nur lokal“: Der Server legt dafür einen Nutzer an und setzt ein Cookie', steps: seeded(1, [{ op: 'einwilligung', an: false }, subject(1), deleteOnServer]) },
 ].map((c) => ({ open: true, ...c }));
 
 /**
@@ -80,6 +107,18 @@ export const FAULTS = [
     patch: [['src/App.jsx', 'allowed: () => {', 'allowed: () => { return true;'], ['src/App.jsx', "localLoaded && consent === 'accepted'", 'localLoaded'], ['src/utils/storage.js', 'export async function saveProjectAsync(data) {', 'export async function saveProjectAsync(data) { return true;']] },
   { rules: ['ohne-einwilligung'], steps: seeded(1, [subject(1), { op: 'stoebern', knoepfe: ['Einstellungen öffnen', /^Serverdaten löschen/, 1000] }]), // löscht schon vor der Rückfrage
     patch: [['src/screens/SettingsScreen.jsx', 'setConfirmDeleteServer(true);', 'setConfirmDeleteServer(true); deleteServerState();']] },
+  { rules: ['ohne-einwilligung'], steps: seeded(1, [subject(1), deleteOnServer]), // schickt die Anfrage zweimal
+    patch: [['src/screens/SettingsScreen.jsx', 'const result = await deleteServerState();', 'await deleteServerState(); const result = await deleteServerState();']] },
+  { rules: ['ohne-einwilligung'], steps: seeded(1, [subject(1), { op: 'geraetLeer', knopf: true }]), // „Daten auf diesem Gerät löschen“ meldet sich ungefragt beim Server
+    patch: [['src/components/LocalDataDelete.jsx', 'if (withServer && consent) {', 'if (true) {']] },
+  { rules: ['ohne-einwilligung'], steps: seeded(1, [subject(1), deleteOnServer]), // der Server vor der Korrektur: legt fürs Löschen einen Nutzer an
+    server: (real) => ({ ...real, request: async (path, options) => {
+      if (options.method !== 'DELETE' || options.headers.cookie) return real.request(path, options);
+      const { cookie } = await real.request('/api/state', { method: 'GET', headers: {} });
+      return { ...await real.request(path, { ...options, headers: { ...options.headers, cookie } }), gives: true };
+    } }) },
+  { rules: ['ohne-einwilligung'], steps: seeded(1, [subject(1)]), // eine KI-Anfrage bringt ein Cookie mit
+    server: (real) => ({ ...real, request: async (path, options) => ({ ...await real.request(path, options), ...(path.startsWith('/api/state') ? {} : { cookie: `lumo_uid=${'a'.repeat(64)}`, gives: true }) }) }) },
   { rules: ['karte-veraendert', 'karte-doppelt', 'reihenfolge', 'schleife', 'bewertung-doppelt'], steps: seeded(1, [consent, ...withCards, rate(2), rate(2), { op: 'karteLoeschen' }, wait(6000)]),
     patch: [['src/state/appReducer.js', 'flashcards: state.flashcards.filter(card => card.id !== action.payload),', "flashcards: state.flashcards.filter(card => card.id !== action.payload).map((c) => ({ ...c, hint: `${c.hint}!` })).reverse(),"],
       ['src/state/appReducer.js', '...stamped] };', '...stamped, stamped[0]] };'],
@@ -88,12 +127,14 @@ export const FAULTS = [
   { rules: ['zwei-schreiber', 'stumm'], steps: seeded(1, [...withCards, tab(), tab(0), { op: 'karteikarten', n: 1, q: 2 }]),
     patch: [['src/utils/storage.js', 'const mayWrite = () => !writesBlocked && isActiveTab();', 'const mayWrite = () => !writesBlocked;'],
       ['src/App.jsx', 'if (!isActiveTab()) return; // Nach „Hier weitermachen“', '// Nach „Hier weitermachen“'], ['src/App.jsx', 'useEffect(() => watchActiveTab(setTabActive), []);', '']] },
+  { rules: ['stumm'], steps: seeded(1, [...withCards, store('lesefehler', { neu: true }), store('voll'), review(2)]), // beide Speicher ausgefallen, ohne den Hinweis
+    patch: [['src/App.jsx', '            setStorageBlocked(true);', '']] },
   { rules: ['server-ungleich'], steps: consentToo,
     patch: [['src/utils/syncController.js', 'timer = setTimeout(flush, debounceMs);', '']] },
   { rules: ['server-nach-loeschen'], steps: seeded(1, [consent, subject(1), wait(6000), { op: 'einwilligung', an: false }]),
     patch: [['src/utils/serverSync.js', "deleting = sending.then(() => fetchWithCookies('/api/state', { method: 'DELETE' }));", 'deleting = Promise.resolve({ ok: true });']] },
   { rules: ['bewertung-verloren'], steps: seeded(1, [...withCards, rate(2)]),
-    patch: [['src/utils/ratingJournal.js', 'if (rounds.length === 0) return state;', 'return { ...state, pendingRounds: [] };']] },
+    patch: [['src/utils/ratingJournal.js', 'return rounds.map((r) => r.id).reduce(', 'if (rounds.length) return { ...state, pendingRounds: [] }; return rounds.map((r) => r.id).reduce(']] },
   { rules: ['notiz-fremd', 'notiz-verloren'], steps: seeded(1, [subject(2, 2), subject(3, 2), { op: 'notiz', b: 1, text: 'Meine Notiz', chat: true }, { op: 'wechseln', i: 0 }, { op: 'notiz', b: 1, text: 'Andere Notiz', chat: true }]),
     patch: [['src/utils/notesStorage.js', "${projectId || ''}", '']] },
   { rules: ['termin', 'block-offen', 'block-veraendert', 'ergebnis', 'zaehler'], steps: seeded(1, [subject(1, 1, { date: '2027-01-20' }), finish(0), { op: 'tage', n: 10 }, reload, { op: 'ergebnis', note: 'Gut' }, subject(2)]),

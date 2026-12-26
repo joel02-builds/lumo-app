@@ -164,7 +164,7 @@ export function createSyncController({
     save(snapshot) {
       if (!allowed()) return;
       if (status === 'ready') { schedule(snapshot); return; }
-      if (armed && status === 'idle' && now() - failedAt >= retryMs) connect();
+      if (armed && status === 'idle' && Math.abs(now() - failedAt) >= retryMs) connect(); // auch wenn die Uhr zurückgestellt wurde
     },
     /** Ansicht hat gewechselt: eine wartende Antwort jetzt vielleicht übernehmen. */
     screenChanged: tryApply,

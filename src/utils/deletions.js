@@ -72,27 +72,49 @@ export function applyMarks(state, marks, emptyName = { projectName: '' }) {
 
 /**
  * Etwas als gelöscht merken. Schon markiert: unverändert, damit der Reducer zweimal laufen darf. Die Zeit liegt immer nach
- * dem letzten eingespielten Backup, auch wenn die Uhr inzwischen zurückgestellt wurde.
+ * dem letzten eingespielten Backup und nie vor der Karte selbst, auch wenn die Uhr inzwischen zurückgestellt wurde. Sonst
+ * sähe die gelöschte Karte wie eine jüngere aus (isNewer) und käme zurück.
  * @returns {object|null} die neuen `deletions`
  */
 export function addMark(state, kind, id) {
   const marks = joinMarks(state);
-  if (id == null || id === '' || marked(marks, kind, id)) return marks.deletions;
-  const added = { [kind]: { [id]: Math.max(Date.now(), marks.restoredAt + 1) } };
+  if (id == null || id === '') return marks.deletions;
+  const cards = kind === 'cards' && Array.isArray(state.flashcards) ? state.flashcards.filter((c) => c?.id === id) : [];
+  const born = Math.max(0, ...cards.map((c) => validTime(Date.parse(c.createdAt))));
+  if (marked(marks, kind, id) && marks.deletions[kind][id] >= born) return marks.deletions;
+  const added = { [kind]: { [id]: Math.max(Date.now(), marks.restoredAt + 1, born) } };
   return joinMarks(marks, { deletions: added }).deletions;
 }
 
 /** Hat `state` ein Backup eingespielt, von dem `other` noch nichts weiß? Dann ersetzt es den anderen Stand ganz. */
 export const isRestoredAfter = (state, other) => validTime(state?.restoredAt) > validTime(other?.restoredAt);
 
+/** Die späteste Zeit, die in den Markierungen eines Stands vorkommt. */
+function newestTime(state) {
+  const { deletions, restoredAt } = joinMarks(state);
+  return Math.max(restoredAt, ...KINDS.flatMap((kind) => Object.values(deletions?.[kind] ?? {})));
+}
+
 /**
  * Ein bewusst eingespieltes Backup. Es gilt als neuer als jede Markierung, die es bis jetzt gibt; Markierungen aus der Datei
  * selbst zählen nicht (was sie nennen, steht ohnehin nicht darin).
  */
 export function asRestored(project, previous) {
-  const { deletions, restoredAt } = joinMarks(previous);
-  const newest = Math.max(restoredAt, ...KINDS.flatMap((kind) => Object.values(deletions?.[kind] ?? {})));
-  return { ...project, deletions: undefined, restoredAt: Math.max(Date.now(), newest) };
+  return { ...project, deletions: undefined, restoredAt: Math.max(Date.now(), newestTime(previous) + 1) };
+}
+
+/**
+ * `state` (dieses Gerät) hat ein Backup eingespielt, von dem `other` (der Server) nichts weiß. Dann kam es nach allem, was dort
+ * gelöscht wurde, auch wenn die Zeiten etwas anderes sagen: Eine Uhr ging vor oder nach, und beim Einspielen war der Stand
+ * auf dem Server nicht bekannt. Alle Zeiten rücken deshalb gemeinsam hinter die von `other`; was erst nach dem Einspielen
+ * gelöscht wurde, bleibt danach. Ohne das löschte eine Markierung aus der Zukunft das Backup gleich wieder.
+ */
+export function restoredLast(state, other) {
+  const { deletions, restoredAt } = joinMarks(state);
+  const shift = newestTime(other) + 1 - restoredAt;
+  if (!restoredAt || restoredAt === validTime(other?.restoredAt) || shift <= 0) return state;
+  const later = Object.fromEntries(Object.entries(deletions ?? {}).map(([kind, times]) => [kind, Object.fromEntries(Object.entries(times).map(([id, t]) => [id, t + shift]))]));
+  return { ...state, deletions: deletions ? later : undefined, restoredAt: restoredAt + shift };
 }
 
 /**

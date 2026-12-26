@@ -3,7 +3,7 @@ import { pickNewCards } from '../utils/cardLimits.js';
 import { activeIdForWork, freshProjectId, lateSubject, wouldReplaceOther } from '../utils/projectGuard.js';
 import { countProgress, hasSavedValue } from '../utils/progress.js';
 import { hasNewerCards, mergeCardLists } from '../utils/stateMerge.js';
-import { applyRounds, cleanRounds, isOwnRound, noteRating } from '../utils/ratingJournal.js';
+import { applyRounds, cleanRounds, isOwnRound, keepOpen, noteRating } from '../utils/ratingJournal.js';
 import { addMark, applyMarks, joinMarks } from '../utils/deletions.js';
 
 export const SCREENS = {
@@ -45,24 +45,32 @@ export const initialState = {
   sessionsTotal: 0,
   flashcards: [], // Alle generierten Karteikarten über alle Blöcke
   pendingRounds: [], // Bewertungen laufender Kartenrunden, noch nicht auf die Karten angewendet (ratingJournal.js)
+  ratingLog: [], // Bewertungen dieser Seite, die an den Karten schon zählen; wird nicht gespeichert (ratingJournal.js)
   deletions: null, // Löschmarkierungen für Fächer und Karten (deletions.js)
   restoredAt: 0,   // letztes eingespieltes Backup: ältere Markierungen gelten nicht mehr
 };
+
+/**
+ * Jetzt, aber nie vor dem Ergebnis, das ersetzt wird. Beim Zusammenführen zweier Stände gilt das spätere (stateMerge.js). Ging die
+ * Uhr dazwischen einmal falsch, käme sonst das alte Ergebnis zurück.
+ */
+const nowAfter = (previous) => new Date(Math.min(8.64e15, Math.max(Date.now(), (Date.parse(previous) || 0) + 1))).toISOString();
 
 const isEntry = (x) => Boolean(x) && typeof x === 'object';
 const cleanEntries = (v, none) => (v === undefined || (Array.isArray(v) && v.every(isEntry)) ? v : Array.isArray(v) ? v.filter(isEntry) : none);
 const cleanOrder = (v, none) => (v === undefined || Array.isArray(v) ? v : none);
 /**
  * Gespeicherter Stand mit heilen Listen. Ein einziges `null` darin ließ die App sonst bei jedem Start abstürzen, und niemand
- * kam mehr an seine Daten. Heiles bleibt dasselbe Objekt; was keine Liste ist, gilt als nicht vorhanden (im Fach: leer).
+ * kam mehr an seine Daten. Heiles bleibt dasselbe Objekt; was keine Liste ist, gilt als nicht vorhanden (im Fach: leer, auch
+ * wenn die Blöcke dort ganz fehlen).
  */
 function withCleanLists(saved) {
   const changed = (from, to) => (Object.keys(to).every((key) => to[key] === from[key]) ? from : { ...from, ...to });
   const lists = (x, none) => ({ blocks: cleanEntries(x.blocks, none), recommendedOrder: cleanOrder(x.recommendedOrder, none) });
   const projects = cleanEntries(saved.projects);
-  const cleaned = projects?.map((p) => changed(p, lists(p, [])));
+  const cleaned = projects?.map((p) => changed(p, lists({ ...p, blocks: p.blocks ?? null }, [])));
   return changed(saved, {
-    ...lists(saved), flashcards: cleanEntries(saved.flashcards), subjectHistory: cleanOrder(saved.subjectHistory),
+    ...lists(saved), flashcards: cleanEntries(saved.flashcards), subjectHistory: cleanEntries(saved.subjectHistory),
     projects: cleaned?.some((p, i) => p !== projects[i]) ? cleaned : projects,
   });
 }
@@ -146,6 +154,18 @@ function settleScreen(next, before) {
 }
 
 /**
+ * IndexedDB hat erst geantwortet, als hier schon eine Sitzung lief, und dort ist ein anderes Fach offen. Die Sitzung bleibt in ihrem
+ * Fach. Sonst landeten Bewertungen, neue Karten und der erledigte Block im anderen. Gibt es ihr Fach nicht mehr, endet sie.
+ */
+function stayInSubject(next, before) {
+  const id = before.activeProjectId;
+  if (next.screen !== SCREENS.SESSION || !id || !next.activeProjectId || next.activeProjectId === id) return next;
+  if (!next.projects.some((p) => p?.id === id)) return { ...next, currentBlockId: null, screen: SCREENS.DASHBOARD };
+  const own = appReducer(saveUnsavedWork(next), { type: 'LOAD_PROJECT', payload: id });
+  return settleScreen({ ...own, currentBlockId: before.currentBlockId, screen: next.screen }, before);
+}
+
+/**
  * Steht im Arbeitsstand ein Fach, kommt es mit in die Übersicht. Steht es dort schon genau so, bleibt der Stand derselbe:
  * Sonst schrieben zwei Tabs, die einander übernehmen, endlos neue Zeitstempel.
  */
@@ -203,17 +223,18 @@ export function appReducer(state, action) {
       const running = !isOnboarding;
       const nextScreen = hasBlocks ? 'welcome-back' : hasProjects ? 'projects' : state.screen;
       const data = dataOf(p, mine);
-      return settleScreen({
+      const flashcards = running && p.flashcards ? mergeCardLists(p.flashcards, mine.flashcards) : (data.flashcards || mine.flashcards);
+      return stayInSubject(settleScreen({
         ...mine,
         ...data,
         screen: running && state.screen === 'session' ? state.screen : nextScreen,
         // Zähler fallen nie auf 0 zurück, nur weil der gespeicherte Stand sie nicht kennt
         blocksAnalyzedTotal: p.blocksAnalyzedTotal || mine.blocksAnalyzedTotal,
         sessionsTotal: p.sessionsTotal || mine.sessionsTotal,
-        flashcards: running && p.flashcards ? mergeCardLists(p.flashcards, mine.flashcards) : (data.flashcards || mine.flashcards),
+        flashcards,
         // Offen ist, was der übernommene Stand sagt; dazu die Runde, die auf dieser Seite schon läuft.
-        pendingRounds: [...cleanRounds(p.pendingRounds), ...state.pendingRounds.filter(isOwnRound)],
-      }, state);
+        pendingRounds: [...cleanRounds(p.pendingRounds), ...keepOpen(state.pendingRounds.filter(isOwnRound), mine.flashcards, flashcards)],
+      }, state), state);
     }
 
     // Abgeglichener Server-Stand (syncController.js): nur Daten übernehmen, wie beim Tab-Abgleich.
@@ -420,7 +441,7 @@ export function appReducer(state, action) {
     case 'RATE_CARD': {
       const block = state.blocks.find((b) => b?.id === state.currentBlockId);
       const where = { projectId: state.activeProjectId, blockId: block?.id, blockTitle: block?.title };
-      return { ...state, pendingRounds: noteRating(state.pendingRounds, action.round, where, action) };
+      return { ...state, pendingRounds: noteRating(state.pendingRounds, state.flashcards, action.round, where, action) };
     }
 
     // Die Kartenphase ist verlassen: fertig, „frei nachfragen“ oder Pause. Ohne diese Runde ändert sich nichts.
@@ -463,7 +484,7 @@ export function appReducer(state, action) {
                 // rein additiv und optional. Sie ändert `confidence` NICHT – ob sie
                 // den Status beeinflussen soll, ist eine offene Produktentscheidung.
                 selfRating: action.selfRating || null,
-                completedAt: new Date().toISOString(),
+                completedAt: nowAfter(b.completedAt),
               }
             : b
         ),
@@ -538,12 +559,15 @@ export function appReducer(state, action) {
     // P-FE-05: findIndex statt .map() – erzeugt nur 1 neues Objekt (die geänderte Karte)
     // statt N neuer Objekte. Besonders relevant bei vielen Karten (500+).
     case 'UPDATE_FLASHCARD': {
-      const { id, updates } = action.payload;
+      const { id, updates, quality } = action.payload;
       const idx = state.flashcards.findIndex(c => c.id === id);
       if (idx === -1) return state;
       const flashcards = [...state.flashcards];
       flashcards[idx] = { ...flashcards[idx], ...updates, lastReviewed: new Date().toISOString() };
-      return { ...state, flashcards };
+      const next = { ...state, flashcards, pendingRounds: keepOpen(state.pendingRounds, state.flashcards, flashcards) };
+      if (quality === undefined) return next; // nur umgestellt (SM-2 → FSRS), nicht bewertet
+      const at = Date.parse(updates.lastReview ?? flashcards[idx].lastReviewed);
+      return { ...next, ratingLog: [...state.ratingLog, { card: id, q: quality, at }] };
     }
 
     // P-FE-02: Batch-Update für mehrere Karten nach einer Session.
@@ -689,6 +713,7 @@ export function appReducer(state, action) {
         sessionsTotal: state.sessionsTotal,
         flashcards: state.flashcards,
         pendingRounds: state.pendingRounds,
+        ratingLog: state.ratingLog,
         deletions: state.deletions,
         restoredAt: state.restoredAt,
         onboardingStep: 1,

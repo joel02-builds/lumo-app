@@ -15,7 +15,7 @@
  * Gelöschtes wird vorher auf beiden Seiten entfernt (Löschmarkierungen, deletions.js), sonst käme es hier zurück.
  */
 import { cardReps } from './progress.js';
-import { applyMarks, joinMarks } from './deletions.js';
+import { applyMarks, joinMarks, restoredLast } from './deletions.js';
 
 /** Ist `b` für dieselbe Karte „weiter“ als `a`? */
 export function isFurther(a, b) {
@@ -161,13 +161,14 @@ export function keepProgress(winner, loser) {
   // im selben Fach keinen Platz haben (z. B. nach einer neuen Analyse).
   const have = subjectsOf({ ...result, projects });
   const ids = new Set(projects.map((p) => p.id));
+  const isDeleted = (id) => winner.deletions?.subjects?.[id] > 0; // unter dieser Nummer verschwände es gleich wieder
   const extra = [];
   for (const subject of theirs) {
     const twins = twinsOf(subject, theirs, have);
     const isKept = (b) => twins.some((s) => s.blocks.some((x) => isDone(x) && blockKey(x) === blockKey(b)));
     if (twins.length && subject.blocks.every((b) => !isDone(b) || isKept(b))) continue;
     let id = subject.id || 'sync';
-    while (ids.has(id)) id = `${id}-sync`;
+    while (ids.has(id) || isDeleted(id)) id = `${id}-sync`;
     ids.add(id);
     extra.push(fill({ ...subject.toProject(), id }, subject, theirs, have));
     have.push({ ...subject, id });
@@ -214,8 +215,9 @@ export function mergeStates(localState, serverState) {
   if (!serverState) return localState;
   if (!localState) return serverState;
   // Gelöschtes zuerst auf beiden Seiten entfernen, sonst brächte es die andere Seite zurück.
-  const marks = joinMarks(localState, serverState);
-  const local = applyMarks(localState, marks);
+  const mine = restoredLast(localState, serverState);
+  const marks = joinMarks(mine, serverState);
+  const local = applyMarks(mine, marks);
   const server = applyMarks(serverState, marks);
 
   // Leerer oder frischer lokaler Stand: nie gegen einen vorhandenen Server-Stand gewinnen. Liegt hier ein Fach vorne, das

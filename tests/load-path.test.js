@@ -10,11 +10,15 @@
  *   LP-06  IndexedDB nicht lesbar: Der Stand dort wird nicht ersetzt, der nächste Start führt beide zusammen
  *   LP-07  localStorage voll: Was nur in IndexedDB steht, gilt beim nächsten Start (auch Gelöschtes)
  *   LP-08  Backup einspielen: beide Speicher, auch wenn einer nicht mitmacht
+ *   LP-09  IndexedDB antwortet gar nicht: Nach einer kurzen Frist geht es ohne sie weiter, wie bei LP-06
+ *   LP-10  Beide Speicher fielen nacheinander aus, dieselbe Karte in beiden Hälften bewertet: Jede Bewertung zählt genau einmal
  */
-import { describe, it, beforeEach, after } from 'node:test';
+import { describe, it, beforeEach, after, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { appReducer, createInitialState, SCREENS } from '../src/state/appReducer.js';
+import { newRoundId } from '../src/utils/ratingJournal.js';
+import { calculateNextReview } from '../src/utils/fsrs.js';
 
 const appSource = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const from = appSource.indexOf('function buildSnapshot');
@@ -31,10 +35,10 @@ beforeEach(() => {
   const later = (run) => { const req = {}; setTimeout(() => { req.result = run(); req.onsuccess?.({ target: req }); }, 1); return req; };
   const fail = () => { const req = {}; setTimeout(() => req.onerror?.({ target: { error: new Error('nicht lesbar') } }), 1); return req; };
   const objectStore = () => ({
-    get: (k) => (idb.broken === 'get' ? fail() : later(() => (idb.has(k) ? structuredClone(idb.get(k)) : undefined))),
-    put: (v, k) => { const copy = structuredClone(v); return later(() => { idb.set(k, copy); }); },
+    get: (k) => (idb.broken === 'get' ? fail() : idb.broken === 'haengt' ? {} : later(() => (idb.has(k) ? structuredClone(idb.get(k)) : undefined))),
+    put: (v, k) => { const copy = structuredClone(v); return idb.broken === 'haengt' ? {} : later(() => { idb.set(k, copy); }); },
   });
-  globalThis.indexedDB = { open: () => (idb.broken === 'open' ? fail() : later(() => ({ close() {}, transaction: () => ({ objectStore }) }))) };
+  globalThis.indexedDB = { open: () => (idb.broken === 'open' ? fail() : idb.broken === 'haengt-schon-beim-oeffnen' ? {} : later(() => ({ close() {}, transaction: () => ({ objectStore }) }))) };
 });
 after(() => {
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, writable: true, value: realLs });
@@ -42,16 +46,17 @@ after(() => {
 });
 
 let visit = 0;
-/** Ein Seitenaufruf, Reihenfolge wie in App.jsx: Start aus localStorage, IndexedDB lesen, Speicher-Effekt, Übernahme. */
-async function open() {
+/** Ein Seitenaufruf, Reihenfolge wie in App.jsx: Start aus localStorage, IndexedDB lesen, Speicher-Effekt, Übernahme. `early`: vor der Antwort von IndexedDB. */
+async function open(early) {
   const store = await import(`../src/utils/storage.js?besuch=${++visit}`);
   const page = { store, state: createInitialState(store.loadProjectSync()) };
   page.startScreen = page.state.screen;
   const reading = store.loadProjectAsync();
-  page.saveLocal = () => { page.snapshot = buildSnapshot(page.state); return store.saveProjectSync(page.snapshot); };
+  page.saveLocal = () => { page.snapshot = buildSnapshot(page.state); store.noteRatings(page.state.ratingLog); return store.saveProjectSync(page.snapshot); };
   page.saveIdb = () => store.saveProjectAsync(page.snapshot); // in der App 300 ms später
   page.dispatch = (action) => { const old = page.state; page.state = appReducer(old, action); if (page.state !== old) page.saveLocal(); };
   page.saveLocal();
+  early?.(page);
   page.loaded = await reading;
   if (page.loaded) page.dispatch({ type: 'HYDRATE_FROM_STORAGE', payload: page.loaded });
   return page;
@@ -323,6 +328,24 @@ describe('LP-07 localStorage voll', () => {
     await page.saveIdb();
     assert.ok(!('_newerThanLs' in idb.get('lumo_v2')));
   });
+  it('IndexedDB antwortet erst, wenn die Sitzung schon läuft, und dort ist ein anderes Fach offen: Sie bleibt in ihrem Fach', async () => {
+    const start = twoSubjects({ blocks: [block(1, 'B1', 'not-started')], projectName: 'Fach B', activeProjectId: 'B', projects: [subject('A', [block(1, 'A1', 'not-started')]), subject('B', [block(1, 'B1', 'not-started')])], sprintMode: true });
+    const newer = (extra) => ({ ...start, projectName: 'Fach A', activeProjectId: 'A', blocks: [block(1, 'A1', 'not-started'), block(2, 'A2')], sessionsTotal: 7, sprintMode: false, _newerThanLs: true, ...extra });
+    seed(start); idb.set('lumo_v2', newer());
+    let page = await open((early) => early.dispatch({ type: 'START_BLOCK', blockId: 1 }));
+    assert.deepEqual([page.state.screen, page.state.currentBlockId, page.state.activeProjectId, page.state.topic, page.state.blocks[0].title], [SCREENS.SESSION, 1, 'B', 'Fach B', 'B1']);
+    assert.equal(page.state.sessionsTotal, 7, 'alles andere kommt aus IndexedDB'); assert.deepEqual(page.state.projects.find((p) => p.id === 'A').blocks.map((b) => b.title), ['A1', 'A2']);
+    page.dispatch({ type: 'BLOCK_FINISHED', blockId: 1, status: 'sicher' }); page.dispatch({ type: 'SAVE_CURRENT_PROJECT' });
+    assert.deepEqual(page.state.projects.map((p) => [p.id, p.blocks[0].status]).sort(), [['A', 'not-started'], ['B', 'completed']]);
+    // In IndexedDB ist das Fach der Sitzung inzwischen gelöscht: Sie endet, statt im anderen Fach weiterzulaufen.
+    ls.clear(); seed(start); idb.set('lumo_v2', newer({ projects: [subject('A', [block(1, 'A1', 'not-started')])], deletions: { subjects: { B: Date.now() }, cards: {} } }));
+    page = await open((early) => early.dispatch({ type: 'START_BLOCK', blockId: 1 }));
+    assert.deepEqual([page.state.screen, page.state.currentBlockId, page.state.activeProjectId], [SCREENS.DASHBOARD, null, 'A']);
+    // Dasselbe Fach: alles wie bisher
+    ls.clear(); seed(start); idb.set('lumo_v2', { ...start, sessionsTotal: 8, _newerThanLs: true });
+    page = await open((early) => early.dispatch({ type: 'START_BLOCK', blockId: 1 }));
+    assert.deepEqual([page.state.screen, page.state.currentBlockId, page.state.activeProjectId, page.state.sessionsTotal], [SCREENS.SESSION, 1, 'B', 8]);
+  });
   it('das Backup enthält den Stand dieser Seite, nicht den alten aus localStorage', async () => {
     seed(saved());
     const page = await open();
@@ -361,6 +384,226 @@ describe('LP-08 Backup einspielen', () => {
     await assert.rejects(page.store.replaceProject(saved({ sessionsTotal: 2 })));
     ls.full = false;
     assert.equal((await open()).state.sessionsTotal, 3);
+  });
+});
+
+describe('LP-09 IndexedDB antwortet nie', () => {
+  /** Zeit im Zeitraffer, bis `work` fertig ist. Mehr als `limit` ms wartet niemand auf den Speicher. */
+  async function hurry(work, limit = 6000) {
+    let result; let done = false; work.then((r) => { done = true; result = r; }, (e) => { done = true; result = e; });
+    for (let t = 0; t <= limit && !done; t += 50) { mock.timers.tick(50); for (let i = 0; i < 20; i += 1) await null; await new Promise(setImmediate); }
+    assert.ok(done, `nach ${limit} ms noch keine Antwort`); return result;
+  }
+  const timed = (name, run) => it(name, async () => { mock.timers.enable({ apis: ['setTimeout'] }); try { await run(); } finally { mock.timers.reset(); } });
+  for (const how of ['haengt', 'haengt-schon-beim-oeffnen']) {
+    timed(`Neues danach überlebt den nächsten Start („${how}“)`, async () => {
+      seed(saved()); idb.broken = how;
+      let page = await hurry(open());
+      page.dispatch({ type: 'REMOVE_FLASHCARD', payload: 'a' }); page.dispatch({ type: 'SET_LEARNING_STYLE', learningStyle: 'examples' });
+      page.dispatch({ type: 'ADOPT_SNAPSHOT', payload: { ...page.snapshot, projects: [...page.state.projects, subject('NEU', [block(1, 'N1', 'not-started')])] } });
+      assert.equal(await hurry(page.saveIdb()), false, 'meldet, dass IndexedDB nicht geht');
+      idb.broken = null; // beim nächsten Start antwortet sie wieder, mit dem alten Stand
+      for (let i = 0; i < 2; i++) {
+        page = await hurry(open());
+        assert.deepEqual([page.state.projects.map((p) => p.id), ids(page), page.state.learningStyle], [['A', 'NEU'], ['1-1', '1-2'], 'examples']);
+        await hurry(page.saveIdb()); assert.equal(ls.has('lumo_idb_unread'), false);
+      }
+    });
+  }
+  timed('Backup einspielen und Backup sichern warten nicht für immer', async () => {
+    seed(saved({ sessionsTotal: 50 })); const page = await hurry(open());
+    idb.broken = 'haengt';
+    await hurry(page.store.replaceProject(saved({ sessionsTotal: 2 })));
+    assert.deepEqual((await hurry(page.store.getStorageStatus())).layer, 'localStorage');
+    idb.broken = null;
+    assert.equal((await hurry(open())).state.sessionsTotal, 2);
+  });
+  timed('localStorage voll und IndexedDB hängt: Speichern meldet den Fehler, statt still zu warten', async () => {
+    seed(saved()); const page = await hurry(open()); await hurry(page.saveIdb());
+    idb.broken = 'haengt'; ls.full = true; page.dispatch({ type: 'REMOVE_FLASHCARD', payload: 'a' });
+    assert.equal(await hurry(page.saveIdb()), false);
+  });
+});
+
+describe('LP-06b beide Stände zusammenführen: die offene Kartenrunde', () => {
+  const round = (id, reps) => ({ id, projectId: 'A', blockId: 1, blockTitle: 'A1', ratings: { Ka: { q: 2, at: Date.parse('2026-12-20T08:00:00.000Z'), card: 'a', reps } } });
+  const repsOf = (page) => page.state.flashcards.find((c) => c.id === 'a').fsrs.reps;
+  const start = async () => { const page = await open(); page.dispatch({ type: 'APPLY_LEFT_ROUNDS', now: Date.parse('2026-12-21T08:00:00.000Z') }); return page; };
+  it('IndexedDB ist weiter, die Runde liegt nur in localStorage: Die Bewertung zählt, einmal', async () => {
+    seed(saved({ pendingRounds: [round('r', 3)] })); idb.set('lumo_v2', saved({ sessionsTotal: 9 })); ls.set('lumo_idb_unread', '1');
+    let page = await start(); assert.deepEqual([page.state.sessionsTotal, repsOf(page), page.state.pendingRounds], [9, 4, []]);
+    await page.saveIdb(); page = await start(); assert.equal(repsOf(page), 4);
+  });
+  it('auf einer Seite schon angewendet, auf der anderen noch offen: zählt nicht doppelt', async () => {
+    const done = saved().flashcards.map((c) => (c.id === 'a' ? { ...c, fsrs: { ...c.fsrs, reps: 4 }, lastReviewed: '2026-12-20T08:00:00.000Z' } : c));
+    for (const [local, stored] of [[saved({ flashcards: done }), saved({ pendingRounds: [round('r', 3)] })], [saved({ pendingRounds: [round('r', 3)] }), saved({ flashcards: done, sessionsTotal: 9 })]]) {
+      seed(local); idb.set('lumo_v2', stored); ls.set('lumo_idb_unread', '1');
+      const page = await start(); assert.deepEqual([repsOf(page), page.state.pendingRounds], [4, []]);
+    }
+  });
+});
+
+describe('LP-10 beide Speicher fielen nacheinander aus: Jede Bewertung zählt genau einmal', () => {
+  const KEY = 'lumo_idb_unread';
+  const tick = () => { const t = Date.now(); while (Date.now() === t); }; // zwei Tipps fallen nie auf dieselbe Millisekunde
+  const start = async (early) => { const page = await open(early); page.dispatch({ type: 'APPLY_LEFT_ROUNDS', now: Date.now() }); return page; };
+  const repsOf = (page, id = 'a') => page.state.flashcards.find((c) => c.id === id).fsrs.reps;
+  const rate = (page, q = 2, id = 'a') => { tick(); page.dispatch({ type: 'UPDATE_FLASHCARD', payload: { id, updates: calculateNextReview(page.state.flashcards.find((c) => c.id === id), q), quality: q } }); };
+  const tap = (page, round, quality = 2, concept = 'Ka') => { tick(); page.dispatch({ type: 'RATE_CARD', round, concept, quality, at: Date.now() }); };
+  const learning = (extra) => saved({ blocks: [block(1, 'A1', 'in-progress')], projects: [subject('A', [block(1, 'A1', 'in-progress')])], ...extra });
+  const inSession = (page) => { page.dispatch({ type: 'START_BLOCK', blockId: 1 }); return newRoundId(); };
+  const finish = (page, round) => { tick(); page.dispatch({ type: 'APPLY_ROUND', round, now: Date.now() }); };
+  /** Erste Hälfte: localStorage ist voll, der neueste Stand steht nur in IndexedDB. Danach ist IndexedDB nicht lesbar. */
+  async function firstHalf(work, how = 'open') { const page = await start(); await page.saveIdb(); ls.full = true; await work(page); await page.saveIdb(); ls.full = false; idb.broken = how; return page; }
+  /** Wieder alles lesbar: Das Ergebnis bleibt auch nach zwei weiteren Starts dasselbe, und Buch führt dann niemand mehr. */
+  async function settled(reps, id = 'a') {
+    idb.broken = null;
+    for (let i = 0; i < 3; i += 1) { const page = await start(); assert.equal(repsOf(page, id), reps, `Start ${i + 1}`); assert.deepEqual(page.state.pendingRounds, []); await page.saveIdb(); assert.equal(ls.has(KEY), false); }
+    for (const stored of [idb.get('lumo_v2'), JSON.parse(ls.get('lumo_project'))]) for (const k of ['_newerThanLs', '_counted', 'ratingLog', 'pendingRounds']) assert.equal(stored[k], undefined, k);
+  }
+
+  for (const how of ['open', 'get']) {
+    it(`dieselbe Karteikarte in beiden Hälften („${how}“)`, async () => {
+      seed(saved()); await firstHalf((page) => rate(page), how);
+      const page = await start(); assert.equal(repsOf(page), 3, 'diese Seite kennt die erste Bewertung nicht'); rate(page, 3); rate(page, 0);
+      assert.equal(await page.saveIdb(), false); await settled(6);
+    });
+  }
+  it('eine alte SM-2-Karte in beiden Hälften: umgestellt und beide Bewertungen gezählt', async () => {
+    seed(saved()); await firstHalf((page) => rate(page, 2, '1-2')); rate(await start(), 2, '1-2'); await settled(4, '1-2');
+  });
+  it('das Ergebnis ist dasselbe, als hätte eine einzige Seite beides gerechnet', async () => {
+    seed(saved()); await firstHalf((page) => rate(page, 3)); rate(await start(), 0); idb.broken = null;
+    const { fsrs } = (await start()).state.flashcards.find((c) => c.id === 'a');
+    const inOne = [3, 0].reduce((c, q) => ({ ...c, ...calculateNextReview(c, q) }), saved().flashcards[0]).fsrs;
+    for (const k of ['reps', 'lapses', 'state']) assert.equal(fsrs[k], inOne[k], k);
+    for (const k of ['stability', 'difficulty']) assert.ok(Math.abs(fsrs[k] - inOne[k]) < 0.01, k);
+  });
+  it('Lernkarten: In jeder Hälfte eine Runde, die zweite bleibt offen (Absturz)', async () => {
+    seed(learning()); await firstHalf((page) => { const r = inSession(page); tap(page, r); finish(page, r); });
+    const page = await start(); tap(page, `frühere-Seite-${inSession(page)}`, 3); // endet hier
+    await settled(5);
+  });
+  it('die zweite Hälfte dauert zwei Seiten, die zweite holt die offene Runde der ersten nach', async () => {
+    seed(learning()); await firstHalf((page) => rate(page));
+    let page = await start(); rate(page); tap(page, `frühere-Seite-${inSession(page)}`, 3);
+    page = await start(); assert.equal(repsOf(page), 5); rate(page); await settled(7);
+  });
+  it('die Runde war offen, als localStorage voll wurde: Beide Hälften holen sie nach, sie zählt einmal', async () => {
+    for (const again of [false, true]) {
+      ls.clear(); idb.clear(); idb.broken = null; seed(learning());
+      let page = await start(); const r = `frühere-Seite-${inSession(page)}`; tap(page, r, 1); await page.saveIdb();
+      ls.full = true; if (again) tap(page, r, 3); // im selben Durchgang noch einmal: Die letzte zählt
+      finish(page, r); await page.saveIdb(); ls.full = false; idb.broken = 'open';
+      page = await start(); assert.equal(repsOf(page), 4, 'nachgeholt'); rate(page); await settled(5);
+    }
+  });
+  it('die Runde war offen und ist es in IndexedDB noch: Sie zählt einmal, und danach auch die zweite Hälfte', async () => {
+    seed(learning()); let page = await start(); const r = `frühere-Seite-${inSession(page)}`; tap(page, r, 1); await page.saveIdb();
+    ls.full = true; tap(page, r, 3); await page.saveIdb(); ls.full = false; idb.broken = 'open';
+    page = await start(); assert.equal(repsOf(page), 4); rate(page); await settled(5);
+  });
+  it('localStorage ist beim Zusammenführen noch voll, und die Seite endet mittendrin: Es zählt trotzdem einmal', async () => {
+    for (const work of [(page) => rate(page), (page) => { const r = inSession(page); tap(page, r); finish(page, r); }]) {
+      ls.clear(); idb.clear(); idb.broken = null; seed(learning()); await firstHalf((page) => rate(page)); work(await start());
+      const kept = ls.get(KEY); idb.broken = null; ls.full = true;
+      let page = await start(); assert.equal(repsOf(page), 5); await page.saveIdb(); assert.equal(ls.has(KEY), false);
+      ls.set(KEY, kept); // IndexedDB war geschrieben, der Vermerk noch nicht entfernt
+      page = await start(); assert.equal(repsOf(page), 5); rate(page); await page.saveIdb(); ls.full = false; await settled(6);
+    }
+  });
+  it('nur IndexedDB war gestört, localStorage hat alles: nichts zählt doppelt', async () => {
+    seed(learning()); idb.broken = 'open'; let page = await start(); rate(page); rate(page);
+    const r = inSession(page); tap(page, r); finish(page, r); page = await start(); rate(page); await settled(7);
+  });
+  it('IndexedDB ist danach leer: localStorage zählt, einmal', async () => {
+    seed(saved()); idb.broken = 'open'; rate(await start()); idb.clear(); await settled(4);
+  });
+  it('bewertet, bevor IndexedDB geantwortet hat: zählt zusätzlich zu dem, was nur dort steht', async () => {
+    for (const full of [false, true]) {
+      ls.clear(); idb.clear(); idb.broken = null; ls.full = false; seed(saved()); await firstHalf((page) => rate(page)); idb.broken = null; ls.full = full;
+      const page = await start((early) => rate(early)); assert.equal(repsOf(page), 5, full ? 'localStorage weiter voll' : 'localStorage geht wieder');
+      await page.saveIdb(); ls.full = false; await settled(5);
+    }
+  });
+  it('… auch wenn die Seite vor der Antwort schon wieder zu ist', async () => {
+    seed(saved()); await firstHalf((page) => rate(page)); idb.broken = null;
+    const store = await import(`../src/utils/storage.js?besuch=${++visit}`); const page = { state: createInitialState(store.loadProjectSync()) };
+    store.loadProjectAsync(); page.dispatch = (action) => { page.state = appReducer(page.state, action); }; rate(page);
+    store.noteRatings(page.state.ratingLog); store.saveProjectSync(buildSnapshot(page.state)); await settled(5);
+  });
+  it('… auch ein Tipp in einer Runde, die noch offen ist; was sonst nur in IndexedDB steht, bleibt', async () => {
+    for (const settings of [false, true]) {
+      ls.clear(); idb.clear(); idb.broken = null; seed(learning({ learningStyle: 'analogies' }));
+      await firstHalf((page) => (settings ? page.dispatch({ type: 'SET_LEARNING_STYLE', learningStyle: 'examples' }) : rate(page))); idb.broken = null; const newest = structuredClone(idb.get('lumo_v2'));
+      const store = await import(`../src/utils/storage.js?besuch=${++visit}`); const page = { state: createInitialState(store.loadProjectSync()) };
+      store.loadProjectAsync(); page.dispatch = (action) => { page.state = appReducer(page.state, action); }; tap(page, `frühere-Seite-${inSession(page)}`, 1);
+      store.noteRatings(page.state.ratingLog); store.saveProjectSync(buildSnapshot(page.state));
+      assert.equal(ls.has(KEY), false, 'nichts weist auf eine zweite Hälfte hin'); const reps = settings ? 4 : 5;
+      const next = await start(); assert.equal(repsOf(next), reps); assert.equal(next.state.learningStyle, newest.learningStyle ?? next.state.learningStyle); if (settings) assert.equal(newest.learningStyle, 'examples'); await next.saveIdb(); await settled(reps);
+    }
+  });
+  it('die Runde läuft schon, wenn IndexedDB antwortet: Sie steht einmal da und zählt einmal', async () => {
+    for (const second of [false, true]) {
+      ls.clear(); idb.clear(); idb.broken = null; seed(learning()); await firstHalf((page) => rate(page)); if (second) rate(await start()); idb.broken = null; let r;
+      const page = await start((early) => { r = inSession(early); tap(early, r); });
+      assert.deepEqual(page.state.pendingRounds.map((x) => x.id), [r]); finish(page, r); assert.equal(repsOf(page), second ? 6 : 5); await page.saveIdb(); await settled(second ? 6 : 5);
+    }
+  });
+  it('im gesunden Betrieb wirft eine frühe Bewertung niemanden aus der Ansicht', async () => {
+    seed(saved()); const page = await start((early) => { early.dispatch({ type: 'VIEW_FLASHCARDS' }); rate(early); });
+    assert.deepEqual([page.state.screen, repsOf(page)], [SCREENS.FLASHCARDS, 4]); await page.saveIdb(); await settled(4);
+  });
+  it('ein abgelöster Tab arbeitet ohne Neuladen weiter, nachdem der andere zusammengeführt hat', async () => {
+    seed(saved()); await firstHalf((page) => rate(page)); const old = await start(); rate(old);
+    idb.broken = null; const other = await start(); assert.equal(repsOf(other), 5); await other.saveIdb();
+    rate(old); assert.equal(repsOf(old), 5); assert.equal(await old.saveIdb(), false); await settled(6);
+  });
+  it('die Runde eines abgelösten Tabs: Der andere holt sie nach, dann endet sie im ersten. Sie zählt einmal, eine zweite Karte darin auch', async () => {
+    for (const how of ['auch der zweite Tab liest IndexedDB nicht', 'der zweite Tab führt zusammen']) {
+      ls.clear(); idb.clear(); idb.broken = 'open'; seed(learning({ flashcards: [card('a', { projectId: 'A' }), card('b', { projectId: 'A' })] }));
+      const old = await start(); const r = `andere-Seite-${inSession(old)}`; tap(old, r);
+      if (how.startsWith('der')) idb.broken = null;
+      const other = await start(); assert.equal(repsOf(other), 4, 'nachgeholt'); await other.saveIdb();
+      tap(old, r, 3, 'Kb'); finish(old, r); assert.deepEqual([repsOf(old), repsOf(old, 'b')], [4, 4], how); await old.saveIdb();
+      await settled(4); await settled(4, 'b');
+    }
+  });
+  it('Absturz mitten in der Runde, und die Karte ist schon wiederholt, bevor IndexedDB geantwortet hat: Beides zählt', async () => {
+    for (const how of [null, 'open']) {
+      ls.clear(); idb.clear(); idb.broken = null; seed(learning()); let page = await start(); tap(page, `frühere-Seite-${inSession(page)}`, 1); await page.saveIdb(); idb.broken = how;
+      page = await start((early) => rate(early)); assert.equal(repsOf(page), 5, `IndexedDB ${how ? 'nicht lesbar' : 'langsam'}`); await page.saveIdb(); await settled(5);
+    }
+  });
+  it('die Uhr geht in der zweiten Hälfte nach oder vor: Beide Bewertungen zählen', async () => {
+    for (const shift of [-40, 40]) {
+      ls.clear(); idb.clear(); idb.broken = null; seed(learning()); await firstHalf((page) => rate(page));
+      const realNow = Date.now; mock.timers.enable({ apis: ['Date'], now: realNow() + shift * 86_400_000 });
+      try { const page = await start(); mock.timers.tick(5); page.dispatch({ type: 'UPDATE_FLASHCARD', payload: { id: 'a', updates: calculateNextReview(page.state.flashcards[0], 2), quality: 2 } }); } finally { mock.timers.reset(); }
+      await settled(5);
+    }
+  });
+  it('gelöschte Karte, gelöschtes Fach: Eine Bewertung aus der anderen Hälfte bringt nichts zurück', async () => {
+    seed(saved()); await firstHalf((page) => page.dispatch({ type: 'REMOVE_FLASHCARD', payload: 'a' })); rate(await start()); idb.broken = null;
+    for (let i = 0; i < 2; i += 1) { const page = await start(); assert.deepEqual(ids(page), ['1-1', '1-2']); await page.saveIdb(); }
+  });
+  it('kaputte Kartenliste in einem der beiden Stände: Der andere kommt trotzdem an', async () => {
+    for (const broken of [{ a: 1 }, 'x', null, [null, 5, {}]]) for (const where of ['localStorage', 'IndexedDB']) {
+      ls.clear(); idb.clear(); idb.broken = null; seed(saved()); await firstHalf((page) => rate(page)); idb.broken = null; ls.set(KEY, '[]');
+      if (where === 'IndexedDB') idb.get('lumo_v2').flashcards = broken; else ls.set('lumo_project', JSON.stringify(saved({ flashcards: broken })));
+      const page = await start(); assert.deepEqual([repsOf(page), page.state.blocks[0].title], [where === 'IndexedDB' ? 3 : 4, 'A1'], `${JSON.stringify(broken)} in ${where}`);
+    }
+  });
+  it('IndexedDB geht in diesem Browser nie: Das Buch wächst nicht ohne Ende', async () => {
+    seed(saved()); idb.broken = 'open'; const page = await start(); const { card, q } = { card: 'a', q: 2 };
+    page.store.noteRatings(Array.from({ length: 1500 }, (_, i) => ({ card, q, at: i })));
+    const book = JSON.parse(ls.get(KEY)); assert.deepEqual([book.length, book[0].at, book.at(-1).at], [1000, 500, 1499], 'die neuesten bleiben');
+  });
+  it('das Buch wird nie überschrieben, und Kaputtes darin stört nicht', async () => {
+    for (const junk of ['1', '{', 'null', '{"a":1}', '[null,1,{"card":"a"},{"card":"a","q":"x","at":1}]']) {
+      ls.clear(); idb.clear(); idb.broken = null; seed(saved()); await firstHalf((page) => rate(page)); ls.set(KEY, junk);
+      let page = await start(); rate(page); const book = ls.get(KEY); page = await start(); assert.equal(ls.get(KEY), book, 'ein weiterer Start lässt es stehen'); await settled(5);
+    }
   });
 });
 

@@ -57,11 +57,11 @@ function readStoredSnapshot(storage) {
  * Verändert die Eingaben nicht. Gibt dasselbe Objekt zurück, wenn nichts ersetzt wird.
  */
 export function resolveSnapshots(ownSnapshot, storedSnapshot) {
+  if (isRestoredAfter(storedSnapshot, ownSnapshot)) return storedSnapshot;
+  if (isRestoredAfter(ownSnapshot, storedSnapshot)) return ownSnapshot;
   const marks = joinMarks(ownSnapshot, storedSnapshot);
   const stored = applyMarks(storedSnapshot, marks);
   const mine = applyMarks(ownSnapshot, marks);
-  if (isRestoredAfter(storedSnapshot, ownSnapshot)) return stored;
-  if (isRestoredAfter(ownSnapshot, storedSnapshot)) return mine;
   const base = countProgress(stored) >= countProgress(mine) ? stored : mine;
   const other = base === stored ? mine : stored;
   if (!Array.isArray(base.flashcards) || !Array.isArray(other.flashcards)) return base;

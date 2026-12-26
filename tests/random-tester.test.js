@@ -9,12 +9,14 @@
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { createTester, show } from './random/run.js';
-import { AIMED_FROM, randomSteps } from './random/steps.js';
+import { AIMED_FROM, CLOCK_FROM, randomSteps, STORAGE_FROM } from './random/steps.js';
 import { CASES, FAULTS } from './random/cases.js';
 import { RULES } from './random/rules.js';
 
-// Feste Startwerte 1 bis 200, dazu 60 aus der gezielten Reihe (steps.js); mit den gezielten Abläufen auch auf dem CI-Rechner unter einer Minute
-const SEEDS = [...Array.from({ length: 200 }, (_, i) => 1 + i), ...Array.from({ length: 60 }, (_, i) => AIMED_FROM + 1 + i)];
+// Feste Startwerte 1 bis 200, dazu 60 aus der gezielten Reihe, 60 mit falscher Geräteuhr und 40, in denen die Gerätespeicher
+// ausfallen (steps.js); mit den gezielten Abläufen auch auf dem CI-Rechner in gut einer Minute
+const seeds = (from, n) => Array.from({ length: n }, (_, i) => from + 1 + i);
+const SEEDS = [...seeds(0, 200), ...seeds(AIMED_FROM, 60), ...seeds(CLOCK_FROM, 40), ...seeds(CLOCK_FROM + AIMED_FROM, 20), ...seeds(STORAGE_FROM, 40)];
 const text = (found) => found.map((v) => `${v.rule} (Schritt ${v.at}): ${v.detail}`).join('\n');
 
 describe('Zufallstester', { concurrency: false }, () => {
@@ -39,15 +41,15 @@ describe('Zufallstester', { concurrency: false }, () => {
       if (found.length) assert.fail(`Startwert ${seed}:\n${text(found)}\nKürzester Ablauf: ${show(await tester.shrink(steps, found[0].rule))}`);
     }
     // Hat der Lauf wirklich etwas getan? Sonst wäre „nichts gefunden“ wertlos.
-    for (const op of ['fach', 'pruefen', 'karte', 'karteikarten', 'karteLoeschen', 'fachLoeschen', 'wechseln', 'neuladen', 'tab', 'notiz', 'backup', 'einwilligung']) assert.ok(tester.did[op] > 0, `Schritt „${op}“ kam nie vor`);
+    for (const op of ['fach', 'pruefen', 'karte', 'karteikarten', 'karteLoeschen', 'fachLoeschen', 'wechseln', 'neuladen', 'tab', 'notiz', 'backup', 'einwilligung', 'uhr', 'speicher']) assert.ok(tester.did[op] > 0, `Schritt „${op}“ kam nie vor`);
     assert.ok(tester.answers[200] > 100, 'Der Abgleich mit dem Server lief nicht');
   });
 
   describe('ZT-03 Selbsttest', () => {
     it('jede Regel kommt vor', () => assert.deepEqual([...new Set(FAULTS.flatMap((f) => f.rules))].sort(), [...RULES].sort()));
-    for (const { rules, patch, steps } of FAULTS) {
+    for (const { rules, patch, server = (real) => real, steps } of FAULTS) {
       it(`eingebauter Fehler wird gefunden: ${rules.join(', ')}`, async () => {
-        const broken = await createTester({ patch, server: tester.server });
+        const broken = await createTester({ patch, server: server(tester.server) });
         const found = await broken.run(steps); const hit = new Set(found.map((v) => v.rule));
         assert.deepEqual(rules.filter((r) => !hit.has(r)), [], `nicht gefunden, dafür:\n${text(found)}`);
       });

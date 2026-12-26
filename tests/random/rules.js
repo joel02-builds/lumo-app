@@ -6,7 +6,7 @@ import { CONSENT } from './browser.js';
 import { numberOf, repsOf, TAKE_OVER } from './steps.js';
 
 /** Felder, die absichtlich nur auf einer Seite stehen: Zähler, Serie und Nummer der Sicherung gehören dem Server, offene Bewertungen dem Gerät. */
-const ONE_SIDED = ['blocksAnalyzedTotal', 'streak', 'pendingRounds', '_seq', '_migratedAt', '_sync', '_newerThanLs'];
+const ONE_SIDED = ['blocksAnalyzedTotal', 'streak', 'pendingRounds', '_seq', '_migratedAt', '_sync', '_newerThanLs', '_counted'];
 const sorted = (v) => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v);
 const comparable = (p) => sorted(Object.fromEntries(Object.entries(p ?? {}).filter(([k, v]) => !ONE_SIDED.includes(k) && v != null && v !== ''))); // leer ist leer
 /** Namen der Felder, in denen sich zwei Stände unterscheiden ('' = gleich). */
@@ -24,6 +24,8 @@ export const RULES = [
 
 /** Alles am Block, was nur der Nutzer ändern darf. */
 const progressOf = ({ status, confidence, goodPoints, uncertainPoints, selfRating, completedAt, cardsDone }) => JSON.stringify([status, confidence, goodPoints, uncertainPoints, selfRating, completedAt, cardsDone]);
+/** Nur das Ergebnis. „Karten durch, Abschlussfrage offen“ (cardsDone) gehört nicht dazu: Das setzt jede neue Kartenrunde wieder. */
+const resultOf = ({ cardsDone, ...b }) => progressOf(b);
 const RANK = { 'not-started': 0, 'in-progress': 1, completed: 2 };
 /** Ging es am Block nur voran? Was ein Tipp anstößt (Karten fertig, Block bewertet), kann etwas später ankommen. */
 const forward = (before, now) => {
@@ -31,6 +33,8 @@ const forward = (before, now) => {
   return isAt && (!wasAt || isAt > wasAt) ? is === 'completed' : isAt === wasAt && (RANK[is] > RANK[was] || (is === was && Boolean(done)));
 };
 const LATE_MS = 60_000;
+export const SAVE_MS = 9_000; // spätestens dann ist gespeichert oder steht fest, dass es nicht geht: IndexedDB beim Lesen und beim Schreiben je 4 s
+const NO_STORE = /Lumo kann gerade nichts auf diesem Gerät speichern/; // StorageBlockedNotice.jsx, einmal je Seitenaufruf
 const MAX_WRITES_PER_STEP = 400; // mehr als das schafft kein Mensch: Dann schreibt die App im Kreis
 
 export function check(u, { final = false } = {}) {
@@ -42,10 +46,13 @@ export function check(u, { final = false } = {}) {
   if (world.owner && !page.dead && !app && screen.has(TAKE_OVER) === (world.owner === page)) add('stumm', world.owner === page ? 'Hinweis, obwohl dieser Tab aktiv ist' : 'Dieser Tab sichert nichts mehr und sagt es nicht');
   if (world.writes > (final ? 20 : MAX_WRITES_PER_STEP)) add('schleife', `${world.writes} Schreibvorgänge`);
   if (final && world.requests.filter((r) => r.path.startsWith('/api/state')).length > 6) add('schleife', 'Abgleich mit dem Server hört nicht auf');
+  // Der neueste Stand steht nirgends, weil beide Speicher ausgefallen sind: Dann muss die App es sagen.
+  if (NO_STORE.test(page.document.body.textContent)) page.told = true;
+  if (page.unsaved && !page.dead && world.owner === page && world.now - page.unsaved.since > SAVE_MS && !page.told) add('stumm', 'Der neueste Stand steht nirgends, und die App sagt es nicht');
   // Bei gesperrtem Speicher kann nichts bleiben: Dann zählt nur, dass die App bedienbar ist.
   // War localStorage voll, kommt der neueste Stand erst verzögert in IndexedDB an; geprüft wird dann am Ende.
   if (world.locked) return out;
-  if (world.localFailed && !final) { for (const key of Object.keys(u.touched)) delete seen.blocks[key]; return out; }
+  if ((world.localFailed || page.unsaved) && !final) { for (const key of Object.keys(u.touched)) delete seen.blocks[key]; return out; }
 
   const p = world.local() ?? {};
   const found = {};
@@ -55,13 +62,15 @@ export function check(u, { final = false } = {}) {
 
   for (const [k, sub] of Object.entries(book.subjects)) {
     const real = found[k];
-    if (sub.deleted) { if (real) add('fach-zurueck', `Fach #${k}`); continue; }
+    if (sub.deleted) { if (real && !sub.mayReturn) add('fach-zurueck', `Fach #${k}`); continue; }
     if (!real) { add('fach-weg', `Fach #${k}`); continue; }
     for (const b of real.blocks) {
       const key = `${k}|${b.title}`; const now = progressOf(b); const before = seen.blocks[key]; seen.blocks[key] = now;
+      const had = u.results[key] ??= []; const result = resultOf(b); const isNew = had.at(-1) !== result;
+      const isBack = isNew && b.status === 'completed' && had.includes(result); if (isNew) had.push(result); // ein früheres Ergebnis kommt nie „noch an“
       if (!b.title?.startsWith(`M${sub.m} `)) add('block-fremd', `Fach #${k} enthält „${b.title}“`);
       else if (b.status === 'completed' && !sub.done.includes(b.title)) add('fortschritt-fremd', `Fach #${k}: „${b.title}“ gilt als erledigt`);
-      else if (before && before !== now && !(world.now - u.touched[key] < (forward(before, now) ? LATE_MS : 1))) add('block-veraendert', `Fach #${k}: „${b.title}“ ${before} → ${now}`);
+      else if (before && before !== now && (isBack || !(world.now - u.touched[key] < (forward(before, now) ? LATE_MS : 1)))) add('block-veraendert', `Fach #${k}: „${b.title}“ ${before} → ${now}`);
     }
     for (const t of sub.done) if (real.blocks.find((b) => b.title === t)?.status !== 'completed') add('block-offen', `Fach #${k}: „${t}“ war erledigt`);
     if (sub.result && real.examResult !== sub.result) add('ergebnis', `Fach #${k}: „${real.examResult}“ statt „${sub.result}“`);
@@ -71,6 +80,9 @@ export function check(u, { final = false } = {}) {
     if (real.goalType !== sub.goal) add('termin', `Fach #${k}: Ziel „${real.goalType}“ statt „${sub.goal}“`);
   }
 
+  // Eben wurden beide Gerätespeicher zusammengeführt (joinStores.js): Steckt derselbe Tipp in beiden, gilt eine der beiden Uhrzeiten. Verschieden
+  // sind sie nur, wenn die Uhr nach dem Tipp zurückgestellt wurde. Ob jede Bewertung genau einmal zählt, prüft der Vergleich am Ende.
+  const wasUnread = seen.unread; seen.unread = world.store.has('lumo_idb_unread'); const isJoined = wasUnread && !seen.unread && world.skewed;
   const cards = new Map(list(p.flashcards).map((c) => [c.id, c]));
   if (cards.size !== list(p.flashcards).length) add('karte-doppelt', 'Zwei Karten mit derselben Nummer');
   for (const [id, c] of Object.entries(book.cards)) {
@@ -81,7 +93,8 @@ export function check(u, { final = false } = {}) {
     const reps = repsOf(real); const before = seen.cards[id]; const now = JSON.stringify(real); seen.cards[id] = { reps, json: now };
     if (before && before.reps === reps && before.json !== now) {
       const was = JSON.parse(before.json); // Die Karteikarten-Ansicht stellt alte SM-2-Karten beim Öffnen einmal auf FSRS um: gewollt.
-      if (was.fsrs || !real._migratedFromSM2) add('karte-veraendert', `${c.question}: ${differing(was, real)}`);
+      const fields = differing(was, real); const isTime = isJoined && fields.split(', ').every((f) => ['fsrs', 'nextReview', 'lastReview', 'interval', 'lastReviewed'].includes(f));
+      if (!isTime && (was.fsrs || !real._migratedFromSM2)) add('karte-veraendert', `${c.question}: ${fields}`);
     }
     if (final && reps < c.reps) add('bewertung-verloren', `${c.question}: ${reps} statt ${c.reps}`);
     if (final && reps > c.reps + c.maybe) add('bewertung-doppelt', `${c.question}: ${reps} statt ${c.reps}`);
@@ -104,7 +117,8 @@ export function check(u, { final = false } = {}) {
   if (idb) add('geraet-uneins', `IndexedDB und localStorage: ${idb}`);
   const states = server.states();
   if (p.pendingRounds) add('bewertung-verloren', 'Eine Kartenrunde ist noch offen, obwohl keine Seite mehr läuft');
-  if (states.some((x) => x && 'pendingRounds' in x)) add('server-ungleich', 'Offene Bewertungen liegen auf dem Server');
+  if (world.store.has('lumo_idb_unread')) add('geraet-uneins', 'Es wird noch Buch geführt, obwohl beide Speicher gelesen sind');
+  if (states.some((x) => x && ['pendingRounds', '_newerThanLs', '_counted'].some((k) => k in x))) add('server-ungleich', 'Auf dem Server liegt etwas, das nur das Gerät angeht');
   if (world.store.get(CONSENT) === 'accepted') {
     const other = states.length === 1 ? differing(comparable(states[0]), mine) : `${states.length} Stände auf dem Server`;
     if (other) add('server-ungleich', other);

@@ -56,14 +56,18 @@ export function prng(seed) {
 export const CONSENT = 'lumo_cookie_consent';
 const ACTIVE_TAB = 'lumo_active_tab';
 /** Daten des Nutzers: Die schreibt nur der Tab, der zuletzt übernommen hat. */
-const USER_DATA = /^lumo_(project|project_rev|idb_behind|notes|note_.*|streak|sync_replace|sync_sent|import_pending)$/;
+const USER_DATA = /^lumo_(project|project_rev|idb_behind|idb_unread|notes|note_.*|streak|sync_replace|sync_sent|import_pending)$/;
 const isState = (path) => path.startsWith('/api/state');
 
-export function createWorld({ app, server, startAt }) {
+/** `speech`: was `window` an Sprachausgabe und Spracheingabe hat; Vorgabe ist ein Browser, der vorlesen kann. */
+const SPEECH = { speechSynthesis: { cancel() {}, speak() {}, getVoices: () => [] }, SpeechSynthesisUtterance: class { constructor(text) { this.text = text; } } };
+export function createWorld({ app, server, startAt, speech = SPEECH }) {
   const world = {
     now: startAt, rand: prng(1), problems: [], requests: [],
-    net: { mode: 'ok', idb: 'ok', local: 'ok' }, // ok | langsam | offline | 429 ; ok | lesefehler | gesperrt ; localStorage ok | voll | gesperrt
+    net: { mode: 'ok', idb: 'ok', local: 'ok' }, // ok | langsam | offline | 429 ; ok | lesefehler | haengt (antwortet nie) | traege (erst nach Sekunden) | gesperrt ; localStorage ok | voll | gesperrt
     tabs: [], store: new Map(), idb: new Map(), cookie: null, downloads: [], writes: 0, localFailed: false, locked: false, answers: {},
+    localIsNewest: true, // falsch: localStorage war voll, und der neueste Stand steht seitdem nur in IndexedDB
+    skew: 0, // so weit geht die Uhr des Geräts falsch (ms); die Zeit selbst vergeht richtig
     front: null, owner: null, // der Tab, den man sieht, und die Seite, die zuletzt „ich bin aktiv“ geschrieben hat
   };
   let timers = []; let nextTimer = 1; const io = new Set();
@@ -94,9 +98,14 @@ export function createWorld({ app, server, startAt }) {
   /** Gerät im Ruhezustand: Die Zeit springt, fällige Zeitgeber laufen danach je einmal. */
   world.sleep = async (ms) => { await settle(); world.now += ms; await world.advance(0); };
   const VirtualDate = class extends Date {
-    constructor(...a) { if (a.length) super(...a); else super(world.now); }
-    static now() { return Math.floor(world.now); }
+    constructor(...a) { if (a.length) super(...a); else super(world.now + world.skew); }
+    static now() { return Math.floor(world.now + world.skew); }
   };
+
+  /** Beide Speicher sind ausgefallen, und die Seite mit dem neuesten Stand geht zu oder wird abgelöst: Er ist weg, das kann keine App verhindern. */
+  const lose = (page) => { if (page?.unsaved && page.idbFailed) world.locked = true; };
+  /** Steht dieser Stand in IndexedDB? saveProjectAsync hängt dort nur Merker an. */
+  const holds = (stored, text) => Boolean(stored && text) && stored.startsWith(text.slice(0, -1));
 
   // ── Gemeinsamer Speicher ──────────────────────────────────────────────────────────────────────────────────────
   const storageFor = (page, map, shared) => {
@@ -108,9 +117,13 @@ export function createWorld({ app, server, startAt }) {
       getItem: (k) => map.get(String(k)) ?? null,
       setItem: (k, v) => {
         if (page.dead) return;
-        if (shared && world.net.local === 'voll' && String(v).length > 800) throw Object.assign(new Error('Speicher voll'), { name: 'QuotaExceededError' });
+        const full = shared && world.net.local === 'voll' && String(v).length > 800;
+        if (k === 'lumo_project' && !(full && map.get(k) === String(v))) { // steht er schon genau so dort, schadet der zweite Versuch nicht
+          world.localIsNewest = !full; page.unsaved = full && !holds(world.idb.get('lumo_v2'), String(v)) ? { text: String(v), since: page.unsaved?.since ?? world.now } : null;
+        }
+        if (full) throw Object.assign(new Error('Speicher voll'), { name: 'QuotaExceededError' });
         if (k === 'lumo_project') world.writes += 1;
-        if (shared && k === ACTIVE_TAB) world.owner = page; else if (shared && USER_DATA.test(k)) writing(page, k);
+        if (shared && k === ACTIVE_TAB) { if (world.owner !== page) lose(world.owner); world.owner = page; } else if (shared && USER_DATA.test(k)) writing(page, k);
         const old = map.get(String(k)) ?? null; map.set(String(k), String(v)); tell(String(k), old, String(v));
       },
       removeItem: (k) => {
@@ -126,10 +139,12 @@ export function createWorld({ app, server, startAt }) {
       ownKeys: () => (locked(), [...map.keys()]), getOwnPropertyDescriptor: (o, k) => (map.has(k) ? { enumerable: true, configurable: true, value: map.get(k) } : undefined),
     });
   };
+  let idbReady = 0; // Eine träge Datenbank antwortet trotzdem in der Reihenfolge der Anfragen
+  const idbDelay = () => { if (world.net.idb !== 'traege') return between(1, 6); idbReady = Math.max(idbReady, world.now + between(600, 1800)); return idbReady - world.now; };
   const idbFor = (page) => {
     // Ein schon abgeschicktes Schreiben kann das Schließen der Seite überleben oder nicht.
     const request = (work, { write = false } = {}) => {
-      const req = {}; const survives = write && world.rand() < 0.5;
+      const req = {}; if (world.net.idb === 'haengt') { page.idbFailed = true; return req; } const survives = write && world.rand() < 0.5;
       later(null, () => {
         if (page.dead && !survives) return;
         let ok = true; let result;
@@ -137,12 +152,15 @@ export function createWorld({ app, server, startAt }) {
         if (page.dead) return;
         req.result = result;
         try { (ok ? req.onsuccess : req.onerror)?.({ target: req }); } catch (err) { page.window.reportError(err); }
-      }, between(1, 6));
+      }, idbDelay());
       return req;
     };
     const store = {
-      get: (k) => request(() => { if (world.net.idb === 'lesefehler') throw new Error('IDB: UnknownError'); const v = world.idb.get(k); return v === undefined ? undefined : JSON.parse(v); }),
-      put: (v, k) => { writing(page, 'IndexedDB'); const text = JSON.stringify(v); return request(() => { world.idb.set(k, text); }, { write: true }); },
+      get: (k) => request(() => { if (world.net.idb === 'lesefehler') { page.idbFailed = true; throw new Error('IDB: UnknownError'); } page.idbRead = true; const v = world.idb.get(k); return v === undefined ? undefined : JSON.parse(v); }),
+      put: (v, k) => {
+        writing(page, 'IndexedDB'); const text = JSON.stringify(v);
+        return request(() => { world.idb.set(k, text); if (k === 'lumo_v2' && holds(text, page.unsaved?.text)) page.unsaved = null; }, { write: true });
+      },
       delete: (k) => { writing(page, 'IndexedDB (löschen)'); return request(() => { world.idb.delete(k); }, { write: true }); },
     };
     const db = { objectStoreNames: { contains: () => true }, createObjectStore() {}, close() {}, transaction: () => ({ objectStore: () => store }) };
@@ -152,11 +170,13 @@ export function createWorld({ app, server, startAt }) {
   // ── Netz: Der Weg hin und zurück dauert getrennt, damit sich Anfragen überholen können ───────────────────────────
   const send = async (page, path, options, record) => {
     const headers = { 'Content-Type': 'application/json', ...(world.cookie ? { cookie: world.cookie } : {}) };
-    record.sent = true;
+    record.sent = true; const users = server.users();
     const work = server.request(path, { method: options.method || 'GET', headers, body: options.body });
     io.add(work);
     try {
-      const { status, text, cookie } = await work;
+      const { status, text, cookie, gives } = await work;
+      // Nutzer und Cookie entstehen nur beim Abgleich, und nur mit Einwilligung; nie beim Löschen und nie bei einer KI-Anfrage.
+      if ((gives || server.users() > users) && !(record.consent && isState(path))) report('ohne-einwilligung', `${record.method} ${path}: Der Server hat einen Nutzer angelegt oder ein Cookie gesetzt`);
       record.call = server.ai.calls; // Anfragen laufen nacheinander: Das ist die Nummer ihres KI-Aufrufs
       if (isState(path)) world.answers[status] = (world.answers[status] ?? 0) + 1;
       if (cookie !== undefined) world.cookie = cookie;
@@ -165,12 +185,12 @@ export function createWorld({ app, server, startAt }) {
   };
   const fetchFor = (page) => (url, options = {}) => new Promise((resolve, reject) => {
     const path = String(url); const { mode } = world.net; const state = isState(path);
-    const record = { path, method: options.method || 'GET', at: world.now, session: page.session && { ...page.session } };
+    const record = { path, method: options.method || 'GET', at: world.now, session: page.session && { ...page.session }, consent: world.store.get(CONSENT) === 'accepted' };
     world.requests.push(record);
-    // „Ja, löschen“ ist ein Befehl des Nutzers und überträgt nichts. Er darf ihn auch ohne Einwilligung geben (zweimal getippt, „Nur lokal“):
-    // Nach „Daten auf diesem Gerät löschen“ kann auf dem Server noch etwas liegen.
+    // Ohne Einwilligung geht nur eines hinaus: „Serverdaten löschen“, je Bestätigung genau einmal. Das überträgt nichts, und nach „Daten
+    // auf diesem Gerät löschen“ kann auf dem Server noch etwas liegen.
     const asked = record.method === 'DELETE' && page.deletesAsked > 0; if (asked) page.deletesAsked -= 1;
-    if (state && !asked && world.store.get(CONSENT) !== 'accepted') report('ohne-einwilligung', `${record.method} ${path}`);
+    if (state && !asked && !record.consent) report('ohne-einwilligung', `${record.method} ${path}`);
     if (state && record.method !== 'GET') writing(page, `${record.method} ${path}`);
     const slow = mode === 'langsam';
     const there = state ? between(slow ? 200 : 20, slow ? 6000 : 200) : between(100, 500);
@@ -192,7 +212,7 @@ export function createWorld({ app, server, startAt }) {
   // ── Seite und Tab ─────────────────────────────────────────────────────────────────────────────────────────────
   const channels = new Set();
   function loadPage(tab) {
-    const page = { tab, dead: false, deletesAsked: 0 }; // deletesAsked: so oft „Ja, löschen“ getippt, ohne dass die Anfrage schon hinausging
+    const page = { tab, dead: false, deletesAsked: 0 }; // deletesAsked: so oft „Serverdaten wirklich löschen?“ bestätigt, ohne dass die Anfrage schon hinausging
     const session = tab.session;
     const base = {
       navigator: { onLine: true, userAgent: 'Zufallstester', platform: 'Win32', maxTouchPoints: 0, language: 'de', storage: { persist: async () => true, persisted: async () => true, estimate: async () => ({ usage: 0, quota: 1e9 }) } },
@@ -211,7 +231,7 @@ export function createWorld({ app, server, startAt }) {
       URL: { createObjectURL: (blob) => { world.downloads.push(blob.text); return 'blob:x'; }, revokeObjectURL() {} },
       console: { log() {}, info() {}, debug() {}, warn() {}, error: (...a) => { page.errors.push(a.map(String).join(' ')); } },
       alert() {}, requestAnimationFrame: (fn) => later(page, () => fn(world.now), 16), cancelAnimationFrame: (id) => { timers = timers.filter((t) => t.id !== id); },
-      ResizeObserver: undefined, speechSynthesis: { cancel() {}, speak() {}, getVoices: () => [] },
+      ResizeObserver: undefined, ...speech,
       matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), open() {}, scrollTo() {}, innerHeight: 800, innerWidth: 375,
       HTMLIFrameElement: class {}, HTMLElement: Element, getSelection: () => null, parentNode: undefined,
     };
@@ -244,7 +264,7 @@ export function createWorld({ app, server, startAt }) {
       const { page } = tab;
       if (!page || page.dead) return;
       if (!crash) { page.document.visibilityState = 'hidden'; page.document.dispatchEvent({ type: 'visibilitychange' }); page.window.dispatchEvent({ type: 'pagehide', persisted: false, bubbles: false }); }
-      page.dead = true; timers = timers.filter((t) => t.page !== page);
+      lose(page); page.dead = true; timers = timers.filter((t) => t.page !== page);
     };
     tab.close = (o) => { tab.unload(o); world.tabs.splice(world.tabs.indexOf(tab), 1); };
     /** Tab in den Vordergrund holen. */
@@ -252,8 +272,8 @@ export function createWorld({ app, server, startAt }) {
     world.tabs.push(tab); if (!hinten) bringToFront(tab); tab.load();
     return tab;
   };
-  /** Der gespeicherte Stand auf dem Gerät. War localStorage in diesem Lauf voll, steht der neueste nur in IndexedDB. */
-  world.local = () => { try { return JSON.parse((world.localFailed ? world.idb.get('lumo_v2') : null) ?? world.store.get('lumo_project') ?? 'null'); } catch { return null; } };
+  /** Der neueste gespeicherte Stand auf dem Gerät. War localStorage beim letzten Speichern voll, steht er nur in IndexedDB. */
+  world.local = () => { try { return JSON.parse((world.localIsNewest ? null : world.idb.get('lumo_v2')) ?? world.store.get('lumo_project') ?? 'null'); } catch { return null; } };
   world.settle = settle;
   world.destroy = () => { world.tabs.forEach((t) => { if (t.page) t.page.dead = true; }); world.tabs = []; timers = []; channels.clear(); };
   return world;

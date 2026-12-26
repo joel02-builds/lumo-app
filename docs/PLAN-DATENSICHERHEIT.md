@@ -1,6 +1,6 @@
 # Plan: Datensicherheit
 
-Stand 2026-12-24, Basis `main` = `85429a0`. Umsetzung in sechs gestapelten Entwurfs-PRs, Fortschritt in `docs/SPRINT-STATUS.md`.
+Stand 2026-12-24, Basis `main` = `85429a0`. Umsetzung in sechs gestapelten PRs, dazu ein Korrektur-PR aus der zweiten Gegenprüfung (Abschnitt 8). Fortschritt in `docs/SPRINT-STATUS.md`.
 „Nachgestellt“ heißt: mit einem Wegwerf-Skript gegen die echten Module gezeigt. „Gelesen“ heißt: nur Codestelle.
 
 ## 1. Ursachen am Code geprüft
@@ -75,6 +75,9 @@ Alle neuen Felder sind freiwillig. Fehlen sie, gilt das bisherige Verhalten. Nic
 | 5 | Backup-Datei v1 | `notes` (nur `lumo_note_…`) | in `notes` steht auch `lumo_notes`. Ein eigenes Feld war geplant; so bleiben die Felder der Datei gleich |
 | 5 | Backup-Datei v2 | ohne Notizen | dazu `notes`, wenn es welche gibt |
 | 6 | alles | – | kein neues Feld. Leere oder unbrauchbare Einträge in Listen fallen beim Laden weg, Heiles bleibt dasselbe Objekt |
+| 7 | offene Runde, nur auf dem Gerät | `{ q, at }` je Begriff | dazu `card` und `reps`: welche Karteikarte beim Tipp gemeint war und wie oft sie da schon wiederholt war. Runden ohne diese Angaben werden wie vorher nach der Uhrzeit beurteilt |
+| 7 | `localStorage` | `lumo_idb_unread`: `1` | jetzt ein Buch: die Bewertungen, von denen IndexedDB noch nichts weiß, `[{ card, q, at, round? }]`, höchstens 1.000. Verschwindet beim nächsten Start, der IndexedDB lesen kann |
+| 7 | IndexedDB, nur dort | – | `_counted`: Tipps aus Kartenrunden, die in diesem Stand schon verrechnet sind. Nur solange `localStorage` etwas Älteres enthalten kann |
 
 ## 4. Alte Daten, alte App-Versionen, alte Backups
 
@@ -123,5 +126,47 @@ Speicher und im Backup. Am Server ist nichts umzustellen, weil Datenbank und Tab
 | 4 | Nur ein aktiver Tab | PR 3 |
 | 5 | Alles hängt am Fach | PR 4 |
 | 6 | Gegenprüfung: Funde aus langem Lauf, Versionswechsel und Fremdprüfung | PR 5 |
+| 7 | Zweite Gegenprüfung: falsche Geräteuhr, hängende IndexedDB, kaputte Fächer, Vorlesen, „Serverdaten löschen“ | PR 6 |
 
 Gemergt wird von unten nach oben. Die Branches werden nicht gelöscht, deshalb muss die Basis des nächsten PRs vor seinem Merge auf `main` umgestellt werden.
+
+## 8. Zweite Gegenprüfung (PR 1 bis 6 als fremde Arbeit gelesen)
+
+Alle Funde sind nachgestellt und behoben, jeweils mit einem Test, der vorher rot war. „Auf `main`“ meint den Stand `85429a0`.
+
+| Fund | Ursache | Codestelle | Auf `main`? | Test |
+|---|---|---|---|---|
+| F11: Die Uhr steht vor der letzten Wiederholung (zurückgestellt, oder sie ging damals vor): Die Karte beginnt beim nächsten Bewerten wieder bei null | `ts-fsrs` bricht bei einer letzten Wiederholung in der Zukunft ab, die App legte daraufhin eine neue Karte an | `fsrs.js` `reviewAt` | ja | UH-01 |
+| F12: Bewertungen einer nachgeholten Runde zählen bei falscher Uhr nicht | „Schon gezählt?“ wurde an Uhrzeiten entschieden | `ratingJournal.js` `isCounted` | dort geht jede Bewertung beim Neuladen verloren | UH-02 |
+| F13: Eine gelöschte Karte kommt zurück, wenn sie bei vorgehender Uhr entstand oder ihre alte Nummer (`1-0`) zweimal vergeben war | Die Markierung war älter als die Karte, sie galt als „danach entstanden“ | `deletions.js` `addMark` | dort kommt jede gelöschte Karte zurück | UH-03 |
+| F14: Ein eingespieltes Backup verschwindet nach der Einwilligung ganz oder teilweise wieder | Eine Löschmarkierung aus der Zukunft auf dem Server oder im anderen Tab galt als neuer | `stateMerge.js` `mergeStates` (`restoredLast`), `progressGuard.js` `planSave`, `tabSync.js` `resolveSnapshots` | nein, mit PR 3 gekommen | UH-04 |
+| F15: Zweimal ein Backup eingespielt, die Uhr dazwischen zurückgestellt: Das zweite galt als das ältere | `restoredAt` war nur die Uhrzeit | `deletions.js` `asRestored` | nein | UH-04 |
+| F16: Ein gespeichertes Fach ohne `blocks` oder ein leerer Eintrag in `subjectHistory`: Fehlerseite bei jedem Start (kein Auslöser bekannt) | F7 deckte nur die Listen selbst ab | `appReducer.js` `withCleanLists` | ja | KL-01 |
+| F17: IndexedDB antwortet nie, weder mit Ergebnis noch mit Fehler: Ein neues Fach ist beim nächsten Start weg, ein eingespieltes Backup wird nie fertig | Es gab keine Frist. Jetzt gilt sie nach 4 Sekunden als nicht lesbar | `storage.js` `inTime` | ja, dort schlimmer | LP-09 |
+| F18: Nach einem gescheiterten Laden versucht es der Abgleich nicht wieder, solange die Uhr zurückgestellt ist | Vergleich mit der Uhrzeit des Fehlschlags | `syncController.js` `save` | nicht geprüft | UH-05 |
+| F19: Der Server antwortet beim Laden oder Löschen nie: kein Abgleich bis zum Neuladen | nur das Senden hatte eine Frist | `serverSync.js` `deadline` | ja (gelesen) | SG-04 |
+| F20: Der Server lehnt jede Sicherung ab | Der Abgleich legte ein Zweitfach unter der Nummer eines gelöschten Fachs an (`…-sync`), dort verschwand es sofort wieder | `stateMerge.js` `keepProgress` | nein, mit PR 3 gekommen | LM-02b |
+| F21: Beim Zusammenführen von localStorage und IndexedDB geht eine offene Kartenrunde verloren | Es blieb nur die Runde der Grundlage | `joinStores.js` | nein, dort gibt es keine Runden | LP-06b |
+| F22: „Serverdaten löschen“ meldet „gelöscht“, obwohl die Datenbank gescheitert ist | Das Ergebnis wurde nicht geprüft | `server/index.js` `DELETE /api/state` | ja | CC-11 |
+| F23: Beide Speicher fallen nacheinander aus (localStorage voll, beim nächsten Start IndexedDB nicht lesbar), und dieselbe Karte wird in beiden Hälften bewertet: Eine Bewertung fehlt | Beim Zusammenführen galt je Karte nur die weitere der beiden. Jetzt führt die Seite ohne IndexedDB Buch, und ihre Bewertungen werden nachgerechnet | `joinStores.js`, `storage.js` `noteRatings` | ja, dort geht die ganze erste Hälfte verloren | LP-10 |
+| F24: Nach so einem Ausfall zählt eine laufende Runde doppelt, wenn IndexedDB erst nach dem Tipp antwortet | Die Runde stand in beiden Ständen (mit F21 gekommen). Ein Tipp wird jetzt an Runde und Karte erkannt | `joinStores.js`, `appReducer.js` `HYDRATE_FROM_STORAGE` | nein | LP-10 |
+| F25: Mitten in der Runde neu geladen, und dieselbe Karte kommt weiter, bevor die Runde nachgeholt ist (als Karteikarte wiederholt, durch eine zweite Runde, durch den Stand aus IndexedDB): Der offene Tipp zählt nicht | Er galt als schon gezählt, weil die Karte öfter wiederholt war | `ratingJournal.js` `keepOpen` | ja, dort geht jede offene Runde beim Neuladen verloren | RJ-04, LP-10 |
+| F26: IndexedDB antwortet erst, wenn schon eine Sitzung läuft, und dort ist ein anderes Fach offen: Bewertungen, neue Karten und der erledigte Block landen im falschen Fach | Der geladene Stand wechselte das Fach unter der laufenden Sitzung | `appReducer.js` `stayInSubject` | in diesem Ablauf nein | LP-07 |
+| F27: Nach falscher Uhr kommt beim Zusammenführen das alte Ergebnis eines wiederholten Blocks zurück | Es gilt das spätere Datum, und das neue Ergebnis trug das frühere | `appReducer.js` `nowAfter` | in diesem Ablauf nein, `main` führt dort nichts zusammen | UH-06 |
+
+Dazu zwei kleine Fehler: Karteikarten stürzten ohne Sprachausgabe ab (`src/utils/speechOutput.js`, SP-01 bis SP-05). „Serverdaten löschen“ legt ohne
+Einwilligung und ohne Sitzung nichts mehr an und setzt kein Cookie (CC-08 bis CC-10); die gelockerte Regel `ohne-einwilligung` ist wieder streng.
+
+**Bekannte Grenzen, bewusst so gelassen** (alle selten; Fächer, Blöcke und Karten gehen dabei nie verloren; der Tester kennt sie):
+
+| Grenze | Warum sie bleibt |
+|---|---|
+| Ein altes Fach ohne Nummer wird auf einer Seite gelöscht, die IndexedDB nicht lesen konnte: Es kommt beim nächsten Start einmal zurück | Markierungen kennen nur Nummern. Beim zweiten Löschen ist es endgültig weg |
+| Ein Block, der bei vorgehender Uhr erledigt wurde, zeigt nach dem Wiederholen weiter das Datum aus der Zukunft | Sonst gewönne beim Zusammenführen sein altes Ergebnis (F27). Ein falsches Datum wiegt weniger als ein verlorenes Ergebnis |
+| Beide Speicher fallen gleichzeitig aus (IndexedDB beim Start nicht lesbar, auf derselben Seite wird localStorage voll): Was danach gelernt wird, ist beim Schließen weg, auch wenn IndexedDB sich inzwischen erholt hat | Die App sagt es und bietet ein Backup an. In 3.000 Abläufen der Speicher-Reihe kam das 60-mal vor, jedes Mal stand der Hinweis vorher da |
+| Eine offene Bewertung steckt in beiden Gerätespeichern, und die Uhr wurde nach dem Tipp zurückgestellt: Der Zeitpunkt der Bewertung kann sich beim Zusammenführen verschieben, höchstens um die Zeit zwischen zwei Starts (Startwert 3302490) | Der Tipp liegt dann in der Zukunft, und welche Uhrzeit stimmt, weiß die App nicht. Die Bewertung zählt genau einmal |
+| Nach F23 nimmt der Sitzungszähler den höheren Wert, nicht die Summe | Er wird nirgends angezeigt und dient nur dem Vergleich zweier Stände |
+| Ein altes Fach ohne Nummer und ohne Fortschritt verschmilzt mit einem Fach aus demselben Material (Startwert 1510215 beim Versionswechsel) | Ohne Nummer gibt es kein anderes Merkmal, verloren geht kein Fortschritt |
+| Wer Karten bei vorgehender Uhr bewertet, sieht sie um diese Zeit später wieder | Der Abstand selbst stimmt. Beim nächsten Bewerten zählt die richtige Uhr |
+
+Nur mit Absicht herzustellen und nicht geändert: Steht in einem Textfeld des gespeicherten Stands ein Objekt statt Text, stürzt die Übersicht ab (auch auf `main`).

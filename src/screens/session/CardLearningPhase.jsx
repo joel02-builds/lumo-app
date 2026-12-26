@@ -14,6 +14,7 @@ import { answerBoxText } from '../../utils/answerBox.js';
 import { verdictOf, verdictView } from '../../utils/cardVerdict.js';
 import { startCardRequest } from '../../utils/cardRequest.js';
 import { loadNote, saveNote } from '../../utils/notesStorage.js';
+import { canSpeak, stopSpeaking } from '../../utils/speechOutput.js';
 import YoutubePanel from '../../components/YoutubePanel.jsx';
 import { getBlockColor } from '../../utils/subjectColors.js';
 import { SkeletonCardScreen } from '../../components/SkeletonLoader.jsx';
@@ -350,18 +351,18 @@ export default function CardLearningPhase({ block, projectId, goalType, mood, le
   }
 
   function handleSpeak(text) {
-    if (!window.speechSynthesis) return;
+    if (!canSpeak()) return;
     if (speaking) {
-      window.speechSynthesis.cancel();
+      stopSpeaking();
       setSpeaking(false);
       return;
     }
-    const utterance = new SpeechSynthesisUtterance(text);
+    const utterance = new window.SpeechSynthesisUtterance(text);
     utterance.lang = 'de-DE';
     utterance.rate = 0.9;
     utterance.onend = () => setSpeaking(false);
     utterance.onerror = () => setSpeaking(false);
-    window.speechSynthesis.cancel();
+    stopSpeaking();
     window.speechSynthesis.speak(utterance);
     setSpeaking(true);
   }
@@ -398,7 +399,7 @@ export default function CardLearningPhase({ block, projectId, goalType, mood, le
     if (leftIndexRef.current === currentIndex) return;
     leftIndexRef.current = currentIndex;
     setAnimating(true);
-    window.speechSynthesis?.cancel();
+    stopSpeaking();
     setSpeaking(false);
     setTimeout(() => {
       if (isLast) {
@@ -1098,7 +1099,7 @@ export default function CardLearningPhase({ block, projectId, goalType, mood, le
                   zIndex: 10,
                   boxShadow: '0 8px 24px rgba(0,0,0,0.3)',
                 }}>
-                  {typeof window !== 'undefined' && window.speechSynthesis && (
+                  {canSpeak() && (
                     <button
                       onClick={() => {
                         handleSpeak(alternativeExplanation || currentCard?.explanation || '');
