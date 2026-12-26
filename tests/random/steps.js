@@ -36,7 +36,8 @@ export function createUser(world, server) {
   class Cut extends Error {}
   const s = () => u.front.screen;
   const page = () => u.front.page;
-  const state = () => world.local();
+  /** Der Stand dieser Seite: was sie zuletzt sichern wollte, auch wenn es nicht ging. Sonst fiele nicht auf, was nie gespeichert wurde. */
+  const state = () => (page().mine ? JSON.parse(page().mine) : world.local());
   const wait = (ms) => world.advance(ms);
   const until = async (test, ms = 30000) => { for (let t = 0; t < ms && !test(); t += 250) await wait(250); return test(); };
   const press = async (button, ms) => {
@@ -321,38 +322,41 @@ export function createUser(world, server) {
       u.book = newBook(); u.planned = {}; u.touched = {}; u.taps += 1;
       if (!knopf) { world.store.clear(); world.idb.clear(); world.owner = null; openTab(); await wait(2500); }
     },
-    /** `neu`: Der Speicher ändert sich zwischen zwei Seitenaufrufen, nicht mitten in einem. `kurz`: Dort geht es weiter, bevor feststeht, was mit IndexedDB ist. */
-    async speicher({ mode, neu, kurz }) {
+    /**
+     * `neu`: Der Speicher ändert sich zwischen zwei Seitenaufrufen, nicht mitten in einem. `kurz`: Dort geht es weiter, bevor feststeht, was mit
+     * IndexedDB ist. `idb`: Auch IndexedDB geht nicht, während localStorage voll ist.
+     */
+    async speicher({ mode, neu, kurz, idb }) {
       if (world.locked) return;
       if (mode === 'gesperrt') { if (u.nextSubject > 1 || world.store.size) return; world.locked = true; world.net.idb = 'gesperrt'; world.net.local = 'gesperrt'; load(); await wait(2500); return; }
       if (neu) u.front.unload();
-      world.net.idb = ['lesefehler', 'haengt', 'traege'].includes(mode) ? mode : 'ok'; world.net.local = mode === 'voll' ? mode : 'ok'; u.taps += 1;
+      world.net.idb = idb ?? (['lesefehler', 'haengt', 'traege'].includes(mode) ? mode : 'ok'); world.net.local = mode === 'voll' ? mode : 'ok'; u.taps += 1;
       if (mode === 'voll') world.localFailed = true;
       if (neu) { load(); await wait(kurz ? 60 : mode === 'haengt' || mode === 'traege' ? 6000 : 2500); }
     },
     async einstieg() { if (await settings() && await tap(/^Onboarding neu starten/)) await tap('Ja, zurücksetzen'); },
     async backup() {
-      if (!await settings()) return;
+      const notice = has('Backup sichern'); if (!notice && !await settings()) return; // im Hinweis „kann nichts speichern“ oder in den Einstellungen
       if (world.localFailed) await wait(1000);
       noteNew(); // auch Karten, die erst auf dem Weg hierher angekommen sind, stehen im Backup
       const before = world.downloads.length; const book = clone(u.book);
-      if (await tap(/^Backup exportieren/) && world.downloads.length > before) {
+      if (await tap(notice ? 'Backup sichern' : /^Backup exportieren/) && world.downloads.length > before) {
         const text = world.downloads.at(-1); noteNew(); // … und was im letzten Augenblick noch in die Datei kam
         for (const c of JSON.parse(text).project?.flashcards ?? []) if (u.book.cards[c?.id]) book.cards[c.id] ??= clone(u.book.cards[c.id]);
         u.backup = { text, book };
       }
-      await tap('← Zurück');
+      if (!notice) await tap('← Zurück');
     },
     /** Backup einspielen: wie es ist, im zweiten Format (v2, ohne Notizen) oder ohne die Felder neuerer Versionen. */
     async importieren({ form }) {
       if (!u.backup || !await settings() || !await tap(/^Backup importieren/) || !await tap('Ja, Datei wählen', 50)) return;
       const field = s().fields().find((f) => f.type === 'file'); if (!field) return;
-      const text = backupAs(form, u.backup.text); const old = u.book; const next = clone(u.backup.book); const { unsaved } = page();
+      const text = backupAs(form, u.backup.text); const old = u.book; const next = clone(u.backup.book); const { unsaved, mine } = page();
       // Gibt die App eine hängende IndexedDB auf, während der Import läuft, zeigt sie schon das Backup, aber keine Meldung mehr.
       const mark = () => world.store.get('lumo_import_pending'); const before = mark();
       s().change(field, { files: [{ name: 'backup.json', text, size: text.length }] });
       await wait(100); if (world.net.idb === 'haengt') await until(() => /Import erfolgreich/.test(s().text()), 5000); // die App wartet kurz auf den Speicher
-      if (!/Import erfolgreich/.test(s().text()) && mark() === before) { page().unsaved = unsaved; return; } // voller Speicher: Die App sagt es und lässt alles, wie es war
+      if (!/Import erfolgreich/.test(s().text()) && mark() === before) { Object.assign(page(), { unsaved, mine }); return; } // voller Speicher: Die App sagt es und lässt alles, wie es war
       // Ab jetzt gilt das Backup. Was es nicht enthält, ist weg; Notizen kommen dazu, vorhandene bleiben.
       for (const [k, sub] of Object.entries({ ...u.planned, ...old.subjects })) next.subjects[k] ??= { ...sub, deleted: true };
       for (const [id, card] of Object.entries(old.cards)) next.cards[id] ??= { ...card, deleted: true };
@@ -398,7 +402,7 @@ export function createUser(world, server) {
     try { await steps[step.op](step); } catch (err) { if (!(err instanceof Cut)) throw err; }
     if (u.taps) u.did[step.op] = (u.did[step.op] ?? 0) + 1;
     await world.settle();
-    if (world.localFailed) await wait(1000); // ohne localStorage sichert nur IndexedDB, 300 ms verzögert
+    if (world.localFailed) { await wait(1000); await until(() => !page().unsaved, 1500); } // ohne localStorage sichert nur IndexedDB, 300 ms verzögert
     // Zwischen zwei Karten ist kurz kein Knopf zu sehen. Die Runde läuft trotzdem noch: Sie steht offen im Stand.
     const isOver = () => !has(TAKE_OVER) && !at.cards() && !state()?.pendingRounds;
     for (const tab of world.tabs) if (tab.page.round && (tab.page.dead || (tab === u.front && isOver()))) endRound(tab.page);
@@ -497,7 +501,23 @@ function withStorageLoss(seed, { without = [] } = {}) {
   }
   return list.filter((x) => !without.includes(x.op));
 }
+/**
+ * Startwerte ab hier: dieselbe Reihe, nur geht IndexedDB zwischendurch auch dann nicht, wenn localStorage voll ist. Der neueste Stand steht so
+ * lange nirgends: Die App muss es sagen und ihn sichern, sobald IndexedDB wieder geht und sich etwas ändert.
+ */
+export const BOTH_FROM = 5e6;
+function withBothLost(seed, options) {
+  const r = prng(seed); const list = []; let back = 0;
+  for (const step of withStorageLoss(seed - BOTH_FROM + STORAGE_FROM, options)) {
+    const isFull = step.op === 'speicher' && step.mode === 'voll'; const both = isFull && r() < 0.6;
+    list.push(both ? { ...step, idb: pick(r, ['haengt', 'gesperrt']) } : step);
+    if (step.op === 'speicher') back = both ? 1 + Math.floor(r() * 3) : 0;
+    else if (back > 0 && (back -= 1) === 0) list.push({ op: 'speicher', seed: Math.floor(r() * 1e9), mode: 'voll' });
+  }
+  return list;
+}
 export function randomSteps(seed, { without = [] } = {}) {
+  if (seed >= BOTH_FROM) return withBothLost(seed, { without });
   if (seed >= STORAGE_FROM) return withStorageLoss(seed, { without });
   if (seed >= CLOCK_FROM) return withWrongClock(seed, { without });
   const r = prng(seed); const step = (op, params = {}) => ({ op, seed: Math.floor(r() * 1e9), ...params });

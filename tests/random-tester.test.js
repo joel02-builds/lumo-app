@@ -9,14 +9,14 @@
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { createTester, show } from './random/run.js';
-import { AIMED_FROM, CLOCK_FROM, randomSteps, STORAGE_FROM } from './random/steps.js';
+import { AIMED_FROM, BOTH_FROM, CLOCK_FROM, randomSteps, STORAGE_FROM } from './random/steps.js';
 import { CASES, FAULTS } from './random/cases.js';
 import { RULES } from './random/rules.js';
 
-// Feste Startwerte 1 bis 200, dazu 60 aus der gezielten Reihe, 60 mit falscher Geräteuhr und 40, in denen die Gerätespeicher
-// ausfallen (steps.js); mit den gezielten Abläufen auch auf dem CI-Rechner in gut einer Minute
+// Feste Startwerte 1 bis 200, dazu 60 aus der gezielten Reihe, 60 mit falscher Geräteuhr und 60, in denen die Gerätespeicher
+// ausfallen, nacheinander oder zugleich (steps.js); mit den gezielten Abläufen auch auf dem CI-Rechner in gut einer Minute
 const seeds = (from, n) => Array.from({ length: n }, (_, i) => from + 1 + i);
-const SEEDS = [...seeds(0, 200), ...seeds(AIMED_FROM, 60), ...seeds(CLOCK_FROM, 40), ...seeds(CLOCK_FROM + AIMED_FROM, 20), ...seeds(STORAGE_FROM, 40)];
+const SEEDS = [...seeds(0, 200), ...seeds(AIMED_FROM, 60), ...seeds(CLOCK_FROM, 40), ...seeds(CLOCK_FROM + AIMED_FROM, 20), ...seeds(STORAGE_FROM, 40), ...seeds(BOTH_FROM, 20)];
 const text = (found) => found.map((v) => `${v.rule} (Schritt ${v.at}): ${v.detail}`).join('\n');
 
 describe('Zufallstester', { concurrency: false }, () => {

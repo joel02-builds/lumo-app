@@ -93,7 +93,8 @@ export function check(u, { final = false } = {}) {
     const reps = repsOf(real); const before = seen.cards[id]; const now = JSON.stringify(real); seen.cards[id] = { reps, json: now };
     if (before && before.reps === reps && before.json !== now) {
       const was = JSON.parse(before.json); // Die Karteikarten-Ansicht stellt alte SM-2-Karten beim Öffnen einmal auf FSRS um: gewollt.
-      const fields = differing(was, real); const isTime = isJoined && fields.split(', ').every((f) => ['fsrs', 'nextReview', 'lastReview', 'interval', 'lastReviewed'].includes(f));
+      const fields = differing(was, real); const only = (text, allowed) => text.split(', ').every((f) => !f || allowed.includes(f));
+      const isTime = isJoined && only(fields, ['fsrs', 'nextReview', 'lastReview', 'lastReviewed']) && only(differing(was.fsrs ?? {}, real.fsrs ?? {}), ['last_review', 'due']);
       if (!isTime && (was.fsrs || !real._migratedFromSM2)) add('karte-veraendert', `${c.question}: ${fields}`);
     }
     if (final && reps < c.reps) add('bewertung-verloren', `${c.question}: ${reps} statt ${c.reps}`);

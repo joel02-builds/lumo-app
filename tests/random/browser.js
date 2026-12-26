@@ -102,8 +102,12 @@ export function createWorld({ app, server, startAt, speech = SPEECH }) {
     static now() { return Math.floor(world.now + world.skew); }
   };
 
-  /** Beide Speicher sind ausgefallen, und die Seite mit dem neuesten Stand geht zu oder wird abgelöst: Er ist weg, das kann keine App verhindern. */
-  const lose = (page) => { if (page?.unsaved && page.idbFailed) world.locked = true; };
+  /**
+   * Die Seite mit dem neuesten Stand geht zu oder wird abgelöst, und er steht nirgends: Er ist weg. Verhindern kann das keine App, solange auch
+   * IndexedDB wirklich nicht geht (jetzt oder bei ihrem Versuch, genau diesen Stand zu sichern). Hat sie es nicht versucht, ist es ihr Fehler.
+   */
+  const lose = (page) => { if (page?.unsaved && (page.unsaved.failed || !['ok', 'traege'].includes(world.net.idb))) world.locked = true; };
+  const failed = (page) => { if (page.unsaved) page.unsaved.failed = true; };
   /** Steht dieser Stand in IndexedDB? saveProjectAsync hängt dort nur Merker an. */
   const holds = (stored, text) => Boolean(stored && text) && stored.startsWith(text.slice(0, -1));
 
@@ -118,8 +122,11 @@ export function createWorld({ app, server, startAt, speech = SPEECH }) {
       setItem: (k, v) => {
         if (page.dead) return;
         const full = shared && world.net.local === 'voll' && String(v).length > 800;
-        if (k === 'lumo_project' && !(full && map.get(k) === String(v))) { // steht er schon genau so dort, schadet der zweite Versuch nicht
-          world.localIsNewest = !full; page.unsaved = full && !holds(world.idb.get('lumo_v2'), String(v)) ? { text: String(v), since: page.unsaved?.since ?? world.now } : null;
+        // Die Sicherung nach IndexedDB versucht es am Ende auch hier noch einmal, manchmal mit einem Stand, der inzwischen überholt ist.
+        const isOld = (page.texts ??= new Set()).has(String(v)) && page.mine !== String(v);
+        if (k === 'lumo_project' && !isOld && !(full && map.get(k) === String(v))) { // steht er schon genau so dort, schadet der zweite Versuch nicht
+          const text = String(v); const isSaved = !full || page.joined === text || holds(world.idb.get('lumo_v2'), text); page.mine = text; page.texts.add(text);
+          world.localIsNewest = !full; if (isSaved || page.unsaved?.text !== text) page.unsaved = isSaved ? null : { text, since: page.unsaved?.since ?? world.now };
         }
         if (full) throw Object.assign(new Error('Speicher voll'), { name: 'QuotaExceededError' });
         if (k === 'lumo_project') world.writes += 1;
@@ -144,7 +151,7 @@ export function createWorld({ app, server, startAt, speech = SPEECH }) {
   const idbFor = (page) => {
     // Ein schon abgeschicktes Schreiben kann das Schließen der Seite überleben oder nicht.
     const request = (work, { write = false } = {}) => {
-      const req = {}; if (world.net.idb === 'haengt') { page.idbFailed = true; return req; } const survives = write && world.rand() < 0.5;
+      const req = {}; if (world.net.idb === 'haengt') { failed(page); return req; } const survives = write && world.rand() < 0.5;
       later(null, () => {
         if (page.dead && !survives) return;
         let ok = true; let result;
@@ -156,15 +163,20 @@ export function createWorld({ app, server, startAt, speech = SPEECH }) {
       return req;
     };
     const store = {
-      get: (k) => request(() => { if (world.net.idb === 'lesefehler') { page.idbFailed = true; throw new Error('IDB: UnknownError'); } page.idbRead = true; const v = world.idb.get(k); return v === undefined ? undefined : JSON.parse(v); }),
+      get: (k) => request(() => { if (world.net.idb === 'lesefehler') { failed(page); throw new Error('IDB: UnknownError'); } page.idbRead = true; const v = world.idb.get(k); return v === undefined ? undefined : JSON.parse(v); }),
       put: (v, k) => {
-        writing(page, 'IndexedDB'); const text = JSON.stringify(v);
-        return request(() => { world.idb.set(k, text); if (k === 'lumo_v2' && holds(text, page.unsaved?.text)) page.unsaved = null; }, { write: true });
+        writing(page, 'IndexedDB'); const text = JSON.stringify(v); const { unsaved } = page;
+        return request(() => {
+          world.idb.set(k, text); if (k !== 'lumo_v2' || !page.unsaved) return;
+          // Waren die beiden Hälften des Geräts verschieden, legt die App sie hier zusammen ab. Ob dabei etwas fehlt, zeigt der Vergleich am Ende.
+          if (v._newerThanLs && page.unsaved === unsaved) page.joined = unsaved.text;
+          if (page.joined === page.unsaved.text || holds(text, page.unsaved.text)) page.unsaved = null;
+        }, { write: true });
       },
       delete: (k) => { writing(page, 'IndexedDB (löschen)'); return request(() => { world.idb.delete(k); }, { write: true }); },
     };
     const db = { objectStoreNames: { contains: () => true }, createObjectStore() {}, close() {}, transaction: () => ({ objectStore: () => store }) };
-    return { open: () => request(() => { if (world.net.idb === 'gesperrt') throw new Error('IDB: SecurityError'); return db; }), deleteDatabase: () => request(() => { world.idb.clear(); }, { write: true }) };
+    return { open: () => request(() => { if (world.net.idb === 'gesperrt') { failed(page); throw new Error('IDB: SecurityError'); } return db; }), deleteDatabase: () => request(() => { world.idb.clear(); }, { write: true }) };
   };
 
   // ── Netz: Der Weg hin und zurück dauert getrennt, damit sich Anfragen überholen können ───────────────────────────
