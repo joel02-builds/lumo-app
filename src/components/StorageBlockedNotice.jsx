@@ -8,10 +8,12 @@
  * Arbeitsspeicher als Backup-Datei sichern (nicht aus localStorage – dort steht ja der alte Stand).
  */
 import { downloadBackup } from '../utils/projectExport.js';
+import { unsavedProject } from '../utils/storage.js';
 
 export default function StorageBlockedNotice({ getSnapshot, onClose }) {
   function handleBackup() {
-    try { downloadBackup(getSnapshot()); } catch { /* Download blockiert: Hinweis bleibt stehen */ }
+    // Kennt diese Seite nur die Hälfte dessen, was auf dem Gerät steht, gehört beides ins Backup (storage.js)
+    try { downloadBackup(unsavedProject() ?? getSnapshot()); } catch { /* Download blockiert: Hinweis bleibt stehen */ }
   }
   return (
     <div
