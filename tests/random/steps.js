@@ -370,7 +370,7 @@ export function createUser(world, server) {
     },
     async warten({ ms }) { u.taps += 1; await wait(ms); },
     /** Die Uhr des Geräts wird verstellt (von Hand, nach leerem Akku) oder wieder richtig gestellt (0). */
-    async uhr({ ms }) { world.clockMoved ||= ms !== world.skew; world.skew = ms; u.taps += 1; },
+    async uhr({ ms }) { world.skew = ms; u.taps += 1; },
     async tage({ n }) {
       u.taps += 1; if (world.rand() < 0.5) await home();
       for (const key of Object.keys(u.touched)) u.touched[key] += n * 864e5; // im Ruhezustand vergeht für die App keine Zeit

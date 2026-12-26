@@ -64,13 +64,10 @@ export function check(u, { final = false } = {}) {
     if (!real) { add('fach-weg', `Fach #${k}`); continue; }
     for (const b of real.blocks) {
       const key = `${k}|${b.title}`; const now = progressOf(b); const before = seen.blocks[key]; seen.blocks[key] = now;
-      const had = u.results[key] ??= new Set(); const known = had.has(now); had.add(now);
+      const had = u.results[key] ??= new Set(); const isBack = b.status === 'completed' && had.has(now); had.add(now); // ein früheres Ergebnis kommt nie „noch an“
       if (!b.title?.startsWith(`M${sub.m} `)) add('block-fremd', `Fach #${k} enthält „${b.title}“`);
       else if (b.status === 'completed' && !sub.done.includes(b.title)) add('fortschritt-fremd', `Fach #${k}: „${b.title}“ gilt als erledigt`);
-      // Zwei Ergebnisse desselben Blocks: Müssen zwei Stände zusammengeführt werden, gilt das spätere Datum. Nach einer falschen Uhr kann
-      // das das ältere Ergebnis sein (bekannte Grenze). Erledigt bleibt der Block immer, und ein Ergebnis, das er nie hatte, gibt es nicht.
-      else if (world.clockMoved && known && [before, now].every((x) => x?.startsWith('["completed"'))) continue;
-      else if (before && before !== now && !(world.now - u.touched[key] < (forward(before, now) ? LATE_MS : 1))) add('block-veraendert', `Fach #${k}: „${b.title}“ ${before} → ${now}`);
+      else if (before && before !== now && (isBack || !(world.now - u.touched[key] < (forward(before, now) ? LATE_MS : 1)))) add('block-veraendert', `Fach #${k}: „${b.title}“ ${before} → ${now}`);
     }
     for (const t of sub.done) if (real.blocks.find((b) => b.title === t)?.status !== 'completed') add('block-offen', `Fach #${k}: „${t}“ war erledigt`);
     if (sub.result && real.examResult !== sub.result) add('ergebnis', `Fach #${k}: „${real.examResult}“ statt „${sub.result}“`);

@@ -7,6 +7,7 @@
  *   UH-03  Gelöschte Karte bleibt weg, auch wenn sie „in der Zukunft“ entstand
  *   UH-04  Backup: gilt als neuer als alles, was der Server als gelöscht kennt
  *   UH-05  Abgleich: Nach einem Fehlschlag geht es weiter, auch wenn die Uhr zurückgestellt wurde
+ *   UH-06  Wiederholter Block: Beim Zusammenführen zweier Stände gilt sein neues Ergebnis, nicht das alte
  */
 import { afterEach, describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
@@ -172,6 +173,26 @@ describe('UH-04 Backup', () => {
     assert.equal(mergeStates(wire(local), wire(server)).restoredAt, local.restoredAt);
     assert.deepEqual(joinMarks(local, server), { deletions: null, restoredAt: local.restoredAt });
   }));
+});
+
+describe('UH-06 wiederholter Block', () => {
+  const work = (at) => createInitialState({ projectName: 'Bio', activeProjectId: 'p-a', blocks: [{ ...block(1, 'Zelle'), confidence: 'unsicher', goodPoints: ['alt'], completedAt: iso(at) }], projects: [], flashcards: [card('k1')], sessionsTotal: 1 });
+  const finish = (state) => appReducer(state, { type: 'BLOCK_FINISHED', blockId: 1, status: 'sicher', goodPoints: ['neu'], uncertainPoints: [] });
+  const saved = (s) => wire({ projectName: s.topic, activeProjectId: s.activeProjectId, blocks: s.blocks, projects: s.projects, flashcards: s.flashcards, sessionsTotal: s.sessionsTotal });
+  const result = (s) => [s.blocks[0].confidence, s.blocks[0].goodPoints];
+  it('die Uhr ging beim ersten Mal vor oder geht beim zweiten Mal nach: Das neue Ergebnis bleibt, egal welcher Stand die Grundlage ist', () => quiet(() => {
+    for (const first of CLOCKS) for (const second of CLOCKS) {
+      setClock(NOW + second); const old = work(NOW - DAY + first); const next = finish(old); const where = `erst ${first / DAY}, dann ${second / DAY} Tage`;
+      assert.deepEqual(result(next), ['sicher', ['neu']], where);
+      assert.deepEqual(result(mergeStates(saved(next), saved(old))), ['sicher', ['neu']], where); assert.deepEqual(result(mergeStates(saved(old), saved(next))), ['sicher', ['neu']], where);
+      const ahead = { ...saved(old), sessionsTotal: 5 }; assert.deepEqual(result(mergeStates(saved(next), ahead)), ['sicher', ['neu']], `${where}, der alte Stand ist sonst weiter`);
+    }
+  }));
+  it('Uhr richtig: Es gilt genau die Uhrzeit von jetzt. Zweimal gemeldet oder ein kaputtes Datum davor stört nicht', () => {
+    setClock(NOW); const once = finish(work(NOW - DAY)); assert.equal(once.blocks[0].completedAt, iso(NOW)); assert.equal(once.sessionsTotal, 1);
+    assert.deepEqual(result(finish(once)), ['sicher', ['neu']]);
+    for (const broken of [null, undefined, 'x', '', '+275760-09-13T00:00:00.000Z']) assert.ok(Number.isFinite(Date.parse(finish({ ...once, blocks: [{ ...once.blocks[0], completedAt: broken }] }).blocks[0].completedAt)), String(broken));
+  });
 });
 
 describe('UH-05 Abgleich nach einem Fehlschlag', () => {
