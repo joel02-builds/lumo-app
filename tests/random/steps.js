@@ -143,7 +143,8 @@ export function createUser(world, server) {
       const list = s().find(/^M\d+ Block \d+/); if (!list.length) return false;
       const button = nth(list, index); const title = /^M\d+ Block \d+/.exec(button.label)[0]; const k = shownSubject();
       await press(button, 150);
-      if (!has(/^(Jetzt starten →|Nochmal lernen|Block starten)$/)) return false;
+      // Antwortet ein langsamer Speicher genau jetzt, steht statt des Plans „Willkommen zurück“ da, und „Jetzt starten“ meint einen anderen Block.
+      if (/Lumo hat gewählt/.test(s().text()) || !has(/^(Jetzt starten →|Nochmal lernen|Block starten)$/)) return false;
       enter(k, title); await tap(/^(Jetzt starten →|Nochmal lernen|Block starten)$/);
     }
     for (let i = 0; i < 10 && !at.cards() && !at.check(); i++) {
@@ -347,9 +348,11 @@ export function createUser(world, server) {
       if (!u.backup || !await settings() || !await tap(/^Backup importieren/) || !await tap('Ja, Datei wählen', 50)) return;
       const field = s().fields().find((f) => f.type === 'file'); if (!field) return;
       const text = backupAs(form, u.backup.text); const old = u.book; const next = clone(u.backup.book); const { unsaved } = page();
+      // Gibt die App eine hängende IndexedDB auf, während der Import läuft, zeigt sie schon das Backup, aber keine Meldung mehr.
+      const mark = () => world.store.get('lumo_import_pending'); const before = mark();
       s().change(field, { files: [{ name: 'backup.json', text, size: text.length }] });
       await wait(100); if (world.net.idb === 'haengt') await until(() => /Import erfolgreich/.test(s().text()), 5000); // die App wartet kurz auf den Speicher
-      if (!/Import erfolgreich/.test(s().text())) { page().unsaved = unsaved; return; } // voller Speicher: Die App sagt es und lässt alles, wie es war
+      if (!/Import erfolgreich/.test(s().text()) && mark() === before) { page().unsaved = unsaved; return; } // voller Speicher: Die App sagt es und lässt alles, wie es war
       // Ab jetzt gilt das Backup. Was es nicht enthält, ist weg; Notizen kommen dazu, vorhandene bleiben.
       for (const [k, sub] of Object.entries({ ...u.planned, ...old.subjects })) next.subjects[k] ??= { ...sub, deleted: true };
       for (const [id, card] of Object.entries(old.cards)) next.cards[id] ??= { ...card, deleted: true };
@@ -370,7 +373,7 @@ export function createUser(world, server) {
     },
     async warten({ ms }) { u.taps += 1; await wait(ms); },
     /** Die Uhr des Geräts wird verstellt (von Hand, nach leerem Akku) oder wieder richtig gestellt (0). */
-    async uhr({ ms }) { world.skew = ms; u.taps += 1; },
+    async uhr({ ms }) { world.skew = ms; world.skewed = true; u.taps += 1; },
     async tage({ n }) {
       u.taps += 1; if (world.rand() < 0.5) await home();
       for (const key of Object.keys(u.touched)) u.touched[key] += n * 864e5; // im Ruhezustand vergeht für die App keine Zeit

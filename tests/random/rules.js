@@ -80,6 +80,9 @@ export function check(u, { final = false } = {}) {
     if (real.goalType !== sub.goal) add('termin', `Fach #${k}: Ziel „${real.goalType}“ statt „${sub.goal}“`);
   }
 
+  // Eben wurden beide Gerätespeicher zusammengeführt (joinStores.js): Steckt derselbe Tipp in beiden, gilt eine der beiden Uhrzeiten. Verschieden
+  // sind sie nur, wenn die Uhr nach dem Tipp zurückgestellt wurde. Ob jede Bewertung genau einmal zählt, prüft der Vergleich am Ende.
+  const wasUnread = seen.unread; seen.unread = world.store.has('lumo_idb_unread'); const isJoined = wasUnread && !seen.unread && world.skewed;
   const cards = new Map(list(p.flashcards).map((c) => [c.id, c]));
   if (cards.size !== list(p.flashcards).length) add('karte-doppelt', 'Zwei Karten mit derselben Nummer');
   for (const [id, c] of Object.entries(book.cards)) {
@@ -90,7 +93,8 @@ export function check(u, { final = false } = {}) {
     const reps = repsOf(real); const before = seen.cards[id]; const now = JSON.stringify(real); seen.cards[id] = { reps, json: now };
     if (before && before.reps === reps && before.json !== now) {
       const was = JSON.parse(before.json); // Die Karteikarten-Ansicht stellt alte SM-2-Karten beim Öffnen einmal auf FSRS um: gewollt.
-      if (was.fsrs || !real._migratedFromSM2) add('karte-veraendert', `${c.question}: ${differing(was, real)}`);
+      const fields = differing(was, real); const isTime = isJoined && fields.split(', ').every((f) => ['fsrs', 'nextReview', 'lastReview', 'interval', 'lastReviewed'].includes(f));
+      if (!isTime && (was.fsrs || !real._migratedFromSM2)) add('karte-veraendert', `${c.question}: ${fields}`);
     }
     if (final && reps < c.reps) add('bewertung-verloren', `${c.question}: ${reps} statt ${c.reps}`);
     if (final && reps > c.reps + c.maybe) add('bewertung-doppelt', `${c.question}: ${reps} statt ${c.reps}`);
