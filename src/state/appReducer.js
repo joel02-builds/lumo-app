@@ -50,6 +50,12 @@ export const initialState = {
   restoredAt: 0,   // letztes eingespieltes Backup: ältere Markierungen gelten nicht mehr
 };
 
+/**
+ * Jetzt, aber nie vor dem Ergebnis, das ersetzt wird. Beim Zusammenführen zweier Stände gilt das spätere (stateMerge.js). Ging die
+ * Uhr dazwischen einmal falsch, käme sonst das alte Ergebnis zurück.
+ */
+const nowAfter = (previous) => new Date(Math.min(8.64e15, Math.max(Date.now(), (Date.parse(previous) || 0) + 1))).toISOString();
+
 const isEntry = (x) => Boolean(x) && typeof x === 'object';
 const cleanEntries = (v, none) => (v === undefined || (Array.isArray(v) && v.every(isEntry)) ? v : Array.isArray(v) ? v.filter(isEntry) : none);
 const cleanOrder = (v, none) => (v === undefined || Array.isArray(v) ? v : none);
@@ -478,7 +484,7 @@ export function appReducer(state, action) {
                 // rein additiv und optional. Sie ändert `confidence` NICHT – ob sie
                 // den Status beeinflussen soll, ist eine offene Produktentscheidung.
                 selfRating: action.selfRating || null,
-                completedAt: new Date().toISOString(),
+                completedAt: nowAfter(b.completedAt),
               }
             : b
         ),
