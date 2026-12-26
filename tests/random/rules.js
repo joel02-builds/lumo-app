@@ -24,6 +24,8 @@ export const RULES = [
 
 /** Alles am Block, was nur der Nutzer ändern darf. */
 const progressOf = ({ status, confidence, goodPoints, uncertainPoints, selfRating, completedAt, cardsDone }) => JSON.stringify([status, confidence, goodPoints, uncertainPoints, selfRating, completedAt, cardsDone]);
+/** Nur das Ergebnis. „Karten durch, Abschlussfrage offen“ (cardsDone) gehört nicht dazu: Das setzt jede neue Kartenrunde wieder. */
+const resultOf = ({ cardsDone, ...b }) => progressOf(b);
 const RANK = { 'not-started': 0, 'in-progress': 1, completed: 2 };
 /** Ging es am Block nur voran? Was ein Tipp anstößt (Karten fertig, Block bewertet), kann etwas später ankommen. */
 const forward = (before, now) => {
@@ -64,7 +66,8 @@ export function check(u, { final = false } = {}) {
     if (!real) { add('fach-weg', `Fach #${k}`); continue; }
     for (const b of real.blocks) {
       const key = `${k}|${b.title}`; const now = progressOf(b); const before = seen.blocks[key]; seen.blocks[key] = now;
-      const had = u.results[key] ??= new Set(); const isBack = b.status === 'completed' && had.has(now); had.add(now); // ein früheres Ergebnis kommt nie „noch an“
+      const had = u.results[key] ??= []; const result = resultOf(b); const isNew = had.at(-1) !== result;
+      const isBack = isNew && b.status === 'completed' && had.includes(result); if (isNew) had.push(result); // ein früheres Ergebnis kommt nie „noch an“
       if (!b.title?.startsWith(`M${sub.m} `)) add('block-fremd', `Fach #${k} enthält „${b.title}“`);
       else if (b.status === 'completed' && !sub.done.includes(b.title)) add('fortschritt-fremd', `Fach #${k}: „${b.title}“ gilt als erledigt`);
       else if (before && before !== now && (isBack || !(world.now - u.touched[key] < (forward(before, now) ? LATE_MS : 1)))) add('block-veraendert', `Fach #${k}: „${b.title}“ ${before} → ${now}`);
