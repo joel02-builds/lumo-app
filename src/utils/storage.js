@@ -17,9 +17,8 @@
  * Daten-Schema: lumo_v2 (IDB) / lumo_project (localStorage legacy)
  */
 import { hasSavedValue } from './progress.js';
-import { mergeStates } from './stateMerge.js';
-import { isRestoredAfter } from './deletions.js';
-import { isActiveTab } from './activeTab.js';
+import { joinStores, tapsOf } from './joinStores.js';
+import { isActiveTab, markChanged } from './activeTab.js';
 import { allNotes } from './notesStorage.js';
 
 export const IDB_NAME = 'lumo_db';
@@ -39,7 +38,9 @@ let behind = null;      // { data, token } des letzten Stands, der noch nach Ind
 
 // Merker „IndexedDB war nicht lesbar“: iOS verliert die Verbindung manchmal. Dort kann ein neuerer Stand liegen, den diese
 // Seite nicht kennt. Sie schreibt deshalb nicht hinein, und der nächste Start führt beide Stände zusammen.
+// Sein Inhalt ist das Buch dieser Zeit: jede Bewertung, von der IndexedDB noch nichts weiß (joinStores.js).
 const IDB_UNREAD_KEY = 'lumo_idb_unread';
+const MAX_BOOK = 1000;  // rund 100 KB. In manchen Browsern geht IndexedDB nie: Dort wüchse das Buch sonst, bis localStorage voll ist
 const IDB_READ_TRIES = 3;
 const IDB_RETRY_MS = 150;
 let idbUnreadable = false;
@@ -56,6 +57,12 @@ const LOAD_SETTLE_MS = 300; // danach hat die App den geladenen Stand übernomme
 
 let latest = null;      // der letzte Stand dieser Seite …
 let lsFailed = false;   // … und ob localStorage ihn nicht mehr aufnehmen konnte (voll oder gesperrt)
+
+let ratings = [];             // die Bewertungen dieser Seite (ratingLog im Reducer) …
+const noted = new WeakSet();  // … und welche davon schon im Buch stehen
+// Tipps aus Kartenrunden, die in IndexedDB schon verrechnet sind (joinStores.js). Woanders kann so eine Runde noch offen sein: in
+// localStorage, wenn es voll war und den älteren Stand behielt, oder in einem abgelösten Tab. Sie zählte sonst ein zweites Mal.
+let counted = [];
 
 // ─── IndexedDB Grundoperationen ───────────────────────────────────────────
 
@@ -241,6 +248,7 @@ async function readNewest() {
     const local = loadProjectSync();
     if (local) { idbKnown = true; return local; }
   }
+  const wasUnread = lsGet(IDB_UNREAD_KEY) !== null;
 
   // 1. IDB lesen, notfalls ein zweites und drittes Mal. Kommt gar keine Antwort, hilft auch das nicht.
   let data = await inTime(idbGet(IDB_KEY));
@@ -250,7 +258,7 @@ async function readNewest() {
   }
   if (data === undefined || data === LATE) {
     idbUnreadable = true;
-    lsSet(IDB_UNREAD_KEY, '1');
+    noteRatings(ratings);
     return loadProjectSync();
   }
   idbKnown = true; // nur nach echtem Lesen, sonst gälte ein alter Stand als neuer
@@ -261,18 +269,43 @@ async function readNewest() {
     return hasSavedValue(data) ? data : null;
   }
 
-  // 3. Beim letzten Mal war IDB nicht lesbar: Beide Stände können etwas haben, das dem anderen fehlt.
-  const local = lsGet(IDB_UNREAD_KEY) ? loadProjectSync() : null;
-  // Außer hier wurde inzwischen ein Backup eingespielt: Es ersetzt den Stand auf dem Gerät ganz.
-  if (local) data = { ...(isRestoredAfter(local, data) ? local : { ...mergeStates(local, data), ...openRounds(local, data) }), _newerThanLs: true };
+  // 3. Beim letzten Mal war IDB nicht lesbar, oder nur dort steht das Neueste, und hier wurde schon bewertet, bevor die Antwort
+  // kam: Beide Stände können etwas haben, das dem anderen fehlt.
+  counted = (wasUnread || data._newerThanLs) && Array.isArray(data._counted) ? data._counted : []; // sonst sind beide Speicher gleich
+  const isAhead = wasUnread || (data._newerThanLs && ratings.length > 0);
+  const local = isAhead ? (hasSavedValue(latest) ? latest : loadProjectSync()) : null;
+  if (local) {
+    const book = [...readBook(), ...ratings.filter((r) => !noted.has(r))];
+    const joined = joinStores(local, data, { book, counted });
+    counted = joined.counted;
+    data = { ...joined.data, _newerThanLs: true };
+  }
   return hasSavedValue(data) ? data : null;
 }
 
-/** Offene Kartenrunden beider Stände: mergeStates kennt nur die der Grundlage. Was schon zählt, zählt nicht wieder (ratingJournal.js). */
-function openRounds(local, stored) {
-  const [mine, others] = [local, stored].map((s) => (Array.isArray(s.pendingRounds) ? s.pendingRounds.filter(Boolean) : []));
-  const all = [...others.filter((r) => !mine.some((x) => x.id === r.id)), ...mine];
-  return { pendingRounds: all.length ? all : undefined };
+function readBook() {
+  try {
+    const book = JSON.parse(lsGet(IDB_UNREAD_KEY));
+    return Array.isArray(book) ? book.filter((r) => r?.card && Number.isFinite(r.q) && Number.isFinite(r.at)) : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Die Bewertungen dieser Seite, vor jedem Speichern. Solange sie nicht weiß, was in IndexedDB steht, kommen neue ins Buch.
+ * Jede genau einmal: Hat ein anderer Tab das Buch inzwischen eingetragen und entfernt, fängt hier ein neues an.
+ */
+export function noteRatings(log) {
+  if (!mayWrite()) return;
+  ratings = log;
+  if (idbKnown) return;
+  const fresh = ratings.filter((r) => !noted.has(r));
+  if (fresh.length === 0 && !(idbUnreadable && lsGet(IDB_UNREAD_KEY) === null)) return;
+  try {
+    localStorage.setItem(IDB_UNREAD_KEY, JSON.stringify([...readBook(), ...fresh].slice(-MAX_BOOK)));
+    for (const r of fresh) noted.add(r);
+  } catch { /* Speicher voll: beim nächsten Speichern noch einmal */ }
 }
 
 const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
@@ -309,13 +342,21 @@ export async function saveProjectAsync(data) {
   // Passt der Stand nicht mehr in localStorage, ist IndexedDB der einzige aktuelle Speicher. Der Vermerk steht im Stand
   // selbst (localStorage ist ja voll) und lässt ihn beim nächsten Start gewinnen.
   const onlyHere = lsFailed && latest === data;
-  const idbOk = !idbUnreadable && await inTime(idbSet(IDB_KEY, onlyHere ? { ...data, _newerThanLs: true } : data)) === true;
+  const value = {
+    ...data,
+    ...(onlyHere ? { _newerThanLs: true } : {}),
+    ...(onlyHere || counted.length > 0 ? { _counted: [...new Set([...counted, ...tapsOf(ratings)])] } : {}),
+  };
+  const idbOk = !idbUnreadable && await inTime(idbSet(IDB_KEY, value)) === true;
   if (!isActiveTab()) return true; // inzwischen abgelöst: Auch die Merker gehören jetzt dem anderen Tab
   if (idbOk) {
     idbKnown = true;
     // Nur wenn genau dieser Stand der letzte war (nicht, wenn inzwischen neu gespeichert wurde, auch in einem anderen Tab)
     if (behind?.data === data && lsGet(IDB_BEHIND_KEY) === behind.token) lsRemove(IDB_BEHIND_KEY);
-    if (latest === data) lsRemove(IDB_UNREAD_KEY);
+    if (latest === data && lsGet(IDB_UNREAD_KEY) !== null) {
+      lsRemove(IDB_UNREAD_KEY);
+      markChanged(); // Ein abgelöster Tab, der IndexedDB nicht lesen konnte, baut auf einem überholten Stand auf: Er lädt neu
+    }
   }
 
   // localStorage (Fallback/Sicherheitskopie), außer es kam während des Wartens ein neuerer Stand dazu:
@@ -399,7 +440,7 @@ async function newestProject() {
   if (lsFailed) return latest;
   const stored = idbUnreadable || lsGet(IDB_BEHIND_KEY) ? null : await inTime(idbGet(IDB_KEY));
   if (stored && stored !== LATE) {
-    const { _newerThanLs, ...data } = stored;
+    const { _newerThanLs, _counted, ...data } = stored;
     return data;
   }
   try { return JSON.parse(localStorage.getItem(LS_KEY)); } catch { return null; }

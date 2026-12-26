@@ -318,7 +318,7 @@ function FlashCard({ card, onRate, onRemove, subjectColor }) {
                 key={opt.value}
                 onClick={() => {
                   const updates = calculateNextReview(card, opt.value);
-                  onRate(card.id, updates);
+                  onRate(card.id, updates, opt.value);
                 }}
                 style={{
                   background: opt.bg,
@@ -522,8 +522,8 @@ export default function FlashcardScreen({ flashcards, onUpdateFlashcard, onRemov
   const currentCard = activeQueue[currentIndex];
   const total = activeQueue.length;
 
-  function handleRate(id, updates) {
-    onUpdateFlashcard(id, updates);
+  function handleRate(id, updates, quality) {
+    onUpdateFlashcard(id, updates, quality);
     setRatedCount(r => r + 1);
     if (currentIndex >= activeQueue.length - 1) {
       setSessionDone(true);

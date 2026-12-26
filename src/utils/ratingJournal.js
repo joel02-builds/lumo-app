@@ -13,6 +13,9 @@
  * (neu geladen, abgestürzt) werden beim Start nachgeholt, mit der Uhrzeit des Tipps (APPLY_LEFT_ROUNDS).
  *
  * Das Feld bleibt auf dem Gerät: serverSync.js nimmt es aus jeder Sicherung heraus. Fehlt es (alte Stände), ist nichts offen.
+ *
+ * Daneben führt der Reducer `ratingLog`: jede Bewertung dieser Seite, sobald sie an der Karte zählt, [{ card, q, at, round? }].
+ * Nur im Arbeitsspeicher. storage.js braucht es, wenn die beiden Gerätespeicher einmal Verschiedenes enthalten (joinStores.js).
  */
 import { findRateTarget } from './rateTarget.js';
 import { reviewAt } from './fsrs.js';
@@ -45,6 +48,17 @@ export function noteRating(rounds, cards, id, where, { concept, quality, at }) {
   return [...rounds.filter((r) => r.id !== id), next];
 }
 
+/**
+ * Eine Karteikarte ist wiederholt, und in einer Runde steht noch ein Tipp zu ihr offen: neu geladen mitten in der Runde, und
+ * IndexedDB antwortet erst nach Sekunden. Die Wiederholung ist nicht dieser Tipp. `reps` rückt mit, sonst gälte er als schon gezählt.
+ */
+export function keepOpen(rounds, before, after) {
+  const more = cardReps(after) - cardReps(before);
+  if (!more) return rounds;
+  const move = (r) => (r.card === after.id && r.reps !== undefined ? { ...r, reps: r.reps + more } : r);
+  return rounds.map((round) => ({ ...round, ratings: Object.fromEntries(Object.entries(round.ratings).map(([concept, r]) => [concept, move(r)])) }));
+}
+
 /** Zählt diese Bewertung an der Karte schon? Dann hat ein anderer Tab die Runde nachgeholt. */
 function isCounted(card, rating, { now, left }) {
   const { at } = rating; const last = time(card.lastReview);
@@ -54,31 +68,39 @@ function isCounted(card, rating, { now, left }) {
   return time(card.createdAt) > at || (last >= at && last <= now); // Runde ohne diese Angaben; last > now: Uhr war verstellt
 }
 
+/** Was sich an einer Karte ändert, wenn sie zu dieser Zeit so bewertet wird. */
+export function review(card, q, when) {
+  // K-01: vier Stufen (0 = Again bis 3 = Easy)
+  const quality = Math.max(0, Math.min(3, Math.round(q)));
+  const updated = reviewAt(card, quality, when);
+  if (updated._algorithm === 'fallback') {
+    // Kein Lerninhalt, keine Nutzerantworten – nur technische IDs
+    console.warn('[Lumo/FSRS] Fallback verwendet.', 'cardId:', card.id, '| reason:', updated._fallbackReason ?? 'unknown');
+  }
+  return { ...updated, lastReviewed: when.toISOString() };
+}
+
 /**
  * Eine Runde auf die Karten anwenden (bis Dezember 2026 in App.jsx). Zuordnung wie bisher nur bei genau einer passenden
  * Karte (rateTarget.js). Unbeteiligte Karten bleiben dasselbe Objekt.
  */
-function rateCards(cards, round, { now, left }) {
-  const updates = new Map();
+function rateCards(state, round, { now, left }) {
+  const updates = new Map(); const log = [];
   for (const [concept, rating] of Object.entries(round.ratings)) {
-    const card = findRateTarget(cards, concept, round);
+    const card = findRateTarget(state.flashcards, concept, round);
     if (!card || isCounted(card, rating, { now, left })) continue;
-    // K-01: vier Stufen (0 = Again bis 3 = Easy)
-    const quality = Math.max(0, Math.min(3, Math.round(rating.q)));
     const when = new Date(left ? Math.min(now, rating.at) : now); // nachgeholt: Uhrzeit des Tipps, nie eine künftige
-    const updated = reviewAt(card, quality, when);
-    if (updated._algorithm === 'fallback') {
-      // Kein Lerninhalt, keine Nutzerantworten – nur technische IDs
-      console.warn('[Lumo/FSRS] Fallback verwendet.', 'cardId:', card.id, '| reason:', updated._fallbackReason ?? 'unknown');
-    }
-    updates.set(card.id, { ...updated, lastReviewed: when.toISOString() });
+    updates.set(card.id, review(card, rating.q, when));
+    log.push({ card: card.id, q: rating.q, at: when.getTime(), round: round.id });
   }
-  return updates.size === 0 ? cards : cards.map((c) => (c && updates.has(c.id) ? { ...c, ...updates.get(c.id) } : c));
+  if (updates.size === 0) return state;
+  const flashcards = state.flashcards.map((c) => (c && updates.has(c.id) ? { ...c, ...updates.get(c.id) } : c));
+  return { ...state, flashcards, ratingLog: [...(state.ratingLog ?? []), ...log] };
 }
 
 /** Runden anwenden und entfernen, in einem Schritt. */
 export function applyRounds(state, rounds, { now, left = false }) {
   if (rounds.length === 0) return state;
-  const flashcards = rounds.reduce((cards, round) => rateCards(cards, round, { now, left }), state.flashcards);
-  return { ...state, flashcards, pendingRounds: state.pendingRounds.filter((r) => !rounds.includes(r)) };
+  const rated = rounds.reduce((s, round) => rateCards(s, round, { now, left }), state);
+  return { ...rated, pendingRounds: state.pendingRounds.filter((r) => !rounds.includes(r)) };
 }

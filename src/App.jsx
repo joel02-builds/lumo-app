@@ -6,6 +6,7 @@ import {
   saveProject,
   loadProjectAsync,
   saveProjectAsync,
+  noteRatings,
   requestPersistentStorage,
   getStorageStatus,
 } from './utils/projectStorage.js';
@@ -396,6 +397,7 @@ export default function App() {
     if (guard.adopt) dispatch({ type: 'ADOPT_SNAPSHOT', payload: guard.snapshot });
     if (guard.action !== 'write') return;
 
+    noteRatings(state.ratingLog); // nur von Belang, solange IndexedDB nicht gelesen ist (storage.js)
     // Sync: sofortiger localStorage-Write (Sicherheitsnetz, kein IDB-Overhead)
     lastLocalSaveOkRef.current = saveProject(snapshot) !== false;
     // Schon ein nur geöffneter Tab ändert etwas: Er holt den Blöcke-Zähler vom Server und eine offene Kartenrunde nach.
@@ -801,7 +803,7 @@ export default function App() {
       {state.screen === SCREENS.FLASHCARDS && (
         <FlashcardScreen
           flashcards={subjectCards}
-          onUpdateFlashcard={(id, updates) => dispatch({ type: 'UPDATE_FLASHCARD', payload: { id, updates } })}
+          onUpdateFlashcard={(id, updates, quality) => dispatch({ type: 'UPDATE_FLASHCARD', payload: { id, updates, quality } })}
           onUpdateFlashcardsBatch={(updates) => dispatch({ type: 'UPDATE_FLASHCARDS_BATCH', payload: updates })}
           onRemoveFlashcard={(id) => { syncRef.current.markReplace(); dispatch({ type: 'REMOVE_FLASHCARD', payload: id }); }}
           onBack={() => dispatch({ type: 'RETURN_TO_DASHBOARD' })}

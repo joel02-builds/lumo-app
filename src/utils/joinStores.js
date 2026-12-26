@@ -1,0 +1,58 @@
+/**
+ * Die beiden Gerätespeicher zusammenführen
+ * ─────────────────────────────────────────────────────────────────────────────
+ * localStorage und IndexedDB enthalten nur dann Verschiedenes, wenn beide nacheinander ausfielen: Erst war localStorage voll,
+ * das Neueste kam nur in IndexedDB an. Danach war IndexedDB beim Start nicht lesbar, und die App lernte mit dem älteren Stand
+ * weiter. mergeStates nimmt je Karteikarte die weitere der beiden. Wurde dieselbe Karte in beiden Hälften bewertet, fehlte
+ * danach eine der Bewertungen.
+ *
+ * Deshalb führt eine Seite ohne IndexedDB Buch über ihre Bewertungen (storage.js, `book`). Hier werden sie auf der Karte aus
+ * IndexedDB nachgerechnet, mit der Uhrzeit des Tipps, als hätte dieselbe Seite einfach weitergelernt. Doppelt zählt nichts:
+ *   • Offene Kartenrunden rechnet jede Seite zuerst auf ihren eigenen Karten ab. Derselbe Tipp kann in beiden Hälften stecken und
+ *     zweimal im Buch stehen (ein zweiter Tab holte die Runde nach, dann ging sie im ersten weiter). Er zählt einmal, erkannt an
+ *     Runde und Karte; was IndexedDB davon schon hat, steht in `counted`.
+ *   • Steht an der Karte dort schon der Zeitpunkt einer Bewertung aus dem Buch, sind auch alle davor enthalten.
+ */
+import { mergeStates } from './stateMerge.js';
+import { isRestoredAfter } from './deletions.js';
+import { cardReps } from './progress.js';
+import { applyRounds, cleanRounds, isOwnRound, review } from './ratingJournal.js';
+
+/** Runden früherer Seiten abrechnen, wie beim Start (APPLY_LEFT_ROUNDS). Die eigene läuft noch, sie bleibt im Reducer. */
+function settle(saved, now) {
+  const rounds = cleanRounds(saved.pendingRounds).filter((r) => !isOwnRound(r));
+  return applyRounds({ ...saved, flashcards: Array.isArray(saved.flashcards) ? saved.flashcards : [], pendingRounds: rounds, ratingLog: [] }, rounds, { now, left: true });
+}
+
+/** Kennung eines Tipps aus einer Kartenrunde: Je Runde und Karte zählt einer, der letzte. Wiederholte Karteikarten haben keine. */
+const tapOf = (r) => (r.round ? `${r.round} ${r.card}` : null);
+export const tapsOf = (ratings) => ratings.map(tapOf).filter(Boolean);
+
+/**
+ * @param local    Stand aus localStorage bzw. dieser Seite
+ * @param stored   Stand aus IndexedDB
+ * @param book     Bewertungen, die in `local` stecken: [{ card, q, at, round? }]
+ * @param counted  Tipps aus Kartenrunden, die in `stored` schon verrechnet sind (tapsOf)
+ * @returns {{ data: object, counted: string[] }}  der gemeinsame Stand und die Tipps, die darin verrechnet sind
+ */
+export function joinStores(local, stored, { book, counted, now = Date.now() }) {
+  // Außer hier wurde inzwischen ein Backup eingespielt: Es ersetzt den Stand auf dem Gerät ganz.
+  if (isRestoredAfter(local, stored)) return { data: local, counted: [] };
+  const [mine, theirs] = [local, stored].map((s) => settle(s, now));
+  const known = new Set([...counted, ...tapsOf(theirs.ratingLog)]);
+  const all = [...book, ...mine.ratingLog];
+  const last = new Map(all.map((r, i) => [tapOf(r), i]));
+  const missing = all.filter((r, i) => !r.round || (last.get(tapOf(r)) === i && !known.has(tapOf(r))));
+
+  const { ratingLog, pendingRounds, ...merged } = mergeStates(mine, theirs);
+  const there = new Map(theirs.flashcards.map((c) => [c?.id, c]));
+  const flashcards = merged.flashcards.map((card) => {
+    const start = there.get(card?.id);
+    const own = start ? missing.filter((r) => r.card === card.id) : [];
+    const seen = [start?.lastReview, start?.lastReviewed].map((iso) => Date.parse(iso));
+    const rest = own.slice(own.map((r) => seen.includes(r.at)).lastIndexOf(true) + 1);
+    const both = rest.reduce((c, r) => ({ ...c, ...review(c, r.q, new Date(Math.min(now, r.at))) }), start);
+    return cardReps(both) > cardReps(card) ? both : card;
+  });
+  return { data: { ...merged, flashcards }, counted: [...known, ...tapsOf(all)] };
+}

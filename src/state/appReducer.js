@@ -3,7 +3,7 @@ import { pickNewCards } from '../utils/cardLimits.js';
 import { activeIdForWork, freshProjectId, lateSubject, wouldReplaceOther } from '../utils/projectGuard.js';
 import { countProgress, hasSavedValue } from '../utils/progress.js';
 import { hasNewerCards, mergeCardLists } from '../utils/stateMerge.js';
-import { applyRounds, cleanRounds, isOwnRound, noteRating } from '../utils/ratingJournal.js';
+import { applyRounds, cleanRounds, isOwnRound, keepOpen, noteRating } from '../utils/ratingJournal.js';
 import { addMark, applyMarks, joinMarks } from '../utils/deletions.js';
 
 export const SCREENS = {
@@ -45,6 +45,7 @@ export const initialState = {
   sessionsTotal: 0,
   flashcards: [], // Alle generierten Karteikarten über alle Blöcke
   pendingRounds: [], // Bewertungen laufender Kartenrunden, noch nicht auf die Karten angewendet (ratingJournal.js)
+  ratingLog: [], // Bewertungen dieser Seite, die an den Karten schon zählen; wird nicht gespeichert (ratingJournal.js)
   deletions: null, // Löschmarkierungen für Fächer und Karten (deletions.js)
   restoredAt: 0,   // letztes eingespieltes Backup: ältere Markierungen gelten nicht mehr
 };
@@ -147,6 +148,18 @@ function settleScreen(next, before) {
 }
 
 /**
+ * IndexedDB hat erst geantwortet, als hier schon eine Sitzung lief, und dort ist ein anderes Fach offen. Die Sitzung bleibt in ihrem
+ * Fach. Sonst landeten Bewertungen, neue Karten und der erledigte Block im anderen. Gibt es ihr Fach nicht mehr, endet sie.
+ */
+function stayInSubject(next, before) {
+  const id = before.activeProjectId;
+  if (next.screen !== SCREENS.SESSION || !id || !next.activeProjectId || next.activeProjectId === id) return next;
+  if (!next.projects.some((p) => p?.id === id)) return { ...next, currentBlockId: null, screen: SCREENS.DASHBOARD };
+  const own = appReducer(saveUnsavedWork(next), { type: 'LOAD_PROJECT', payload: id });
+  return settleScreen({ ...own, currentBlockId: before.currentBlockId, screen: next.screen }, before);
+}
+
+/**
  * Steht im Arbeitsstand ein Fach, kommt es mit in die Übersicht. Steht es dort schon genau so, bleibt der Stand derselbe:
  * Sonst schrieben zwei Tabs, die einander übernehmen, endlos neue Zeitstempel.
  */
@@ -204,7 +217,7 @@ export function appReducer(state, action) {
       const running = !isOnboarding;
       const nextScreen = hasBlocks ? 'welcome-back' : hasProjects ? 'projects' : state.screen;
       const data = dataOf(p, mine);
-      return settleScreen({
+      return stayInSubject(settleScreen({
         ...mine,
         ...data,
         screen: running && state.screen === 'session' ? state.screen : nextScreen,
@@ -214,7 +227,7 @@ export function appReducer(state, action) {
         flashcards: running && p.flashcards ? mergeCardLists(p.flashcards, mine.flashcards) : (data.flashcards || mine.flashcards),
         // Offen ist, was der übernommene Stand sagt; dazu die Runde, die auf dieser Seite schon läuft.
         pendingRounds: [...cleanRounds(p.pendingRounds), ...state.pendingRounds.filter(isOwnRound)],
-      }, state);
+      }, state), state);
     }
 
     // Abgeglichener Server-Stand (syncController.js): nur Daten übernehmen, wie beim Tab-Abgleich.
@@ -539,12 +552,15 @@ export function appReducer(state, action) {
     // P-FE-05: findIndex statt .map() – erzeugt nur 1 neues Objekt (die geänderte Karte)
     // statt N neuer Objekte. Besonders relevant bei vielen Karten (500+).
     case 'UPDATE_FLASHCARD': {
-      const { id, updates } = action.payload;
+      const { id, updates, quality } = action.payload;
       const idx = state.flashcards.findIndex(c => c.id === id);
       if (idx === -1) return state;
       const flashcards = [...state.flashcards];
       flashcards[idx] = { ...flashcards[idx], ...updates, lastReviewed: new Date().toISOString() };
-      return { ...state, flashcards };
+      const next = { ...state, flashcards, pendingRounds: keepOpen(state.pendingRounds, state.flashcards[idx], flashcards[idx]) };
+      if (quality === undefined) return next; // nur umgestellt (SM-2 → FSRS), nicht bewertet
+      const at = Date.parse(updates.lastReview ?? flashcards[idx].lastReviewed);
+      return { ...next, ratingLog: [...state.ratingLog, { card: id, q: quality, at }] };
     }
 
     // P-FE-02: Batch-Update für mehrere Karten nach einer Session.
@@ -690,6 +706,7 @@ export function appReducer(state, action) {
         sessionsTotal: state.sessionsTotal,
         flashcards: state.flashcards,
         pendingRounds: state.pendingRounds,
+        ratingLog: state.ratingLog,
         deletions: state.deletions,
         restoredAt: state.restoredAt,
         onboardingStep: 1,
