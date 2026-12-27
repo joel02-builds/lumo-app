@@ -292,6 +292,7 @@ export default function SessionScreen({ block, blocks, flashcards, activeProject
       {phase === PHASES.CARDS && (
         <CardLearningPhase
           block={block}
+          projectId={activeProjectId}
           goalType={goalType}
           mood={sessionMood}
           learningStyle={learningStyle}
@@ -312,7 +313,7 @@ export default function SessionScreen({ block, blocks, flashcards, activeProject
       )}
 
       {phase === PHASES.EXPLAIN && (
-        <ExplainChatPhase block={block} depth={depth} onDone={handleExplainDone} onExit={onPause} timeRow={timeRow} />
+        <ExplainChatPhase block={block} projectId={activeProjectId} depth={depth} onDone={handleExplainDone} onExit={onPause} timeRow={timeRow} />
       )}
 
       {phase === PHASES.CHECK && (

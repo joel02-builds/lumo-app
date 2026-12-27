@@ -12,6 +12,16 @@ const comparable = (p) => sorted(Object.fromEntries(Object.entries(p ?? {}).filt
 /** Namen der Felder, in denen sich zwei Stände unterscheiden ('' = gleich). */
 const differing = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k])).join(', ');
 const list = (v) => (Array.isArray(v) ? v.filter(Boolean) : []);
+
+/** Alle Regeln. Zu jeder gehört ein eingebauter Fehler in cases.js (FAULTS), bei dem sie anschlagen muss. */
+export const RULES = [
+  'absturz', 'ausgesperrt', 'stumm', 'schleife', 'zwei-schreiber', 'ohne-einwilligung', 'geraet-uneins', 'server-ungleich', 'server-nach-loeschen',
+  'fach-weg', 'fach-zurueck', 'termin', 'ergebnis', 'zaehler', 'reihenfolge',
+  'block-fremd', 'block-offen', 'block-veraendert', 'fortschritt-fremd',
+  'karte-weg', 'karte-zurueck', 'karte-des-fachs-zurueck', 'karte-doppelt', 'karte-falsches-fach', 'karte-veraendert',
+  'bewertung-verloren', 'bewertung-doppelt', 'notiz-verloren', 'notiz-fremd',
+];
+
 /** Alles am Block, was nur der Nutzer ändern darf. */
 const progressOf = ({ status, confidence, goodPoints, uncertainPoints, selfRating, completedAt, cardsDone }) => JSON.stringify([status, confidence, goodPoints, uncertainPoints, selfRating, completedAt, cardsDone]);
 const RANK = { 'not-started': 0, 'in-progress': 1, completed: 2 };
@@ -39,9 +49,9 @@ export function check(u, { final = false } = {}) {
 
   const p = world.local() ?? {};
   const found = {};
-  for (const x of list(p.projects)) { const k = numberOf(x.topic); if (k) found[k] = { id: x.id, blocks: list(x.blocks), examResult: x.examResult }; }
+  for (const x of list(p.projects)) { const k = numberOf(x.topic); if (k) found[k] = { ...x, blocks: list(x.blocks) }; }
   const front = numberOf(p.projectName);
-  if (front && list(p.blocks).length) found[front] = { id: p.activeProjectId, blocks: list(p.blocks), examResult: p.examResult, active: true };
+  if (front && list(p.blocks).length) found[front] = { ...p, id: p.activeProjectId, blocks: list(p.blocks) };
 
   for (const [k, sub] of Object.entries(book.subjects)) {
     const real = found[k];
@@ -55,10 +65,10 @@ export function check(u, { final = false } = {}) {
     }
     for (const t of sub.done) if (real.blocks.find((b) => b.title === t)?.status !== 'completed') add('block-offen', `Fach #${k}: „${t}“ war erledigt`);
     if (sub.result && real.examResult !== sub.result) add('ergebnis', `Fach #${k}: „${real.examResult}“ statt „${sub.result}“`);
-    if (!real.active || sub.unknown) continue;
-    if ((p.goalDate || '') !== sub.date) add('termin', `Fach #${k}: „${p.goalDate}“ statt „${sub.date}“`);
-    if (Boolean(p.sprintMode) !== sub.sprint) add('termin', `Fach #${k}: Sprint-Modus ${p.sprintMode} statt ${sub.sprint}`);
-    if (p.goalType !== sub.goal) add('termin', `Fach #${k}: Ziel „${p.goalType}“ statt „${sub.goal}“`);
+    if (sub.unknown || real.goalDate === undefined) continue; // Fach aus einer alten App-Version: Dort steht kein Termin
+    if ((real.goalDate || '') !== sub.date) add('termin', `Fach #${k}: „${real.goalDate}“ statt „${sub.date}“`);
+    if (Boolean(real.sprintMode) !== sub.sprint) add('termin', `Fach #${k}: Sprint-Modus ${real.sprintMode} statt ${sub.sprint}`);
+    if (real.goalType !== sub.goal) add('termin', `Fach #${k}: Ziel „${real.goalType}“ statt „${sub.goal}“`);
   }
 
   const cards = new Map(list(p.flashcards).map((c) => [c.id, c]));

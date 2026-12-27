@@ -4,13 +4,14 @@
  *
  *   ZT-01 Gezielte Abläufe: Offene Fehler werden noch gefunden, behobene kommen nicht zurück (tests/random/cases.js).
  *   ZT-02 Zufällige Abläufe verletzen nur Regeln, zu denen ein offener Fall bekannt ist.
- *   ZT-03 Selbsttest: Absichtlich eingebaute Fehler lösen ihre Regel aus. So prüft jede Regel wirklich etwas.
+ *   ZT-03 Selbsttest: Zu jeder Regel gibt es einen absichtlich eingebauten Fehler, bei dem sie anschlägt.
  */
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { createTester, show } from './random/run.js';
 import { randomSteps } from './random/steps.js';
 import { CASES, FAULTS } from './random/cases.js';
+import { RULES } from './random/rules.js';
 
 const RUNS = 200; // feste Startwerte 1 bis 200; mit den gezielten Abläufen auch auf dem CI-Rechner unter einer Minute
 const text = (found) => found.map((v) => `${v.rule} (Schritt ${v.at}): ${v.detail}`).join('\n');
@@ -42,6 +43,7 @@ describe('Zufallstester', { concurrency: false }, () => {
   });
 
   describe('ZT-03 Selbsttest', () => {
+    it('jede Regel kommt vor', () => assert.deepEqual([...new Set(FAULTS.flatMap((f) => f.rules))].sort(), [...RULES].sort()));
     for (const { rules, patch, steps } of FAULTS) {
       it(`eingebauter Fehler wird gefunden: ${rules.join(', ')}`, async () => {
         const broken = await createTester({ patch, server: tester.server });

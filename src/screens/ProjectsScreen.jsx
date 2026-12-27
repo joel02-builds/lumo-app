@@ -293,7 +293,7 @@ export default function ProjectsScreen({ projects, allCards, onLoad, onNew, onDe
                 Fach löschen?
               </h2>
               <p style={{ fontSize: '14px', color: 'var(--text-secondary)', margin: 0, lineHeight: '1.5' }}>
-                „{projectToDelete?.topic || 'Dieses Fach'}" und der gesamte Lernfortschritt werden dauerhaft gelöscht. Das lässt sich nicht rückgängig machen.
+                „{projectToDelete?.topic || 'Dieses Fach'}" wird mit Lernfortschritt, Karteikarten und Notizen dauerhaft gelöscht. Das lässt sich nicht rückgängig machen.
               </p>
             </div>
             <div style={{ display: 'flex', gap: '10px' }}>

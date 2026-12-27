@@ -3,7 +3,7 @@
  * ─────────────────────────────────────────────────────────────────────────────
  * Es gibt zwei Formate, beide von der App selbst geschrieben:
  *   v1  { version: '1.0', exportedAt, project, streak, notes }          → projectExport.js (Einstellungen)
- *   v2  { _lumoExport: true, _version: 2, projectData, streak }         → storage.js exportAllData
+ *   v2  { _lumoExport: true, _version: 2, projectData, streak, notes }  → storage.js exportAllData (notes seit Dez. 2026)
  * Vorher nahm der Import in den Einstellungen nur v1 und schrieb den Inhalt ungeprüft in den
  * Speicher: eine Datei mit „project: {}“ ersetzte den ganzen Stand, und „notes“ durfte beliebige
  * Schlüssel schreiben (auch lumo_project oder lumo_cookie_consent).
@@ -13,7 +13,8 @@
  *     „flashcards“, falls vorhanden, ebenfalls eine Liste
  *   • leere Einträge (null) in den Listen werden entfernt – sie stammen aus beschädigten Ständen
  *     und lassen die App sonst beim Start abstürzen; alles andere bleibt unverändert
- *   • notes: nur Schlüssel der Form lumo_note_… mit Text als Wert; alles andere wird verworfen
+ *   • notes: nur Schlüssel der Form lumo_note_… mit Text als Wert, dazu lumo_notes (Blocknotizen älterer App-Versionen,
+ *     ein Eintrag mit allen Texten als JSON); alles andere wird verworfen
  *   • streak: nur ein Objekt
  *   • neuere Formate (v3 und höher) werden ruhig abgelehnt, statt falsch gelesen
  */
@@ -25,6 +26,14 @@ const NOTE_KEY_RE = /^lumo_note_[\s\S]{1,200}$/;
 const MAX_NOTE_CHARS = 200_000;
 
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+/** Blocknotizen älterer App-Versionen: nur Texte, sonst null. */
+function cleanBlockNotes(raw) {
+  try {
+    const all = JSON.parse(raw);
+    const texts = Object.entries(isPlainObject(all) ? all : {}).filter(([, text]) => typeof text === 'string' && text.length <= MAX_NOTE_CHARS);
+    return texts.length ? JSON.stringify(Object.fromEntries(texts)) : null;
+  } catch { return null; }
+}
 const cleanList = (list) => list.filter((x) => isPlainObject(x));
 
 /** Kopie des Stands ohne leere Einträge in den Listen; sonst unverändert. */
@@ -75,8 +84,9 @@ export function parseBackup(data) {
   let skippedNotes = 0;
   if (isPlainObject(data.notes)) {
     for (const [key, value] of Object.entries(data.notes)) {
-      if (NOTE_KEY_RE.test(key) && typeof value === 'string' && value.length <= MAX_NOTE_CHARS) notes[key] = value;
-      else skippedNotes++;
+      const text = key === 'lumo_notes' ? cleanBlockNotes(value) : NOTE_KEY_RE.test(key) && typeof value === 'string' && value.length <= MAX_NOTE_CHARS ? value : null;
+      if (text === null) skippedNotes++;
+      else notes[key] = text;
     }
   }
 

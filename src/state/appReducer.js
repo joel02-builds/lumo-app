@@ -1,6 +1,6 @@
 import { topicAfterAnalysis } from '../utils/topic.js';
 import { pickNewCards } from '../utils/cardLimits.js';
-import { activeIdForWork, countLostCompletedBlocks, freshProjectId, lateSubject } from '../utils/projectGuard.js';
+import { activeIdForWork, freshProjectId, lateSubject, wouldReplaceOther } from '../utils/projectGuard.js';
 import { countProgress, hasSavedValue } from '../utils/progress.js';
 import { hasNewerCards, mergeCardLists } from '../utils/stateMerge.js';
 import { applyRounds, cleanRounds, isOwnRound, noteRating } from '../utils/ratingJournal.js';
@@ -248,17 +248,20 @@ export function appReducer(state, action) {
     // Analyse verlassen (Ausweg im Warte-Bildschirm): Die Anfrage ist schon abgebrochen. Ziel, Datum und
     // Sprint-Modus gelten erst mit einer fertigen Analyse – daher die Werte von vorher zurück. Blöcke und
     // Zähler bleiben unberührt. Mit Fächern geht es zur Fächer-Übersicht, sonst zurück zur Zielwahl.
-    case 'ANALYSIS_CANCELLED':
-      return {
+    case 'ANALYSIS_CANCELLED': {
+      const back = {
         ...state,
         goalType: action.prev?.goalType ?? state.goalType,
         goalDate: action.prev?.goalDate ?? null,
         sprintMode: Boolean(action.prev?.sprintMode),
         error: null,
-        ...(state.projects.length > 0
-          ? { screen: SCREENS.PROJECTS }
-          : { screen: SCREENS.ONBOARDING, onboardingStep: 3 }),
       };
+      if (state.projects.length === 0) return { ...back, screen: SCREENS.ONBOARDING, onboardingStep: 3 };
+      // Nach „Neu analysieren“ steht die erste Analyse noch ungespeichert im Arbeitsstand. Sie gehört mit in die
+      // Übersicht, sonst verwirft „+ Neues Fach“ sie ohne ein Wort.
+      const saved = (state.blocks || []).some(Boolean) ? appReducer(back, { type: 'SAVE_CURRENT_PROJECT' }) : back;
+      return { ...saved, screen: SCREENS.PROJECTS };
+    }
 
     case 'ANALYSIS_SUCCESS': {
       // P2-BUG-03: Subject normalisieren – Modell soll lt. Prompt kleingeschrieben
@@ -539,18 +542,19 @@ export function appReducer(state, action) {
       return { ...state, examResultAskedAt: new Date().toISOString() };
 
     case 'SAVE_CURRENT_PROJECT': {
-      // Schutz vor Überschreiben (docs/PLAN-KARTE-FACH.md, Schritt 0): Würde das gespeicherte Fach unter
-      // dieser Nummer einen erledigten Block verlieren (z. B. weil nach neuem Material activeProjectId noch
-      // auf das alte Fach zeigt), wird der aktuelle Stand als NEUES Fach abgelegt. Nichts wird entfernt,
-      // darum braucht das kein markReplace und keinen /replace-Aufruf.
+      // Schutz vor Überschreiben (docs/PLAN-KARTE-FACH.md, Schritt 0): Liegt unter dieser Nummer ein anderes
+      // Fach (z. B. weil nach neuem Material activeProjectId noch auf das alte zeigt), wird der aktuelle Stand
+      // als NEUES Fach abgelegt. Nichts wird entfernt, darum braucht das kein markReplace und keinen /replace-Aufruf.
       const wantedId = state.activeProjectId || Date.now().toString();
-      const stored = state.projects.find((p) => p?.id === wantedId);
-      const lostBlocks = stored ? countLostCompletedBlocks(stored.blocks, state.blocks) : 0;
-      if (lostBlocks > 0 && !(state.blocks || []).some(Boolean)) return state; // nichts zu speichern, das Fach bleibt wie es ist
+      const stored = state.projects.find((p) => p?.id === wantedId)?.blocks;
+      if (stored?.some(Boolean) && !(state.blocks || []).some(Boolean)) return state; // nichts zu speichern, das Fach bleibt wie es ist
       const current = {
-        id: lostBlocks > 0 ? freshProjectId(state.projects) : wantedId,
+        id: wouldReplaceOther(stored, state.blocks) ? freshProjectId(state.projects) : wantedId,
         topic: state.topic,
         goalType: state.goalType,
+        goalDate: state.goalDate || '',
+        sprintMode: Boolean(state.sprintMode),
+        learningStyle: state.learningStyle,
         blocks: state.blocks,
         recommendedOrder: state.recommendedOrder,
         subject: state.blocks[0]?.subject || null,
@@ -576,6 +580,11 @@ export function appReducer(state, action) {
         ...state,
         topic: project.topic,
         goalType: project.goalType,
+        // Ältere Fächer kennen ihren Termin nicht: dann lieber keiner als der des vorigen Fachs. Der Lernstil galt bisher
+        // für alle Fächer und bleibt.
+        goalDate: project.goalDate || '',
+        sprintMode: Boolean(project.sprintMode),
+        learningStyle: project.learningStyle === undefined ? state.learningStyle : project.learningStyle,
         blocks: project.blocks,
         recommendedOrder: project.recommendedOrder,
         subjectColor: project.subjectColor,
@@ -609,6 +618,8 @@ export function appReducer(state, action) {
           recommendedOrder: [],
           topic: '',
           goalType: null,
+          goalDate: '',
+          sprintMode: false,
           subjectColor: null,
           activeProjectId: null,
           currentBlockId: null,

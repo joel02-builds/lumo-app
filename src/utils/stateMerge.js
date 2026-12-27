@@ -80,6 +80,7 @@ export function isEmptyState(s) {
 /** Der Arbeitsstand in der Form eines gespeicherten Fachs. */
 const workAsProject = (s) => ({
   id: s.activeProjectId || null, topic: s.projectName || '', goalType: s.goalType || null,
+  goalDate: s.goalDate || '', sprintMode: Boolean(s.sprintMode), learningStyle: s.learningStyle ?? null,
   blocks: s.blocks, recommendedOrder: s.recommendedOrder || [], subject: list(s.blocks)[0]?.subject || null,
   subjectColor: s.subjectColor || null, examResult: s.examResult || null,
   examResultAskedAt: s.examResultAskedAt || null, savedAt: new Date().toISOString(),

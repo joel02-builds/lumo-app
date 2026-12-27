@@ -302,15 +302,15 @@ describe('CR-07 Projekt wechseln, löschen, neu starten', () => {
     return s;
   };
 
-  it('SAVE_CURRENT_PROJECT speichert Blöcke, Ziel, Farbe, Prüfungsergebnis – aber NICHT goalDate, sprintMode, learningStyle (bekannt: Punkt 5)', () => {
+  it('SAVE_CURRENT_PROJECT speichert Blöcke, Ziel, Farbe, Prüfungsergebnis, dazu goalDate, sprintMode, learningStyle (vorher Punkt 5 der Bekannten Fehler)', () => {
     const s = withProject();
     const p = s.projects[0];
     assert.equal(p.topic, 'Bio');
     assert.equal(p.goalType, 'exam');
     assert.equal(p.blocks.length, 2);
-    assert.equal('goalDate' in p, false);
-    assert.equal('sprintMode' in p, false);
-    assert.equal('learningStyle' in p, false);
+    assert.equal(p.goalDate, '2027-01-15');
+    assert.equal(p.sprintMode, true);
+    assert.equal(p.learningStyle, 'examples');
     assert.equal(s.activeProjectId, p.id);
   });
 
@@ -319,13 +319,14 @@ describe('CR-07 Projekt wechseln, löschen, neu starten', () => {
     assert.equal(s.projects.length, 1);
   });
 
-  it('LOAD_PROJECT: Blöcke + Ziel kommen zurück; goalDate/sprintMode/learningStyle bleiben vom vorigen Fach', () => {
+  it('LOAD_PROJECT: Blöcke, Ziel, goalDate, sprintMode und learningStyle kommen zurück, nichts bleibt vom vorigen Fach', () => {
     const s0 = withProject();
     const other = { ...s0, blocks: [block(7)], goalDate: '2030-01-01', sprintMode: false, learningStyle: 'analogies', activeProjectId: null };
     const s = appReducer(other, { type: 'LOAD_PROJECT', payload: s0.projects[0].id });
     assert.equal(s.blocks.length, 2);
-    assert.equal(s.goalDate, '2030-01-01');
-    assert.equal(s.learningStyle, 'analogies');
+    assert.equal(s.goalDate, '2027-01-15');
+    assert.equal(s.sprintMode, true);
+    assert.equal(s.learningStyle, 'examples');
     assert.equal(s.screen, SCREENS.WELCOME_BACK);
   });
 

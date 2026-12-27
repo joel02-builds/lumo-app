@@ -299,7 +299,8 @@ export function createUser(world, server) {
       // Ab jetzt gilt das Backup. Was es nicht enthält, ist weg; Notizen kommen dazu, vorhandene bleiben.
       for (const [k, sub] of Object.entries({ ...u.planned, ...old.subjects })) next.subjects[k] ??= { ...sub, deleted: true };
       for (const [id, card] of Object.entries(old.cards)) next.cards[id] ??= { ...card, deleted: true };
-      next.notes = form === 'neu' ? { ...old.notes, ...next.notes } : { ...old.notes };
+      const kept = Object.fromEntries(Object.entries(old.notes).filter(([key]) => !old.subjects[key.split('|')[0]]?.deleted)); // mit dem Fach gelöscht
+      next.notes = form === 'neu' ? { ...kept, ...next.notes } : kept;
       if (form === 'alt') for (const sub of Object.values(next.subjects)) sub.unknown = true; // Termine je Fach kennt es nicht
       next.oldNotes = old.oldNotes; next.seen = newBook().seen; u.book = next; u.planned = { ...next.subjects }; page().round = null;
       await wait(2500);

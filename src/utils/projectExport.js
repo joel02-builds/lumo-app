@@ -20,6 +20,7 @@ import { parseBackup } from './backupFormat.js';
 import { asRestored } from './deletions.js';
 import { announceNewState } from './tabSync.js';
 import { isActiveTab, markChanged } from './activeTab.js';
+import { allNotes, oldBlockNotes } from './notesStorage.js';
 import { plural, blocksOf } from './countTexts.js';
 // Gespeichert wird `status: 'completed'`; `completed`/`completionCount` und `topic` bleiben als alte Form gültig.
 const isDone = (b) => b?.status === 'completed' || Boolean(b?.completed) || (b?.completionCount || 0) > 0;
@@ -144,16 +145,11 @@ export function exportProject() {
 export function downloadBackup(project) {
   try {
     let streak = null;
-    const notes = {};
+    let notes = {};
     try {
+      notes = allNotes();
       const rawStreak = localStorage.getItem('lumo_streak');
       streak = rawStreak ? JSON.parse(rawStreak) : null;
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key?.startsWith('lumo_note_')) {
-          notes[key] = localStorage.getItem(key);
-        }
-      }
     } catch { /* Speicher gesperrt: Projekt trotzdem sichern */ }
     const exportData = {
       version: '1.0',
@@ -177,6 +173,19 @@ export function downloadBackup(project) {
   }
 }
 
+/**
+ * Mehrere Einträge in localStorage schreiben, ganz oder gar nicht: Ist der Speicher voll, gilt wieder, was vorher da stand.
+ * Rückwärts zurückgesetzt passt immer, denn jeder Zwischenstand war schon einmal da.
+ */
+function writeAll(entries) {
+  const before = [];
+  const undo = () => { for (const [key, value] of before.reverse()) if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value); };
+  try {
+    for (const [key, value] of entries) { before.push([key, localStorage.getItem(key)]); localStorage.setItem(key, value); }
+  } catch (err) { undo(); throw err; }
+  return undo;
+}
+
 function readProject() {
   try { return JSON.parse(localStorage.getItem('lumo_project')); } catch { return null; }
 }
@@ -197,18 +206,20 @@ export function importProject(file) {
         // Bis zum Neuladen schreibt die App nichts mehr: Sonst ersetzte z. B. eine späte KI-Antwort das Backup durch den
         // Stand von vorher.
         blockStorageWrites();
-        // In localStorage und IndexedDB (primärer Speicher). Was bis jetzt gelöscht wurde, gilt für das Backup nicht.
-        await replaceProject(asRestored(backup.project, unsavedProject() ?? readProject()));
+        // Zuerst alles, was neben dem Stand liegt: Passt es nicht mehr in den Speicher, bleibt auch der Stand, wie er war.
+        const { lumo_notes: oldNotes, ...notes } = backup.notes; // nur geprüfte Schlüssel (backupFormat.js)
+        const undo = writeAll([
+          // Als neuesten Stand markieren: Der Start übernimmt dann weder IDB- noch Server-Stand.
+          [IMPORT_PENDING_KEY, String(Date.now())],
+          ...(backup.streak ? [['lumo_streak', JSON.stringify(backup.streak)]] : []),
+          ...Object.entries(notes),
+          ...(oldNotes ? [['lumo_notes', JSON.stringify({ ...oldBlockNotes(), ...JSON.parse(oldNotes) })]] : []),
+        ]);
+        try {
+          // In localStorage und IndexedDB (primärer Speicher). Was bis jetzt gelöscht wurde, gilt für das Backup nicht.
+          await replaceProject(asRestored(backup.project, unsavedProject() ?? readProject()));
+        } catch (err) { undo(); throw err; }
         announceNewState();
-        // Als neuesten Stand markieren: Der Start übernimmt dann weder IDB- noch Server-Stand.
-        localStorage.setItem(IMPORT_PENDING_KEY, String(Date.now()));
-        if (backup.streak) {
-          localStorage.setItem('lumo_streak', JSON.stringify(backup.streak));
-        }
-        // Nur bekannte Notiz-Schlüssel (lumo_note_…); alles andere aus der Datei wird nicht geschrieben.
-        Object.entries(backup.notes).forEach(([key, value]) => {
-          localStorage.setItem(key, value);
-        });
         markChanged();
         resolve(true);
       } catch {

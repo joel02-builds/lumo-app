@@ -13,7 +13,7 @@ const TRANSITION_MS = 1500;
 // Nach 3 User-Nachrichten: Lumo schlägt sanft vor, zum Verständnis-Check zu wechseln.
 const CLOSURE_SUGGESTION_AFTER = 3;
 
-export default function ExplainChatPhase({ block, depth, onDone, onExit, timeRow }) {
+export default function ExplainChatPhase({ block, projectId, depth, onDone, onExit, timeRow }) {
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
@@ -470,7 +470,7 @@ export default function ExplainChatPhase({ block, depth, onDone, onExit, timeRow
         )}
       </div>
 
-      <NotesPanel blockId={block.id} />
+      <NotesPanel projectId={projectId} blockId={block.id} />
 
       <style>{`
         @keyframes lumo-dot-bounce {

@@ -10,10 +10,24 @@ Regeln: nur Entwurfs-PRs, **kein Merge**, kein Deploy, keine echten KI-Aufrufe, 
 | 2 Bewertungen sofort sichern | `fix/bewertungen-sofort-sichern` | PR 1 | fertig |
 | 3 Löschen gilt | `fix/loeschen-gilt` | PR 2 | fertig |
 | 4 Nur ein aktiver Tab | `fix/ein-aktiver-tab` | PR 3 | fertig |
-| 5 Alles hängt am Fach | `fix/alles-am-fach` | PR 4 | offen |
+| 5 Alles hängt am Fach | `fix/alles-am-fach` | PR 4 | fertig |
 | 6 Gegenprüfung | – | alle | offen |
 
-**Nächster Schritt:** Phase 5. Zuerst in `tests/random/cases.js` die Fälle mit `part: 5` auf `open: false` stellen (sie schlagen dann fehl), danach bauen.
+**Nächster Schritt:** Phase 6. Reihenfolge: Tab mit alter App-Version (gebaut aus `85429a0`) in den Zufallstester aufnehmen und lang laufen lassen, frischer Subagent prüft alle fünf PRs, belegte Funde beheben (im PR, zu dem sie gehören, dann nach oben mergen), Browser mit echtem lokalem Server, Doppeltipp-Schutz gegen Tastatur und Screenreader.
+
+## Phase 5: Ergebnis
+
+| Punkt | Stand |
+|---|---|
+| Wie | Notizen tragen die Fach-Nummer im Schlüssel (`src/utils/notesStorage.js`). Termin, Sprint-Modus und Lernstil stehen bei jedem Fach in `projects[]`. Der Fach-Schutz greift auch ohne erledigten Block (`wouldReplaceOther`) |
+| 11.000 Abläufe mit zweitem Tab (Startwerte 1 bis 11000) | **0 Verstöße**. Vorher (nach Teil 4): `notiz-verloren` 2892, `fach-weg` 715, `termin` 669, `notiz-fremd` 53 |
+| Dieselben Startwerte ohne zweiten Tab | ebenfalls **0 Verstöße**. Vorher: `notiz-verloren` 2894, `fach-weg` 715, `termin` 667, `notiz-fremd` 53 |
+| Alte Notizen | werden nie verändert, in keinem Fach angezeigt und nicht geraten zugeordnet. Zu lesen unter Einstellungen → „Notizen ohne Fach“, in beiden Backup-Formaten enthalten |
+| Neu gefunden und behoben | „Neu analysieren“ abgebrochen, danach „+ Neues Fach“: Fach weg (Startwert 2366, auch auf `main`). Notiz der ersten Karte wurde nicht wieder angezeigt. Einspielen eines Backups bei vollem Speicher ersetzte den Stand und meldete trotzdem einen Fehler |
+| Tester geschärft | Jede Regel hat jetzt einen eingebauten Fehler, der sie auslöst (`RULES` und `FAULTS`); `termin` prüft auch die gespeicherten Fächer |
+| Gegenprobe | 26 Korrekturen einzeln wieder ausgebaut: jedes Mal wird ein Test rot |
+| Browser | gebaute App, 375 px, Dämmerung: Notizliste, Hinweis am Notizfeld, Notiz nach Neuladen, Fachwechsel mit Termin, Fach löschen nimmt nur seine Notiz mit |
+| Bewusste Grenzen | In alten Daten mit mehreren Fächern kennt nur das offene Fach seinen Termin, und es gibt keinen Bildschirm, um ihn nachzutragen. Alte Notizen sind nur lesbar |
 
 ## Phase 4: Ergebnis
 
