@@ -121,25 +121,36 @@ describe('Routen (Attrappe)', () => {
     assert.doesNotMatch(old.content, /Musterantwort/); assert.match(content, /Frage: Warum stören Reize\?\\nMusterantwort: Weil sie Platz belegen\.\\nAntwort des Nutzers: Reize\./);
     assert.equal(content.replace('\\nMusterantwort: Weil sie Platz belegen.', ''), old.content);
   });
-  it('KI-09 Das Messskript schickt dasselbe wie die Routen und ruft ohne --yes nichts auf', async () => {
-    const { PLAN, SETTING, requestFor, judge, run } = await import('../scripts/card-content-eval.mjs'); const { ANSWERS, BLOCKS } = await import('../scripts/card-content-texts.mjs');
-    assert.deepEqual([PLAN.length, PLAN.filter((s) => s.variant === 'alt').length, PLAN.filter((s) => s.kind === 'bewertung').length, ANSWERS.length], [20, 3, 8, 8]);
+  it('KI-09 Das Messskript schickt dasselbe wie die Routen, bearbeitet genauso nach und ruft höchstens 14-mal auf', async () => {
+    const { PLAN, MAX_CALLS, SETTING, requestFor, finish, pickBlock, count, run } = await import('../scripts/card-content-eval.mjs'); const { EXPLANATIONS, BLOCKS } = await import('../scripts/card-content-texts.mjs');
+    const n = (test) => PLAN.filter(test).length;
+    assert.deepEqual([PLAN.length, MAX_CALLS, n((s) => s.kind === 'analyse'), n((s) => s.source === 'voll'), n((s) => s.source === 'kurz'), n((s) => s.kind === 'bewertung')], [14, 14, 3, 3, 4, 4]);
     for (const { title, content } of Object.values(BLOCKS)) assert.equal(mentionsTopic(title + content), false);
-    const same = (r) => { const s = sent.at(-1); assert.equal(s.system, r.system); assert.equal(s.messages[0].content, r.content); assert.equal(s.max_tokens, r.maxTokens); assert.deepEqual(s.output_config.format.schema, r.schema); };
-    answer = { cards: [{ ...card, model_answer: 'M', visual_type: 'none', keywords: [] }] };
-    for (const [key, b] of Object.entries(BLOCKS)) { await post('generate-cards', { ...SETTING, blockTitle: b.title, blockContent: b.content, difficulty: b.difficulty }); same(requestFor({ kind: 'karten', block: key, variant: 'neu' }, null)); }
-    answer = { unknownTerms: [], verdict: 'teilweise', isGood: false, feedback: 'Fast.', misconception: '' };
-    for (const [i, a] of ANSWERS.entries()) { assert.equal((await post('evaluate-card-answer', cardEvaluationPayload(a, a.answer))).status, 200); same(requestFor({ kind: 'bewertung', i }, null)); assert.ok(!sent.at(-1).messages[0].content.includes(a.missing)); }
-    // Ablauf mit Attrappe: Kostengrenze hält vor dem Aufruf an, ein Fehler bricht sofort ab
-    const client = (reply) => ({ messages: { stream: () => ({ finalMessage: async () => reply() }) } }); const ok = { stop_reason: 'end_turn', usage: { input_tokens: 4000, output_tokens: 1000 }, content: [{ type: 'text', text: JSON.stringify({ cards: [{ ...card, explanation: LIVE }] }) }] };
-    const limited = await run(client(() => ok), prompts, { limit: 0.1 }); assert.match(limited.aborted, /Kostengrenze/); assert.ok(limited.cost < 0.1); assert.equal(judge(limited.results).I1, false, 'gezählt wird vor der Prüfung auf dem Server');
-    assert.deepEqual(limited.results[1].guard, { off_material_removed: 1, off_material_kept: 0 });
-    const broken = await run(client(() => { throw Object.assign(new Error('x'), { status: 400 }); }), prompts); assert.equal(broken.results.length, 0); assert.match(broken.aborted, /HTTP 400/);
-    // Eine unlesbare Antwort: misslungener Lauf mit Rohtext, keine Wiederholung. Fortsetzen startet nur, was noch nie lief.
-    let calls = 0; const odd = await run(client(() => { calls += 1; return calls === 2 ? { ...ok, content: [{ type: 'text', text: '{"cards": [' }] } : ok; }), prompts, { limit: 9 });
-    assert.equal(calls, PLAN.length); assert.equal(odd.results.length, PLAN.length - 1); assert.deepEqual(odd.failed.map((f) => [f.stop, f.text]), [['end_turn', '{"cards": [']]);
-    calls = 0; const rest = await run(client(() => { calls += 1; return ok; }), prompts, { limit: 9, before: { results: odd.results.slice(0, 6), failed: odd.failed, cost: 1 } });
-    assert.equal(calls, PLAN.length - 7); assert.equal(rest.results.length, PLAN.length - 1); assert.ok(rest.cost > 1);
+    const same = (r) => { const s = sent.at(-1); assert.equal(s.system, r.system); assert.deepEqual(s.messages[0].content, r.content); assert.equal(s.max_tokens, r.maxTokens); assert.deepEqual(s.output_config.format.schema, r.schema); };
+    // Je Antwort etwas zum Wegräumen: ADHS-Satz, Platzhalter-Block, falsche Belegstelle, eine Karte zu viel, leere Fehlvorstellung
+    const made = [1, 2, 3, 4, 5].map((i) => ({ ...card, concept: `K${i}`, explanation: LIVE, question_sources: i === 2 ? [99] : [1], model_answer: 'M', why_sources: [], why_question: 'Warum?', visual_type: 'none', keywords: [] }));
+    const blocks = [{ id: 1, title: 'A', difficulty: 'leicht', estimatedMinutes: 5, content: 'Kurz.', subtopics: [] }, { id: 2, title: 'B', difficulty: 'mittel', estimatedMinutes: 5, content: 'Etwas mehr Stoff hier.', subtopics: [] }, { id: 3, title: 'C', difficulty: 'mittel', estimatedMinutes: 5, content: 'Platzhalter', subtopics: [] }];
+    const replies = { analyse: { blocks, totalBlocks: 3, recommendedOrder: [1, 2, 3], subject: 'geschichte', subject_color: '#8FB8A8' }, karten: { cards: made }, bewertung: { status: 'sicher', summaryText: 'Gut.', goodPoints: ['A'], uncertainPoints: [], misconceptions: ['', ' X '], sampleAnswer: 'S' } };
+    for (const step of PLAN.filter((s) => s.source !== 'kurz')) {
+      const block = BLOCKS[step.text]; answer = replies[step.kind];
+      const [route, body] = step.kind === 'analyse' ? ['analyze', { topic: block.title, materialText: block.content, goalType: SETTING.goalType }] : step.kind === 'karten' ? ['generate-cards', { ...SETTING, blockTitle: block.title, blockContent: block.content, difficulty: block.difficulty }] : ['evaluate-understanding', { blockTitle: block.title, blockContent: block.content, userExplanation: EXPLANATIONS[step.i].text }];
+      const out = await post(route, body); assert.equal(out.status, 200, route); same(requestFor(step, block));
+      assert.deepEqual(out.data.blocks ?? out.data, finish(step, block, JSON.parse(JSON.stringify(answer))).data.blocks ?? finish(step, block, JSON.parse(JSON.stringify(answer))).data, route);
+    }
+    assert.deepEqual(['laengster', 'erster', 'laengster-uebriger'].map((p) => pickBlock(blocks, p).title), ['B', 'A', 'B']); assert.equal(pickBlock(blocks.slice(0, 1), 'laengster-uebriger'), null);
+    // Ablauf mit Attrappe
+    let calls = 0; const text = (v) => ({ stop_reason: 'end_turn', usage: { input_tokens: 4000, output_tokens: 1000 }, content: [{ type: 'text', text: typeof v === 'string' ? v : JSON.stringify(v) }] });
+    const kindOf = (p) => (p.output_config.format.schema.properties.blocks ? 'analyse' : p.output_config.format.schema.properties.cards ? 'karten' : 'bewertung');
+    const client = (reply) => ({ messages: { stream: (p) => { calls += 1; return { finalMessage: async () => reply(kindOf(p), calls, p) }; } } }); const good = (kind) => text(replies[kind]);
+    const full = await run(client(good), { limit: 9 }); assert.equal(calls, 14); assert.equal(full.steps.filter((s) => s.rohtext).length, 14);
+    assert.match(full.steps[8].block.content, /^Kurz\.$/, 'Kurzfassung aus der Analyse, erster Block'); const counted = count(full.steps); assert.deepEqual([counted.ersatzfragen, counted.warumGestrichen, counted.M6.mindestens, counted.M6.tokens], [7, 35, 4, 1000]);
+    calls = 0; const limited = await run(client(good), { limit: 0.2 }); assert.match(limited.aborted, /Kostengrenze/); assert.ok(limited.cost < 0.2);
+    // Unlesbare Analyse: Rohtext bleibt, die Karten mit ihrer Kurzfassung entfallen, kein Aufruf wird wiederholt
+    calls = 0; const odd = await run(client((kind, i) => (i === 3 ? text('{"blocks": [') : good(kind))), { limit: 9 }); assert.equal(calls, 12); assert.equal(odd.steps[2].rohtext, '{"blocks": [');
+    assert.deepEqual(odd.steps.filter((s) => s.error).map((s) => [s.text, s.called]), [['gesetz', true], ['gesetz', false], ['gesetz', false]]);
+    // Fehler der Schnittstelle: sofort Schluss; fortgesetzt wird nach dem misslungenen Aufruf
+    calls = 0; const broken = await run(client((kind, i) => { if (i === 5) throw Object.assign(new Error('x'), { status: 400 }); return good(kind); }), { limit: 9 }); assert.equal(calls, 5); assert.match(broken.aborted, /HTTP 400/);
+    const rest = await run(client(good), { limit: 9, before: broken }); assert.equal(calls, 14); assert.equal(rest.steps.length, 14); assert.ok(rest.cost > broken.cost);
   });
   it('jede Route mit Lernstoff nennt ihren Stoff, nur die YouTube-Suche nicht', () => {
     const calls = read('server/index.js').split('await askLumo({').slice(1).map((s) => s.slice(0, s.indexOf('});')));

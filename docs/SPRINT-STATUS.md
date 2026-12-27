@@ -1,6 +1,6 @@
 # Stand des Datensicherheits-Sprints
 
-Auftrag: Prompt 48 vom 2026-12-23 (Phasen 0 bis 6), Prompt 49 vom 2026-12-24 (Phasen 7 und 8), Prompt 50 vom 2026-12-27 (Phase 9). Plan: `docs/PLAN-DATENSICHERHEIT.md`. Eine neue Sitzung macht beim Punkt „Nächster Schritt“ weiter.
+Auftrag: Prompt 48 vom 2026-12-23 (Phasen 0 bis 6), Prompt 49 vom 2026-12-24 (Phasen 7 und 8), Prompt 50 vom 2026-12-27 (Phase 9), Prompt 51 vom 2026-12-27 (Phasen 10 und 11). Plan: `docs/PLAN-DATENSICHERHEIT.md`. Eine neue Sitzung macht beim Punkt „Nächster Schritt“ weiter.
 
 | Freigabe des Eigentümers (Prompt 49) | |
 |---|---|
@@ -20,7 +20,9 @@ Auftrag: Prompt 48 vom 2026-12-23 (Phasen 0 bis 6), Prompt 49 vom 2026-12-24 (Ph
 | 6 Gegenprüfung | `fix/gegenpruefung` | PR 5 | gemergt am 27.12.2026 (#139) |
 | 7 Zweite Gegenprüfung, dazu Vorlesen und „Serverdaten löschen“ | `fix/gegenpruefung-2` | PR 6 | gemergt am 27.12.2026 (#140) |
 | 8 Inhalte der Lernkarten | `fix/lernkarten-inhalte` | `main` (`76bab4a`) | **Entwurf, nicht mergen.** Gebaut und gemessen, Kriterium I2 verfehlt (`docs/MESSUNG-2026-12-27.md`) |
-| 9 Quelle der Lernkarten (Prompt 50) | `fix/lernkarten-quelle` | PR 8 (#141) | **Entwurf (#142), nicht mergen.** Teil 1 geklärt, unlesbare Antwort behoben. Teile 2 bis 4 nicht gebaut: Die Vermutung stützt sich nicht, der Eigentümer entscheidet zuerst über den Vorschlag |
+| 9 Quelle der Lernkarten (Prompt 50) | `fix/lernkarten-quelle` | PR 8 (#141) | **Entwurf (#142), nicht mergen.** Teil 1 geklärt, unlesbare Antwort behoben. Teile 2 bis 4 nicht gebaut: Die Vermutung stützt sich nicht. Der Eigentümer hat danach Schritt A freigegeben (Phase 10), Schritt B zurückgestellt |
+| 10 Fragen nach dem Text (Schritt A) | `fix/lernkarten-fragearten` | PR 9 (#142) | **Entwurf, nicht mergen.** Gebaut, Messung nach `docs/MESSUNG-2026-12-27-2.md` |
+| 11 Kleine Funde aus dem Live-Test | `fix/live-funde` | `main` (`76bab4a`) | darf bei grüner CI gemergt werden, offen |
 
 **Stand 27.12.2026: #134 bis #140 sind in `main` (`76bab4a`), dieser Auftrag hat nichts deployt. Phase 8 steht als Entwurf.** Der Auftrag ist damit abgearbeitet. Was jetzt der Eigentümer entscheidet:
 
@@ -40,6 +42,24 @@ Benutzte Startwerte (nicht mehr neu): 1 bis 33000, 100001 bis 115000, 200001 bis
 **Mergen (erledigt):** Reihenfolge war #134, #135, #136, #137, #138, #139, #140. Jeder baut auf dem vorigen auf, deshalb vor jedem Merge die Basis auf `main` umstellen (`gh pr edit <Nr> --base main`), „bereit“ setzen und prüfen, dass die CI auf dem letzten Commit grün ist (umstellen startet keinen neuen Lauf). `[skip render]` an den Anfang der ersten Zeile jedes Merge-Commits: Die README (Zeile 33) sagt, dass Render `main` von selbst ausliefert. Ob das noch eingeschaltet ist, lässt sich von hier aus nicht sehen; so wird sicher nichts ausgeliefert.
 
 **In einem Zug mergen und erst danach deployen.** PR 3 und PR 4 bringen Fehler mit, die erst PR 6 und PR 7 beheben (F2, F4, F5, F14, F20), und machen einen alten schlimmer: F1 ist mit PR 4 leichter auszulösen und mit PR 3 kann es danach auch vom Server verschwinden (Fächer ohne erledigten Block, wenn der Server beim nächsten Öffnen nicht erreichbar ist und dann ein neues Fach entsteht).
+
+## Phasen 10 und 11: Stand (27.12.2026)
+
+| Freigabe | |
+|---|---|
+| Phase 10 | Entwurf-PR auf Basis von #142. Kein Merge von #141, #142 oder diesem PR: Der Eigentümer liest die Karten erst selbst |
+| Phase 11 | eigener PR gegen `main`, Merge nur bei grüner CI auf dem letzten Commit, Merge-Commit, Branch behalten |
+| Echte KI | nur für die Messung in Phase 10: höchstens 14 Aufrufe und 0,45 $ |
+| Nicht bauen | Schritt B (Originalabsätze), Datenschutztext nicht ändern |
+
+| Schritt | Stand |
+|---|---|
+| Fragearten, Zwänge, Belegstellen, Bewertung am Blockende, übrige Prompts | gebaut, Tests in `tests/card-sources.test.js` |
+| Zufallstester mit dem neuen Feld | 5.000 neue Abläufe (937001 bis 939000, 1473001 bis 1474000, 2780001 bis 2780500, 4230001 bis 4231000, 5125001 bis 5125500). Ein Treffer: 4230105, Regel `stumm`. Er kommt auf `main` (`76bab4a`) genauso, gehört also nicht zu dieser Änderung und ist offen |
+| Messung | Kriterien festgelegt, Aufrufe folgen |
+| Kleine Funde | folgen |
+
+**Nächster Schritt:** Messung laufen lassen (`node scripts/card-content-eval.mjs`), beurteilen, Protokoll schreiben. Danach Phase 11.
 
 ## Phase 9: Stand (Prompt 50, 27.12.2026)
 
