@@ -1,0 +1,1027 @@
+{
+ "stand": "2026-12-27T18:05:24.184Z",
+ "modell": "claude-sonnet-4-6",
+ "einstellung": {
+  "goalType": "exam",
+  "mood": "okay",
+  "learningStyle": null
+ },
+ "steps": [
+  {
+   "kind": "analyse",
+   "text": "geschichte",
+   "called": true,
+   "ms": 21713,
+   "input": 3243,
+   "output": 694,
+   "cost": 0.020139,
+   "stop": "end_turn",
+   "rohtext": "{\"blocks\":[{\"id\":1,\"title\":\"Ursachen und Gesellschaft vor 1789\",\"difficulty\":\"leicht\",\"estimatedMinutes\":8,\"content\":\"Frankreich war in drei Stände gegliedert: Klerus, Adel und der 3. Stand aus Bürgern, Bauern und Handwerkern. Der 3. Stand trug die Steuerlast, hatte aber kaum politischen Einfluss. Dazu kamen eine staatliche Finanzkrise und steigende Brotpreise. Aufklärer wie Montesquieu mit der Gewaltenteilung und Rousseau mit der Volkssouveränität lieferten die politischen Ideen, die die Revolution begründeten.\",\"subtopics\":[\"Ständeordnung\",\"Steuerlast\",\"Montesquieu & Rousseau\"]},{\"id\":2,\"title\":\"Ausbruch der Revolution 1789\",\"difficulty\":\"mittel\",\"estimatedMinutes\":10,\"content\":\"Im Mai 1789 berief Ludwig XVI. die Generalstände ein. Der 3. Stand erklärte sich am 17. Juni zur Nationalversammlung und leistete am 20. Juni den Ballhausschwur: keine Auflösung ohne Verfassung. Am 14. Juli stürmte die Pariser Bevölkerung die Bastille, das Symbol der Willkürherrschaft. Am 26. August 1789 folgte die Erklärung der Menschen- und Bürgerrechte – prüfungsrelevant sind alle vier Daten.\",\"subtopics\":[\"Generalstände\",\"Ballhausschwur\",\"Bastillesturm\",\"Menschenrechtserklärung\"]},{\"id\":3,\"title\":\"Von der Monarchie zur Republik und Terror\",\"difficulty\":\"schwer\",\"estimatedMinutes\":12,\"content\":\"1791 trat eine Verfassung in Kraft, die eine konstitutionelle Monarchie einrichtete. Nach dem gescheiterten Fluchtversuch des Königs in Varennes im Juni 1791 und dem Krieg gegen Österreich wurde die Monarchie am 21. September 1792 abgeschafft und die Republik ausgerufen. Ludwig XVI. wurde im Januar 1793 hingerichtet. Unter Robespierre und dem Wohlfahrtsausschuss folgte die Terrorherrschaft von 1793 bis 1794. Den Abschluss bildete Napoleons Staatsstreich im November 1799 – dieser Ablauf ist prüfungsrelevant als Gesamtbogen.\",\"subtopics\":[\"Konstitutionelle Monarchie\",\"Republik 1792\",\"Terrorherrschaft\",\"Napoleon 1799\"]}],\"totalBlocks\":3,\"recommendedOrder\":[1,2,3],\"subject\":\"geschichte\"}",
+   "data": {
+    "blocks": [
+     {
+      "id": 1,
+      "title": "Ursachen und Gesellschaft vor 1789",
+      "difficulty": "leicht",
+      "estimatedMinutes": 8,
+      "content": "Frankreich war in drei Stände gegliedert: Klerus, Adel und der 3. Stand aus Bürgern, Bauern und Handwerkern. Der 3. Stand trug die Steuerlast, hatte aber kaum politischen Einfluss. Dazu kamen eine staatliche Finanzkrise und steigende Brotpreise. Aufklärer wie Montesquieu mit der Gewaltenteilung und Rousseau mit der Volkssouveränität lieferten die politischen Ideen, die die Revolution begründeten.",
+      "subtopics": [
+       "Ständeordnung",
+       "Steuerlast",
+       "Montesquieu & Rousseau"
+      ]
+     },
+     {
+      "id": 2,
+      "title": "Ausbruch der Revolution 1789",
+      "difficulty": "mittel",
+      "estimatedMinutes": 10,
+      "content": "Im Mai 1789 berief Ludwig XVI. die Generalstände ein. Der 3. Stand erklärte sich am 17. Juni zur Nationalversammlung und leistete am 20. Juni den Ballhausschwur: keine Auflösung ohne Verfassung. Am 14. Juli stürmte die Pariser Bevölkerung die Bastille, das Symbol der Willkürherrschaft. Am 26. August 1789 folgte die Erklärung der Menschen- und Bürgerrechte – prüfungsrelevant sind alle vier Daten.",
+      "subtopics": [
+       "Generalstände",
+       "Ballhausschwur",
+       "Bastillesturm",
+       "Menschenrechtserklärung"
+      ]
+     },
+     {
+      "id": 3,
+      "title": "Von der Monarchie zur Republik und Terror",
+      "difficulty": "schwer",
+      "estimatedMinutes": 12,
+      "content": "1791 trat eine Verfassung in Kraft, die eine konstitutionelle Monarchie einrichtete. Nach dem gescheiterten Fluchtversuch des Königs in Varennes im Juni 1791 und dem Krieg gegen Österreich wurde die Monarchie am 21. September 1792 abgeschafft und die Republik ausgerufen. Ludwig XVI. wurde im Januar 1793 hingerichtet. Unter Robespierre und dem Wohlfahrtsausschuss folgte die Terrorherrschaft von 1793 bis 1794. Den Abschluss bildete Napoleons Staatsstreich im November 1799 – dieser Ablauf ist prüfungsrelevant als Gesamtbogen.",
+      "subtopics": [
+       "Konstitutionelle Monarchie",
+       "Republik 1792",
+       "Terrorherrschaft",
+       "Napoleon 1799"
+      ]
+     }
+    ],
+    "totalBlocks": 3,
+    "recommendedOrder": [
+     1,
+     2,
+     3
+    ],
+    "subject": "geschichte"
+   },
+   "log": null
+  },
+  {
+   "kind": "analyse",
+   "text": "gedaechtnis",
+   "called": true,
+   "ms": 16374,
+   "input": 3194,
+   "output": 855,
+   "cost": 0.022407,
+   "stop": "end_turn",
+   "rohtext": "{\"blocks\":[{\"id\":1,\"title\":\"Wie Gedächtnis grundsätzlich funktioniert\",\"difficulty\":\"leicht\",\"estimatedMinutes\":8,\"content\":\"Gedächtnis läuft in drei Schritten ab: Enkodierung (Aufnahme), Speicherung (Behalten) und Abruf (Wiederholen). Diese drei Begriffe sind das Grundgerüst – alles andere baut darauf auf. Für die Prüfung ist es wichtig, alle drei benennen und kurz erklären zu können.\",\"subtopics\":[\"Enkodierung\",\"Speicherung\",\"Abruf\"]},{\"id\":2,\"title\":\"Sensorisches Gedächtnis und Arbeitsgedächtnis\",\"difficulty\":\"mittel\",\"estimatedMinutes\":12,\"content\":\"Das sensorische Gedächtnis hält Sinneseindrücke nur einen sehr kurzen Moment. Nur was Aufmerksamkeit bekommt, gelangt ins Arbeitsgedächtnis. Das Arbeitsgedächtnis fasst etwa vier Einheiten und verliert sie ohne Wiederholung nach rund 20 Sekunden. Chunking – mehrere Informationen zu einer sinnvollen Einheit zusammenfassen – nutzt den begrenzten Platz besser. Der Übergang vom Arbeitsgedächtnis ins Langzeitgedächtnis gelingt leichter, wenn neues Wissen mit vorhandenem verknüpft wird. Kapazität (vier Einheiten), Dauer (20 Sekunden) und Chunking sind prüfungsrelevante Details.\",\"subtopics\":[\"Sensorisches Gedächtnis\",\"Arbeitsgedächtnis\",\"Chunking\",\"Langzeitgedächtnis\"]},{\"id\":3,\"title\":\"Aufmerksamkeit und Multitasking\",\"difficulty\":\"mittel\",\"estimatedMinutes\":10,\"content\":\"Aufmerksamkeit ist selektiv: Sie wählt wenige Reize aus und blendet andere aus. Ablenkende Reize belegen Platz im Arbeitsgedächtnis, der dann für die eigentliche Aufgabe fehlt. Zwei anspruchsvolle Aufgaben gleichzeitig zu erledigen funktioniert kaum – stattdessen wechselt man zwischen ihnen, und jeder Wechsel kostet Zeit. Für die Prüfung: Der Zusammenhang zwischen Aufmerksamkeit und Arbeitsgedächtniskapazität ist ein häufiger Prüfungspunkt.\",\"subtopics\":[\"Selektive Aufmerksamkeit\",\"Ablenkung\",\"Multitasking\"]},{\"id\":4,\"title\":\"Vergessen: Zerfall und Interferenz\",\"difficulty\":\"mittel\",\"estimatedMinutes\":10,\"content\":\"Vergessen hat zwei Ursachen: Gedächtnisspuren zerfallen mit der Zeit, und ähnliche Inhalte überlagern sich gegenseitig – das nennt man Interferenz. Aktives Abrufen festigt Gelerntes stärker als nochmaliges Lesen. Beide Ursachen des Vergessens sowie der Vorteil des aktiven Abrufens sind prüfungsrelevant.\",\"subtopics\":[\"Spurenzerfall\",\"Interferenz\",\"Aktiver Abruf\"]}],\"totalBlocks\":4,\"recommendedOrder\":[1,2,3,4],\"subject\":\"psychologie\"}",
+   "data": {
+    "blocks": [
+     {
+      "id": 1,
+      "title": "Wie Gedächtnis grundsätzlich funktioniert",
+      "difficulty": "leicht",
+      "estimatedMinutes": 8,
+      "content": "Gedächtnis läuft in drei Schritten ab: Enkodierung (Aufnahme), Speicherung (Behalten) und Abruf (Wiederholen). Diese drei Begriffe sind das Grundgerüst – alles andere baut darauf auf. Für die Prüfung ist es wichtig, alle drei benennen und kurz erklären zu können.",
+      "subtopics": [
+       "Enkodierung",
+       "Speicherung",
+       "Abruf"
+      ]
+     },
+     {
+      "id": 2,
+      "title": "Sensorisches Gedächtnis und Arbeitsgedächtnis",
+      "difficulty": "mittel",
+      "estimatedMinutes": 12,
+      "content": "Das sensorische Gedächtnis hält Sinneseindrücke nur einen sehr kurzen Moment. Nur was Aufmerksamkeit bekommt, gelangt ins Arbeitsgedächtnis. Das Arbeitsgedächtnis fasst etwa vier Einheiten und verliert sie ohne Wiederholung nach rund 20 Sekunden. Chunking – mehrere Informationen zu einer sinnvollen Einheit zusammenfassen – nutzt den begrenzten Platz besser. Der Übergang vom Arbeitsgedächtnis ins Langzeitgedächtnis gelingt leichter, wenn neues Wissen mit vorhandenem verknüpft wird. Kapazität (vier Einheiten), Dauer (20 Sekunden) und Chunking sind prüfungsrelevante Details.",
+      "subtopics": [
+       "Sensorisches Gedächtnis",
+       "Arbeitsgedächtnis",
+       "Chunking",
+       "Langzeitgedächtnis"
+      ]
+     },
+     {
+      "id": 3,
+      "title": "Aufmerksamkeit und Multitasking",
+      "difficulty": "mittel",
+      "estimatedMinutes": 10,
+      "content": "Aufmerksamkeit ist selektiv: Sie wählt wenige Reize aus und blendet andere aus. Ablenkende Reize belegen Platz im Arbeitsgedächtnis, der dann für die eigentliche Aufgabe fehlt. Zwei anspruchsvolle Aufgaben gleichzeitig zu erledigen funktioniert kaum – stattdessen wechselt man zwischen ihnen, und jeder Wechsel kostet Zeit. Für die Prüfung: Der Zusammenhang zwischen Aufmerksamkeit und Arbeitsgedächtniskapazität ist ein häufiger Prüfungspunkt.",
+      "subtopics": [
+       "Selektive Aufmerksamkeit",
+       "Ablenkung",
+       "Multitasking"
+      ]
+     },
+     {
+      "id": 4,
+      "title": "Vergessen: Zerfall und Interferenz",
+      "difficulty": "mittel",
+      "estimatedMinutes": 10,
+      "content": "Vergessen hat zwei Ursachen: Gedächtnisspuren zerfallen mit der Zeit, und ähnliche Inhalte überlagern sich gegenseitig – das nennt man Interferenz. Aktives Abrufen festigt Gelerntes stärker als nochmaliges Lesen. Beide Ursachen des Vergessens sowie der Vorteil des aktiven Abrufens sind prüfungsrelevant.",
+      "subtopics": [
+       "Spurenzerfall",
+       "Interferenz",
+       "Aktiver Abruf"
+      ]
+     }
+    ],
+    "totalBlocks": 4,
+    "recommendedOrder": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "subject": "psychologie"
+   },
+   "log": null
+  },
+  {
+   "kind": "analyse",
+   "text": "gesetz",
+   "called": true,
+   "ms": 29530,
+   "input": 4886,
+   "output": 1717,
+   "cost": 0.040413,
+   "stop": "end_turn",
+   "rohtext": "{\"blocks\":[{\"id\":1,\"title\":\"Die vier Verfassungsorgane und ihre Rollen\",\"difficulty\":\"leicht\",\"estimatedMinutes\":15,\"content\":\"An der Bundesgesetzgebung sind Bundestag, Bundesrat, Bundesregierung und Bundespräsident beteiligt. Der Bundestag hat 630 Abgeordnete und wird alle vier Jahre gewählt. Der Bundesrat besteht aus Mitgliedern der Landesregierungen und hat 69 Stimmen, die jedes Land nur einheitlich abgeben darf. Die Stimmenzahl pro Land richtet sich nach der Einwohnerzahl: mindestens drei, höchstens sechs Stimmen.\",\"subtopics\":[\"Bundestag\",\"Bundesrat\",\"Stimmverteilung\",\"Verfassungsorgane\"]},{\"id\":2,\"title\":\"Wer darf was regeln: Gesetzgebungskompetenzen\",\"difficulty\":\"mittel\",\"estimatedMinutes\":15,\"content\":\"Das Grundgesetz unterscheidet ausschließliche und konkurrierende Gesetzgebung. Beim Bund ausschließlich sind zum Beispiel auswärtige Angelegenheiten, Verteidigung, Staatsangehörigkeit und Währung. Bei der konkurrierenden Gesetzgebung – etwa Strafrecht, Arbeitsrecht, Straßenverkehr – dürfen die Länder nur handeln, solange der Bund es nicht getan hat. Was das Grundgesetz nicht dem Bund zuweist, regeln die Länder allein, etwa das Schulwesen und große Teile des Polizeirechts.\",\"subtopics\":[\"ausschließliche Gesetzgebung\",\"konkurrierende Gesetzgebung\",\"Länderkompetenz\",\"Grundgesetz\"]},{\"id\":3,\"title\":\"Entwurf einbringen und die drei Lesungen\",\"difficulty\":\"mittel\",\"estimatedMinutes\":20,\"content\":\"Einen Gesetzentwurf können die Bundesregierung, der Bundesrat oder Abgeordnete des Bundestages einbringen – Abgeordnete brauchen dafür eine Fraktion oder fünf Prozent aller Mitglieder. Die meisten Entwürfe kommen von der Bundesregierung und starten als Referentenentwurf im Ministerium, bevor das Kabinett den Regierungsentwurf beschließt. Im Bundestag folgen drei Lesungen: Die erste behandelt Grundzüge und überweist den Entwurf an Ausschüsse. In der zweiten kann jeder Abgeordnete Änderungen beantragen, in der dritten nur noch Fraktionen oder fünf Prozent der Mitglieder – und nur zu Stellen, die in der zweiten Lesung geändert wurden. Die Schlussabstimmung am Ende der dritten Lesung erfordert bei einfachen Gesetzen die Mehrheit der abgegebenen Stimmen; eine Grundgesetzänderung braucht zwei Drittel der Mitglieder des Bundestages.\",\"subtopics\":[\"Referentenentwurf\",\"drei Lesungen\",\"Ausschussberatung\",\"Schlussabstimmung\"]},{\"id\":4,\"title\":\"Mehrheiten und Abstimmungsarten\",\"difficulty\":\"mittel\",\"estimatedMinutes\":10,\"content\":\"Einfache Mehrheit bedeutet mehr Ja- als Nein-Stimmen, Enthaltungen zählen nicht. Absolute Mehrheit bedeutet mehr als die Hälfte aller Mitglieder – im Bundestag sind das 316 Stimmen. Zwei Drittel der Mitglieder des Bundestages entsprechen 420 Stimmen. Im Bundesrat reichen für einen Beschluss 35 von 69 Stimmen; eine Enthaltung wirkt dort wie ein Nein.\",\"subtopics\":[\"einfache Mehrheit\",\"absolute Mehrheit\",\"Zwei-Drittel-Mehrheit\",\"Bundesrat-Abstimmung\"]},{\"id\":5,\"title\":\"Bundesrat nach der Abstimmung: Zustimmung, Einspruch und Vermittlung\",\"difficulty\":\"schwer\",\"estimatedMinutes\":25,\"content\":\"Nach dem Bundestagsbeschluss unterscheidet das Grundgesetz Zustimmungsgesetze und Einspruchsgesetze. Zustimmungsgesetze – darunter Grundgesetzänderungen und bestimmte Steuergesetze – kommen nur zustande, wenn der Bundesrat ausdrücklich zustimmt. Gegen Einspruchsgesetze kann der Bundesrat Einspruch einlegen; der Bundestag kann ihn mit der Mehrheit seiner Mitglieder zurückweisen, bei einem Zwei-Drittel-Einspruch braucht er selbst zwei Drittel der abgegebenen Stimmen, mindestens aber die Mehrheit seiner Mitglieder. Ist der Bundesrat nicht einverstanden, kann er innerhalb von drei Wochen den Vermittlungsausschuss anrufen – 32 Mitglieder, je 16 aus Bundestag und Bundesrat. Der Vermittlungsausschuss beschließt kein Gesetz, er macht nur einen Einigungsvorschlag; schlägt er Änderungen vor, stimmt der Bundestag erneut ab.\",\"subtopics\":[\"Zustimmungsgesetz\",\"Einspruchsgesetz\",\"Vermittlungsausschuss\",\"Einspruch zurückweisen\"]},{\"id\":6,\"title\":\"Ausfertigung, Inkrafttreten, Diskontinuität und Rechtsverordnung\",\"difficulty\":\"leicht\",\"estimatedMinutes\":10,\"content\":\"Nach dem Zustandekommen unterzeichnen die zuständigen Bundesminister und der Bundeskanzler das Gesetz – das heißt Gegenzeichnung. Der Bundespräsident prüft die verfassungsgemäße Entstehung und fertigt das Gesetz aus. Dann wird es im Bundesgesetzblatt (seit 2023 elektronisch) verkündet und tritt an dem genannten Tag oder 14 Tage nach Ausgabe in Kraft. Nicht verabschiedete Entwürfe verfallen am Ende einer Wahlperiode (Diskontinuität) und müssen neu eingebracht werden. Rechtsverordnungen – zum Beispiel die Straßenverkehrs-Ordnung – werden nicht vom Bundestag beschlossen, sondern von Bundesregierung, einem Minister oder einer Landesregierung auf Grundlage einer gesetzlichen Ermächtigung.\",\"subtopics\":[\"Ausfertigung\",\"Inkrafttreten\",\"Diskontinuität\",\"Rechtsverordnung\"]}],\"totalBlocks\":6,\"recommendedOrder\":[1,2,3,4,5,6],\"subject\":\"politik\"}",
+   "data": {
+    "blocks": [
+     {
+      "id": 1,
+      "title": "Die vier Verfassungsorgane und ihre Rollen",
+      "difficulty": "leicht",
+      "estimatedMinutes": 15,
+      "content": "An der Bundesgesetzgebung sind Bundestag, Bundesrat, Bundesregierung und Bundespräsident beteiligt. Der Bundestag hat 630 Abgeordnete und wird alle vier Jahre gewählt. Der Bundesrat besteht aus Mitgliedern der Landesregierungen und hat 69 Stimmen, die jedes Land nur einheitlich abgeben darf. Die Stimmenzahl pro Land richtet sich nach der Einwohnerzahl: mindestens drei, höchstens sechs Stimmen.",
+      "subtopics": [
+       "Bundestag",
+       "Bundesrat",
+       "Stimmverteilung",
+       "Verfassungsorgane"
+      ]
+     },
+     {
+      "id": 2,
+      "title": "Wer darf was regeln: Gesetzgebungskompetenzen",
+      "difficulty": "mittel",
+      "estimatedMinutes": 15,
+      "content": "Das Grundgesetz unterscheidet ausschließliche und konkurrierende Gesetzgebung. Beim Bund ausschließlich sind zum Beispiel auswärtige Angelegenheiten, Verteidigung, Staatsangehörigkeit und Währung. Bei der konkurrierenden Gesetzgebung – etwa Strafrecht, Arbeitsrecht, Straßenverkehr – dürfen die Länder nur handeln, solange der Bund es nicht getan hat. Was das Grundgesetz nicht dem Bund zuweist, regeln die Länder allein, etwa das Schulwesen und große Teile des Polizeirechts.",
+      "subtopics": [
+       "ausschließliche Gesetzgebung",
+       "konkurrierende Gesetzgebung",
+       "Länderkompetenz",
+       "Grundgesetz"
+      ]
+     },
+     {
+      "id": 3,
+      "title": "Entwurf einbringen und die drei Lesungen",
+      "difficulty": "mittel",
+      "estimatedMinutes": 20,
+      "content": "Einen Gesetzentwurf können die Bundesregierung, der Bundesrat oder Abgeordnete des Bundestages einbringen – Abgeordnete brauchen dafür eine Fraktion oder fünf Prozent aller Mitglieder. Die meisten Entwürfe kommen von der Bundesregierung und starten als Referentenentwurf im Ministerium, bevor das Kabinett den Regierungsentwurf beschließt. Im Bundestag folgen drei Lesungen: Die erste behandelt Grundzüge und überweist den Entwurf an Ausschüsse. In der zweiten kann jeder Abgeordnete Änderungen beantragen, in der dritten nur noch Fraktionen oder fünf Prozent der Mitglieder – und nur zu Stellen, die in der zweiten Lesung geändert wurden. Die Schlussabstimmung am Ende der dritten Lesung erfordert bei einfachen Gesetzen die Mehrheit der abgegebenen Stimmen; eine Grundgesetzänderung braucht zwei Drittel der Mitglieder des Bundestages.",
+      "subtopics": [
+       "Referentenentwurf",
+       "drei Lesungen",
+       "Ausschussberatung",
+       "Schlussabstimmung"
+      ]
+     },
+     {
+      "id": 4,
+      "title": "Mehrheiten und Abstimmungsarten",
+      "difficulty": "mittel",
+      "estimatedMinutes": 10,
+      "content": "Einfache Mehrheit bedeutet mehr Ja- als Nein-Stimmen, Enthaltungen zählen nicht. Absolute Mehrheit bedeutet mehr als die Hälfte aller Mitglieder – im Bundestag sind das 316 Stimmen. Zwei Drittel der Mitglieder des Bundestages entsprechen 420 Stimmen. Im Bundesrat reichen für einen Beschluss 35 von 69 Stimmen; eine Enthaltung wirkt dort wie ein Nein.",
+      "subtopics": [
+       "einfache Mehrheit",
+       "absolute Mehrheit",
+       "Zwei-Drittel-Mehrheit",
+       "Bundesrat-Abstimmung"
+      ]
+     },
+     {
+      "id": 5,
+      "title": "Bundesrat nach der Abstimmung: Zustimmung, Einspruch und Vermittlung",
+      "difficulty": "schwer",
+      "estimatedMinutes": 25,
+      "content": "Nach dem Bundestagsbeschluss unterscheidet das Grundgesetz Zustimmungsgesetze und Einspruchsgesetze. Zustimmungsgesetze – darunter Grundgesetzänderungen und bestimmte Steuergesetze – kommen nur zustande, wenn der Bundesrat ausdrücklich zustimmt. Gegen Einspruchsgesetze kann der Bundesrat Einspruch einlegen; der Bundestag kann ihn mit der Mehrheit seiner Mitglieder zurückweisen, bei einem Zwei-Drittel-Einspruch braucht er selbst zwei Drittel der abgegebenen Stimmen, mindestens aber die Mehrheit seiner Mitglieder. Ist der Bundesrat nicht einverstanden, kann er innerhalb von drei Wochen den Vermittlungsausschuss anrufen – 32 Mitglieder, je 16 aus Bundestag und Bundesrat. Der Vermittlungsausschuss beschließt kein Gesetz, er macht nur einen Einigungsvorschlag; schlägt er Änderungen vor, stimmt der Bundestag erneut ab.",
+      "subtopics": [
+       "Zustimmungsgesetz",
+       "Einspruchsgesetz",
+       "Vermittlungsausschuss",
+       "Einspruch zurückweisen"
+      ]
+     },
+     {
+      "id": 6,
+      "title": "Ausfertigung, Inkrafttreten, Diskontinuität und Rechtsverordnung",
+      "difficulty": "leicht",
+      "estimatedMinutes": 10,
+      "content": "Nach dem Zustandekommen unterzeichnen die zuständigen Bundesminister und der Bundeskanzler das Gesetz – das heißt Gegenzeichnung. Der Bundespräsident prüft die verfassungsgemäße Entstehung und fertigt das Gesetz aus. Dann wird es im Bundesgesetzblatt (seit 2023 elektronisch) verkündet und tritt an dem genannten Tag oder 14 Tage nach Ausgabe in Kraft. Nicht verabschiedete Entwürfe verfallen am Ende einer Wahlperiode (Diskontinuität) und müssen neu eingebracht werden. Rechtsverordnungen – zum Beispiel die Straßenverkehrs-Ordnung – werden nicht vom Bundestag beschlossen, sondern von Bundesregierung, einem Minister oder einer Landesregierung auf Grundlage einer gesetzlichen Ermächtigung.",
+      "subtopics": [
+       "Ausfertigung",
+       "Inkrafttreten",
+       "Diskontinuität",
+       "Rechtsverordnung"
+      ]
+     }
+    ],
+    "totalBlocks": 6,
+    "recommendedOrder": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "subject": "politik"
+   },
+   "log": null
+  },
+  {
+   "kind": "karten",
+   "text": "geschichte",
+   "source": "voll",
+   "called": true,
+   "ms": 51262,
+   "input": 5137,
+   "output": 1311,
+   "cost": 0.035076,
+   "stop": "end_turn",
+   "rohtext": "{\"cards\":[{\"concept\":\"Überblick\",\"explanation\":\"Dieser Block zeigt, wie die Französische Revolution 1789 ausbrach, sich radikalisierte und 1799 endete. Auslöser, Schlüsselereignisse und das Ende durch Napoleon hängen als eine Kette zusammen.\",\"question_sources\":[],\"question\":\"Worum geht es in diesem Block?\",\"model_answer\":\"Der Block zeigt, warum die Revolution ausbrach, wie sie sich von einer Verfassungsbewegung zur Republik und Terrorherrschaft entwickelte und wie sie 1799 endete.\",\"visual_type\":\"none\",\"keywords\":[]},{\"concept\":\"Ursachen der Revolution\",\"explanation\":\"Drei Faktoren trieben Frankreich in die Revolution: eine **Finanzkrise**, steigende Brotpreise und die **ständische Ordnung**, die den 3. Stand mit Steuern belastete, ihm aber kaum politischen Einfluss ließ. Ideen von Montesquieu und Rousseau – **Gewaltenteilung** und **Volkssouveränität** – gaben den Unzufriedenen einen Rahmen.\",\"question_sources\":[1,2,3,4],\"question\":\"Wie hingen die wirtschaftliche Lage des 3. Standes und die Ideen der Aufklärer als Ursachen zusammen?\",\"model_answer\":\"Der 3. Stand trug die Steuerlast ohne politischen Einfluss – das war der Zündstoff. Die Aufklärer lieferten mit Gewaltenteilung und Volkssouveränität die Ideen, diesen Zustand zu hinterfragen.\",\"visual_type\":\"cause_effect\",\"visual_data\":{\"items\":[\"Finanzkrise, Brotpreise, 3. Stand trägt Steuerlast ohne Einfluss\",\"Revolution 1789\"]},\"keywords\":[\"Finanzkrise\",\"ständische Ordnung\",\"Gewaltenteilung\",\"Volkssouveränität\"],\"pretest_question\":\"Stell dir vor, du zahlst die meisten Steuern in deiner Gruppe, darfst aber bei keiner Entscheidung mitreden – was würdest du tun?\"},{\"concept\":\"Schlüsselereignisse 1789\",\"explanation\":\"Innerhalb weniger Wochen veränderte sich Frankreich grundlegend. Der 3. Stand bildete eine **Nationalversammlung**, die Bevölkerung stürmte die **Bastille** als Symbol der Unterdrückung, und die **Erklärung der Menschen- und Bürgerrechte** wurde verkündet.\",\"question_sources\":[5,6,7,8],\"question\":\"Was geschah zwischen dem Mai und dem August 1789 – und in welcher Reihenfolge?\",\"model_answer\":\"Im Mai berief der König die Generalstände ein. Am 17. Juni erklärte sich der 3. Stand zur Nationalversammlung, am 14. Juli fiel die Bastille, am 26. August folgte die Erklärung der Menschen- und Bürgerrechte.\",\"visual_type\":\"timeline\",\"visual_data\":{\"items\":[\"Mai 1789: Generalstände einberufen\",\"17. Juni: Nationalversammlung gegründet\",\"20. Juni: Ballhausschwur\",\"14. Juli: Sturm auf die Bastille\",\"26. August: Erklärung der Menschen- und Bürgerrechte\"]},\"keywords\":[\"Nationalversammlung\",\"Bastille\",\"Erklärung der Menschen- und Bürgerrechte\"],\"pretest_question\":\"Hast du schon mal erlebt, dass ein Symbol – ein Gebäude, ein Zeichen – für etwas viel Größeres stand, das die Leute wütend machte?\",\"why_sources\":[7],\"why_question\":\"Warum war die Bastille für die Pariser Bevölkerung ein so wichtiges Ziel?\"},{\"concept\":\"Radikalisierung und Ende\",\"explanation\":\"Frankreich wurde 1792 zur **Republik**, der König 1793 hingerichtet. Unter Robespierre folgte die **Terrorherrschaft** des **Wohlfahrtsausschusses**, bis Napoleon 1799 per Staatsstreich die Revolution beendete.\",\"question_sources\":[9,10,11,12,13],\"question\":\"Wie entwickelte sich Frankreich von der konstitutionellen Monarchie 1791 bis zum Ende der Revolution 1799?\",\"model_answer\":\"1791 wurde Frankreich konstitutionelle Monarchie, 1792 Republik, 1793 der König hingerichtet. Robespierre regierte per Terror, bis Napoleon 1799 die Macht übernahm.\",\"visual_type\":\"timeline\",\"visual_data\":{\"items\":[\"1791: Konstitutionelle Monarchie\",\"1792: Republik ausgerufen\",\"1793: König hingerichtet, Terrorherrschaft\",\"1799: Staatsstreich Napoleons\"]},\"keywords\":[\"Republik\",\"Terrorherrschaft\",\"Wohlfahrtsausschuss\"],\"pretest_question\":\"Was glaubst du, wie es passieren kann, dass eine Revolution, die Freiheit fordert, selbst zur Gewaltherrschaft wird?\"}]}",
+   "block": {
+    "title": "Die Französische Revolution 1789–1799",
+    "difficulty": "mittel",
+    "content": "Ursachen der Revolution waren eine Finanzkrise des Staates, steigende Brotpreise und die ständische Ordnung. Frankreich war in drei Stände gegliedert: Klerus (1. Stand), Adel (2. Stand) und alle übrigen, also Bürger, Bauern und Handwerker (3. Stand). Der 3. Stand trug die Steuerlast, hatte aber wenig politischen Einfluss. Aufklärer wie Montesquieu (Gewaltenteilung) und Rousseau (Volkssouveränität) lieferten die Ideen.\n\nIm Mai 1789 berief König Ludwig XVI. die Generalstände ein. Der 3. Stand erklärte sich am 17. Juni zur Nationalversammlung und schwor am 20. Juni im Ballhaus, nicht auseinanderzugehen, bis Frankreich eine Verfassung habe. Am 14. Juli 1789 stürmte die Pariser Bevölkerung die Bastille, das Gefängnis galt als Symbol der Willkürherrschaft. Am 26. August 1789 verkündete die Nationalversammlung die Erklärung der Menschen- und Bürgerrechte.\n\n1791 trat eine Verfassung in Kraft, die Frankreich zur konstitutionellen Monarchie machte. Nach dem Fluchtversuch des Königs (Varennes, Juni 1791) und dem Krieg gegen Österreich wurde die Monarchie am 21. September 1792 abgeschafft und die Republik ausgerufen. Ludwig XVI. wurde im Januar 1793 hingerichtet. Unter Robespierre und dem Wohlfahrtsausschuss folgte die Terrorherrschaft (1793–1794). Mit dem Staatsstreich Napoleon Bonapartes im November 1799 endete die Revolution.",
+    "woerter": 185
+   },
+   "data": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block zeigt, wie die Französische Revolution 1789 ausbrach, sich radikalisierte und 1799 endete. Auslöser, Schlüsselereignisse und das Ende durch Napoleon hängen als eine Kette zusammen.",
+      "question": "Worum geht es in diesem Block?",
+      "model_answer": "Der Block zeigt, warum die Revolution ausbrach, wie sie sich von einer Verfassungsbewegung zur Republik und Terrorherrschaft entwickelte und wie sie 1799 endete.",
+      "visual_type": "none",
+      "keywords": []
+     },
+     {
+      "concept": "Ursachen der Revolution",
+      "explanation": "Drei Faktoren trieben Frankreich in die Revolution: eine **Finanzkrise**, steigende Brotpreise und die **ständische Ordnung**, die den 3. Stand mit Steuern belastete, ihm aber kaum politischen Einfluss ließ. Ideen von Montesquieu und Rousseau – **Gewaltenteilung** und **Volkssouveränität** – gaben den Unzufriedenen einen Rahmen.",
+      "question": "Wie hingen die wirtschaftliche Lage des 3. Standes und die Ideen der Aufklärer als Ursachen zusammen?",
+      "model_answer": "Der 3. Stand trug die Steuerlast ohne politischen Einfluss – das war der Zündstoff. Die Aufklärer lieferten mit Gewaltenteilung und Volkssouveränität die Ideen, diesen Zustand zu hinterfragen.",
+      "visual_type": "cause_effect",
+      "visual_data": {
+       "items": [
+        "Finanzkrise, Brotpreise, 3. Stand trägt Steuerlast ohne Einfluss",
+        "Revolution 1789"
+       ]
+      },
+      "keywords": [
+       "Finanzkrise",
+       "ständische Ordnung",
+       "Gewaltenteilung",
+       "Volkssouveränität"
+      ],
+      "pretest_question": "Stell dir vor, du zahlst die meisten Steuern in deiner Gruppe, darfst aber bei keiner Entscheidung mitreden – was würdest du tun?"
+     },
+     {
+      "concept": "Schlüsselereignisse 1789",
+      "explanation": "Innerhalb weniger Wochen veränderte sich Frankreich grundlegend. Der 3. Stand bildete eine **Nationalversammlung**, die Bevölkerung stürmte die **Bastille** als Symbol der Unterdrückung, und die **Erklärung der Menschen- und Bürgerrechte** wurde verkündet.",
+      "question": "Was geschah zwischen dem Mai und dem August 1789 – und in welcher Reihenfolge?",
+      "model_answer": "Im Mai berief der König die Generalstände ein. Am 17. Juni erklärte sich der 3. Stand zur Nationalversammlung, am 14. Juli fiel die Bastille, am 26. August folgte die Erklärung der Menschen- und Bürgerrechte.",
+      "visual_type": "timeline",
+      "visual_data": {
+       "items": [
+        "Mai 1789: Generalstände einberufen",
+        "17. Juni: Nationalversammlung gegründet",
+        "20. Juni: Ballhausschwur",
+        "14. Juli: Sturm auf die Bastille",
+        "26. August: Erklärung der Menschen- und Bürgerrechte"
+       ]
+      },
+      "keywords": [
+       "Nationalversammlung",
+       "Bastille",
+       "Erklärung der Menschen- und Bürgerrechte"
+      ],
+      "pretest_question": "Hast du schon mal erlebt, dass ein Symbol – ein Gebäude, ein Zeichen – für etwas viel Größeres stand, das die Leute wütend machte?",
+      "why_question": "Warum war die Bastille für die Pariser Bevölkerung ein so wichtiges Ziel?"
+     },
+     {
+      "concept": "Radikalisierung und Ende",
+      "explanation": "Frankreich wurde 1792 zur **Republik**, der König 1793 hingerichtet. Unter Robespierre folgte die **Terrorherrschaft** des **Wohlfahrtsausschusses**, bis Napoleon 1799 per Staatsstreich die Revolution beendete.",
+      "question": "Wie entwickelte sich Frankreich von der konstitutionellen Monarchie 1791 bis zum Ende der Revolution 1799?",
+      "model_answer": "1791 wurde Frankreich konstitutionelle Monarchie, 1792 Republik, 1793 der König hingerichtet. Robespierre regierte per Terror, bis Napoleon 1799 die Macht übernahm.",
+      "visual_type": "timeline",
+      "visual_data": {
+       "items": [
+        "1791: Konstitutionelle Monarchie",
+        "1792: Republik ausgerufen",
+        "1793: König hingerichtet, Terrorherrschaft",
+        "1799: Staatsstreich Napoleons"
+       ]
+      },
+      "keywords": [
+       "Republik",
+       "Terrorherrschaft",
+       "Wohlfahrtsausschuss"
+      ],
+      "pretest_question": "Was glaubst du, wie es passieren kann, dass eine Revolution, die Freiheit fordert, selbst zur Gewaltherrschaft wird?"
+     }
+    ]
+   },
+   "log": {
+    "questions_replaced": 0,
+    "why_dropped": 0
+   }
+  },
+  {
+   "kind": "karten",
+   "text": "gedaechtnis",
+   "source": "voll",
+   "called": true,
+   "ms": 23776,
+   "input": 5090,
+   "output": 1526,
+   "cost": 0.03816,
+   "stop": "end_turn",
+   "rohtext": "{\"cards\":[{\"concept\":\"Überblick\",\"explanation\":\"Dieser Block erklärt, wie Gedächtnis und Aufmerksamkeit zusammenwirken – von der ersten Wahrnehmung bis zum Langzeitgedächtnis. Aufmerksamkeit entscheidet, was weiterverarbeitet wird, das Arbeitsgedächtnis hat dabei klare Grenzen.\",\"question_sources\":[],\"question\":\"Worum geht es in diesem Block?\",\"model_answer\":\"Der Block erklärt, wie Informationen aufgenommen, gespeichert und abgerufen werden – und welche Rolle Aufmerksamkeit und die Grenzen des Arbeitsgedächtnisses dabei spielen.\",\"visual_type\":\"process\",\"visual_data\":{\"steps\":[\"Sensorisches Gedächtnis\",\"Aufmerksamkeit filtert\",\"Arbeitsgedächtnis\",\"Langzeitgedächtnis\"]},\"keywords\":[]},{\"concept\":\"Die drei Gedächtnisstufen\",\"explanation\":\"Gedächtnis läuft in drei Schritten: **Enkodierung**, **Speicherung** und **Abruf**. Das sensorische Gedächtnis hält Eindrücke nur kurz – nur was Aufmerksamkeit bekommt, kommt weiter ins Arbeitsgedächtnis.\",\"question_sources\":[1,2,3],\"question\":\"Was unterscheidet das sensorische Gedächtnis vom Arbeitsgedächtnis in seiner Funktion?\",\"model_answer\":\"Das sensorische Gedächtnis hält Sinneseindrücke nur für einen kurzen Moment. Ins Arbeitsgedächtnis gelangt nur, was Aufmerksamkeit bekommt – es verarbeitet die Information aktiv weiter.\",\"visual_type\":\"process\",\"visual_data\":{\"steps\":[\"Enkodierung: aufnehmen\",\"Speicherung: behalten\",\"Abruf: hervorholen\"]},\"keywords\":[\"Enkodierung\",\"Speicherung\",\"Abruf\"],\"pretest_question\":\"Stell dir vor, du hörst zufällig einen Satz – wie viel davon glaubst du, erinnerst du dich noch nach einer Minute?\"},{\"concept\":\"Arbeitsgedächtnis und Chunking\",\"explanation\":\"Das **Arbeitsgedächtnis** fasst etwa vier Einheiten gleichzeitig – ohne Wiederholung gehen sie nach rund 20 Sekunden verloren. **Chunking** bedeutet, mehrere Infos zu einer sinnvollen Einheit zu bündeln, um den Platz besser zu nutzen.\",\"question_sources\":[4,5,6,7],\"question\":\"Wie hilft Chunking dabei, die Grenze des Arbeitsgedächtnisses zu umgehen?\",\"model_answer\":\"Das Arbeitsgedächtnis hält nur etwa vier Einheiten. Durch Chunking fasst man mehrere Informationen zu einer Einheit zusammen – so passen mehr Inhalte in denselben begrenzten Platz.\",\"visual_type\":\"none\",\"visual_data\":{},\"keywords\":[\"Arbeitsgedächtnis\",\"Chunking\"],\"pretest_question\":\"Hast du schon mal erlebt, dass du dir eine lange Zahl leichter merkst, wenn du sie in Gruppen aufteilst?\",\"why_question\":\"Warum gehen Informationen im Arbeitsgedächtnis nach etwa 20 Sekunden verloren, wenn man sie nicht wiederholt?\"},{\"concept\":\"Aufmerksamkeit und Multitasking\",\"explanation\":\"**Aufmerksamkeit** ist selektiv – sie wählt wenige Reize aus und blendet andere aus. Ablenkungen belegen Platz im Arbeitsgedächtnis, und zwei anspruchsvolle Aufgaben gleichzeitig funktionieren kaum, weil man nur schnell zwischen ihnen wechselt.\",\"question_sources\":[9,10,11,12],\"question\":\"Warum lassen sich zwei anspruchsvolle Aufgaben kaum gleichzeitig erledigen?\",\"model_answer\":\"Ablenkende Reize belegen Platz im Arbeitsgedächtnis, der dann fehlt. Man wechselt nur schnell zwischen Aufgaben hin und her, und jeder Wechsel kostet Zeit.\",\"visual_type\":\"cause_effect\",\"visual_data\":{\"items\":[\"Ablenkung belegt Arbeitsgedächtnis-Platz\",\"Weniger Kapazität für die eigentliche Aufgabe\"]},\"keywords\":[\"Aufmerksamkeit\"],\"pretest_question\":\"Was glaubst du – schaffst du es wirklich, zwei schwierige Dinge gleichzeitig zu tun, oder machst du eigentlich immer eines nach dem anderen?\",\"why_sources\":[10,11]},{\"concept\":\"Vergessen und aktives Abrufen\",\"explanation\":\"Vergessen entsteht durch zwei Ursachen: Gedächtnisspuren zerfallen mit der Zeit, oder ähnliche Inhalte überlagern sich – das nennt man **Interferenz**. Aktives Abrufen festigt Gelerntes stärker als nochmaliges Lesen.\",\"question_sources\":[13,14],\"question\":\"Worin unterscheiden sich die zwei Ursachen des Vergessens?\",\"model_answer\":\"Beim Zerfall verschwinden Gedächtnisspuren einfach mit der Zeit. Bei Interferenz überlagern sich ähnliche Inhalte gegenseitig – sie stören sich also wechselseitig.\",\"visual_type\":\"list\",\"visual_data\":{\"title\":\"Ursachen des Vergessens\",\"items\":[\"Zerfall: Spuren verschwinden mit der Zeit\",\"Interferenz: ähnliche Inhalte überlagern sich\"]},\"keywords\":[\"Interferenz\"],\"pretest_question\":\"Hast du schon mal erlebt, dass du etwas Neues gelernt hast und danach das Alte plötzlich durcheinandergeraten ist?\",\"why_question\":\"Warum festigt aktives Abrufen Gelerntes stärker als nochmaliges Lesen?\"}]}",
+   "block": {
+    "title": "Gedächtnis und Aufmerksamkeit",
+    "difficulty": "mittel",
+    "content": "Das Gedächtnis arbeitet in drei Schritten: Informationen werden aufgenommen (Enkodierung), behalten (Speicherung) und wieder hervorgeholt (Abruf).\n\nDas sensorische Gedächtnis hält Sinneseindrücke nur für einen sehr kurzen Moment fest. Nur was Aufmerksamkeit bekommt, gelangt von dort ins Arbeitsgedächtnis. Das Arbeitsgedächtnis kann etwa vier Einheiten gleichzeitig halten. Ohne Wiederholung gehen sie nach rund 20 Sekunden verloren. Wer mehrere Informationen zu einer sinnvollen Einheit zusammenfasst, nutzt den Platz besser. Das nennt man Chunking. Ins Langzeitgedächtnis gelangt etwas leichter, wenn es mit vorhandenem Wissen verknüpft wird.\n\nAufmerksamkeit ist selektiv: Sie wählt wenige Reize aus und blendet andere aus. Ablenkende Reize belegen Platz im Arbeitsgedächtnis, der dann für die eigentliche Aufgabe fehlt. Zwei anspruchsvolle Aufgaben lassen sich deshalb kaum gleichzeitig erledigen. Meist wechselt man schnell zwischen ihnen hin und her, und jeder Wechsel kostet Zeit.\n\nVergessen hat zwei wichtige Ursachen: Gedächtnisspuren zerfallen mit der Zeit, und ähnliche Inhalte überlagern sich gegenseitig (Interferenz). Aktives Abrufen festigt Gelerntes stärker als nochmaliges Lesen.",
+    "woerter": 155
+   },
+   "data": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block erklärt, wie Gedächtnis und Aufmerksamkeit zusammenwirken – von der ersten Wahrnehmung bis zum Langzeitgedächtnis. Aufmerksamkeit entscheidet, was weiterverarbeitet wird, das Arbeitsgedächtnis hat dabei klare Grenzen.",
+      "question": "Worum geht es in diesem Block?",
+      "model_answer": "Der Block erklärt, wie Informationen aufgenommen, gespeichert und abgerufen werden – und welche Rolle Aufmerksamkeit und die Grenzen des Arbeitsgedächtnisses dabei spielen.",
+      "visual_type": "process",
+      "visual_data": {
+       "steps": [
+        "Sensorisches Gedächtnis",
+        "Aufmerksamkeit filtert",
+        "Arbeitsgedächtnis",
+        "Langzeitgedächtnis"
+       ]
+      },
+      "keywords": []
+     },
+     {
+      "concept": "Die drei Gedächtnisstufen",
+      "explanation": "Gedächtnis läuft in drei Schritten: **Enkodierung**, **Speicherung** und **Abruf**. Das sensorische Gedächtnis hält Eindrücke nur kurz – nur was Aufmerksamkeit bekommt, kommt weiter ins Arbeitsgedächtnis.",
+      "question": "Was unterscheidet das sensorische Gedächtnis vom Arbeitsgedächtnis in seiner Funktion?",
+      "model_answer": "Das sensorische Gedächtnis hält Sinneseindrücke nur für einen kurzen Moment. Ins Arbeitsgedächtnis gelangt nur, was Aufmerksamkeit bekommt – es verarbeitet die Information aktiv weiter.",
+      "visual_type": "process",
+      "visual_data": {
+       "steps": [
+        "Enkodierung: aufnehmen",
+        "Speicherung: behalten",
+        "Abruf: hervorholen"
+       ]
+      },
+      "keywords": [
+       "Enkodierung",
+       "Speicherung",
+       "Abruf"
+      ],
+      "pretest_question": "Stell dir vor, du hörst zufällig einen Satz – wie viel davon glaubst du, erinnerst du dich noch nach einer Minute?"
+     },
+     {
+      "concept": "Arbeitsgedächtnis und Chunking",
+      "explanation": "Das **Arbeitsgedächtnis** fasst etwa vier Einheiten gleichzeitig – ohne Wiederholung gehen sie nach rund 20 Sekunden verloren. **Chunking** bedeutet, mehrere Infos zu einer sinnvollen Einheit zu bündeln, um den Platz besser zu nutzen.",
+      "question": "Wie hilft Chunking dabei, die Grenze des Arbeitsgedächtnisses zu umgehen?",
+      "model_answer": "Das Arbeitsgedächtnis hält nur etwa vier Einheiten. Durch Chunking fasst man mehrere Informationen zu einer Einheit zusammen – so passen mehr Inhalte in denselben begrenzten Platz.",
+      "visual_type": "none",
+      "visual_data": {},
+      "keywords": [
+       "Arbeitsgedächtnis",
+       "Chunking"
+      ],
+      "pretest_question": "Hast du schon mal erlebt, dass du dir eine lange Zahl leichter merkst, wenn du sie in Gruppen aufteilst?"
+     },
+     {
+      "concept": "Aufmerksamkeit und Multitasking",
+      "explanation": "**Aufmerksamkeit** ist selektiv – sie wählt wenige Reize aus und blendet andere aus. Ablenkungen belegen Platz im Arbeitsgedächtnis, und zwei anspruchsvolle Aufgaben gleichzeitig funktionieren kaum, weil man nur schnell zwischen ihnen wechselt.",
+      "question": "Warum lassen sich zwei anspruchsvolle Aufgaben kaum gleichzeitig erledigen?",
+      "model_answer": "Ablenkende Reize belegen Platz im Arbeitsgedächtnis, der dann fehlt. Man wechselt nur schnell zwischen Aufgaben hin und her, und jeder Wechsel kostet Zeit.",
+      "visual_type": "cause_effect",
+      "visual_data": {
+       "items": [
+        "Ablenkung belegt Arbeitsgedächtnis-Platz",
+        "Weniger Kapazität für die eigentliche Aufgabe"
+       ]
+      },
+      "keywords": [
+       "Aufmerksamkeit"
+      ],
+      "pretest_question": "Was glaubst du – schaffst du es wirklich, zwei schwierige Dinge gleichzeitig zu tun, oder machst du eigentlich immer eines nach dem anderen?"
+     }
+    ]
+   },
+   "log": {
+    "questions_replaced": 0,
+    "why_dropped": 2
+   }
+  },
+  {
+   "kind": "karten",
+   "text": "geschichte",
+   "source": "voll",
+   "called": true,
+   "ms": 21755,
+   "input": 5137,
+   "output": 1203,
+   "cost": 0.033456,
+   "stop": "end_turn",
+   "rohtext": "{\"cards\":[{\"concept\":\"Überblick\",\"explanation\":\"Dieser Block zeigt, wie die Französische Revolution 1789 ausbrach, sich radikalisierte und 1799 endete. Ursachen, Schlüsselereignisse und politische Umbrüche – von der ständischen Ordnung bis zum Staatsstreich Napoleons – hängen als eine Entwicklungskette zusammen.\",\"question_sources\":[],\"question\":\"Worum geht es in diesem Block?\",\"model_answer\":\"Der Block erklärt die Französische Revolution von 1789 bis 1799: ihre Ursachen, die wichtigsten Ereignisse und wie Frankreich sich von einer Monarchie zur Republik wandelte.\",\"visual_type\":\"none\",\"keywords\":[]},{\"concept\":\"Ursachen und ständische Ordnung\",\"explanation\":\"Die Revolution hatte drei Auslöser: eine **Finanzkrise**, steigende Brotpreise und die **ständische Ordnung**. Frankreich war in Klerus, Adel und den 3. Stand geteilt. Der 3. Stand – Bürger, Bauern, Handwerker – trug die Steuerlast, hatte aber kaum politischen Einfluss.\",\"question_sources\":[1,2,3],\"question\":\"Worin lag das zentrale Ungleichgewicht der ständischen Ordnung?\",\"model_answer\":\"Der 3. Stand trug die gesamte Steuerlast, hatte aber kaum politischen Einfluss – während Klerus und Adel privilegiert blieben.\",\"visual_type\":\"comparison\",\"visual_data\":{\"left_label\":\"1. & 2. Stand\",\"right_label\":\"3. Stand\",\"description\":\"Ungleichgewicht der ständischen Ordnung\",\"markers\":[]},\"keywords\":[\"Finanzkrise\",\"ständische Ordnung\"],\"pretest_question\":\"Stell dir vor, du zahlst die meisten Steuern in deiner WG, hast aber bei Entscheidungen kein Stimmrecht – wie lange hältst du das aus?\"},{\"concept\":\"Ausbruch und frühe Revolutionsereignisse\",\"explanation\":\"Im Mai 1789 berief Ludwig XVI. die Generalstände ein. Der 3. Stand erklärte sich zur **Nationalversammlung** und schwor, bis zu einer Verfassung zusammenzubleiben. Am 14. Juli stürmte die Bevölkerung die **Bastille** – das Symbol königlicher Willkür.\",\"question_sources\":[5,6,7],\"question\":\"Was zeigt der Ballhausschwur darüber, was der 3. Stand erreichen wollte?\",\"model_answer\":\"Der 3. Stand wollte eine Verfassung für Frankreich durchsetzen und weigerte sich, die Nationalversammlung aufzulösen, bis dieses Ziel erreicht war.\",\"visual_type\":\"timeline\",\"visual_data\":{\"items\":[\"Mai 1789: Generalstände einberufen\",\"17. Juni: 3. Stand → Nationalversammlung\",\"20. Juni: Ballhausschwur\",\"14. Juli: Sturm auf die Bastille\"]},\"keywords\":[\"Nationalversammlung\",\"Bastille\"],\"pretest_question\":\"Was glaubst du, warum ein Gefängnis das Symbol einer ganzen Herrschaftsform sein kann?\",\"why_sources\":[7],\"why_question\":\"Warum war die Bastille für die Revolutionäre kein gewöhnliches Ziel, sondern ein Symbol?\"},{\"concept\":\"Radikalisierung und Ende der Revolution\",\"explanation\":\"1791 wurde Frankreich zur **konstitutionellen Monarchie**, doch nach Königsflucht, Krieg und Hinrichtung Ludwigs XVI. folgte die **Terrorherrschaft** unter Robespierre. Napoleon beendete die Revolution 1799 mit einem Staatsstreich.\",\"question_sources\":[9,10,11,12,13],\"question\":\"Wie veränderte sich Frankreichs Staatsform zwischen 1791 und 1799 – und in welcher Reihenfolge?\",\"model_answer\":\"1791 konstitutionelle Monarchie, 1792 Republik, 1793–94 Terrorherrschaft unter Robespierre, 1799 Ende durch Napoleons Staatsstreich.\",\"visual_type\":\"timeline\",\"visual_data\":{\"items\":[\"1791: Konstitutionelle Monarchie\",\"1792: Republik ausgerufen\",\"1793–94: Terrorherrschaft\",\"1799: Staatsstreich Napoleons\"]},\"keywords\":[\"konstitutionellen Monarchie\",\"Terrorherrschaft\"],\"pretest_question\":\"Hast du schon mal erlebt, dass eine Bewegung, die für Freiheit kämpft, selbst Gewalt ausübt – was glaubst du, wie das passiert?\"}]}",
+   "block": {
+    "title": "Die Französische Revolution 1789–1799",
+    "difficulty": "mittel",
+    "content": "Ursachen der Revolution waren eine Finanzkrise des Staates, steigende Brotpreise und die ständische Ordnung. Frankreich war in drei Stände gegliedert: Klerus (1. Stand), Adel (2. Stand) und alle übrigen, also Bürger, Bauern und Handwerker (3. Stand). Der 3. Stand trug die Steuerlast, hatte aber wenig politischen Einfluss. Aufklärer wie Montesquieu (Gewaltenteilung) und Rousseau (Volkssouveränität) lieferten die Ideen.\n\nIm Mai 1789 berief König Ludwig XVI. die Generalstände ein. Der 3. Stand erklärte sich am 17. Juni zur Nationalversammlung und schwor am 20. Juni im Ballhaus, nicht auseinanderzugehen, bis Frankreich eine Verfassung habe. Am 14. Juli 1789 stürmte die Pariser Bevölkerung die Bastille, das Gefängnis galt als Symbol der Willkürherrschaft. Am 26. August 1789 verkündete die Nationalversammlung die Erklärung der Menschen- und Bürgerrechte.\n\n1791 trat eine Verfassung in Kraft, die Frankreich zur konstitutionellen Monarchie machte. Nach dem Fluchtversuch des Königs (Varennes, Juni 1791) und dem Krieg gegen Österreich wurde die Monarchie am 21. September 1792 abgeschafft und die Republik ausgerufen. Ludwig XVI. wurde im Januar 1793 hingerichtet. Unter Robespierre und dem Wohlfahrtsausschuss folgte die Terrorherrschaft (1793–1794). Mit dem Staatsstreich Napoleon Bonapartes im November 1799 endete die Revolution.",
+    "woerter": 185
+   },
+   "data": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block zeigt, wie die Französische Revolution 1789 ausbrach, sich radikalisierte und 1799 endete. Ursachen, Schlüsselereignisse und politische Umbrüche – von der ständischen Ordnung bis zum Staatsstreich Napoleons – hängen als eine Entwicklungskette zusammen.",
+      "question": "Worum geht es in diesem Block?",
+      "model_answer": "Der Block erklärt die Französische Revolution von 1789 bis 1799: ihre Ursachen, die wichtigsten Ereignisse und wie Frankreich sich von einer Monarchie zur Republik wandelte.",
+      "visual_type": "none",
+      "keywords": []
+     },
+     {
+      "concept": "Ursachen und ständische Ordnung",
+      "explanation": "Die Revolution hatte drei Auslöser: eine **Finanzkrise**, steigende Brotpreise und die **ständische Ordnung**. Frankreich war in Klerus, Adel und den 3. Stand geteilt. Der 3. Stand – Bürger, Bauern, Handwerker – trug die Steuerlast, hatte aber kaum politischen Einfluss.",
+      "question": "Worin lag das zentrale Ungleichgewicht der ständischen Ordnung?",
+      "model_answer": "Der 3. Stand trug die gesamte Steuerlast, hatte aber kaum politischen Einfluss – während Klerus und Adel privilegiert blieben.",
+      "visual_type": "comparison",
+      "visual_data": {
+       "left_label": "1. & 2. Stand",
+       "right_label": "3. Stand",
+       "description": "Ungleichgewicht der ständischen Ordnung",
+       "markers": []
+      },
+      "keywords": [
+       "Finanzkrise",
+       "ständische Ordnung"
+      ],
+      "pretest_question": "Stell dir vor, du zahlst die meisten Steuern in deiner WG, hast aber bei Entscheidungen kein Stimmrecht – wie lange hältst du das aus?"
+     },
+     {
+      "concept": "Ausbruch und frühe Revolutionsereignisse",
+      "explanation": "Im Mai 1789 berief Ludwig XVI. die Generalstände ein. Der 3. Stand erklärte sich zur **Nationalversammlung** und schwor, bis zu einer Verfassung zusammenzubleiben. Am 14. Juli stürmte die Bevölkerung die **Bastille** – das Symbol königlicher Willkür.",
+      "question": "Was zeigt der Ballhausschwur darüber, was der 3. Stand erreichen wollte?",
+      "model_answer": "Der 3. Stand wollte eine Verfassung für Frankreich durchsetzen und weigerte sich, die Nationalversammlung aufzulösen, bis dieses Ziel erreicht war.",
+      "visual_type": "timeline",
+      "visual_data": {
+       "items": [
+        "Mai 1789: Generalstände einberufen",
+        "17. Juni: 3. Stand → Nationalversammlung",
+        "20. Juni: Ballhausschwur",
+        "14. Juli: Sturm auf die Bastille"
+       ]
+      },
+      "keywords": [
+       "Nationalversammlung",
+       "Bastille"
+      ],
+      "pretest_question": "Was glaubst du, warum ein Gefängnis das Symbol einer ganzen Herrschaftsform sein kann?",
+      "why_question": "Warum war die Bastille für die Revolutionäre kein gewöhnliches Ziel, sondern ein Symbol?"
+     },
+     {
+      "concept": "Radikalisierung und Ende der Revolution",
+      "explanation": "1791 wurde Frankreich zur **konstitutionellen Monarchie**, doch nach Königsflucht, Krieg und Hinrichtung Ludwigs XVI. folgte die **Terrorherrschaft** unter Robespierre. Napoleon beendete die Revolution 1799 mit einem Staatsstreich.",
+      "question": "Wie veränderte sich Frankreichs Staatsform zwischen 1791 und 1799 – und in welcher Reihenfolge?",
+      "model_answer": "1791 konstitutionelle Monarchie, 1792 Republik, 1793–94 Terrorherrschaft unter Robespierre, 1799 Ende durch Napoleons Staatsstreich.",
+      "visual_type": "timeline",
+      "visual_data": {
+       "items": [
+        "1791: Konstitutionelle Monarchie",
+        "1792: Republik ausgerufen",
+        "1793–94: Terrorherrschaft",
+        "1799: Staatsstreich Napoleons"
+       ]
+      },
+      "keywords": [
+       "konstitutionellen Monarchie",
+       "Terrorherrschaft"
+      ],
+      "pretest_question": "Hast du schon mal erlebt, dass eine Bewegung, die für Freiheit kämpft, selbst Gewalt ausübt – was glaubst du, wie das passiert?"
+     }
+    ]
+   },
+   "log": {
+    "questions_replaced": 0,
+    "why_dropped": 0
+   }
+  },
+  {
+   "kind": "karten",
+   "text": "geschichte",
+   "source": "kurz",
+   "pick": "laengster",
+   "called": true,
+   "ms": 15712,
+   "input": 4817,
+   "output": 1010,
+   "cost": 0.029601,
+   "stop": "end_turn",
+   "rohtext": "{\"cards\":[{\"concept\":\"Überblick\",\"explanation\":\"Dieser Block zeigt, wie Frankreich zwischen 1791 und 1799 von der Monarchie über die Republik bis hin zur Terrorherrschaft und schließlich zum Staatsstreich kam. Die Konzepte bauen zeitlich aufeinander auf und bilden einen zusammenhängenden politischen Wandel.\",\"question_sources\":[],\"question\":\"Worum geht es in diesem Block?\",\"model_answer\":\"Der Block beschreibt den politischen Wandel Frankreichs von der konstitutionellen Monarchie über die Republik und die Terrorherrschaft bis zu Napoleons Staatsstreich 1799.\",\"visual_type\":\"none\",\"keywords\":[]},{\"concept\":\"Konstitutionelle Monarchie und ihr Ende\",\"explanation\":\"1791 bekam Frankreich eine **konstitutionelle Monarchie** – der König regiert, aber eine Verfassung begrenzt seine Macht. Nach dem gescheiterten Fluchtversuch des Königs und dem Krieg gegen Österreich wurde die Monarchie 1792 abgeschafft.\",\"question_sources\":[1,2],\"question\":\"Welche zwei Ereignisse führten laut Block zum Ende der Monarchie?\",\"model_answer\":\"Der gescheiterte Fluchtversuch des Königs in Varennes und der Krieg gegen Österreich führten dazu, dass die Monarchie am 21. September 1792 abgeschafft wurde.\",\"visual_type\":\"timeline\",\"visual_data\":{\"items\":[\"1791: Konstitutionelle Monarchie tritt in Kraft\",\"Juni 1791: Fluchtversuch in Varennes scheitert\",\"1792: Krieg gegen Österreich\",\"21. Sept. 1792: Republik ausgerufen\"]},\"keywords\":[\"konstitutionelle Monarchie\"],\"pretest_question\":\"Was glaubst du, warum ein König versuchen könnte, aus seinem eigenen Land zu fliehen?\",\"why_sources\":[2],\"why_question\":\"Warum wurde die Monarchie 1792 abgeschafft – welche Ereignisse nennt der Block als Vorgeschichte?\"},{\"concept\":\"Hinrichtung Ludwigs XVI.\",\"explanation\":\"**Ludwig XVI.** wurde im Januar 1793 hingerichtet. Das war die direkte Folge der Abschaffung der Monarchie und markiert den endgültigen Bruch mit dem Königtum.\",\"question_sources\":[3],\"question\":\"Was geschah mit Ludwig XVI. und wann?\",\"model_answer\":\"Ludwig XVI. wurde im Januar 1793 hingerichtet.\",\"visual_type\":\"none\",\"keywords\":[\"Ludwig XVI.\"],\"pretest_question\":\"Stell dir vor, ein König wird von seinem eigenen Volk vor Gericht gestellt – was glaubst du, was das politisch bedeutet?\"},{\"concept\":\"Terrorherrschaft und Staatsstreich\",\"explanation\":\"Unter **Robespierre** und dem **Wohlfahrtsausschuss** herrschte von 1793 bis 1794 der Terror. Den Abschluss des gesamten Bogens bildete **Napoleons Staatsstreich** im November 1799.\",\"question_sources\":[4],\"question\":\"Welche zwei politischen Phasen folgten auf die Ausrufung der Republik, und in welcher Reihenfolge?\",\"model_answer\":\"Zuerst folgte die Terrorherrschaft unter Robespierre und dem Wohlfahrtsausschuss von 1793 bis 1794, danach Napoleons Staatsstreich im November 1799.\",\"visual_type\":\"timeline\",\"visual_data\":{\"items\":[\"1793–1794: Terrorherrschaft unter Robespierre\",\"Nov. 1799: Napoleons Staatsstreich\"]},\"keywords\":[\"Robespierre\",\"Wohlfahrtsausschuss\",\"Napoleons Staatsstreich\"],\"pretest_question\":\"Hast du schon mal erlebt, dass nach einer großen Veränderung erstmal Chaos entsteht, bevor sich etwas Neues stabilisiert?\"}]}",
+   "block": {
+    "title": "Von der Monarchie zur Republik und Terror",
+    "difficulty": "schwer",
+    "content": "1791 trat eine Verfassung in Kraft, die eine konstitutionelle Monarchie einrichtete. Nach dem gescheiterten Fluchtversuch des Königs in Varennes im Juni 1791 und dem Krieg gegen Österreich wurde die Monarchie am 21. September 1792 abgeschafft und die Republik ausgerufen. Ludwig XVI. wurde im Januar 1793 hingerichtet. Unter Robespierre und dem Wohlfahrtsausschuss folgte die Terrorherrschaft von 1793 bis 1794. Den Abschluss bildete Napoleons Staatsstreich im November 1799 – dieser Ablauf ist prüfungsrelevant als Gesamtbogen.",
+    "woerter": 73
+   },
+   "data": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block zeigt, wie Frankreich zwischen 1791 und 1799 von der Monarchie über die Republik bis hin zur Terrorherrschaft und schließlich zum Staatsstreich kam. Die Konzepte bauen zeitlich aufeinander auf und bilden einen zusammenhängenden politischen Wandel.",
+      "question": "Worum geht es in diesem Block?",
+      "model_answer": "Der Block beschreibt den politischen Wandel Frankreichs von der konstitutionellen Monarchie über die Republik und die Terrorherrschaft bis zu Napoleons Staatsstreich 1799.",
+      "visual_type": "none",
+      "keywords": []
+     },
+     {
+      "concept": "Konstitutionelle Monarchie und ihr Ende",
+      "explanation": "1791 bekam Frankreich eine **konstitutionelle Monarchie** – der König regiert, aber eine Verfassung begrenzt seine Macht. Nach dem gescheiterten Fluchtversuch des Königs und dem Krieg gegen Österreich wurde die Monarchie 1792 abgeschafft.",
+      "question": "Welche zwei Ereignisse führten laut Block zum Ende der Monarchie?",
+      "model_answer": "Der gescheiterte Fluchtversuch des Königs in Varennes und der Krieg gegen Österreich führten dazu, dass die Monarchie am 21. September 1792 abgeschafft wurde.",
+      "visual_type": "timeline",
+      "visual_data": {
+       "items": [
+        "1791: Konstitutionelle Monarchie tritt in Kraft",
+        "Juni 1791: Fluchtversuch in Varennes scheitert",
+        "1792: Krieg gegen Österreich",
+        "21. Sept. 1792: Republik ausgerufen"
+       ]
+      },
+      "keywords": [
+       "konstitutionelle Monarchie"
+      ],
+      "pretest_question": "Was glaubst du, warum ein König versuchen könnte, aus seinem eigenen Land zu fliehen?",
+      "why_question": "Warum wurde die Monarchie 1792 abgeschafft – welche Ereignisse nennt der Block als Vorgeschichte?"
+     },
+     {
+      "concept": "Hinrichtung Ludwigs XVI.",
+      "explanation": "**Ludwig XVI.** wurde im Januar 1793 hingerichtet. Das war die direkte Folge der Abschaffung der Monarchie und markiert den endgültigen Bruch mit dem Königtum.",
+      "question": "Was geschah mit Ludwig XVI. und wann?",
+      "model_answer": "Ludwig XVI. wurde im Januar 1793 hingerichtet.",
+      "visual_type": "none",
+      "keywords": [
+       "Ludwig XVI."
+      ],
+      "pretest_question": "Stell dir vor, ein König wird von seinem eigenen Volk vor Gericht gestellt – was glaubst du, was das politisch bedeutet?"
+     },
+     {
+      "concept": "Terrorherrschaft und Staatsstreich",
+      "explanation": "Unter **Robespierre** und dem **Wohlfahrtsausschuss** herrschte von 1793 bis 1794 der Terror. Den Abschluss des gesamten Bogens bildete **Napoleons Staatsstreich** im November 1799.",
+      "question": "Welche zwei politischen Phasen folgten auf die Ausrufung der Republik, und in welcher Reihenfolge?",
+      "model_answer": "Zuerst folgte die Terrorherrschaft unter Robespierre und dem Wohlfahrtsausschuss von 1793 bis 1794, danach Napoleons Staatsstreich im November 1799.",
+      "visual_type": "timeline",
+      "visual_data": {
+       "items": [
+        "1793–1794: Terrorherrschaft unter Robespierre",
+        "Nov. 1799: Napoleons Staatsstreich"
+       ]
+      },
+      "keywords": [
+       "Robespierre",
+       "Wohlfahrtsausschuss",
+       "Napoleons Staatsstreich"
+      ],
+      "pretest_question": "Hast du schon mal erlebt, dass nach einer großen Veränderung erstmal Chaos entsteht, bevor sich etwas Neues stabilisiert?"
+     }
+    ]
+   },
+   "log": {
+    "questions_replaced": 0,
+    "why_dropped": 0
+   }
+  },
+  {
+   "kind": "karten",
+   "text": "gedaechtnis",
+   "source": "kurz",
+   "pick": "laengster",
+   "called": true,
+   "ms": 16395,
+   "input": 4853,
+   "output": 1018,
+   "cost": 0.029829,
+   "stop": "end_turn",
+   "rohtext": "{\"cards\":[{\"concept\":\"Überblick\",\"explanation\":\"Dieser Block erklärt, wie Informationen vom ersten Sinneseindruck bis ins Langzeitgedächtnis gelangen. Sensorisches Gedächtnis, **Arbeitsgedächtnis** und der Übergang ins Langzeitgedächtnis hängen dabei als Stufen zusammen.\",\"question_sources\":[],\"question\":\"Worum geht es in diesem Block?\",\"model_answer\":\"Der Block beschreibt, wie Sinneseindrücke zuerst kurz gespeichert, dann ins Arbeitsgedächtnis weitergeleitet und schließlich ins Langzeitgedächtnis überführt werden.\",\"visual_type\":\"process\",\"visual_data\":{\"steps\":[\"Sinneseindruck → sensorisches Gedächtnis\",\"Aufmerksamkeit → Arbeitsgedächtnis\",\"Verknüpfung → Langzeitgedächtnis\"]},\"keywords\":[\"Arbeitsgedächtnis\"]},{\"concept\":\"Sensorisches Gedächtnis\",\"explanation\":\"Das **sensorische Gedächtnis** hält Sinneseindrücke nur einen sehr kurzen Moment. Nur was Aufmerksamkeit bekommt, kommt weiter ins Arbeitsgedächtnis.\",\"question_sources\":[1,2],\"question\":\"Was entscheidet darüber, ob ein Sinneseindruck ins Arbeitsgedächtnis gelangt?\",\"model_answer\":\"Nur Eindrücke, die Aufmerksamkeit bekommen, gelangen weiter. Alles andere verschwindet sofort wieder.\",\"visual_type\":\"none\",\"visual_data\":{},\"keywords\":[\"sensorisches Gedächtnis\"],\"pretest_question\":\"Stell dir vor, du sitzt in einem Café – wie viele der Geräusche um dich herum nimmst du wirklich bewusst wahr?\"},{\"concept\":\"Kapazität und Dauer des Arbeitsgedächtnisses\",\"explanation\":\"Das Arbeitsgedächtnis fasst etwa **vier Einheiten** und hält sie rund **20 Sekunden** – ohne Wiederholung gehen sie verloren. Das sind prüfungsrelevante Details.\",\"question_sources\":[3,6],\"question\":\"Wie viel fasst das Arbeitsgedächtnis, und wie lange bleibt der Inhalt ohne Wiederholung?\",\"model_answer\":\"Es fasst etwa vier Einheiten und hält sie rund 20 Sekunden. Ohne Wiederholung gehen die Informationen danach verloren.\",\"visual_type\":\"none\",\"visual_data\":{},\"keywords\":[\"vier Einheiten\",\"20 Sekunden\"],\"pretest_question\":\"Was glaubst du, wie viele Dinge du gleichzeitig im Kopf behalten kannst, ohne sie aufzuschreiben?\"},{\"concept\":\"Chunking und Übergang ins Langzeitgedächtnis\",\"explanation\":\"**Chunking** bedeutet, mehrere Informationen zu einer sinnvollen Einheit zusammenzufassen – das nutzt den begrenzten Platz im Arbeitsgedächtnis besser. Der Übergang ins Langzeitgedächtnis gelingt leichter, wenn neues Wissen mit vorhandenem verknüpft wird.\",\"question_sources\":[4,5],\"question\":\"Worin unterscheiden sich Chunking und das Verknüpfen mit Vorwissen als Strategien?\",\"model_answer\":\"Chunking nutzt den begrenzten Platz im Arbeitsgedächtnis besser. Das Verknüpfen mit Vorwissen erleichtert den Übergang ins Langzeitgedächtnis.\",\"visual_type\":\"none\",\"visual_data\":{},\"keywords\":[\"Chunking\"],\"pretest_question\":\"Hast du schon mal erlebt, dass du dir eine lange Zahl leichter merkst, wenn du sie in Gruppen aufteilst?\",\"why_sources\":[4],\"why_question\":\"Warum hilft Chunking dabei, mehr im Arbeitsgedächtnis zu behalten?\"}]}",
+   "block": {
+    "title": "Sensorisches Gedächtnis und Arbeitsgedächtnis",
+    "difficulty": "mittel",
+    "content": "Das sensorische Gedächtnis hält Sinneseindrücke nur einen sehr kurzen Moment. Nur was Aufmerksamkeit bekommt, gelangt ins Arbeitsgedächtnis. Das Arbeitsgedächtnis fasst etwa vier Einheiten und verliert sie ohne Wiederholung nach rund 20 Sekunden. Chunking – mehrere Informationen zu einer sinnvollen Einheit zusammenfassen – nutzt den begrenzten Platz besser. Der Übergang vom Arbeitsgedächtnis ins Langzeitgedächtnis gelingt leichter, wenn neues Wissen mit vorhandenem verknüpft wird. Kapazität (vier Einheiten), Dauer (20 Sekunden) und Chunking sind prüfungsrelevante Details.",
+    "woerter": 73
+   },
+   "data": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block erklärt, wie Informationen vom ersten Sinneseindruck bis ins Langzeitgedächtnis gelangen. Sensorisches Gedächtnis, **Arbeitsgedächtnis** und der Übergang ins Langzeitgedächtnis hängen dabei als Stufen zusammen.",
+      "question": "Worum geht es in diesem Block?",
+      "model_answer": "Der Block beschreibt, wie Sinneseindrücke zuerst kurz gespeichert, dann ins Arbeitsgedächtnis weitergeleitet und schließlich ins Langzeitgedächtnis überführt werden.",
+      "visual_type": "process",
+      "visual_data": {
+       "steps": [
+        "Sinneseindruck → sensorisches Gedächtnis",
+        "Aufmerksamkeit → Arbeitsgedächtnis",
+        "Verknüpfung → Langzeitgedächtnis"
+       ]
+      },
+      "keywords": [
+       "Arbeitsgedächtnis"
+      ]
+     },
+     {
+      "concept": "Sensorisches Gedächtnis",
+      "explanation": "Das **sensorische Gedächtnis** hält Sinneseindrücke nur einen sehr kurzen Moment. Nur was Aufmerksamkeit bekommt, kommt weiter ins Arbeitsgedächtnis.",
+      "question": "Was entscheidet darüber, ob ein Sinneseindruck ins Arbeitsgedächtnis gelangt?",
+      "model_answer": "Nur Eindrücke, die Aufmerksamkeit bekommen, gelangen weiter. Alles andere verschwindet sofort wieder.",
+      "visual_type": "none",
+      "visual_data": {},
+      "keywords": [
+       "sensorisches Gedächtnis"
+      ],
+      "pretest_question": "Stell dir vor, du sitzt in einem Café – wie viele der Geräusche um dich herum nimmst du wirklich bewusst wahr?"
+     },
+     {
+      "concept": "Kapazität und Dauer des Arbeitsgedächtnisses",
+      "explanation": "Das Arbeitsgedächtnis fasst etwa **vier Einheiten** und hält sie rund **20 Sekunden** – ohne Wiederholung gehen sie verloren. Das sind prüfungsrelevante Details.",
+      "question": "Wie viel fasst das Arbeitsgedächtnis, und wie lange bleibt der Inhalt ohne Wiederholung?",
+      "model_answer": "Es fasst etwa vier Einheiten und hält sie rund 20 Sekunden. Ohne Wiederholung gehen die Informationen danach verloren.",
+      "visual_type": "none",
+      "visual_data": {},
+      "keywords": [
+       "vier Einheiten",
+       "20 Sekunden"
+      ],
+      "pretest_question": "Was glaubst du, wie viele Dinge du gleichzeitig im Kopf behalten kannst, ohne sie aufzuschreiben?"
+     },
+     {
+      "concept": "Chunking und Übergang ins Langzeitgedächtnis",
+      "explanation": "**Chunking** bedeutet, mehrere Informationen zu einer sinnvollen Einheit zusammenzufassen – das nutzt den begrenzten Platz im Arbeitsgedächtnis besser. Der Übergang ins Langzeitgedächtnis gelingt leichter, wenn neues Wissen mit vorhandenem verknüpft wird.",
+      "question": "Worin unterscheiden sich Chunking und das Verknüpfen mit Vorwissen als Strategien?",
+      "model_answer": "Chunking nutzt den begrenzten Platz im Arbeitsgedächtnis besser. Das Verknüpfen mit Vorwissen erleichtert den Übergang ins Langzeitgedächtnis.",
+      "visual_type": "none",
+      "visual_data": {},
+      "keywords": [
+       "Chunking"
+      ],
+      "pretest_question": "Hast du schon mal erlebt, dass du dir eine lange Zahl leichter merkst, wenn du sie in Gruppen aufteilst?",
+      "why_question": "Warum hilft Chunking dabei, mehr im Arbeitsgedächtnis zu behalten?"
+     }
+    ]
+   },
+   "log": {
+    "questions_replaced": 0,
+    "why_dropped": 0
+   }
+  },
+  {
+   "kind": "karten",
+   "text": "gesetz",
+   "source": "kurz",
+   "pick": "erster",
+   "called": true,
+   "ms": 12280,
+   "input": 4772,
+   "output": 739,
+   "cost": 0.025401,
+   "stop": "end_turn",
+   "rohtext": "{\"cards\":[{\"concept\":\"Überblick\",\"explanation\":\"Dieser Block erklärt, welche vier Organe an der Bundesgesetzgebung beteiligt sind und wie Bundestag und Bundesrat zusammengesetzt sind. Bundestag und Bundesrat stehen dabei im Mittelpunkt.\",\"question_sources\":[],\"question\":\"Worum geht es in diesem Block?\",\"model_answer\":\"Der Block erklärt die vier Verfassungsorgane der Bundesgesetzgebung und wie Bundestag und Bundesrat aufgebaut sind.\",\"visual_type\":\"list\",\"visual_data\":{\"title\":\"Vier Organe der Bundesgesetzgebung\",\"items\":[\"Bundestag\",\"Bundesrat\",\"Bundesregierung\",\"Bundespräsident\"]},\"keywords\":[\"Bundesgesetzgebung\"]},{\"concept\":\"Bundestag\",\"explanation\":\"Der **Bundestag** ist das direkt gewählte Parlament auf Bundesebene. Er hat 630 **Abgeordnete** und wird alle vier Jahre neu gewählt.\",\"question_sources\":[2],\"question\":\"Wie ist der Bundestag zusammengesetzt, und wie oft wird er erneuert?\",\"model_answer\":\"Der Bundestag hat 630 Abgeordnete und wird alle vier Jahre gewählt.\",\"visual_type\":\"none\",\"visual_data\":{},\"keywords\":[\"Bundestag\",\"Abgeordnete\"],\"pretest_question\":\"Weißt du ungefähr, wie viele Leute im deutschen Parlament sitzen?\"},{\"concept\":\"Bundesrat\",\"explanation\":\"Der **Bundesrat** vertritt die Länder auf Bundesebene – er besteht aus Mitgliedern der **Landesregierungen**. Jedes Land hat zwischen drei und sechs **Stimmen**, abhängig von seiner Einwohnerzahl, und muss alle einheitlich abgeben.\",\"question_sources\":[3,4],\"question\":\"Worin unterscheidet sich die Stimmenzahl der Länder im Bundesrat, und was gilt für die Abgabe der Stimmen?\",\"model_answer\":\"Die Stimmenzahl richtet sich nach der Einwohnerzahl: mindestens drei, höchstens sechs. Alle Stimmen eines Landes müssen einheitlich abgegeben werden.\",\"visual_type\":\"spectrum\",\"visual_data\":{\"left_label\":\"Wenige Einwohner\",\"right_label\":\"Viele Einwohner\",\"description\":\"Stimmenzahl eines Landes im Bundesrat\",\"markers\":[{\"label\":\"3 Stimmen (Minimum)\",\"position\":0},{\"label\":\"6 Stimmen (Maximum)\",\"position\":100}]},\"keywords\":[\"Bundesrat\",\"Landesregierungen\",\"Stimmen\"],\"pretest_question\":\"Glaubst du, dass alle Bundesländer im Bundesrat gleich viele Stimmen haben?\",\"why_sources\":[4],\"why_question\":\"Warum haben nicht alle Länder dieselbe Stimmenzahl im Bundesrat?\"}]}",
+   "block": {
+    "title": "Die vier Verfassungsorgane und ihre Rollen",
+    "difficulty": "leicht",
+    "content": "An der Bundesgesetzgebung sind Bundestag, Bundesrat, Bundesregierung und Bundespräsident beteiligt. Der Bundestag hat 630 Abgeordnete und wird alle vier Jahre gewählt. Der Bundesrat besteht aus Mitgliedern der Landesregierungen und hat 69 Stimmen, die jedes Land nur einheitlich abgeben darf. Die Stimmenzahl pro Land richtet sich nach der Einwohnerzahl: mindestens drei, höchstens sechs Stimmen.",
+    "woerter": 53
+   },
+   "data": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block erklärt, welche vier Organe an der Bundesgesetzgebung beteiligt sind und wie Bundestag und Bundesrat zusammengesetzt sind. Bundestag und Bundesrat stehen dabei im Mittelpunkt.",
+      "question": "Worum geht es in diesem Block?",
+      "model_answer": "Der Block erklärt die vier Verfassungsorgane der Bundesgesetzgebung und wie Bundestag und Bundesrat aufgebaut sind.",
+      "visual_type": "list",
+      "visual_data": {
+       "title": "Vier Organe der Bundesgesetzgebung",
+       "items": [
+        "Bundestag",
+        "Bundesrat",
+        "Bundesregierung",
+        "Bundespräsident"
+       ]
+      },
+      "keywords": [
+       "Bundesgesetzgebung"
+      ]
+     },
+     {
+      "concept": "Bundestag",
+      "explanation": "Der **Bundestag** ist das direkt gewählte Parlament auf Bundesebene. Er hat 630 **Abgeordnete** und wird alle vier Jahre neu gewählt.",
+      "question": "Wie ist der Bundestag zusammengesetzt, und wie oft wird er erneuert?",
+      "model_answer": "Der Bundestag hat 630 Abgeordnete und wird alle vier Jahre gewählt.",
+      "visual_type": "none",
+      "visual_data": {},
+      "keywords": [
+       "Bundestag",
+       "Abgeordnete"
+      ],
+      "pretest_question": "Weißt du ungefähr, wie viele Leute im deutschen Parlament sitzen?"
+     },
+     {
+      "concept": "Bundesrat",
+      "explanation": "Der **Bundesrat** vertritt die Länder auf Bundesebene – er besteht aus Mitgliedern der **Landesregierungen**. Jedes Land hat zwischen drei und sechs **Stimmen**, abhängig von seiner Einwohnerzahl, und muss alle einheitlich abgeben.",
+      "question": "Worin unterscheidet sich die Stimmenzahl der Länder im Bundesrat, und was gilt für die Abgabe der Stimmen?",
+      "model_answer": "Die Stimmenzahl richtet sich nach der Einwohnerzahl: mindestens drei, höchstens sechs. Alle Stimmen eines Landes müssen einheitlich abgegeben werden.",
+      "visual_type": "spectrum",
+      "visual_data": {
+       "left_label": "Wenige Einwohner",
+       "right_label": "Viele Einwohner",
+       "description": "Stimmenzahl eines Landes im Bundesrat",
+       "markers": [
+        {
+         "label": "3 Stimmen (Minimum)",
+         "position": 0
+        },
+        {
+         "label": "6 Stimmen (Maximum)",
+         "position": 100
+        }
+       ]
+      },
+      "keywords": [
+       "Bundesrat",
+       "Landesregierungen",
+       "Stimmen"
+      ],
+      "pretest_question": "Glaubst du, dass alle Bundesländer im Bundesrat gleich viele Stimmen haben?",
+      "why_question": "Warum haben nicht alle Länder dieselbe Stimmenzahl im Bundesrat?"
+     }
+    ]
+   },
+   "log": {
+    "questions_replaced": 0,
+    "why_dropped": 0
+   }
+  },
+  {
+   "kind": "karten",
+   "text": "gesetz",
+   "source": "kurz",
+   "pick": "laengster-uebriger",
+   "called": true,
+   "ms": 22618,
+   "input": 4933,
+   "output": 1516,
+   "cost": 0.037539,
+   "stop": "end_turn",
+   "rohtext": "{\"cards\":[{\"concept\":\"Überblick\",\"explanation\":\"Dieser Block zeigt, wer im deutschen Gesetzgebungsprozess einen Entwurf einbringen darf und wie er im Bundestag durch drei Lesungen läuft. Am Ende entscheidet die Schlussabstimmung – je nach Gesetz mit unterschiedlichen Mehrheiten.\",\"question_sources\":[],\"question\":\"Worum geht es in diesem Block?\",\"model_answer\":\"Der Block erklärt, wer Gesetzentwürfe einbringen darf und wie die drei Lesungen im Bundestag ablaufen, bis zur Schlussabstimmung.\",\"visual_type\":\"none\",\"keywords\":[]},{\"concept\":\"Wer bringt einen Entwurf ein?\",\"explanation\":\"Einen Gesetzentwurf können die **Bundesregierung**, der **Bundesrat** oder Abgeordnete des Bundestages einbringen. Abgeordnete brauchen dafür eine Fraktion oder fünf Prozent aller Mitglieder. Die meisten Entwürfe kommen von der Bundesregierung.\",\"question_sources\":[1,2],\"question\":\"Worin unterscheiden sich die Anforderungen für Abgeordnete beim Einbringen eines Entwurfs von denen der Bundesregierung?\",\"model_answer\":\"Die Bundesregierung kann direkt einbringen. Abgeordnete brauchen dagegen eine Fraktion oder mindestens fünf Prozent aller Mitglieder.\",\"visual_type\":\"list\",\"visual_data\":{\"title\":\"Wer darf einbringen?\",\"items\":[\"Bundesregierung\",\"Bundesrat\",\"Fraktion oder 5 % der Abgeordneten\"]},\"keywords\":[\"Bundesregierung\",\"Bundesrat\"],\"pretest_question\":\"Stell dir vor, ein einzelner Abgeordneter hat eine Idee für ein Gesetz – was glaubst du, kann er das einfach so einbringen?\"},{\"concept\":\"Vom Referentenentwurf zum Regierungsentwurf\",\"explanation\":\"Regierungsentwürfe entstehen zuerst als **Referentenentwurf** im Ministerium. Danach beschließt das **Kabinett** daraus den Regierungsentwurf, der dann in den Bundestag eingebracht wird.\",\"question_sources\":[2],\"question\":\"Was passiert mit einem Referentenentwurf, bevor er in den Bundestag geht?\",\"model_answer\":\"Der Referentenentwurf entsteht im Ministerium, dann beschließt das Kabinett daraus den Regierungsentwurf.\",\"visual_type\":\"process\",\"visual_data\":{\"steps\":[\"Referentenentwurf im Ministerium\",\"Kabinett beschließt Regierungsentwurf\",\"Einbringung in den Bundestag\"]},\"keywords\":[\"Referentenentwurf\",\"Kabinett\"],\"pretest_question\":\"Was glaubst du, wie viele Stationen ein Gesetzentwurf der Regierung durchläuft, bevor er überhaupt den Bundestag erreicht?\"},{\"concept\":\"Die drei Lesungen im Bundestag\",\"explanation\":\"In der **ersten Lesung** werden Grundzüge besprochen und der Entwurf an Ausschüsse überwiesen. In der **zweiten** darf jeder Abgeordnete Änderungen beantragen. In der **dritten** nur noch Fraktionen oder fünf Prozent – und nur zu Stellen, die in der zweiten geändert wurden.\",\"question_sources\":[3,4],\"question\":\"Worin unterscheiden sich zweite und dritte Lesung beim Recht, Änderungen zu beantragen?\",\"model_answer\":\"In der zweiten Lesung darf jeder Abgeordnete Änderungen beantragen. In der dritten nur Fraktionen oder fünf Prozent, und nur zu Stellen, die zuvor geändert wurden.\",\"visual_type\":\"timeline\",\"visual_data\":{\"items\":[\"1. Lesung: Grundzüge, Überweisung an Ausschüsse\",\"2. Lesung: Jeder Abgeordnete kann Änderungen beantragen\",\"3. Lesung: Nur Fraktionen oder 5 %, nur geänderte Stellen\"]},\"keywords\":[\"erste Lesung\",\"zweite Lesung\",\"dritte Lesung\"],\"pretest_question\":\"Hast du schon mal erlebt, dass Regeln im Laufe eines Prozesses strenger werden – warum könnte das auch bei Gesetzesdebatten so sein?\"},{\"concept\":\"Schlussabstimmung und Mehrheiten\",\"explanation\":\"Am Ende der dritten Lesung steht die **Schlussabstimmung**. Ein einfaches Gesetz braucht die Mehrheit der abgegebenen Stimmen. Eine **Grundgesetzänderung** braucht zwei Drittel der Mitglieder des Bundestages.\",\"question_sources\":[5],\"question\":\"Welche unterschiedlichen Mehrheiten braucht es für ein einfaches Gesetz und für eine Grundgesetzänderung?\",\"model_answer\":\"Ein einfaches Gesetz braucht die Mehrheit der abgegebenen Stimmen. Eine Grundgesetzänderung braucht zwei Drittel der Mitglieder des Bundestages.\",\"visual_type\":\"comparison\",\"visual_data\":{\"left_label\":\"Einfaches Gesetz\",\"right_label\":\"Grundgesetzänderung\",\"steps\":[],\"description\":\"\",\"markers\":[]},\"keywords\":[\"Schlussabstimmung\",\"Grundgesetzänderung\"],\"pretest_question\":\"Was glaubst du, warum es für manche Gesetze strengere Mehrheiten braucht als für andere?\",\"why_sources\":[5],\"why_question\":\"Warum braucht eine Grundgesetzänderung eine höhere Mehrheit als ein einfaches Gesetz – steht dazu etwas im Block?\"}]}",
+   "block": {
+    "title": "Entwurf einbringen und die drei Lesungen",
+    "difficulty": "mittel",
+    "content": "Einen Gesetzentwurf können die Bundesregierung, der Bundesrat oder Abgeordnete des Bundestages einbringen – Abgeordnete brauchen dafür eine Fraktion oder fünf Prozent aller Mitglieder. Die meisten Entwürfe kommen von der Bundesregierung und starten als Referentenentwurf im Ministerium, bevor das Kabinett den Regierungsentwurf beschließt. Im Bundestag folgen drei Lesungen: Die erste behandelt Grundzüge und überweist den Entwurf an Ausschüsse. In der zweiten kann jeder Abgeordnete Änderungen beantragen, in der dritten nur noch Fraktionen oder fünf Prozent der Mitglieder – und nur zu Stellen, die in der zweiten Lesung geändert wurden. Die Schlussabstimmung am Ende der dritten Lesung erfordert bei einfachen Gesetzen die Mehrheit der abgegebenen Stimmen; eine Grundgesetzänderung braucht zwei Drittel der Mitglieder des Bundestages.",
+    "woerter": 113
+   },
+   "data": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block zeigt, wer im deutschen Gesetzgebungsprozess einen Entwurf einbringen darf und wie er im Bundestag durch drei Lesungen läuft. Am Ende entscheidet die Schlussabstimmung – je nach Gesetz mit unterschiedlichen Mehrheiten.",
+      "question": "Worum geht es in diesem Block?",
+      "model_answer": "Der Block erklärt, wer Gesetzentwürfe einbringen darf und wie die drei Lesungen im Bundestag ablaufen, bis zur Schlussabstimmung.",
+      "visual_type": "none",
+      "keywords": []
+     },
+     {
+      "concept": "Wer bringt einen Entwurf ein?",
+      "explanation": "Einen Gesetzentwurf können die **Bundesregierung**, der **Bundesrat** oder Abgeordnete des Bundestages einbringen. Abgeordnete brauchen dafür eine Fraktion oder fünf Prozent aller Mitglieder. Die meisten Entwürfe kommen von der Bundesregierung.",
+      "question": "Worin unterscheiden sich die Anforderungen für Abgeordnete beim Einbringen eines Entwurfs von denen der Bundesregierung?",
+      "model_answer": "Die Bundesregierung kann direkt einbringen. Abgeordnete brauchen dagegen eine Fraktion oder mindestens fünf Prozent aller Mitglieder.",
+      "visual_type": "list",
+      "visual_data": {
+       "title": "Wer darf einbringen?",
+       "items": [
+        "Bundesregierung",
+        "Bundesrat",
+        "Fraktion oder 5 % der Abgeordneten"
+       ]
+      },
+      "keywords": [
+       "Bundesregierung",
+       "Bundesrat"
+      ],
+      "pretest_question": "Stell dir vor, ein einzelner Abgeordneter hat eine Idee für ein Gesetz – was glaubst du, kann er das einfach so einbringen?"
+     },
+     {
+      "concept": "Vom Referentenentwurf zum Regierungsentwurf",
+      "explanation": "Regierungsentwürfe entstehen zuerst als **Referentenentwurf** im Ministerium. Danach beschließt das **Kabinett** daraus den Regierungsentwurf, der dann in den Bundestag eingebracht wird.",
+      "question": "Was passiert mit einem Referentenentwurf, bevor er in den Bundestag geht?",
+      "model_answer": "Der Referentenentwurf entsteht im Ministerium, dann beschließt das Kabinett daraus den Regierungsentwurf.",
+      "visual_type": "process",
+      "visual_data": {
+       "steps": [
+        "Referentenentwurf im Ministerium",
+        "Kabinett beschließt Regierungsentwurf",
+        "Einbringung in den Bundestag"
+       ]
+      },
+      "keywords": [
+       "Referentenentwurf",
+       "Kabinett"
+      ],
+      "pretest_question": "Was glaubst du, wie viele Stationen ein Gesetzentwurf der Regierung durchläuft, bevor er überhaupt den Bundestag erreicht?"
+     },
+     {
+      "concept": "Die drei Lesungen im Bundestag",
+      "explanation": "In der **ersten Lesung** werden Grundzüge besprochen und der Entwurf an Ausschüsse überwiesen. In der **zweiten** darf jeder Abgeordnete Änderungen beantragen. In der **dritten** nur noch Fraktionen oder fünf Prozent – und nur zu Stellen, die in der zweiten geändert wurden.",
+      "question": "Worin unterscheiden sich zweite und dritte Lesung beim Recht, Änderungen zu beantragen?",
+      "model_answer": "In der zweiten Lesung darf jeder Abgeordnete Änderungen beantragen. In der dritten nur Fraktionen oder fünf Prozent, und nur zu Stellen, die zuvor geändert wurden.",
+      "visual_type": "timeline",
+      "visual_data": {
+       "items": [
+        "1. Lesung: Grundzüge, Überweisung an Ausschüsse",
+        "2. Lesung: Jeder Abgeordnete kann Änderungen beantragen",
+        "3. Lesung: Nur Fraktionen oder 5 %, nur geänderte Stellen"
+       ]
+      },
+      "keywords": [
+       "erste Lesung",
+       "zweite Lesung",
+       "dritte Lesung"
+      ],
+      "pretest_question": "Hast du schon mal erlebt, dass Regeln im Laufe eines Prozesses strenger werden – warum könnte das auch bei Gesetzesdebatten so sein?"
+     }
+    ]
+   },
+   "log": {
+    "questions_replaced": 0,
+    "why_dropped": 0
+   }
+  },
+  {
+   "kind": "bewertung",
+   "text": "geschichte",
+   "i": 0,
+   "called": true,
+   "ms": 10755,
+   "input": 3705,
+   "output": 312,
+   "cost": 0.015795,
+   "stop": "end_turn",
+   "rohtext": "{\"status\":\"sicher\",\"goodPoints\":[\"Du hast nicht nur die Ereignisse aufgezählt, sondern auch die Verbindung zwischen Ursachen, Ideen und dem Ablauf der Revolution klar hergestellt.\",\"Du hast erklärt, warum der 3. Stand unzufrieden war – Steuerlast ohne politischen Einfluss – und das zeigt, dass du den Kern verstanden hast.\"],\"uncertainPoints\":[],\"misconceptions\":[],\"summaryText\":\"Du hast den gesamten Block in eigenen Worten durchdacht und die wichtigsten Zusammenhänge selbst herausgearbeitet – das zeigt echtes Verständnis, nicht nur Wiederholen.\",\"sampleAnswer\":\"Frankreich war ständisch geordnet, aber der 3. Stand trug die Steuerlast ohne politischen Einfluss – das war einer der Hauptgründe für die Revolution. 1789 erklärte er sich zur Nationalversammlung, die Bastille wurde gestürmt und die Menschenrechte verkündet. Nach einer kurzen konstitutionellen Monarchie wurde der König hingerichtet, die Terrorherrschaft folgte, bis Napoleon 1799 die Revolution mit einem Staatsstreich beendete.\"}",
+   "data": {
+    "status": "sicher",
+    "goodPoints": [
+     "Du hast nicht nur die Ereignisse aufgezählt, sondern auch die Verbindung zwischen Ursachen, Ideen und dem Ablauf der Revolution klar hergestellt.",
+     "Du hast erklärt, warum der 3. Stand unzufrieden war – Steuerlast ohne politischen Einfluss – und das zeigt, dass du den Kern verstanden hast."
+    ],
+    "uncertainPoints": [],
+    "misconceptions": [],
+    "summaryText": "Du hast den gesamten Block in eigenen Worten durchdacht und die wichtigsten Zusammenhänge selbst herausgearbeitet – das zeigt echtes Verständnis, nicht nur Wiederholen.",
+    "sampleAnswer": "Frankreich war ständisch geordnet, aber der 3. Stand trug die Steuerlast ohne politischen Einfluss – das war einer der Hauptgründe für die Revolution. 1789 erklärte er sich zur Nationalversammlung, die Bastille wurde gestürmt und die Menschenrechte verkündet. Nach einer kurzen konstitutionellen Monarchie wurde der König hingerichtet, die Terrorherrschaft folgte, bis Napoleon 1799 die Revolution mit einem Staatsstreich beendete."
+   },
+   "log": null
+  },
+  {
+   "kind": "bewertung",
+   "text": "geschichte",
+   "i": 1,
+   "called": true,
+   "ms": 12482,
+   "input": 3511,
+   "output": 627,
+   "cost": 0.019938,
+   "stop": "end_turn",
+   "rohtext": "{\"status\":\"grosse_luecken\",\"goodPoints\":[\"Du hast erkannt, dass der 14. Juli 1789 ein zentrales Datum der Revolution ist.\"],\"uncertainPoints\":[\"Der Unterschied zwischen den drei Ständen – wer was war und wer die Steuerlast trug – fehlt noch vollständig.\",\"Die wichtigsten Ereignisse nach dem Sturm auf die Bastille – Nationalversammlung, Republik, Hinrichtung des Königs – fehlen noch.\"],\"misconceptions\":[\"Du hast angenommen, der Adel habe die Steuern getragen und wenig Einfluss gehabt. Tatsächlich war es umgekehrt: Der 3. Stand – Bürger, Bauern und Handwerker – trug die Steuerlast, hatte aber kaum politischen Einfluss.\",\"Du hast angenommen, der 3. Stand habe aus Priestern bestanden und am meisten Macht gehabt. Tatsächlich war der Klerus der 1. Stand – der 3. Stand umfasste die einfache Bevölkerung und hatte die wenigste Macht.\",\"Du hast angenommen, Napoleon habe die Bastille gestürmt. Das war die Pariser Bevölkerung – Napoleon beendete die Revolution erst 1799 mit einem Staatsstreich.\",\"Du hast angenommen, Robespierre sei der König gewesen, der am Ende floh. Robespierre war kein König, sondern der Anführer der Terrorherrschaft von 1793 bis 1794 – der König, der floh, war Ludwig XVI.\"],\"summaryText\":\"Du hast dir den Stoff vorgenommen und einen Versuch gemacht, das zeigt, dass du drangeblieben bist. Die Kernaussagen haben sich noch vermischt – das ist der Moment, wo ein zweiter Durchgang am meisten bringt.\",\"sampleAnswer\":\"Frankreich war in drei Stände geteilt: Klerus, Adel und der 3. Stand, also Bürger, Bauern und Handwerker. Der 3. Stand trug die Steuerlast, hatte aber kaum politischen Einfluss – das war einer der Hauptgründe für die Revolution. Die Pariser Bevölkerung stürmte am 14. Juli 1789 die Bastille, später wurde die Republik ausgerufen, Ludwig XVI. hingerichtet und die Revolution endete 1799 mit Napoleons Staatsstreich.\"}",
+   "data": {
+    "status": "grosse_luecken",
+    "goodPoints": [
+     "Du hast erkannt, dass der 14. Juli 1789 ein zentrales Datum der Revolution ist."
+    ],
+    "uncertainPoints": [
+     "Der Unterschied zwischen den drei Ständen – wer was war und wer die Steuerlast trug – fehlt noch vollständig.",
+     "Die wichtigsten Ereignisse nach dem Sturm auf die Bastille – Nationalversammlung, Republik, Hinrichtung des Königs – fehlen noch."
+    ],
+    "misconceptions": [
+     "Du hast angenommen, der Adel habe die Steuern getragen und wenig Einfluss gehabt. Tatsächlich war es umgekehrt: Der 3. Stand – Bürger, Bauern und Handwerker – trug die Steuerlast, hatte aber kaum politischen Einfluss.",
+     "Du hast angenommen, der 3. Stand habe aus Priestern bestanden und am meisten Macht gehabt. Tatsächlich war der Klerus der 1. Stand – der 3. Stand umfasste die einfache Bevölkerung und hatte die wenigste Macht."
+    ],
+    "summaryText": "Du hast dir den Stoff vorgenommen und einen Versuch gemacht, das zeigt, dass du drangeblieben bist. Die Kernaussagen haben sich noch vermischt – das ist der Moment, wo ein zweiter Durchgang am meisten bringt.",
+    "sampleAnswer": "Frankreich war in drei Stände geteilt: Klerus, Adel und der 3. Stand, also Bürger, Bauern und Handwerker. Der 3. Stand trug die Steuerlast, hatte aber kaum politischen Einfluss – das war einer der Hauptgründe für die Revolution. Die Pariser Bevölkerung stürmte am 14. Juli 1789 die Bastille, später wurde die Republik ausgerufen, Ludwig XVI. hingerichtet und die Revolution endete 1799 mit Napoleons Staatsstreich."
+   },
+   "log": null
+  },
+  {
+   "kind": "bewertung",
+   "text": "gedaechtnis",
+   "i": 2,
+   "called": true,
+   "ms": 6451,
+   "input": 3672,
+   "output": 306,
+   "cost": 0.015606,
+   "stop": "end_turn",
+   "rohtext": "{\"status\":\"sicher\",\"goodPoints\":[\"Du hast nicht nur Begriffe aufgezählt, sondern ihren Zusammenhang erklärt – zum Beispiel, warum Ablenkungen das Arbeitsgedächtnis belasten.\",\"Du hast Chunking und Interferenz direkt in eigenen Worten definiert, nicht nur als Begriff fallen lassen.\"],\"uncertainPoints\":[],\"misconceptions\":[],\"summaryText\":\"Du hast den gesamten Block durchdacht und in eigenen Worten strukturiert wiedergegeben – das zeigt echtes Verständnis, nicht nur Wiederholen.\",\"sampleAnswer\":\"Das Gedächtnis läuft in drei Schritten ab: Enkodierung, Speicherung und Abruf. Das Arbeitsgedächtnis ist dabei der Engpass – es fasst nur etwa vier Einheiten und verliert sie ohne Wiederholung nach rund 20 Sekunden. Weil Aufmerksamkeit selektiv ist und Ablenkungen Platz belegen, lassen sich zwei anspruchsvolle Aufgaben kaum gleichzeitig erledigen – und aktives Abrufen festigt Gelerntes stärker als nochmaliges Lesen.\"}",
+   "data": {
+    "status": "sicher",
+    "goodPoints": [
+     "Du hast nicht nur Begriffe aufgezählt, sondern ihren Zusammenhang erklärt – zum Beispiel, warum Ablenkungen das Arbeitsgedächtnis belasten.",
+     "Du hast Chunking und Interferenz direkt in eigenen Worten definiert, nicht nur als Begriff fallen lassen."
+    ],
+    "uncertainPoints": [],
+    "misconceptions": [],
+    "summaryText": "Du hast den gesamten Block durchdacht und in eigenen Worten strukturiert wiedergegeben – das zeigt echtes Verständnis, nicht nur Wiederholen.",
+    "sampleAnswer": "Das Gedächtnis läuft in drei Schritten ab: Enkodierung, Speicherung und Abruf. Das Arbeitsgedächtnis ist dabei der Engpass – es fasst nur etwa vier Einheiten und verliert sie ohne Wiederholung nach rund 20 Sekunden. Weil Aufmerksamkeit selektiv ist und Ablenkungen Platz belegen, lassen sich zwei anspruchsvolle Aufgaben kaum gleichzeitig erledigen – und aktives Abrufen festigt Gelerntes stärker als nochmaliges Lesen."
+   },
+   "log": null
+  },
+  {
+   "kind": "bewertung",
+   "text": "gedaechtnis",
+   "i": 3,
+   "called": true,
+   "ms": 10465,
+   "input": 3498,
+   "output": 556,
+   "cost": 0.018834,
+   "stop": "end_turn",
+   "rohtext": "{\"status\":\"grosse_luecken\",\"goodPoints\":[],\"uncertainPoints\":[\"Der Unterschied zwischen sensorischem Gedächtnis, Arbeitsgedächtnis und Langzeitgedächtnis fehlt noch – also wie Informationen von einer Stufe zur nächsten gelangen.\",\"Die Rolle von Aufmerksamkeit fehlt noch: Nur was Aufmerksamkeit bekommt, gelangt ins Arbeitsgedächtnis.\"],\"misconceptions\":[\"Du hast angenommen, das Arbeitsgedächtnis könne unbegrenzt viel halten und behalte alles ohne Wiederholung. Tatsächlich fasst es etwa vier Einheiten, und ohne Wiederholung gehen sie nach rund 20 Sekunden verloren.\",\"Du hast angenommen, Chunking bedeute, Informationen in möglichst viele Einzelteile zu zerlegen. Tatsächlich ist es das Gegenteil: Mehrere Informationen werden zu einer sinnvollen Einheit zusammengefasst, damit der begrenzte Platz besser genutzt wird. Außerdem hast du angenommen, nochmaliges Lesen bringe mehr als aktives Abrufen – laut Block ist es umgekehrt.\"],\"summaryText\":\"Du hast dir etwas überlegt und es in eigene Worte gefasst – das ist der richtige Ansatz. Einige zentrale Punkte aus dem Block stehen aber noch quer zu dem, was der Block sagt, daher lohnt sich ein neuer Durchgang.\",\"sampleAnswer\":\"Das Gedächtnis arbeitet in drei Schritten: Enkodierung, Speicherung und Abruf. Das Arbeitsgedächtnis kann nur etwa vier Einheiten gleichzeitig halten, und ohne Wiederholung sind sie nach rund 20 Sekunden weg – Chunking hilft, indem man mehrere Infos zu einer Einheit zusammenfasst. Zwei anspruchsvolle Aufgaben gleichzeitig funktionieren kaum, weil jeder Wechsel zwischen ihnen Zeit kostet und Ablenkungen den knappen Platz im Arbeitsgedächtnis belegen.\"}",
+   "data": {
+    "status": "grosse_luecken",
+    "goodPoints": [],
+    "uncertainPoints": [
+     "Der Unterschied zwischen sensorischem Gedächtnis, Arbeitsgedächtnis und Langzeitgedächtnis fehlt noch – also wie Informationen von einer Stufe zur nächsten gelangen.",
+     "Die Rolle von Aufmerksamkeit fehlt noch: Nur was Aufmerksamkeit bekommt, gelangt ins Arbeitsgedächtnis."
+    ],
+    "misconceptions": [
+     "Du hast angenommen, das Arbeitsgedächtnis könne unbegrenzt viel halten und behalte alles ohne Wiederholung. Tatsächlich fasst es etwa vier Einheiten, und ohne Wiederholung gehen sie nach rund 20 Sekunden verloren.",
+     "Du hast angenommen, Chunking bedeute, Informationen in möglichst viele Einzelteile zu zerlegen. Tatsächlich ist es das Gegenteil: Mehrere Informationen werden zu einer sinnvollen Einheit zusammengefasst, damit der begrenzte Platz besser genutzt wird. Außerdem hast du angenommen, nochmaliges Lesen bringe mehr als aktives Abrufen – laut Block ist es umgekehrt."
+    ],
+    "summaryText": "Du hast dir etwas überlegt und es in eigene Worte gefasst – das ist der richtige Ansatz. Einige zentrale Punkte aus dem Block stehen aber noch quer zu dem, was der Block sagt, daher lohnt sich ein neuer Durchgang.",
+    "sampleAnswer": "Das Gedächtnis arbeitet in drei Schritten: Enkodierung, Speicherung und Abruf. Das Arbeitsgedächtnis kann nur etwa vier Einheiten gleichzeitig halten, und ohne Wiederholung sind sie nach rund 20 Sekunden weg – Chunking hilft, indem man mehrere Infos zu einer Einheit zusammenfasst. Zwei anspruchsvolle Aufgaben gleichzeitig funktionieren kaum, weil jeder Wechsel zwischen ihnen Zeit kostet und Ablenkungen den knappen Platz im Arbeitsgedächtnis belegen."
+   },
+   "log": null
+  }
+ ],
+ "cost": 0.38219400000000003,
+ "aborted": null,
+ "gezaehlt": {
+  "laeufe": [
+   {
+    "lauf": "Karten geschichte voll",
+    "karten": 4
+   },
+   {
+    "lauf": "Karten gedaechtnis voll",
+    "karten": 4
+   },
+   {
+    "lauf": "Karten geschichte voll",
+    "karten": 4
+   },
+   {
+    "lauf": "Karten geschichte kurz (laengster)",
+    "karten": 4
+   },
+   {
+    "lauf": "Karten gedaechtnis kurz (laengster)",
+    "karten": 4
+   },
+   {
+    "lauf": "Karten gesetz kurz (erster)",
+    "karten": 3
+   },
+   {
+    "lauf": "Karten gesetz kurz (laengster-uebriger)",
+    "karten": 4
+   }
+  ],
+  "M6": {
+   "mindestens": 3,
+   "tokens": 1526,
+   "prozent": 35.2
+  },
+  "ersatzfragen": 0,
+  "ersatzfragenUeberblick": 0,
+  "warumGestrichen": 2
+ }
+}
