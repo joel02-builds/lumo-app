@@ -57,7 +57,7 @@ Der Auftrag verlangt: Ist die Vermutung falsch, das sagen und **vor dem Bauen** 
 | 4 Messung | **nicht gelaufen, 0 $ ausgegeben.** K4 setzt Teil 2 voraus |
 | Freigabe aus Prompt 50 | Entwurf-PR auf Basis von #141. Echte KI nur für Teil 4, höchstens 10 Aufrufe und 0,45 $, unbenutzt. Kein Merge, kein Deploy, keine Live-Seite |
 
-**Nächster Schritt:** auf die Antwort des Eigentümers warten. Vorschlag: zuerst Schritt A (Fragearten nach dem Text, Belegstelle je Frage, Kartenzahl nach dem Stoff, Teil 3), dann mit denselben drei Texten messen. Schritt B (Originalabsätze) danach als eigener Schritt.
+**Nächster Schritt:** auf die Antwort des Eigentümers warten. Vorschlag: zuerst Schritt A (Fragearten nach dem Text, Belegstelle je Frage, Kartenzahl nach dem Stoff, Teil 3), dann messen: 3 Analysen, 4 Kartenläufe mit dem vollen Text, 3 mit der Kurzfassung aus den Analysen. Schritt B (Originalabsätze) danach als eigener Schritt.
 
 ## Phase 8: Ergebnis
 
