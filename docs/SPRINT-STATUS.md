@@ -20,7 +20,7 @@ Auftrag: Prompt 48 vom 2026-12-23 (Phasen 0 bis 6), Prompt 49 vom 2026-12-24 (Ph
 | 6 Gegenprüfung | `fix/gegenpruefung` | PR 5 | gemergt am 27.12.2026 (#139) |
 | 7 Zweite Gegenprüfung, dazu Vorlesen und „Serverdaten löschen“ | `fix/gegenpruefung-2` | PR 6 | gemergt am 27.12.2026 (#140) |
 | 8 Inhalte der Lernkarten | `fix/lernkarten-inhalte` | `main` (`76bab4a`) | **Entwurf, nicht mergen.** Gebaut und gemessen, Kriterium I2 verfehlt (`docs/MESSUNG-2026-12-27.md`) |
-| 9 Quelle der Lernkarten (Prompt 50) | `fix/lernkarten-quelle` | PR 8 (#141) | **Entwurf, nicht mergen.** Teil 1 geklärt, unlesbare Antwort behoben. Teile 2 bis 4 nicht gebaut: Die Vermutung stützt sich nicht, der Eigentümer entscheidet zuerst über den Vorschlag |
+| 9 Quelle der Lernkarten (Prompt 50) | `fix/lernkarten-quelle` | PR 8 (#141) | **Entwurf (#142), nicht mergen.** Teil 1 geklärt, unlesbare Antwort behoben. Teile 2 bis 4 nicht gebaut: Die Vermutung stützt sich nicht, der Eigentümer entscheidet zuerst über den Vorschlag |
 
 **Stand 27.12.2026: #134 bis #140 sind in `main` (`76bab4a`), dieser Auftrag hat nichts deployt. Phase 8 steht als Entwurf.** Der Auftrag ist damit abgearbeitet. Was jetzt der Eigentümer entscheidet:
 
