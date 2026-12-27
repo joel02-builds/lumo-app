@@ -40,9 +40,16 @@ beforeEach(() => {
     readAsText(f) { f.text().then((t) => this.onload({ target: { result: t } })).catch(() => this.onerror?.()); }
   };
 });
-afterEach(() => { Object.assign(globalThis, saved); });
+afterEach(() => { unblockStorageWrites(); Object.assign(globalThis, saved); }); // nach einem Import lädt die App neu
 const fileOf = (obj) => new File([typeof obj === 'string' ? obj : JSON.stringify(obj)], 'b.json', { type: 'application/json' });
 const { importProject } = await import('../src/utils/projectExport.js');
+const { unblockStorageWrites } = await import('../src/utils/storage.js');
+/** Eingespielt ist genau der Stand aus der Datei, dazu nur die Zeit des Einspielens (deletions.js). */
+const importedProject = () => {
+  const { restoredAt, ...project } = JSON.parse(ls.getItem('lumo_project'));
+  assert.ok(Math.abs(Date.now() - restoredAt) < 60_000, 'Zeit des Einspielens');
+  return project;
+};
 
 describe('Backup-Import', () => {
   it('DE-01 v1 und v2 (echte Fixtures) werden vollständig importiert', async () => {
@@ -53,7 +60,7 @@ describe('Backup-Import', () => {
     assert.equal(v2._version, 2);
 
     assert.equal(await importProject(fileOf(v1)), true);
-    assert.deepEqual(JSON.parse(ls.getItem('lumo_project')), v1.project, 'Stand unverändert (auch Karten mit alter Zahl in difficulty)');
+    assert.deepEqual(importedProject(), v1.project, 'Stand unverändert (auch Karten mit alter Zahl in difficulty)');
     assert.deepEqual(JSON.parse(ls.getItem('lumo_streak')), v1.streak);
     assert.equal(ls.getItem('lumo_note_1_Zellmembran'), 'Merke: selektiv permeabel.');
     assert.equal(ls.getItem('lumo_note_3_Mitochondrien'), 'ATP-Synthese – nochmal ansehen.');
@@ -61,7 +68,7 @@ describe('Backup-Import', () => {
 
     ls.store.clear();
     assert.equal(await importProject(fileOf(v2)), true);
-    assert.deepEqual(JSON.parse(ls.getItem('lumo_project')), v2.projectData);
+    assert.deepEqual(importedProject(), v2.projectData);
     assert.deepEqual(JSON.parse(ls.getItem('lumo_streak')), v2.streak);
     assert.match(ls.getItem('lumo_import_pending'), /^\d+$/, 'v2 setzt wie v1 die Markierung „neuester Stand“');
     // beide Dateien stammen vom selben Stand: dasselbe Projekt kommt heraus
@@ -104,7 +111,7 @@ describe('Backup-Import', () => {
       notes: { lumo_cookie_consent: 'accepted', lumo_project: 'ÜBERSCHRIEBEN', lumo_streak: '{}', lumo_note_9_ok: 'bleibt', lumo_note_x: 5, '__proto__': 'x', 'lumo_notes': 'alt' },
     }));
     assert.equal(ls.getItem('lumo_cookie_consent'), null, 'Einwilligung kommt nie aus einer Datei');
-    assert.deepEqual(JSON.parse(ls.getItem('lumo_project')), v1.project, 'notes überschreibt das Projekt nicht');
+    assert.deepEqual(importedProject(), v1.project, 'notes überschreibt das Projekt nicht');
     assert.deepEqual(JSON.parse(ls.getItem('lumo_streak')), v1.streak);
     assert.equal(ls.getItem('lumo_note_9_ok'), 'bleibt');
     assert.equal(ls.getItem('lumo_note_x'), null, 'Wert ist kein Text');

@@ -1,0 +1,111 @@
+/**
+ * Löschmarkierungen: Bewusst Gelöschtes kommt nicht zurück
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Beim Abgleich zweier Stände (Gerät und Server, zwei Tabs, localStorage und IndexedDB) sah „hier gelöscht“ genauso
+ * aus wie „hier noch nicht bekannt“. Der Abgleich ergänzte das Fehlende, und das Gelöschte war wieder da.
+ *
+ * Jetzt merkt sich der Stand, was gelöscht wurde:
+ *   deletions:  { subjects: { <Fach-Nummer>: <Zeit> }, cards: { <Karten-Nummer>: <Zeit> } }   nur Nummern, keine Inhalte
+ *   restoredAt: Zeit des letzten eingespielten Backups. Ältere Markierungen gelten danach nicht mehr, sonst löschten sie
+ *               aus dem Backup gleich wieder etwas heraus.
+ * Vor jedem Abgleich werden die Markierungen beider Seiten vereinigt und auf BEIDE Seiten angewendet. Ein markiertes Fach
+ * nimmt seine Karten mit. Beide Felder fehlen, solange nichts gelöscht wurde: Alte Stände bleiben, wie sie sind.
+ *
+ * Ohne Importe, damit der Server die Datei mitbenutzen kann (wie cardLimits.js).
+ */
+/** Mehr merkt sich der Stand nicht; die ältesten Markierungen fallen weg. */
+export const MAX_MARKS = { subjects: 200, cards: 1000 };
+const KINDS = ['subjects', 'cards'];
+
+const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+const validTime = (t) => (Number.isFinite(t) && t > 0 ? t : 0);
+const marked = (marks, kind, id) => marks.deletions?.[kind]?.[id] > 0;
+
+/**
+ * Markierungen mehrerer Stände vereinigen (je Nummer die spätere Zeit). Kaputtes wird übergangen. Die Reihenfolge hängt nur
+ * vom Inhalt ab, damit zwei gleiche Stände auch gleich aussehen.
+ * @returns {{ deletions: object|null, restoredAt: number }}
+ */
+export function joinMarks(...states) {
+  const restoredAt = Math.max(0, ...states.map((s) => validTime(s?.restoredAt)));
+  const deletions = {};
+  for (const kind of KINDS) {
+    const times = new Map();
+    for (const s of states) {
+      const marks = s?.deletions?.[kind];
+      for (const [id, t] of isObject(marks) ? Object.entries(marks) : []) {
+        if (validTime(t) > Math.max(restoredAt, times.get(id) ?? 0)) times.set(id, t);
+      }
+    }
+    const newest = [...times].sort(([a, x], [b, y]) => y - x || (a < b ? -1 : 1)).slice(0, MAX_MARKS[kind]);
+    if (newest.length) deletions[kind] = Object.fromEntries(newest);
+  }
+  return { deletions: Object.keys(deletions).length ? deletions : null, restoredAt };
+}
+
+/** Der Arbeitsstand ohne Fach, wie nach dem Löschen des aktiven Fachs (DELETE_PROJECT). */
+const EMPTY_WORK = {
+  blocks: [], recommendedOrder: [], goalType: null, subjectColor: null, activeProjectId: null, examResult: null, examResultAskedAt: null,
+};
+
+/**
+ * Stand ohne alles, was die Markierungen als gelöscht nennen. Dasselbe Objekt, wenn sich nichts ändert.
+ * @param {object} emptyName  so heißt das leere Thema: im gespeicherten Stand `projectName`, im Reducer `topic`
+ */
+export function applyMarks(state, marks, emptyName = { projectName: '' }) {
+  if (!state) return state;
+  const changes = {};
+  const drop = (key, isGone) => {
+    if (Array.isArray(state[key]) && state[key].some(isGone)) changes[key] = state[key].filter((x) => !isGone(x));
+  };
+  drop('projects', (p) => marked(marks, 'subjects', p?.id));
+  // Alte App-Versionen vergeben Kartennummern wie „1-0“ mehrfach: Eine Karte, die erst nach dem Löschen entstand, ist eine andere.
+  const isNewer = (c) => Date.parse(c.createdAt) > marks.deletions.cards[c.id];
+  drop('flashcards', (c) => marked(marks, 'subjects', c?.projectId) || (marked(marks, 'cards', c?.id) && !isNewer(c)));
+  if (marked(marks, 'subjects', state.activeProjectId)) Object.assign(changes, EMPTY_WORK, emptyName);
+  if (JSON.stringify(state.deletions || null) !== JSON.stringify(marks.deletions)) changes.deletions = marks.deletions || undefined;
+  if ((state.restoredAt || 0) !== marks.restoredAt) changes.restoredAt = marks.restoredAt;
+  return Object.keys(changes).length ? { ...state, ...changes } : state;
+}
+
+/**
+ * Etwas als gelöscht merken. Schon markiert: unverändert, damit der Reducer zweimal laufen darf. Die Zeit liegt immer nach
+ * dem letzten eingespielten Backup, auch wenn die Uhr inzwischen zurückgestellt wurde.
+ * @returns {object|null} die neuen `deletions`
+ */
+export function addMark(state, kind, id) {
+  const marks = joinMarks(state);
+  if (id == null || id === '' || marked(marks, kind, id)) return marks.deletions;
+  const added = { [kind]: { [id]: Math.max(Date.now(), marks.restoredAt + 1) } };
+  return joinMarks(marks, { deletions: added }).deletions;
+}
+
+/** Hat `state` ein Backup eingespielt, von dem `other` noch nichts weiß? Dann ersetzt es den anderen Stand ganz. */
+export const isRestoredAfter = (state, other) => validTime(state?.restoredAt) > validTime(other?.restoredAt);
+
+/**
+ * Ein bewusst eingespieltes Backup. Es gilt als neuer als jede Markierung, die es bis jetzt gibt; Markierungen aus der Datei
+ * selbst zählen nicht (was sie nennen, steht ohnehin nicht darin).
+ */
+export function asRestored(project, previous) {
+  const { deletions, restoredAt } = joinMarks(previous);
+  const newest = Math.max(restoredAt, ...KINDS.flatMap((kind) => Object.values(deletions?.[kind] ?? {})));
+  return { ...project, deletions: undefined, restoredAt: Math.max(Date.now(), newest) };
+}
+
+/**
+ * Für den Server: Eine alte App-Version ersetzt den Stand bewusst (Backup, Löschen), kennt aber keine Markierungen.
+ * Was sie mitschickt, soll es geben – diese Markierungen verfallen, die übrigen bleiben.
+ */
+export function withoutPresent(marks, state) {
+  const idsOf = (list) => (Array.isArray(list) ? list.map((x) => String(x?.id)) : []);
+  const present = {
+    subjects: new Set([String(state?.activeProjectId), ...idsOf(state?.projects)]),
+    cards: new Set(idsOf(state?.flashcards)),
+  };
+  const deletions = {};
+  for (const kind of KINDS) {
+    deletions[kind] = Object.fromEntries(Object.entries(marks?.deletions?.[kind] ?? {}).filter(([id]) => !present[kind].has(id)));
+  }
+  return { ...marks, deletions };
+}

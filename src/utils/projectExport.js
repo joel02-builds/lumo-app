@@ -15,8 +15,10 @@
  * – Generierungsdatum
  */
 
-import { saveProjectAsync, IMPORT_PENDING_KEY } from './storage.js';
+import { blockStorageWrites, replaceProject, unblockStorageWrites, unsavedProject, IMPORT_PENDING_KEY } from './storage.js';
 import { parseBackup } from './backupFormat.js';
+import { asRestored } from './deletions.js';
+import { announceNewState } from './tabSync.js';
 import { plural, blocksOf } from './countTexts.js';
 // Gespeichert wird `status: 'completed'`; `completed`/`completionCount` und `topic` bleiben als alte Form gültig.
 const isDone = (b) => b?.status === 'completed' || Boolean(b?.completed) || (b?.completionCount || 0) > 0;
@@ -126,8 +128,9 @@ function _downloadText(text, fileName) {
 
 export function exportProject() {
   try {
-    const project = localStorage.getItem('lumo_project');
-    return downloadBackup(project ? JSON.parse(project) : null);
+    // Ist localStorage voll, steht dort noch ein älterer Stand
+    const project = unsavedProject() ?? JSON.parse(localStorage.getItem('lumo_project'));
+    return downloadBackup(project);
   } catch {
     return false;
   }
@@ -173,6 +176,10 @@ export function downloadBackup(project) {
   }
 }
 
+function readProject() {
+  try { return JSON.parse(localStorage.getItem('lumo_project')); } catch { return null; }
+}
+
 export function importProject(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -184,9 +191,12 @@ export function importProject(file) {
         // irgendetwas geschrieben wird (src/utils/backupFormat.js). Fehlertexte sind ruhig und deutsch.
         let backup;
         try { backup = parseBackup(data); } catch (err) { reject(err); return; }
-        localStorage.setItem('lumo_project', JSON.stringify(backup.project));
-        // Auch IndexedDB (primärer Speicher) – sonst lädt der nächste Start dort den alten Stand.
-        try { await saveProjectAsync(backup.project); } catch { /* IDB fehlt: Markierung unten reicht */ }
+        // Bis zum Neuladen schreibt die App nichts mehr: Sonst ersetzte z. B. eine späte KI-Antwort das Backup durch den
+        // Stand von vorher.
+        blockStorageWrites();
+        // In localStorage und IndexedDB (primärer Speicher). Was bis jetzt gelöscht wurde, gilt für das Backup nicht.
+        await replaceProject(asRestored(backup.project, unsavedProject() ?? readProject()));
+        announceNewState();
         // Als neuesten Stand markieren: Der Start übernimmt dann weder IDB- noch Server-Stand.
         localStorage.setItem(IMPORT_PENDING_KEY, String(Date.now()));
         if (backup.streak) {
@@ -198,6 +208,7 @@ export function importProject(file) {
         });
         resolve(true);
       } catch {
+        unblockStorageWrites();
         reject(new Error('Datei konnte nicht gelesen werden.'));
       }
     };

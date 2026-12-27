@@ -66,7 +66,7 @@ import {
   youtubeSearchSchema,
 } from './prompts.js';
 import { sanitizeClientError } from './clientError.js';
-import { lostProgress } from './progressGuard.js';
+import { cleanSync, planSave } from './progressGuard.js';
 import { classifyAiError, userMessageFor, FRIENDLY_ERROR, TIMEOUT_ERROR } from './aiErrors.js';
 import { cacheControlFor, REVALIDATE_CACHE } from './cachePolicy.js';
 import { createAiBudget, limitFromEnv, costUsd, estimateInputTokens, estimateTokensFromChars } from './aiBudget.js';
@@ -1147,13 +1147,15 @@ app.post('/api/youtube-videos', async (req, res) => {
  */
 app.get('/api/state', (req, res) => {
   try {
-    const state = loadUserState(req.userId);
+    const stored = loadUserState(req.userId);
+    const { _sync: sync, ...state } = stored ?? {};
     // S-07: Server-seitigen Zähler in den State einmischen (autoritativer Wert)
     const serverBlocksTotal = getBlocksAnalyzedTotal(req.userId);
-    const responseState = state
+    const responseState = stored
       ? { ...state, blocksAnalyzedTotal: serverBlocksTotal }
       : null;
-    res.json({ state: responseState }); // S-08: userId nie in API-Antworten exponieren
+    // sync: Nummer der Sicherung, von der dieser Stand stammt (syncController.js). Fehlt bei alten Ständen.
+    res.json({ state: responseState, sync }); // S-08: userId nie in API-Antworten exponieren
   } catch (err) {
     console.error('[State] Load-Fehler:', err.message);
     res.json({ state: null });
@@ -1219,7 +1221,7 @@ function hasDangerousKeys(obj) {
 
 /**
  * POST /api/state — Speichert den State für diesen User.
- * Body: { state: { ... } }
+ * Body: { state: { ... }, sync?: { by, seq } }   (sync: Nummer der Sicherung, fehlt bei alten App-Versionen)
  * Eigener Parser mit 1 MB Limit — State kann bis zu 1 MB groß sein
  * (viele Projekte, FSRS-Karten etc.). Globaler Parser überspringt diese Route.
  */
@@ -1258,12 +1260,13 @@ const saveStateRoute = ({ replace }) => (req, res) => {
     // Client darf ihn nicht überschreiben — das wäre das primäre Angriffsvektor.
     const { blocksAnalyzedTotal: _stripped, ...sanitizedState } = state;
 
-    // Nie mit weniger Fortschritt überschreiben (progressGuard.js) – außer beim absichtlichen Löschen.
-    if (!replace && lostProgress(loadUserState(req.userId), sanitizedState)) {
-      return res.status(409).json({ error: 'Auf dem Server liegt ein neuerer Lernstand.', code: 'less_progress' });
+    // Nie mit weniger Fortschritt oder einer überholten Sicherung überschreiben (progressGuard.js) – außer bei bewusstem Löschen.
+    const plan = planSave(loadUserState(req.userId), sanitizedState, { sync: cleanSync(req.body.sync), replace });
+    if (plan.reject) {
+      return res.status(409).json({ error: 'Auf dem Server liegt ein neuerer Lernstand.', code: plan.reject });
     }
 
-    const ok = saveUserState(req.userId, sanitizedState);
+    const ok = saveUserState(req.userId, plan.state);
     res.json({ ok }); // S-08: userId nie in API-Antworten exponieren
   } catch (err) {
     console.error('[State] Save-Fehler:', err.message);

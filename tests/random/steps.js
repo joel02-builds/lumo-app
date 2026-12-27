@@ -278,6 +278,8 @@ export function createUser(world, server) {
     async einstieg() { if (await settings() && await tap(/^Onboarding neu starten/)) await tap('Ja, zurücksetzen'); },
     async backup() {
       if (!await settings()) return;
+      if (world.localFailed) await wait(1000);
+      noteNew(); // auch Karten, die erst auf dem Weg hierher angekommen sind, stehen im Backup
       const before = world.downloads.length;
       if (await tap(/^Backup exportieren/) && world.downloads.length > before) u.backup = { text: world.downloads.at(-1), book: clone(u.book) };
       await tap('← Zurück');
@@ -288,12 +290,14 @@ export function createUser(world, server) {
       const field = s().fields().find((f) => f.type === 'file'); if (!field) return;
       const text = backupAs(form, u.backup.text); const old = u.book; const next = clone(u.backup.book);
       s().change(field, { files: [{ name: 'backup.json', text, size: text.length }] });
+      await wait(100);
+      if (!/Import erfolgreich/.test(s().text())) return; // voller Speicher: Die App sagt es und lässt alles, wie es war
       // Ab jetzt gilt das Backup. Was es nicht enthält, ist weg; Notizen kommen dazu, vorhandene bleiben.
       for (const [k, sub] of Object.entries({ ...u.planned, ...old.subjects })) next.subjects[k] ??= { ...sub, deleted: true };
       for (const [id, card] of Object.entries(old.cards)) next.cards[id] ??= { ...card, deleted: true };
       next.notes = form === 'neu' ? { ...old.notes, ...next.notes } : { ...old.notes };
       if (form === 'alt') for (const sub of Object.values(next.subjects)) sub.unknown = true; // Termine je Fach kennt es nicht
-      next.oldNotes = old.oldNotes; next.seen = newBook().seen; u.book = next; u.planned = next.subjects; page().round = null;
+      next.oldNotes = old.oldNotes; next.seen = newBook().seen; u.book = next; u.planned = { ...next.subjects }; page().round = null;
       await wait(2500);
     },
     async warten({ ms }) { u.taps += 1; await wait(ms); },
