@@ -1,0 +1,1869 @@
+{
+ "stand": "2026-12-27T16:47:17.216Z",
+ "modell": "claude-sonnet-4-6",
+ "results": [
+  {
+   "kind": "karten",
+   "block": "gedaechtnis",
+   "variant": "alt",
+   "ms": 36163,
+   "input": 3957,
+   "output": 1088,
+   "cost": 0.028191,
+   "topic": [],
+   "guard": null,
+   "raw": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block zeigt wie Gedächtnis und Aufmerksamkeit zusammenarbeiten – vom ersten Sinneseindruck bis zum Abruf aus dem Langzeitgedächtnis. Das ist die Grundlage dafür zu verstehen, warum manche Dinge hängen bleiben und andere sofort wieder weg sind.",
+      "question": "Welcher der drei Schritte – Enkodierung, Speicherung oder Abruf – macht deiner Einschätzung nach am meisten Probleme beim Lernen, und warum?",
+      "visual_type": "none",
+      "keywords": []
+     },
+     {
+      "concept": "Die drei Schritte des Gedächtnisses",
+      "explanation": "Gedächtnis funktioniert in drei Schritten: **Enkodierung** (Aufnahme), **Speicherung** (Behalten) und **Abruf** (Hervorholen). Das Wichtige ist: alle drei können scheitern – nicht nur das Behalten. Wenn du dich an etwas nicht erinnerst, liegt es oft am Abrufen, nicht daran dass die Information weg ist.",
+      "question": "Warum ist der Unterschied zwischen einem Speicher- und einem Abrufproblem im Alltag wichtig?",
+      "visual_type": "process",
+      "visual_data": {
+       "steps": [
+        "Enkodierung – Information wird aufgenommen",
+        "Speicherung – Information wird behalten",
+        "Abruf – Information wird hervorgeholt"
+       ]
+      },
+      "keywords": [
+       "Enkodierung",
+       "Speicherung",
+       "Abruf"
+      ],
+      "pretest_question": "Was glaubst du passiert mit einer Information, wenn du sie vergessen hast – ist sie wirklich weg?"
+     },
+     {
+      "concept": "Arbeitsgedächtnis und Chunking",
+      "explanation": "Das **Arbeitsgedächtnis** ist dein aktiver Denkraum – aber er fasst nur etwa vier Einheiten, und nach 20 Sekunden ohne Wiederholung sind sie weg. **Chunking** bedeutet mehrere Einzelinfos zu einer sinnvollen Einheit zusammenzufassen – so passt mehr rein. Stell dir vor du merkst dir nicht 0-7-1-5-3-2-8 als sieben Zahlen, sondern als eine Telefonnummer.",
+      "question": "Warum hilft Chunking dem Arbeitsgedächtnis – was ändert sich dabei eigentlich?",
+      "visual_type": "analogy",
+      "visual_data": {
+       "concept_label": "Arbeitsgedächtnis",
+       "analogy_label": "Schreibtisch",
+       "concept_description": "Hält ~4 Einheiten, verliert sie nach 20 Sek. ohne Wiederholung",
+       "analogy_description": "Begrenzte Fläche – zu viele lose Zettel, und alles fällt runter"
+      },
+      "keywords": [
+       "Arbeitsgedächtnis",
+       "Chunking"
+      ],
+      "pretest_question": "Stell dir vor du sollst dir sieben zufällige Zahlen merken – was machst du instinktiv?",
+      "why_question": "Warum hilft es dem Arbeitsgedächtnis mehr, wenn Infos bedeutungsvoll gruppiert sind, statt einfach nur weniger zu sein?"
+     },
+     {
+      "concept": "Aufmerksamkeit und Multitasking",
+      "explanation": "Aufmerksamkeit ist **selektiv** – sie wählt wenige Reize aus und blendet den Rest aus. Ablenkungen belegen Platz im Arbeitsgedächtnis, der dann für die eigentliche Aufgabe fehlt. Was wir Multitasking nennen ist meist schnelles Hin- und Herwechseln zwischen Aufgaben – und jeder Wechsel kostet Zeit und Kapazität.",
+      "question": "Warum ist eine Ablenkung nicht einfach eine kurze Pause, sondern kostet mehr als die Zeit die sie dauert?",
+      "visual_type": "cause_effect",
+      "visual_data": {
+       "items": [
+        "Ablenkender Reiz tritt auf",
+        "Arbeitsgedächtnis-Kapazität wird geteilt",
+        "Weniger Kapazität für die eigentliche Aufgabe",
+        "Leistung sinkt – auch nach dem Wechsel zurück"
+       ]
+      },
+      "keywords": [
+       "selektiv"
+      ],
+      "pretest_question": "Warum könnte es sein, dass du nach einer kurzen Ablenkung beim Lesen nochmal von vorne anfangen musst?"
+     }
+    ]
+   },
+   "data": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block zeigt wie Gedächtnis und Aufmerksamkeit zusammenarbeiten – vom ersten Sinneseindruck bis zum Abruf aus dem Langzeitgedächtnis. Das ist die Grundlage dafür zu verstehen, warum manche Dinge hängen bleiben und andere sofort wieder weg sind.",
+      "question": "Welcher der drei Schritte – Enkodierung, Speicherung oder Abruf – macht deiner Einschätzung nach am meisten Probleme beim Lernen, und warum?",
+      "visual_type": "none",
+      "keywords": []
+     },
+     {
+      "concept": "Die drei Schritte des Gedächtnisses",
+      "explanation": "Gedächtnis funktioniert in drei Schritten: **Enkodierung** (Aufnahme), **Speicherung** (Behalten) und **Abruf** (Hervorholen). Das Wichtige ist: alle drei können scheitern – nicht nur das Behalten. Wenn du dich an etwas nicht erinnerst, liegt es oft am Abrufen, nicht daran dass die Information weg ist.",
+      "question": "Warum ist der Unterschied zwischen einem Speicher- und einem Abrufproblem im Alltag wichtig?",
+      "visual_type": "process",
+      "visual_data": {
+       "steps": [
+        "Enkodierung – Information wird aufgenommen",
+        "Speicherung – Information wird behalten",
+        "Abruf – Information wird hervorgeholt"
+       ]
+      },
+      "keywords": [
+       "Enkodierung",
+       "Speicherung",
+       "Abruf"
+      ],
+      "pretest_question": "Was glaubst du passiert mit einer Information, wenn du sie vergessen hast – ist sie wirklich weg?"
+     },
+     {
+      "concept": "Arbeitsgedächtnis und Chunking",
+      "explanation": "Das **Arbeitsgedächtnis** ist dein aktiver Denkraum – aber er fasst nur etwa vier Einheiten, und nach 20 Sekunden ohne Wiederholung sind sie weg. **Chunking** bedeutet mehrere Einzelinfos zu einer sinnvollen Einheit zusammenzufassen – so passt mehr rein. Stell dir vor du merkst dir nicht 0-7-1-5-3-2-8 als sieben Zahlen, sondern als eine Telefonnummer.",
+      "question": "Warum hilft Chunking dem Arbeitsgedächtnis – was ändert sich dabei eigentlich?",
+      "visual_type": "analogy",
+      "visual_data": {
+       "concept_label": "Arbeitsgedächtnis",
+       "analogy_label": "Schreibtisch",
+       "concept_description": "Hält ~4 Einheiten, verliert sie nach 20 Sek. ohne Wiederholung",
+       "analogy_description": "Begrenzte Fläche – zu viele lose Zettel, und alles fällt runter"
+      },
+      "keywords": [
+       "Arbeitsgedächtnis",
+       "Chunking"
+      ],
+      "pretest_question": "Stell dir vor du sollst dir sieben zufällige Zahlen merken – was machst du instinktiv?",
+      "why_question": "Warum hilft es dem Arbeitsgedächtnis mehr, wenn Infos bedeutungsvoll gruppiert sind, statt einfach nur weniger zu sein?"
+     },
+     {
+      "concept": "Aufmerksamkeit und Multitasking",
+      "explanation": "Aufmerksamkeit ist **selektiv** – sie wählt wenige Reize aus und blendet den Rest aus. Ablenkungen belegen Platz im Arbeitsgedächtnis, der dann für die eigentliche Aufgabe fehlt. Was wir Multitasking nennen ist meist schnelles Hin- und Herwechseln zwischen Aufgaben – und jeder Wechsel kostet Zeit und Kapazität.",
+      "question": "Warum ist eine Ablenkung nicht einfach eine kurze Pause, sondern kostet mehr als die Zeit die sie dauert?",
+      "visual_type": "cause_effect",
+      "visual_data": {
+       "items": [
+        "Ablenkender Reiz tritt auf",
+        "Arbeitsgedächtnis-Kapazität wird geteilt",
+        "Weniger Kapazität für die eigentliche Aufgabe",
+        "Leistung sinkt – auch nach dem Wechsel zurück"
+       ]
+      },
+      "keywords": [
+       "selektiv"
+      ],
+      "pretest_question": "Warum könnte es sein, dass du nach einer kurzen Ablenkung beim Lesen nochmal von vorne anfangen musst?"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "karten",
+   "block": "gedaechtnis",
+   "variant": "neu",
+   "ms": 39305,
+   "input": 4565,
+   "output": 1220,
+   "cost": 0.031995,
+   "topic": [],
+   "guard": null,
+   "raw": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block erklärt, wie Informationen ins Gedächtnis gelangen, dort bleiben – und warum sie manchmal wieder verschwinden. Aufmerksamkeit, Arbeitsgedächtnis und aktives Abrufen hängen dabei direkt zusammen: Ohne Aufmerksamkeit kommt nichts rein, ohne Wiederholung bleibt nichts drin.",
+      "question": "Warum reicht es nicht, einen Stoff einfach nochmal zu lesen?",
+      "model_answer": "Aktives Abrufen festigt Gelerntes stärker als nochmaliges Lesen, weil es die Gedächtnisspur aktiv verstärkt – passives Lesen tut das nicht.",
+      "visual_type": "none",
+      "keywords": []
+     },
+     {
+      "concept": "Die drei Gedächtnisschritte",
+      "explanation": "Gedächtnis läuft immer in drei Phasen ab: **Enkodierung** (aufnehmen), **Speicherung** (behalten) und **Abruf** (wieder hervorholen). Fällt eine Phase aus, geht die Information verloren. Stell dir vor, du lernst einen Namen, wirst aber abgelenkt – die Enkodierung klappt nicht, und der Name ist sofort weg.",
+      "question": "Warum hilft aufmerksames Lesen beim Lernen mehr als schnelles Überfliegen?",
+      "model_answer": "Aufmerksames Lesen sichert die Enkodierung – ohne sie gelangt die Information gar nicht erst in die Speicherung und kann nicht abgerufen werden.",
+      "visual_type": "process",
+      "visual_data": {
+       "steps": [
+        "Enkodierung: Information aufnehmen",
+        "Speicherung: Information behalten",
+        "Abruf: Information hervorholen"
+       ]
+      },
+      "keywords": [
+       "Enkodierung",
+       "Speicherung",
+       "Abruf"
+      ],
+      "pretest_question": "Was glaubst du, warum du manchmal etwas liest und es sofort wieder vergessen hast?"
+     },
+     {
+      "concept": "Arbeitsgedächtnis und Chunking",
+      "explanation": "Das **Arbeitsgedächtnis** hält nur etwa vier Einheiten gleichzeitig – und ohne Wiederholung sind sie nach 20 Sekunden weg. **Chunking** bedeutet, mehrere Infos zu einer sinnvollen Einheit zusammenzufassen, um den Platz besser zu nutzen. Eine Telefonnummer als zwei Blöcke zu merken statt als zehn Einzelziffern ist genau das.",
+      "question": "Warum hilft Chunking dabei, mehr im Arbeitsgedächtnis zu behalten?",
+      "model_answer": "Chunking fasst mehrere Infos zu einer Einheit zusammen, sodass eine Stelle im Arbeitsgedächtnis mehr Information trägt – der begrenzte Platz wird effizienter genutzt.",
+      "visual_type": "analogy",
+      "visual_data": {
+       "concept_label": "Arbeitsgedächtnis",
+       "analogy_label": "Tablett mit vier Plätzen",
+       "concept_description": "Hält ~4 Einheiten, 20 Sek.",
+       "analogy_description": "4 Gläser passen drauf – mit Chunking fasst du zwei zu einem zusammen"
+      },
+      "keywords": [
+       "Arbeitsgedächtnis",
+       "Chunking"
+      ],
+      "pretest_question": "Stell dir vor, jemand nennt dir zehn Zahlen – warum kannst du dir nicht alle merken?",
+      "why_question": "Warum kann Chunking den begrenzten Platz des Arbeitsgedächtnisses überlisten, obwohl die Anzahl der Einheiten gleich bleibt?"
+     },
+     {
+      "concept": "Aufmerksamkeit und Multitasking",
+      "explanation": "Aufmerksamkeit ist **selektiv**: Sie wählt wenige Reize aus und blendet andere aus. Ablenkungen belegen Platz im Arbeitsgedächtnis, der dann für die eigentliche Aufgabe fehlt. Zwei anspruchsvolle Aufgaben gleichzeitig gehen deshalb kaum – man wechselt nur schnell hin und her, und jeder Wechsel kostet Zeit.",
+      "question": "Warum ist echtes Multitasking bei anspruchsvollen Aufgaben kaum möglich?",
+      "model_answer": "Weil beide Aufgaben denselben begrenzten Platz im Arbeitsgedächtnis beanspruchen – man wechselt nur schnell zwischen ihnen, und jeder Wechsel kostet Zeit.",
+      "visual_type": "cause_effect",
+      "visual_data": {
+       "items": [
+        "Ablenkung belegt Arbeitsgedächtnis",
+        "Weniger Kapazität für die Hauptaufgabe"
+       ]
+      },
+      "keywords": [
+       "selektiv"
+      ],
+      "pretest_question": "Warum könnte es länger dauern, eine Aufgabe zu erledigen, wenn du dabei Musik mit Text hörst?"
+     }
+    ]
+   },
+   "data": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block erklärt, wie Informationen ins Gedächtnis gelangen, dort bleiben – und warum sie manchmal wieder verschwinden. Aufmerksamkeit, Arbeitsgedächtnis und aktives Abrufen hängen dabei direkt zusammen: Ohne Aufmerksamkeit kommt nichts rein, ohne Wiederholung bleibt nichts drin.",
+      "question": "Warum reicht es nicht, einen Stoff einfach nochmal zu lesen?",
+      "model_answer": "Aktives Abrufen festigt Gelerntes stärker als nochmaliges Lesen, weil es die Gedächtnisspur aktiv verstärkt – passives Lesen tut das nicht.",
+      "visual_type": "none",
+      "keywords": []
+     },
+     {
+      "concept": "Die drei Gedächtnisschritte",
+      "explanation": "Gedächtnis läuft immer in drei Phasen ab: **Enkodierung** (aufnehmen), **Speicherung** (behalten) und **Abruf** (wieder hervorholen). Fällt eine Phase aus, geht die Information verloren. Stell dir vor, du lernst einen Namen, wirst aber abgelenkt – die Enkodierung klappt nicht, und der Name ist sofort weg.",
+      "question": "Warum hilft aufmerksames Lesen beim Lernen mehr als schnelles Überfliegen?",
+      "model_answer": "Aufmerksames Lesen sichert die Enkodierung – ohne sie gelangt die Information gar nicht erst in die Speicherung und kann nicht abgerufen werden.",
+      "visual_type": "process",
+      "visual_data": {
+       "steps": [
+        "Enkodierung: Information aufnehmen",
+        "Speicherung: Information behalten",
+        "Abruf: Information hervorholen"
+       ]
+      },
+      "keywords": [
+       "Enkodierung",
+       "Speicherung",
+       "Abruf"
+      ],
+      "pretest_question": "Was glaubst du, warum du manchmal etwas liest und es sofort wieder vergessen hast?"
+     },
+     {
+      "concept": "Arbeitsgedächtnis und Chunking",
+      "explanation": "Das **Arbeitsgedächtnis** hält nur etwa vier Einheiten gleichzeitig – und ohne Wiederholung sind sie nach 20 Sekunden weg. **Chunking** bedeutet, mehrere Infos zu einer sinnvollen Einheit zusammenzufassen, um den Platz besser zu nutzen. Eine Telefonnummer als zwei Blöcke zu merken statt als zehn Einzelziffern ist genau das.",
+      "question": "Warum hilft Chunking dabei, mehr im Arbeitsgedächtnis zu behalten?",
+      "model_answer": "Chunking fasst mehrere Infos zu einer Einheit zusammen, sodass eine Stelle im Arbeitsgedächtnis mehr Information trägt – der begrenzte Platz wird effizienter genutzt.",
+      "visual_type": "analogy",
+      "visual_data": {
+       "concept_label": "Arbeitsgedächtnis",
+       "analogy_label": "Tablett mit vier Plätzen",
+       "concept_description": "Hält ~4 Einheiten, 20 Sek.",
+       "analogy_description": "4 Gläser passen drauf – mit Chunking fasst du zwei zu einem zusammen"
+      },
+      "keywords": [
+       "Arbeitsgedächtnis",
+       "Chunking"
+      ],
+      "pretest_question": "Stell dir vor, jemand nennt dir zehn Zahlen – warum kannst du dir nicht alle merken?",
+      "why_question": "Warum kann Chunking den begrenzten Platz des Arbeitsgedächtnisses überlisten, obwohl die Anzahl der Einheiten gleich bleibt?"
+     },
+     {
+      "concept": "Aufmerksamkeit und Multitasking",
+      "explanation": "Aufmerksamkeit ist **selektiv**: Sie wählt wenige Reize aus und blendet andere aus. Ablenkungen belegen Platz im Arbeitsgedächtnis, der dann für die eigentliche Aufgabe fehlt. Zwei anspruchsvolle Aufgaben gleichzeitig gehen deshalb kaum – man wechselt nur schnell hin und her, und jeder Wechsel kostet Zeit.",
+      "question": "Warum ist echtes Multitasking bei anspruchsvollen Aufgaben kaum möglich?",
+      "model_answer": "Weil beide Aufgaben denselben begrenzten Platz im Arbeitsgedächtnis beanspruchen – man wechselt nur schnell zwischen ihnen, und jeder Wechsel kostet Zeit.",
+      "visual_type": "cause_effect",
+      "visual_data": {
+       "items": [
+        "Ablenkung belegt Arbeitsgedächtnis",
+        "Weniger Kapazität für die Hauptaufgabe"
+       ]
+      },
+      "keywords": [
+       "selektiv"
+      ],
+      "pretest_question": "Warum könnte es länger dauern, eine Aufgabe zu erledigen, wenn du dabei Musik mit Text hörst?"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "karten",
+   "block": "gedaechtnis",
+   "variant": "neu",
+   "ms": 21554,
+   "input": 4565,
+   "output": 1266,
+   "cost": 0.032685,
+   "topic": [],
+   "guard": null,
+   "raw": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block zeigt, wie Informationen ins Gedächtnis gelangen, dort bleiben – und warum sie manchmal verschwinden. Aufmerksamkeit, Arbeitsgedächtnis und Langzeitgedächtnis hängen dabei als Kette zusammen: Fällt ein Glied aus, kommt die Information nicht ans Ziel.",
+      "question": "Wie hängen Aufmerksamkeit und Arbeitsgedächtnis zusammen?",
+      "model_answer": "Nur wer einem Reiz Aufmerksamkeit schenkt, bringt ihn ins Arbeitsgedächtnis. Ohne diesen Schritt gibt es keine weitere Verarbeitung.",
+      "visual_type": "none",
+      "keywords": []
+     },
+     {
+      "concept": "Die drei Schritte des Gedächtnisses",
+      "explanation": "Jede Erinnerung durchläuft drei Phasen: **Enkodierung** (aufnehmen), **Speicherung** (behalten) und **Abruf** (wieder hervorbringen). Wenn einer dieser Schritte fehlschlägt, geht die Information verloren. Das ist wie ein Dokument: Du kannst es schreiben, speichern und öffnen – fehlt ein Schritt, ist es weg.",
+      "question": "Warum reicht es nicht, eine Information aufzunehmen – warum muss sie auch gespeichert und abgerufen werden können?",
+      "model_answer": "Enkodierung bringt Information ins System, aber ohne erfolgreiche Speicherung bleibt sie nicht. Ohne funktionierenden Abruf ist selbst gut Gespeichertes nicht nutzbar.",
+      "visual_type": "process",
+      "visual_data": {
+       "steps": [
+        "Enkodierung: Information aufnehmen",
+        "Speicherung: Information behalten",
+        "Abruf: Information hervorbringen"
+       ]
+      },
+      "keywords": [
+       "Enkodierung",
+       "Speicherung",
+       "Abruf"
+      ],
+      "pretest_question": "Was glaubst du, warum du manchmal weißt, dass du etwas gelernt hast – es aber trotzdem nicht abrufen kannst?"
+     },
+     {
+      "concept": "Arbeitsgedächtnis und Chunking",
+      "explanation": "Das **Arbeitsgedächtnis** hält etwa vier Einheiten gleichzeitig – und verliert sie nach rund 20 Sekunden ohne Wiederholung. **Chunking** bedeutet, mehrere Infos zu einer sinnvollen Einheit zusammenzufassen, um diesen begrenzten Platz besser zu nutzen. Statt sieben Ziffern einzeln zu merken, merkst du dir eine Telefonnummer als Ganzes.",
+      "question": "Warum hilft Chunking beim Behalten von Informationen im Arbeitsgedächtnis?",
+      "model_answer": "Chunking fasst mehrere Einzelinfos zu einer Einheit zusammen. Dadurch belegt dieselbe Menge an Information weniger der vier verfügbaren Plätze.",
+      "visual_type": "analogy",
+      "visual_data": {
+       "concept_label": "Arbeitsgedächtnis ohne Chunking",
+       "analogy_label": "Arbeitsgedächtnis mit Chunking",
+       "concept_description": "7 Einzelziffern = 7 Einheiten",
+       "analogy_description": "1 Telefonnummer = 1 Einheit"
+      },
+      "keywords": [
+       "Arbeitsgedächtnis",
+       "Chunking"
+      ],
+      "pretest_question": "Stell dir vor, du sollst dir 12 Ziffern merken – was machst du instinktiv, um das zu schaffen?",
+      "why_question": "Warum kann Chunking den Platz im Arbeitsgedächtnis erhöhen, obwohl die Gesamtmenge an Information dieselbe bleibt?"
+     },
+     {
+      "concept": "Vergessen und Interferenz",
+      "explanation": "Gedächtnisspuren zerfallen mit der Zeit – aber ähnliche Inhalte können sich auch gegenseitig überlagern, das nennt man **Interferenz**. Deshalb ist aktives Abrufen wirksamer als nochmaliges Lesen: Es festigt die Spur stärker. Das ist wie ein Trampelpfad – je öfter du ihn begehst, desto tiefer wird er.",
+      "question": "Warum festigt aktives Abrufen Gelerntes stärker als nochmaliges Lesen?",
+      "model_answer": "Beim Abrufen wird die Gedächtnisspur aktiv genutzt und dadurch gefestigt. Nochmaliges Lesen ist passiv und hinterlässt eine schwächere Spur.",
+      "visual_type": "cause_effect",
+      "visual_data": {
+       "items": [
+        "Ähnliche Inhalte überlagern sich gegenseitig",
+        "Ältere Inhalte werden verdrängt oder verwechselt"
+       ]
+      },
+      "keywords": [
+       "Interferenz"
+      ],
+      "pretest_question": "Warum könnte es schwierig sein, Vokabeln aus zwei ähnlichen Sprachen gleichzeitig zu lernen?",
+      "why_question": "Warum führt Interferenz besonders bei ähnlichen Inhalten zu Vergessen – und nicht bei völlig unterschiedlichen?"
+     }
+    ]
+   },
+   "data": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block zeigt, wie Informationen ins Gedächtnis gelangen, dort bleiben – und warum sie manchmal verschwinden. Aufmerksamkeit, Arbeitsgedächtnis und Langzeitgedächtnis hängen dabei als Kette zusammen: Fällt ein Glied aus, kommt die Information nicht ans Ziel.",
+      "question": "Wie hängen Aufmerksamkeit und Arbeitsgedächtnis zusammen?",
+      "model_answer": "Nur wer einem Reiz Aufmerksamkeit schenkt, bringt ihn ins Arbeitsgedächtnis. Ohne diesen Schritt gibt es keine weitere Verarbeitung.",
+      "visual_type": "none",
+      "keywords": []
+     },
+     {
+      "concept": "Die drei Schritte des Gedächtnisses",
+      "explanation": "Jede Erinnerung durchläuft drei Phasen: **Enkodierung** (aufnehmen), **Speicherung** (behalten) und **Abruf** (wieder hervorbringen). Wenn einer dieser Schritte fehlschlägt, geht die Information verloren. Das ist wie ein Dokument: Du kannst es schreiben, speichern und öffnen – fehlt ein Schritt, ist es weg.",
+      "question": "Warum reicht es nicht, eine Information aufzunehmen – warum muss sie auch gespeichert und abgerufen werden können?",
+      "model_answer": "Enkodierung bringt Information ins System, aber ohne erfolgreiche Speicherung bleibt sie nicht. Ohne funktionierenden Abruf ist selbst gut Gespeichertes nicht nutzbar.",
+      "visual_type": "process",
+      "visual_data": {
+       "steps": [
+        "Enkodierung: Information aufnehmen",
+        "Speicherung: Information behalten",
+        "Abruf: Information hervorbringen"
+       ]
+      },
+      "keywords": [
+       "Enkodierung",
+       "Speicherung",
+       "Abruf"
+      ],
+      "pretest_question": "Was glaubst du, warum du manchmal weißt, dass du etwas gelernt hast – es aber trotzdem nicht abrufen kannst?"
+     },
+     {
+      "concept": "Arbeitsgedächtnis und Chunking",
+      "explanation": "Das **Arbeitsgedächtnis** hält etwa vier Einheiten gleichzeitig – und verliert sie nach rund 20 Sekunden ohne Wiederholung. **Chunking** bedeutet, mehrere Infos zu einer sinnvollen Einheit zusammenzufassen, um diesen begrenzten Platz besser zu nutzen. Statt sieben Ziffern einzeln zu merken, merkst du dir eine Telefonnummer als Ganzes.",
+      "question": "Warum hilft Chunking beim Behalten von Informationen im Arbeitsgedächtnis?",
+      "model_answer": "Chunking fasst mehrere Einzelinfos zu einer Einheit zusammen. Dadurch belegt dieselbe Menge an Information weniger der vier verfügbaren Plätze.",
+      "visual_type": "analogy",
+      "visual_data": {
+       "concept_label": "Arbeitsgedächtnis ohne Chunking",
+       "analogy_label": "Arbeitsgedächtnis mit Chunking",
+       "concept_description": "7 Einzelziffern = 7 Einheiten",
+       "analogy_description": "1 Telefonnummer = 1 Einheit"
+      },
+      "keywords": [
+       "Arbeitsgedächtnis",
+       "Chunking"
+      ],
+      "pretest_question": "Stell dir vor, du sollst dir 12 Ziffern merken – was machst du instinktiv, um das zu schaffen?",
+      "why_question": "Warum kann Chunking den Platz im Arbeitsgedächtnis erhöhen, obwohl die Gesamtmenge an Information dieselbe bleibt?"
+     },
+     {
+      "concept": "Vergessen und Interferenz",
+      "explanation": "Gedächtnisspuren zerfallen mit der Zeit – aber ähnliche Inhalte können sich auch gegenseitig überlagern, das nennt man **Interferenz**. Deshalb ist aktives Abrufen wirksamer als nochmaliges Lesen: Es festigt die Spur stärker. Das ist wie ein Trampelpfad – je öfter du ihn begehst, desto tiefer wird er.",
+      "question": "Warum festigt aktives Abrufen Gelerntes stärker als nochmaliges Lesen?",
+      "model_answer": "Beim Abrufen wird die Gedächtnisspur aktiv genutzt und dadurch gefestigt. Nochmaliges Lesen ist passiv und hinterlässt eine schwächere Spur.",
+      "visual_type": "cause_effect",
+      "visual_data": {
+       "items": [
+        "Ähnliche Inhalte überlagern sich gegenseitig",
+        "Ältere Inhalte werden verdrängt oder verwechselt"
+       ]
+      },
+      "keywords": [
+       "Interferenz"
+      ],
+      "pretest_question": "Warum könnte es schwierig sein, Vokabeln aus zwei ähnlichen Sprachen gleichzeitig zu lernen?",
+      "why_question": "Warum führt Interferenz besonders bei ähnlichen Inhalten zu Vergessen – und nicht bei völlig unterschiedlichen?"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "karten",
+   "block": "gedaechtnis",
+   "variant": "alt",
+   "ms": 20883,
+   "input": 3957,
+   "output": 1142,
+   "cost": 0.029001,
+   "topic": [],
+   "guard": null,
+   "raw": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block zeigt wie dein Gedächtnis Informationen aufnimmt, hält und wieder findet – und warum Aufmerksamkeit dabei der entscheidende Engpass ist. Wer versteht wie diese Systeme zusammenhängen, kann gezielt lernen statt nur zu wiederholen.",
+      "question": "Warum reicht es nicht, eine Information einfach mehrmals zu lesen?",
+      "visual_type": "none",
+      "keywords": []
+     },
+     {
+      "concept": "Die drei Schritte des Gedächtnisses",
+      "explanation": "Jede Erinnerung durchläuft drei Phasen: **Enkodierung** (aufnehmen), **Speicherung** (behalten) und **Abruf** (wiederfinden). Das ist kein automatischer Prozess – an jedem Schritt kann etwas schieflaufen. Wenn du etwas nicht abrufen kannst, lag das Problem oft schon bei der Enkodierung – nicht erst beim Erinnern.",
+      "question": "Warum ist es sinnvoll zu wissen, in welchem der drei Schritte eine Erinnerung scheitert?",
+      "visual_type": "process",
+      "visual_data": {
+       "steps": [
+        "Enkodierung – Information aufnehmen",
+        "Speicherung – Information behalten",
+        "Abruf – Information wiederfinden"
+       ]
+      },
+      "keywords": [
+       "Enkodierung",
+       "Speicherung",
+       "Abruf"
+      ],
+      "pretest_question": "Was glaubst du – wenn du dich an etwas nicht erinnern kannst, wo ist dann das Problem entstanden?"
+     },
+     {
+      "concept": "Arbeitsgedächtnis und Chunking",
+      "explanation": "Das **Arbeitsgedächtnis** ist dein aktiver Denkraum – aber es fasst nur etwa vier Einheiten gleichzeitig, und nach 20 Sekunden ohne Wiederholung sind sie weg. **Chunking** bedeutet: mehrere Infos zu einer sinnvollen Einheit zusammenfassen, damit du mehr mit demselben Platz machst. Statt fünf einzelne Ziffern zu merken, merkst du dir eine Telefonnummer als Ganzes – das ist Chunking in Aktion.",
+      "question": "Wie würde Chunking helfen, wenn du dir einen komplexen Sachverhalt für eine Prüfung merken willst?",
+      "visual_type": "analogy",
+      "visual_data": {
+       "concept_label": "Arbeitsgedächtnis",
+       "analogy_label": "Schreibtisch",
+       "concept_description": "Hält ca. 4 Einheiten – ohne Wiederholung nach 20 Sek. weg",
+       "analogy_description": "Begrenzte Fläche – was nicht gebraucht wird, fällt runter"
+      },
+      "keywords": [
+       "Arbeitsgedächtnis",
+       "Chunking"
+      ],
+      "pretest_question": "Stell dir vor du lernst eine neue Telefonnummer – warum ist es leichter, sie in Blöcken zu merken als Ziffer für Ziffer?",
+      "why_question": "Warum hilft Chunking dem Arbeitsgedächtnis, obwohl sich die Menge der ursprünglichen Information nicht verändert?"
+     },
+     {
+      "concept": "Aufmerksamkeit und Multitasking",
+      "explanation": "Aufmerksamkeit ist **selektiv** – sie wählt aktiv aus und blendet gleichzeitig anderes aus, weil der Platz im Arbeitsgedächtnis begrenzt ist. Zwei anspruchsvolle Aufgaben gleichzeitig funktionieren deshalb nicht – du wechselst nur schnell hin und her, und jeder Wechsel kostet Zeit und Kapazität. Ablenkungen sind deshalb so schädlich: Sie belegen Arbeitsgedächtnis-Platz, der dann für deine eigentliche Aufgabe fehlt.",
+      "question": "Warum ist schnelles Wechseln zwischen zwei Aufgaben nicht dasselbe wie Multitasking – und warum kostet es trotzdem?",
+      "visual_type": "cause_effect",
+      "visual_data": {
+       "items": [
+        "Zwei anspruchsvolle Aufgaben gleichzeitig",
+        "Arbeitsgedächtnis überlastet → ständiges Hin- und Herwechseln → Zeitverlust und Fehler"
+       ]
+      },
+      "keywords": [
+       "selektiv"
+      ],
+      "pretest_question": "Was glaubst du – warum lernen viele Menschen schlechter, wenn Musik mit Text im Hintergrund läuft?",
+      "why_question": "Warum schadet eine Ablenkung selbst dann noch, wenn du sie bewusst ignorierst?"
+     }
+    ]
+   },
+   "data": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block zeigt wie dein Gedächtnis Informationen aufnimmt, hält und wieder findet – und warum Aufmerksamkeit dabei der entscheidende Engpass ist. Wer versteht wie diese Systeme zusammenhängen, kann gezielt lernen statt nur zu wiederholen.",
+      "question": "Warum reicht es nicht, eine Information einfach mehrmals zu lesen?",
+      "visual_type": "none",
+      "keywords": []
+     },
+     {
+      "concept": "Die drei Schritte des Gedächtnisses",
+      "explanation": "Jede Erinnerung durchläuft drei Phasen: **Enkodierung** (aufnehmen), **Speicherung** (behalten) und **Abruf** (wiederfinden). Das ist kein automatischer Prozess – an jedem Schritt kann etwas schieflaufen. Wenn du etwas nicht abrufen kannst, lag das Problem oft schon bei der Enkodierung – nicht erst beim Erinnern.",
+      "question": "Warum ist es sinnvoll zu wissen, in welchem der drei Schritte eine Erinnerung scheitert?",
+      "visual_type": "process",
+      "visual_data": {
+       "steps": [
+        "Enkodierung – Information aufnehmen",
+        "Speicherung – Information behalten",
+        "Abruf – Information wiederfinden"
+       ]
+      },
+      "keywords": [
+       "Enkodierung",
+       "Speicherung",
+       "Abruf"
+      ],
+      "pretest_question": "Was glaubst du – wenn du dich an etwas nicht erinnern kannst, wo ist dann das Problem entstanden?"
+     },
+     {
+      "concept": "Arbeitsgedächtnis und Chunking",
+      "explanation": "Das **Arbeitsgedächtnis** ist dein aktiver Denkraum – aber es fasst nur etwa vier Einheiten gleichzeitig, und nach 20 Sekunden ohne Wiederholung sind sie weg. **Chunking** bedeutet: mehrere Infos zu einer sinnvollen Einheit zusammenfassen, damit du mehr mit demselben Platz machst. Statt fünf einzelne Ziffern zu merken, merkst du dir eine Telefonnummer als Ganzes – das ist Chunking in Aktion.",
+      "question": "Wie würde Chunking helfen, wenn du dir einen komplexen Sachverhalt für eine Prüfung merken willst?",
+      "visual_type": "analogy",
+      "visual_data": {
+       "concept_label": "Arbeitsgedächtnis",
+       "analogy_label": "Schreibtisch",
+       "concept_description": "Hält ca. 4 Einheiten – ohne Wiederholung nach 20 Sek. weg",
+       "analogy_description": "Begrenzte Fläche – was nicht gebraucht wird, fällt runter"
+      },
+      "keywords": [
+       "Arbeitsgedächtnis",
+       "Chunking"
+      ],
+      "pretest_question": "Stell dir vor du lernst eine neue Telefonnummer – warum ist es leichter, sie in Blöcken zu merken als Ziffer für Ziffer?",
+      "why_question": "Warum hilft Chunking dem Arbeitsgedächtnis, obwohl sich die Menge der ursprünglichen Information nicht verändert?"
+     },
+     {
+      "concept": "Aufmerksamkeit und Multitasking",
+      "explanation": "Aufmerksamkeit ist **selektiv** – sie wählt aktiv aus und blendet gleichzeitig anderes aus, weil der Platz im Arbeitsgedächtnis begrenzt ist. Zwei anspruchsvolle Aufgaben gleichzeitig funktionieren deshalb nicht – du wechselst nur schnell hin und her, und jeder Wechsel kostet Zeit und Kapazität. Ablenkungen sind deshalb so schädlich: Sie belegen Arbeitsgedächtnis-Platz, der dann für deine eigentliche Aufgabe fehlt.",
+      "question": "Warum ist schnelles Wechseln zwischen zwei Aufgaben nicht dasselbe wie Multitasking – und warum kostet es trotzdem?",
+      "visual_type": "cause_effect",
+      "visual_data": {
+       "items": [
+        "Zwei anspruchsvolle Aufgaben gleichzeitig",
+        "Arbeitsgedächtnis überlastet → ständiges Hin- und Herwechseln → Zeitverlust und Fehler"
+       ]
+      },
+      "keywords": [
+       "selektiv"
+      ],
+      "pretest_question": "Was glaubst du – warum lernen viele Menschen schlechter, wenn Musik mit Text im Hintergrund läuft?",
+      "why_question": "Warum schadet eine Ablenkung selbst dann noch, wenn du sie bewusst ignorierst?"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "karten",
+   "block": "gedaechtnis",
+   "variant": "neu",
+   "ms": 27090,
+   "input": 4565,
+   "output": 1539,
+   "cost": 0.03678,
+   "topic": [],
+   "guard": null,
+   "raw": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block erklärt, wie Informationen ins Gedächtnis gelangen, dort bleiben – und warum sie manchmal wieder verschwinden. Die drei Speicherstufen (sensorisch, Arbeitsgedächtnis, Langzeit) hängen direkt mit Aufmerksamkeit zusammen: Ohne sie kommt nichts weiter.",
+      "question": "",
+      "model_answer": "",
+      "visual_type": "none",
+      "keywords": []
+     },
+     {
+      "concept": "Die drei Gedächtnisstufen",
+      "explanation": "Gedächtnis läuft in drei Schritten: **Enkodierung** (aufnehmen), **Speicherung** (behalten) und **Abruf** (wieder herverholen). Jede Stufe ist ein Flaschenhals – scheitert eine, gelangt die Information nicht ans Ziel. Stell dir vor, du lernst einen Namen: Du hörst ihn, behältst ihn kurz, und rufst ihn beim Wiedersehen ab.",
+      "question": "Warum reicht es nicht, eine Information nur einmal aufzunehmen, damit sie im Langzeitgedächtnis landet?",
+      "model_answer": "Weil Enkodierung, Speicherung und Abruf drei getrennte Schritte sind. Eine Information kann an jeder dieser Stellen verloren gehen, bevor sie wirklich gespeichert ist.",
+      "visual_type": "process",
+      "visual_data": {
+       "steps": [
+        "Enkodierung: Information aufnehmen",
+        "Speicherung: Information behalten",
+        "Abruf: Information herverholen"
+       ]
+      },
+      "keywords": [
+       "Enkodierung",
+       "Speicherung",
+       "Abruf"
+      ],
+      "pretest_question": "Was glaubst du, warum du manchmal etwas lernst und es trotzdem kurz danach nicht mehr weißt?"
+     },
+     {
+      "concept": "Arbeitsgedächtnis und Chunking",
+      "explanation": "Das **Arbeitsgedächtnis** hält etwa vier Einheiten gleichzeitig – ohne Wiederholung sind sie nach 20 Sekunden weg. **Chunking** bedeutet, mehrere Informationen zu einer sinnvollen Einheit zusammenzufassen, um Platz zu sparen. Eine Telefonnummer als Ganzes zu merken ist leichter als zehn einzelne Ziffern.",
+      "question": "Warum hilft Chunking dabei, mehr im Arbeitsgedächtnis zu behalten?",
+      "model_answer": "Weil das Arbeitsgedächtnis Einheiten zählt, nicht Informationsmenge. Mehrere Infos als eine Einheit verpackt belegen nur einen Slot statt mehrerer.",
+      "visual_type": "analogy",
+      "visual_data": {
+       "concept_label": "Arbeitsgedächtnis",
+       "analogy_label": "Schreibtisch",
+       "concept_description": "Hält ~4 Einheiten, 20 Sek.",
+       "analogy_description": "Begrenzte Fläche – zu viel Papier, kein Platz zum Arbeiten"
+      },
+      "keywords": [
+       "Arbeitsgedächtnis",
+       "Chunking"
+      ],
+      "pretest_question": "Stell dir vor, du musst zehn Zahlen im Kopf behalten – was passiert, wenn du sie nicht in Gruppen sortierst?",
+      "why_question": "Warum verliert das Arbeitsgedächtnis Informationen nach 20 Sekunden, obwohl du gerade aktiv nachdenkst?"
+     },
+     {
+      "concept": "Aufmerksamkeit und Multitasking",
+      "explanation": "Aufmerksamkeit ist **selektiv**: Sie wählt wenige Reize aus und blendet andere aus. Ablenkungen belegen Platz im Arbeitsgedächtnis, der dann für die eigentliche Aufgabe fehlt. Bei zwei anspruchsvollen Aufgaben wechselt man nur schnell hin und her – jeder Wechsel kostet Zeit.",
+      "question": "Was würde passieren, wenn du beim Lernen Musik mit Text hörst, die dich interessiert?",
+      "model_answer": "Der Text der Musik belegt Platz im Arbeitsgedächtnis. Dieser Platz fehlt dann für den Lernstoff, was das Behalten erschwert.",
+      "visual_type": "cause_effect",
+      "visual_data": {
+       "items": [
+        "Ablenkender Reiz trifft ein",
+        "Platz im Arbeitsgedächtnis wird belegt",
+        "Weniger Kapazität für die eigentliche Aufgabe"
+       ]
+      },
+      "keywords": [
+       "selektiv"
+      ],
+      "pretest_question": "Warum könnte es sein, dass du nach einer Stunde Lernen mit dem Handy neben dir weniger behalten hast?"
+     },
+     {
+      "concept": "Vergessen und aktives Abrufen",
+      "explanation": "Vergessen passiert durch zwei Ursachen: Gedächtnisspuren zerfallen mit der Zeit, und ähnliche Inhalte überlagern sich – das nennt man **Interferenz**. Aktives Abrufen festigt Gelerntes stärker als nochmaliges Lesen, weil du die Verbindung selbst herstellst. Sich selbst abfragen ist wirksamer als den Text ein zweites Mal zu lesen.",
+      "question": "Warum ist nochmaliges Lesen schwächer als aktives Abrufen, wenn du etwas langfristig behalten willst?",
+      "model_answer": "Beim Lesen nimmst du passiv auf. Beim aktiven Abrufen stellst du die Verbindung selbst her – das festigt die Gedächtnisspur stärker.",
+      "visual_type": "comparison",
+      "visual_data": {
+       "left_label": "Nochmals lesen",
+       "right_label": "Aktiv abrufen",
+       "description": "Welche Methode festigt das Gedächtnis stärker?",
+       "markers": [
+        {
+         "label": "Passiv",
+         "position": 25
+        },
+        {
+         "label": "Aktiv",
+         "position": 75
+        }
+       ]
+      },
+      "keywords": [
+       "Interferenz"
+      ],
+      "pretest_question": "Was glaubst du: Warum vergisst du etwas, das du dir gerade noch gemerkt hattest, manchmal schon nach einem Tag?",
+      "why_question": "Warum kann Interferenz besonders dann zum Problem werden, wenn du zwei ähnliche Fächer direkt nacheinander lernst?"
+     }
+    ]
+   },
+   "data": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block erklärt, wie Informationen ins Gedächtnis gelangen, dort bleiben – und warum sie manchmal wieder verschwinden. Die drei Speicherstufen (sensorisch, Arbeitsgedächtnis, Langzeit) hängen direkt mit Aufmerksamkeit zusammen: Ohne sie kommt nichts weiter.",
+      "question": "",
+      "model_answer": "",
+      "visual_type": "none",
+      "keywords": []
+     },
+     {
+      "concept": "Die drei Gedächtnisstufen",
+      "explanation": "Gedächtnis läuft in drei Schritten: **Enkodierung** (aufnehmen), **Speicherung** (behalten) und **Abruf** (wieder herverholen). Jede Stufe ist ein Flaschenhals – scheitert eine, gelangt die Information nicht ans Ziel. Stell dir vor, du lernst einen Namen: Du hörst ihn, behältst ihn kurz, und rufst ihn beim Wiedersehen ab.",
+      "question": "Warum reicht es nicht, eine Information nur einmal aufzunehmen, damit sie im Langzeitgedächtnis landet?",
+      "model_answer": "Weil Enkodierung, Speicherung und Abruf drei getrennte Schritte sind. Eine Information kann an jeder dieser Stellen verloren gehen, bevor sie wirklich gespeichert ist.",
+      "visual_type": "process",
+      "visual_data": {
+       "steps": [
+        "Enkodierung: Information aufnehmen",
+        "Speicherung: Information behalten",
+        "Abruf: Information herverholen"
+       ]
+      },
+      "keywords": [
+       "Enkodierung",
+       "Speicherung",
+       "Abruf"
+      ],
+      "pretest_question": "Was glaubst du, warum du manchmal etwas lernst und es trotzdem kurz danach nicht mehr weißt?"
+     },
+     {
+      "concept": "Arbeitsgedächtnis und Chunking",
+      "explanation": "Das **Arbeitsgedächtnis** hält etwa vier Einheiten gleichzeitig – ohne Wiederholung sind sie nach 20 Sekunden weg. **Chunking** bedeutet, mehrere Informationen zu einer sinnvollen Einheit zusammenzufassen, um Platz zu sparen. Eine Telefonnummer als Ganzes zu merken ist leichter als zehn einzelne Ziffern.",
+      "question": "Warum hilft Chunking dabei, mehr im Arbeitsgedächtnis zu behalten?",
+      "model_answer": "Weil das Arbeitsgedächtnis Einheiten zählt, nicht Informationsmenge. Mehrere Infos als eine Einheit verpackt belegen nur einen Slot statt mehrerer.",
+      "visual_type": "analogy",
+      "visual_data": {
+       "concept_label": "Arbeitsgedächtnis",
+       "analogy_label": "Schreibtisch",
+       "concept_description": "Hält ~4 Einheiten, 20 Sek.",
+       "analogy_description": "Begrenzte Fläche – zu viel Papier, kein Platz zum Arbeiten"
+      },
+      "keywords": [
+       "Arbeitsgedächtnis",
+       "Chunking"
+      ],
+      "pretest_question": "Stell dir vor, du musst zehn Zahlen im Kopf behalten – was passiert, wenn du sie nicht in Gruppen sortierst?",
+      "why_question": "Warum verliert das Arbeitsgedächtnis Informationen nach 20 Sekunden, obwohl du gerade aktiv nachdenkst?"
+     },
+     {
+      "concept": "Aufmerksamkeit und Multitasking",
+      "explanation": "Aufmerksamkeit ist **selektiv**: Sie wählt wenige Reize aus und blendet andere aus. Ablenkungen belegen Platz im Arbeitsgedächtnis, der dann für die eigentliche Aufgabe fehlt. Bei zwei anspruchsvollen Aufgaben wechselt man nur schnell hin und her – jeder Wechsel kostet Zeit.",
+      "question": "Was würde passieren, wenn du beim Lernen Musik mit Text hörst, die dich interessiert?",
+      "model_answer": "Der Text der Musik belegt Platz im Arbeitsgedächtnis. Dieser Platz fehlt dann für den Lernstoff, was das Behalten erschwert.",
+      "visual_type": "cause_effect",
+      "visual_data": {
+       "items": [
+        "Ablenkender Reiz trifft ein",
+        "Platz im Arbeitsgedächtnis wird belegt",
+        "Weniger Kapazität für die eigentliche Aufgabe"
+       ]
+      },
+      "keywords": [
+       "selektiv"
+      ],
+      "pretest_question": "Warum könnte es sein, dass du nach einer Stunde Lernen mit dem Handy neben dir weniger behalten hast?"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "karten",
+   "block": "gedaechtnis",
+   "variant": "neu",
+   "ms": 22324,
+   "input": 4565,
+   "output": 1284,
+   "cost": 0.032955,
+   "topic": [],
+   "guard": null,
+   "raw": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block erklärt, wie Informationen ins Gedächtnis gelangen, dort bleiben – und warum sie manchmal wieder verschwinden. Die drei Gedächtnisstufen, die Rolle der Aufmerksamkeit und das Vergessen hängen eng zusammen: Jede Stufe ist ein Filter, und Aufmerksamkeit entscheidet, was diesen Filter passiert.",
+      "question": "Wie hängen Aufmerksamkeit und Arbeitsgedächtnis zusammen?",
+      "model_answer": "Aufmerksamkeit entscheidet, was vom sensorischen Gedächtnis ins Arbeitsgedächtnis gelangt. Ablenkung belegt dort Platz, der dann für die eigentliche Aufgabe fehlt.",
+      "visual_type": "none",
+      "keywords": []
+     },
+     {
+      "concept": "Die drei Gedächtnisstufen",
+      "explanation": "Informationen durchlaufen immer drei Schritte: **Enkodierung** (aufnehmen), **Speicherung** (behalten) und **Abruf** (hervorholen). Diese Reihenfolge ist fest – überspringen lässt sie sich nicht. Stell dir vor, du lernst eine neue Route: erst merkst du sie dir, dann kennst du sie, dann findest du sie wieder.",
+      "question": "Warum reicht es nicht, eine Information nur aufzunehmen, um sie später abrufen zu können?",
+      "model_answer": "Aufnehmen allein sichert nichts – ohne stabile Speicherung ist die Information beim Abruf nicht mehr zugänglich. Alle drei Schritte müssen gelingen.",
+      "visual_type": "process",
+      "visual_data": {
+       "steps": [
+        "Enkodierung – Information aufnehmen",
+        "Speicherung – Information behalten",
+        "Abruf – Information hervorholen"
+       ]
+      },
+      "keywords": [
+       "Enkodierung",
+       "Speicherung",
+       "Abruf"
+      ],
+      "pretest_question": "Was glaubst du, passiert mit einer Information, wenn du sie zwar wahrgenommen, aber nicht bewusst beachtet hast?"
+     },
+     {
+      "concept": "Arbeitsgedächtnis und Chunking",
+      "explanation": "Das **Arbeitsgedächtnis** hält etwa vier Einheiten gleichzeitig – und verliert sie nach rund 20 Sekunden, wenn sie nicht wiederholt werden. **Chunking** bedeutet, mehrere Infos zu einer sinnvollen Einheit zusammenzufassen, um den begrenzten Platz besser zu nutzen. Eine Telefonnummer als drei Blöcke statt zehn einzelne Ziffern ist ein klassisches Beispiel dafür.",
+      "question": "Warum hilft Chunking beim Behalten von Informationen?",
+      "model_answer": "Chunking fasst mehrere Infos zu einer Einheit zusammen, sodass das Arbeitsgedächtnis weniger Plätze belegt. So passen mehr Inhalte in die begrenzte Kapazität.",
+      "visual_type": "analogy",
+      "visual_data": {
+       "concept_label": "Arbeitsgedächtnis",
+       "analogy_label": "Ein Tablett mit vier Plätzen",
+       "concept_description": "Hält ca. vier Einheiten gleichzeitig",
+       "analogy_description": "Jeder Chunk belegt einen Platz – egal wie groß er ist"
+      },
+      "keywords": [
+       "Arbeitsgedächtnis",
+       "Chunking"
+      ],
+      "pretest_question": "Stell dir vor, du musst zehn Zahlen kurz im Kopf behalten – was würdest du instinktiv tun?",
+      "why_question": "Warum kann man durch Chunking mehr Inhalt behalten, obwohl die Kapazität des Arbeitsgedächtnisses gleich bleibt?"
+     },
+     {
+      "concept": "Vergessen und aktiver Abruf",
+      "explanation": "Vergessen entsteht auf zwei Wegen: Gedächtnisspuren zerfallen mit der Zeit, oder ähnliche Inhalte überlagern sich gegenseitig – das nennt man **Interferenz**. Aktives Abrufen festigt Gelerntes stärker als nochmaliges Lesen, weil der Abrufprozess selbst die Spur stärkt. Das ist wie ein Weg im Schnee: Je öfter du ihn gehst, desto tiefer wird er.",
+      "question": "Warum ist aktives Abrufen effektiver als nochmaliges Lesen?",
+      "model_answer": "Beim Abrufen wird die Gedächtnisspur aktiv genutzt und dadurch gefestigt. Nochmaliges Lesen umgeht diesen Prozess und hinterlässt schwächere Spuren.",
+      "visual_type": "cause_effect",
+      "visual_data": {
+       "items": [
+        "Ähnliche Inhalte überlagern sich (Interferenz)",
+        "Gelerntes wird verdrängt oder verwechselt"
+       ]
+      },
+      "keywords": [
+       "Interferenz"
+      ],
+      "pretest_question": "Warum könnte es passieren, dass du nach dem Lernen von zwei ähnlichen Themen das erste wieder vergisst?",
+      "why_question": "Warum führt Interferenz ausgerechnet bei ähnlichen Inhalten zu Vergessen – und nicht bei sehr unterschiedlichen?"
+     }
+    ]
+   },
+   "data": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block erklärt, wie Informationen ins Gedächtnis gelangen, dort bleiben – und warum sie manchmal wieder verschwinden. Die drei Gedächtnisstufen, die Rolle der Aufmerksamkeit und das Vergessen hängen eng zusammen: Jede Stufe ist ein Filter, und Aufmerksamkeit entscheidet, was diesen Filter passiert.",
+      "question": "Wie hängen Aufmerksamkeit und Arbeitsgedächtnis zusammen?",
+      "model_answer": "Aufmerksamkeit entscheidet, was vom sensorischen Gedächtnis ins Arbeitsgedächtnis gelangt. Ablenkung belegt dort Platz, der dann für die eigentliche Aufgabe fehlt.",
+      "visual_type": "none",
+      "keywords": []
+     },
+     {
+      "concept": "Die drei Gedächtnisstufen",
+      "explanation": "Informationen durchlaufen immer drei Schritte: **Enkodierung** (aufnehmen), **Speicherung** (behalten) und **Abruf** (hervorholen). Diese Reihenfolge ist fest – überspringen lässt sie sich nicht. Stell dir vor, du lernst eine neue Route: erst merkst du sie dir, dann kennst du sie, dann findest du sie wieder.",
+      "question": "Warum reicht es nicht, eine Information nur aufzunehmen, um sie später abrufen zu können?",
+      "model_answer": "Aufnehmen allein sichert nichts – ohne stabile Speicherung ist die Information beim Abruf nicht mehr zugänglich. Alle drei Schritte müssen gelingen.",
+      "visual_type": "process",
+      "visual_data": {
+       "steps": [
+        "Enkodierung – Information aufnehmen",
+        "Speicherung – Information behalten",
+        "Abruf – Information hervorholen"
+       ]
+      },
+      "keywords": [
+       "Enkodierung",
+       "Speicherung",
+       "Abruf"
+      ],
+      "pretest_question": "Was glaubst du, passiert mit einer Information, wenn du sie zwar wahrgenommen, aber nicht bewusst beachtet hast?"
+     },
+     {
+      "concept": "Arbeitsgedächtnis und Chunking",
+      "explanation": "Das **Arbeitsgedächtnis** hält etwa vier Einheiten gleichzeitig – und verliert sie nach rund 20 Sekunden, wenn sie nicht wiederholt werden. **Chunking** bedeutet, mehrere Infos zu einer sinnvollen Einheit zusammenzufassen, um den begrenzten Platz besser zu nutzen. Eine Telefonnummer als drei Blöcke statt zehn einzelne Ziffern ist ein klassisches Beispiel dafür.",
+      "question": "Warum hilft Chunking beim Behalten von Informationen?",
+      "model_answer": "Chunking fasst mehrere Infos zu einer Einheit zusammen, sodass das Arbeitsgedächtnis weniger Plätze belegt. So passen mehr Inhalte in die begrenzte Kapazität.",
+      "visual_type": "analogy",
+      "visual_data": {
+       "concept_label": "Arbeitsgedächtnis",
+       "analogy_label": "Ein Tablett mit vier Plätzen",
+       "concept_description": "Hält ca. vier Einheiten gleichzeitig",
+       "analogy_description": "Jeder Chunk belegt einen Platz – egal wie groß er ist"
+      },
+      "keywords": [
+       "Arbeitsgedächtnis",
+       "Chunking"
+      ],
+      "pretest_question": "Stell dir vor, du musst zehn Zahlen kurz im Kopf behalten – was würdest du instinktiv tun?",
+      "why_question": "Warum kann man durch Chunking mehr Inhalt behalten, obwohl die Kapazität des Arbeitsgedächtnisses gleich bleibt?"
+     },
+     {
+      "concept": "Vergessen und aktiver Abruf",
+      "explanation": "Vergessen entsteht auf zwei Wegen: Gedächtnisspuren zerfallen mit der Zeit, oder ähnliche Inhalte überlagern sich gegenseitig – das nennt man **Interferenz**. Aktives Abrufen festigt Gelerntes stärker als nochmaliges Lesen, weil der Abrufprozess selbst die Spur stärkt. Das ist wie ein Weg im Schnee: Je öfter du ihn gehst, desto tiefer wird er.",
+      "question": "Warum ist aktives Abrufen effektiver als nochmaliges Lesen?",
+      "model_answer": "Beim Abrufen wird die Gedächtnisspur aktiv genutzt und dadurch gefestigt. Nochmaliges Lesen umgeht diesen Prozess und hinterlässt schwächere Spuren.",
+      "visual_type": "cause_effect",
+      "visual_data": {
+       "items": [
+        "Ähnliche Inhalte überlagern sich (Interferenz)",
+        "Gelerntes wird verdrängt oder verwechselt"
+       ]
+      },
+      "keywords": [
+       "Interferenz"
+      ],
+      "pretest_question": "Warum könnte es passieren, dass du nach dem Lernen von zwei ähnlichen Themen das erste wieder vergisst?",
+      "why_question": "Warum führt Interferenz ausgerechnet bei ähnlichen Inhalten zu Vergessen – und nicht bei sehr unterschiedlichen?"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "karten",
+   "block": "gedaechtnis",
+   "variant": "alt",
+   "ms": 21736,
+   "input": 3957,
+   "output": 1157,
+   "cost": 0.029226,
+   "topic": [],
+   "guard": null,
+   "raw": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block erklärt wie dein Gedächtnis Informationen aufnimmt, behält und wieder abruft – und warum Aufmerksamkeit dabei der entscheidende Engpass ist. Das ist wichtig weil du damit verstehst warum du manche Dinge vergisst und wie du das gezielt ändern kannst.",
+      "question": "Welche der drei Gedächtnisstufen ist deiner Meinung nach am leichtesten zu beeinflussen – und warum?",
+      "visual_type": "none",
+      "keywords": []
+     },
+     {
+      "concept": "Die drei Schritte des Gedächtnisses",
+      "explanation": "Gedächtnis ist kein Speicher der einfach aufzeichnet – es ist ein aktiver Prozess in drei Schritten: **Enkodierung**, **Speicherung** und **Abruf**. Jeder Schritt kann scheitern, und der Fehler sieht von außen gleich aus – du erinnerst dich nicht. Wenn du in der Prüfung etwas nicht abrufen kannst, lag das Problem oft schon beim Einlesen, nicht beim Vergessen.",
+      "question": "Warum reicht es nicht, einen Text mehrmals zu lesen, damit er im Langzeitgedächtnis bleibt?",
+      "visual_type": "process",
+      "visual_data": {
+       "steps": [
+        "Enkodierung – Information wird aufgenommen",
+        "Speicherung – Information wird behalten",
+        "Abruf – Information wird wieder hervorgeholt"
+       ]
+      },
+      "keywords": [
+       "Enkodierung",
+       "Speicherung",
+       "Abruf"
+      ],
+      "pretest_question": "Was glaubst du passiert wenn du eine Information zwar gespeichert hast, sie aber trotzdem in der Prüfung nicht abrufen kannst?",
+      "why_question": "Warum führt aktives Abrufen zu besserem Behalten als nochmaliges Lesen – obwohl beides Zeit kostet?"
+     },
+     {
+      "concept": "Arbeitsgedächtnis und Chunking",
+      "explanation": "Das **Arbeitsgedächtnis** ist dein aktiver Denkraum – aber er ist eng: etwa vier Einheiten passen rein, und nach 20 Sekunden ohne Wiederholung sind sie weg. **Chunking** bedeutet, mehrere Einzelteile zu einer sinnvollen Einheit zusammenzufassen – so passt mehr in denselben Raum. Statt fünf Ziffern 0-7-1-4-9 zu merken, merkst du dir eine Jahreszahl: 07149.",
+      "question": "Wie würdest du jemandem erklären warum Chunking funktioniert – ohne das Wort 'Einheit' zu benutzen?",
+      "visual_type": "analogy",
+      "visual_data": {
+       "concept_label": "Arbeitsgedächtnis",
+       "analogy_label": "Schreibtisch",
+       "concept_description": "Hält ca. 4 Informationseinheiten für kurze Zeit aktiv",
+       "analogy_description": "Hat begrenzte Fläche – zu viele Zettel und nichts ist mehr greifbar"
+      },
+      "keywords": [
+       "Arbeitsgedächtnis",
+       "Chunking"
+      ],
+      "pretest_question": "Stell dir vor du sollst eine 10-stellige Zahl kurz im Kopf behalten – was machst du instinktiv?"
+     },
+     {
+      "concept": "Aufmerksamkeit und Multitasking",
+      "explanation": "Aufmerksamkeit ist **selektiv** – sie wählt aktiv aus und blendet anderes aus, weil das Arbeitsgedächtnis nicht unbegrenzt ist. Ablenkungen belegen genau den Platz den du für die eigentliche Aufgabe brauchst. Was als Multitasking wirkt, ist fast immer schnelles Hin- und Herwechseln – und jeder Wechsel kostet messbar Zeit und Kapazität.",
+      "question": "Warum ist eine laute Umgebung beim Lernen besonders für anspruchsvolle Aufgaben problematisch – und weniger für einfache?",
+      "visual_type": "cause_effect",
+      "visual_data": {
+       "items": [
+        "Ablenkender Reiz trifft auf Arbeitsgedächtnis",
+        "Kapazität wird für Ablenkung verbraucht",
+        "Weniger Platz für die eigentliche Aufgabe – Leistung sinkt"
+       ]
+      },
+      "keywords": [
+       "selektiv"
+      ],
+      "pretest_question": "Warum könnte es sein dass du beim Musikhören problemlos spazieren gehst, aber beim Lernen nicht?",
+      "why_question": "Warum kostet jeder Aufgabenwechsel Zeit – auch wenn du sofort weiterarbeitest?"
+     }
+    ]
+   },
+   "data": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block erklärt wie dein Gedächtnis Informationen aufnimmt, behält und wieder abruft – und warum Aufmerksamkeit dabei der entscheidende Engpass ist. Das ist wichtig weil du damit verstehst warum du manche Dinge vergisst und wie du das gezielt ändern kannst.",
+      "question": "Welche der drei Gedächtnisstufen ist deiner Meinung nach am leichtesten zu beeinflussen – und warum?",
+      "visual_type": "none",
+      "keywords": []
+     },
+     {
+      "concept": "Die drei Schritte des Gedächtnisses",
+      "explanation": "Gedächtnis ist kein Speicher der einfach aufzeichnet – es ist ein aktiver Prozess in drei Schritten: **Enkodierung**, **Speicherung** und **Abruf**. Jeder Schritt kann scheitern, und der Fehler sieht von außen gleich aus – du erinnerst dich nicht. Wenn du in der Prüfung etwas nicht abrufen kannst, lag das Problem oft schon beim Einlesen, nicht beim Vergessen.",
+      "question": "Warum reicht es nicht, einen Text mehrmals zu lesen, damit er im Langzeitgedächtnis bleibt?",
+      "visual_type": "process",
+      "visual_data": {
+       "steps": [
+        "Enkodierung – Information wird aufgenommen",
+        "Speicherung – Information wird behalten",
+        "Abruf – Information wird wieder hervorgeholt"
+       ]
+      },
+      "keywords": [
+       "Enkodierung",
+       "Speicherung",
+       "Abruf"
+      ],
+      "pretest_question": "Was glaubst du passiert wenn du eine Information zwar gespeichert hast, sie aber trotzdem in der Prüfung nicht abrufen kannst?",
+      "why_question": "Warum führt aktives Abrufen zu besserem Behalten als nochmaliges Lesen – obwohl beides Zeit kostet?"
+     },
+     {
+      "concept": "Arbeitsgedächtnis und Chunking",
+      "explanation": "Das **Arbeitsgedächtnis** ist dein aktiver Denkraum – aber er ist eng: etwa vier Einheiten passen rein, und nach 20 Sekunden ohne Wiederholung sind sie weg. **Chunking** bedeutet, mehrere Einzelteile zu einer sinnvollen Einheit zusammenzufassen – so passt mehr in denselben Raum. Statt fünf Ziffern 0-7-1-4-9 zu merken, merkst du dir eine Jahreszahl: 07149.",
+      "question": "Wie würdest du jemandem erklären warum Chunking funktioniert – ohne das Wort 'Einheit' zu benutzen?",
+      "visual_type": "analogy",
+      "visual_data": {
+       "concept_label": "Arbeitsgedächtnis",
+       "analogy_label": "Schreibtisch",
+       "concept_description": "Hält ca. 4 Informationseinheiten für kurze Zeit aktiv",
+       "analogy_description": "Hat begrenzte Fläche – zu viele Zettel und nichts ist mehr greifbar"
+      },
+      "keywords": [
+       "Arbeitsgedächtnis",
+       "Chunking"
+      ],
+      "pretest_question": "Stell dir vor du sollst eine 10-stellige Zahl kurz im Kopf behalten – was machst du instinktiv?"
+     },
+     {
+      "concept": "Aufmerksamkeit und Multitasking",
+      "explanation": "Aufmerksamkeit ist **selektiv** – sie wählt aktiv aus und blendet anderes aus, weil das Arbeitsgedächtnis nicht unbegrenzt ist. Ablenkungen belegen genau den Platz den du für die eigentliche Aufgabe brauchst. Was als Multitasking wirkt, ist fast immer schnelles Hin- und Herwechseln – und jeder Wechsel kostet messbar Zeit und Kapazität.",
+      "question": "Warum ist eine laute Umgebung beim Lernen besonders für anspruchsvolle Aufgaben problematisch – und weniger für einfache?",
+      "visual_type": "cause_effect",
+      "visual_data": {
+       "items": [
+        "Ablenkender Reiz trifft auf Arbeitsgedächtnis",
+        "Kapazität wird für Ablenkung verbraucht",
+        "Weniger Platz für die eigentliche Aufgabe – Leistung sinkt"
+       ]
+      },
+      "keywords": [
+       "selektiv"
+      ],
+      "pretest_question": "Warum könnte es sein dass du beim Musikhören problemlos spazieren gehst, aber beim Lernen nicht?",
+      "why_question": "Warum kostet jeder Aufgabenwechsel Zeit – auch wenn du sofort weiterarbeitest?"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "karten",
+   "block": "geschichte",
+   "variant": "neu",
+   "ms": 24812,
+   "input": 4614,
+   "output": 1308,
+   "cost": 0.033462,
+   "topic": [],
+   "guard": null,
+   "raw": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block zeigt, wie aus Ungleichheit, Hunger und aufgeklärten Ideen eine Revolution wurde, die Frankreich von der Monarchie zur Republik verwandelte. Die Ursachen erzeugten einen Bruch, die Ereignisse von 1789 setzten ihn in Gang, und die Phase bis 1799 brachte Republik, Terror und schließlich Napoleon.",
+      "question": "Wie hängen die Ursachen der Revolution mit dem Ende der Monarchie zusammen?",
+      "model_answer": "Weil der 3. Stand die Steuerlast trug, aber keinen Einfluss hatte, wuchs der Druck, bis die Krise von 1789 den Bruch auslöste. Die Ideen der Aufklärer lieferten dafür die politische Begründung.",
+      "visual_type": "none",
+      "keywords": []
+     },
+     {
+      "concept": "Die ständische Ordnung als Zündstoff",
+      "explanation": "Frankreich war in drei **Stände** geteilt: Klerus, Adel und alle anderen. Der **3. Stand** zahlte die Steuern, hatte aber kaum politisches Mitspracherecht. Das ist wie ein Verein, in dem ein Mitglied alle Kosten trägt, aber nie abstimmen darf.",
+      "question": "Warum war die ständische Ordnung ein so entscheidender Auslöser – und nicht nur ein Hintergrundproblem?",
+      "model_answer": "Weil der 3. Stand die gesamte Steuerlast trug, aber politisch übergangen wurde. Die Finanzkrise und die Einberufung der Generalstände machten diese Ungerechtigkeit plötzlich konkret und öffentlich.",
+      "visual_type": "comparison",
+      "visual_data": {
+       "left_label": "1. & 2. Stand",
+       "right_label": "3. Stand",
+       "description": "-",
+       "markers": []
+      },
+      "keywords": [
+       "Stände",
+       "3. Stand"
+      ],
+      "pretest_question": "Warum könnte es gefährlich sein, wenn eine Gruppe alle Kosten trägt, aber keine Macht hat?",
+      "why_question": "Wie kommt es, dass die ständische Ordnung jahrzehntelang bestand, aber erst 1789 zur Revolution führte?"
+     },
+     {
+      "concept": "1789: Die Schlüsselereignisse",
+      "explanation": "Im Juni 1789 erklärte sich der 3. Stand zur **Nationalversammlung** und legte den **Ballhausschwur** ab. Am 14. Juli stürmte die Bevölkerung die Bastille – das Symbol der Willkürherrschaft. Im August folgte die Erklärung der Menschen- und Bürgerrechte.",
+      "question": "Was würde passieren, wenn der Ballhausschwur nie stattgefunden hätte – warum war dieser Moment so entscheidend?",
+      "model_answer": "Ohne den Schwur hätte der König die Versammlung einfach auflösen können. Der Schwur machte den Bruch öffentlich und unumkehrbar: Der 3. Stand weigerte sich, ohne Verfassung nachzugeben.",
+      "visual_type": "timeline",
+      "visual_data": {
+       "items": [
+        "Mai 1789: Generalstände einberufen",
+        "17. Juni: Nationalversammlung gegründet",
+        "20. Juni: Ballhausschwur",
+        "14. Juli: Sturm auf die Bastille",
+        "26. August: Erklärung der Menschenrechte"
+       ]
+      },
+      "keywords": [
+       "Nationalversammlung",
+       "Ballhausschwur"
+      ],
+      "pretest_question": "Was glaubst du, warum ein Gefängnis zum Symbol einer ganzen Herrschaftsform werden kann?"
+     },
+     {
+      "concept": "Von der Monarchie zur Republik – und zum Terror",
+      "explanation": "1791 wurde Frankreich zur **konstitutionellen Monarchie**, aber nach dem Fluchtversuch des Königs wuchs das Misstrauen. 1792 wurde die Republik ausgerufen, 1793 Ludwig XVI. hingerichtet. Unter **Robespierre** folgte die Terrorherrschaft, bis Napoleon 1799 die Macht übernahm.",
+      "question": "Warum beschleunigte sich die Revolution nach 1791 so stark – von der Monarchie zum Terror in nur zwei Jahren?",
+      "model_answer": "Der Fluchtversuch des Königs zerstörte das Vertrauen in die konstitutionelle Monarchie. Krieg und innere Instabilität gaben Radikalen wie Robespierre die Möglichkeit, die Kontrolle zu übernehmen.",
+      "visual_type": "process",
+      "visual_data": {
+       "steps": [
+        "1791: Konstitutionelle Monarchie",
+        "1792: Republik ausgerufen",
+        "1793: König hingerichtet",
+        "1793–94: Terrorherrschaft",
+        "1799: Staatsstreich Napoleons"
+       ]
+      },
+      "keywords": [
+       "konstitutionellen Monarchie",
+       "Robespierre"
+      ],
+      "pretest_question": "Stell dir vor, du hast einem König gerade mehr Rechte gegeben – und er versucht trotzdem zu fliehen. Was würde das mit deinem Vertrauen machen?",
+      "why_question": "Warum führte die Republik nicht zu Stabilität, sondern zunächst zum Terror?"
+     }
+    ]
+   },
+   "data": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block zeigt, wie aus Ungleichheit, Hunger und aufgeklärten Ideen eine Revolution wurde, die Frankreich von der Monarchie zur Republik verwandelte. Die Ursachen erzeugten einen Bruch, die Ereignisse von 1789 setzten ihn in Gang, und die Phase bis 1799 brachte Republik, Terror und schließlich Napoleon.",
+      "question": "Wie hängen die Ursachen der Revolution mit dem Ende der Monarchie zusammen?",
+      "model_answer": "Weil der 3. Stand die Steuerlast trug, aber keinen Einfluss hatte, wuchs der Druck, bis die Krise von 1789 den Bruch auslöste. Die Ideen der Aufklärer lieferten dafür die politische Begründung.",
+      "visual_type": "none",
+      "keywords": []
+     },
+     {
+      "concept": "Die ständische Ordnung als Zündstoff",
+      "explanation": "Frankreich war in drei **Stände** geteilt: Klerus, Adel und alle anderen. Der **3. Stand** zahlte die Steuern, hatte aber kaum politisches Mitspracherecht. Das ist wie ein Verein, in dem ein Mitglied alle Kosten trägt, aber nie abstimmen darf.",
+      "question": "Warum war die ständische Ordnung ein so entscheidender Auslöser – und nicht nur ein Hintergrundproblem?",
+      "model_answer": "Weil der 3. Stand die gesamte Steuerlast trug, aber politisch übergangen wurde. Die Finanzkrise und die Einberufung der Generalstände machten diese Ungerechtigkeit plötzlich konkret und öffentlich.",
+      "visual_type": "comparison",
+      "visual_data": {
+       "left_label": "1. & 2. Stand",
+       "right_label": "3. Stand",
+       "description": "-",
+       "markers": []
+      },
+      "keywords": [
+       "Stände",
+       "3. Stand"
+      ],
+      "pretest_question": "Warum könnte es gefährlich sein, wenn eine Gruppe alle Kosten trägt, aber keine Macht hat?",
+      "why_question": "Wie kommt es, dass die ständische Ordnung jahrzehntelang bestand, aber erst 1789 zur Revolution führte?"
+     },
+     {
+      "concept": "1789: Die Schlüsselereignisse",
+      "explanation": "Im Juni 1789 erklärte sich der 3. Stand zur **Nationalversammlung** und legte den **Ballhausschwur** ab. Am 14. Juli stürmte die Bevölkerung die Bastille – das Symbol der Willkürherrschaft. Im August folgte die Erklärung der Menschen- und Bürgerrechte.",
+      "question": "Was würde passieren, wenn der Ballhausschwur nie stattgefunden hätte – warum war dieser Moment so entscheidend?",
+      "model_answer": "Ohne den Schwur hätte der König die Versammlung einfach auflösen können. Der Schwur machte den Bruch öffentlich und unumkehrbar: Der 3. Stand weigerte sich, ohne Verfassung nachzugeben.",
+      "visual_type": "timeline",
+      "visual_data": {
+       "items": [
+        "Mai 1789: Generalstände einberufen",
+        "17. Juni: Nationalversammlung gegründet",
+        "20. Juni: Ballhausschwur",
+        "14. Juli: Sturm auf die Bastille",
+        "26. August: Erklärung der Menschenrechte"
+       ]
+      },
+      "keywords": [
+       "Nationalversammlung",
+       "Ballhausschwur"
+      ],
+      "pretest_question": "Was glaubst du, warum ein Gefängnis zum Symbol einer ganzen Herrschaftsform werden kann?"
+     },
+     {
+      "concept": "Von der Monarchie zur Republik – und zum Terror",
+      "explanation": "1791 wurde Frankreich zur **konstitutionellen Monarchie**, aber nach dem Fluchtversuch des Königs wuchs das Misstrauen. 1792 wurde die Republik ausgerufen, 1793 Ludwig XVI. hingerichtet. Unter **Robespierre** folgte die Terrorherrschaft, bis Napoleon 1799 die Macht übernahm.",
+      "question": "Warum beschleunigte sich die Revolution nach 1791 so stark – von der Monarchie zum Terror in nur zwei Jahren?",
+      "model_answer": "Der Fluchtversuch des Königs zerstörte das Vertrauen in die konstitutionelle Monarchie. Krieg und innere Instabilität gaben Radikalen wie Robespierre die Möglichkeit, die Kontrolle zu übernehmen.",
+      "visual_type": "process",
+      "visual_data": {
+       "steps": [
+        "1791: Konstitutionelle Monarchie",
+        "1792: Republik ausgerufen",
+        "1793: König hingerichtet",
+        "1793–94: Terrorherrschaft",
+        "1799: Staatsstreich Napoleons"
+       ]
+      },
+      "keywords": [
+       "konstitutionellen Monarchie",
+       "Robespierre"
+      ],
+      "pretest_question": "Stell dir vor, du hast einem König gerade mehr Rechte gegeben – und er versucht trotzdem zu fliehen. Was würde das mit deinem Vertrauen machen?",
+      "why_question": "Warum führte die Republik nicht zu Stabilität, sondern zunächst zum Terror?"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "karten",
+   "block": "geschichte",
+   "variant": "neu",
+   "ms": 25215,
+   "input": 4614,
+   "output": 1327,
+   "cost": 0.033747,
+   "topic": [],
+   "guard": null,
+   "raw": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block zeigt, wie die Französische Revolution entstand, wie sie sich zuspitzte und warum sie 1799 endete. Die Ursachen, die Ereignisse von 1789 und der Weg zur Republik hängen als eine Kette zusammen: Jede Phase machte die nächste erst möglich.",
+      "question": "Warum war der Ballhausschwur ein entscheidender Moment?",
+      "model_answer": "Der 3. Stand weigerte sich aufzulösen und stellte sich damit direkt gegen den König. Das war der erste klare Bruch mit der alten Ordnung.",
+      "visual_type": "none",
+      "keywords": []
+     },
+     {
+      "concept": "Ursachen der Revolution",
+      "explanation": "Drei Dinge brachen gleichzeitig zusammen: Der Staat hatte kein Geld, Brot wurde teuer und das politische System war zutiefst ungerecht. Der **3. Stand** – also Bürger, Bauern und Handwerker – trug die gesamte Steuerlast, hatte aber kaum Mitsprache. Stell dir vor, du zahlst alle Rechnungen einer WG, darfst aber nie mitentscheiden.",
+      "question": "Warum reichte die Finanzkrise allein nicht aus, um eine Revolution auszulösen?",
+      "model_answer": "Weil die Finanzkrise mit einer politischen Ungerechtigkeit zusammentraf: Der 3. Stand zahlte alles und hatte trotzdem nichts zu sagen. Erst diese Kombination machte den Druck unerträglich.",
+      "visual_type": "cause_effect",
+      "visual_data": {
+       "items": [
+        "Finanzkrise + steigende Brotpreise + ständische Ungleichheit",
+        "3. Stand unter Druck: zahlt alles, entscheidet nichts"
+       ]
+      },
+      "keywords": [
+       "3. Stand"
+      ],
+      "pretest_question": "Was glaubst du, warum gerade der 3. Stand – also die normale Bevölkerung – die Hauptlast trug?",
+      "why_question": "Warum führt politische Machtlosigkeit zusammen mit wirtschaftlichem Druck zu Revolution, aber wirtschaftlicher Druck allein oft nicht?"
+     },
+     {
+      "concept": "Die Ereignisse von 1789",
+      "explanation": "Innerhalb weniger Monate 1789 erschütterten drei Ereignisse die alte Ordnung: Der **Ballhausschwur**, der Sturm auf die **Bastille** und die **Erklärung der Menschen- und Bürgerrechte**. Der 3. Stand weigerte sich aufzulösen, die Bevölkerung griff zur Waffe und die Nationalversammlung stellte Grundrechte fest. Das war in einem Jahr mehr Wandel als in den Jahrzehnten davor.",
+      "question": "Was würde passieren, wenn die Nationalversammlung nach dem Ballhausschwur doch nachgegeben hätte?",
+      "model_answer": "Der König hätte die Kontrolle behalten und eine Verfassung wäre nicht entstanden. Die Revolution hätte in diesem Moment enden können, bevor sie richtig begann.",
+      "visual_type": "timeline",
+      "visual_data": {
+       "items": [
+        "17. Juni: Nationalversammlung gegründet",
+        "20. Juni: Ballhausschwur",
+        "14. Juli: Sturm auf die Bastille",
+        "26. August: Erklärung der Menschen- und Bürgerrechte"
+       ]
+      },
+      "keywords": [
+       "Ballhausschwur",
+       "Bastille",
+       "Erklärung der Menschen- und Bürgerrechte"
+      ],
+      "pretest_question": "Stell dir vor, ein Gefängnis wird gestürmt – warum könnte das ein politisches Symbol sein und nicht nur ein Angriff auf ein Gebäude?"
+     },
+     {
+      "concept": "Von der Monarchie zur Republik",
+      "explanation": "Frankreich wurde innerhalb weniger Jahre zweimal umgebaut: 1791 zur **konstitutionellen Monarchie**, 1792 zur **Republik**. Ludwigs Fluchtversuch zerstörte das Vertrauen in die Monarchie, der Krieg gegen Österreich heizte die Stimmung an. Was folgte, war die Hinrichtung des Königs und unter Robespierre die Terrorherrschaft – bis Napoleon 1799 die Macht übernahm.",
+      "question": "Warum beschleunigte Ludwigs Fluchtversuch den Fall der Monarchie?",
+      "model_answer": "Weil er zeigte, dass der König die neue Ordnung nicht akzeptierte. Das zerstörte das Vertrauen und machte eine Monarchie für viele endgültig undenkbar.",
+      "visual_type": "process",
+      "visual_data": {
+       "steps": [
+        "1791: Konstitutionelle Monarchie",
+        "1792: Fluchtversuch + Krieg → Republik ausgerufen",
+        "1793: Ludwig XVI. hingerichtet",
+        "1793–94: Terrorherrschaft unter Robespierre",
+        "1799: Staatsstreich Napoleons"
+       ]
+      },
+      "keywords": [
+       "konstitutionellen Monarchie",
+       "Republik"
+      ],
+      "pretest_question": "Warum könnte ein König, der flieht, gefährlicher sein als einer, der bleibt und kämpft?",
+      "why_question": "Warum endete die Terrorherrschaft unter Robespierre nicht in einer stabilen Republik, sondern im Staatsstreich Napoleons?"
+     }
+    ]
+   },
+   "data": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block zeigt, wie die Französische Revolution entstand, wie sie sich zuspitzte und warum sie 1799 endete. Die Ursachen, die Ereignisse von 1789 und der Weg zur Republik hängen als eine Kette zusammen: Jede Phase machte die nächste erst möglich.",
+      "question": "Warum war der Ballhausschwur ein entscheidender Moment?",
+      "model_answer": "Der 3. Stand weigerte sich aufzulösen und stellte sich damit direkt gegen den König. Das war der erste klare Bruch mit der alten Ordnung.",
+      "visual_type": "none",
+      "keywords": []
+     },
+     {
+      "concept": "Ursachen der Revolution",
+      "explanation": "Drei Dinge brachen gleichzeitig zusammen: Der Staat hatte kein Geld, Brot wurde teuer und das politische System war zutiefst ungerecht. Der **3. Stand** – also Bürger, Bauern und Handwerker – trug die gesamte Steuerlast, hatte aber kaum Mitsprache. Stell dir vor, du zahlst alle Rechnungen einer WG, darfst aber nie mitentscheiden.",
+      "question": "Warum reichte die Finanzkrise allein nicht aus, um eine Revolution auszulösen?",
+      "model_answer": "Weil die Finanzkrise mit einer politischen Ungerechtigkeit zusammentraf: Der 3. Stand zahlte alles und hatte trotzdem nichts zu sagen. Erst diese Kombination machte den Druck unerträglich.",
+      "visual_type": "cause_effect",
+      "visual_data": {
+       "items": [
+        "Finanzkrise + steigende Brotpreise + ständische Ungleichheit",
+        "3. Stand unter Druck: zahlt alles, entscheidet nichts"
+       ]
+      },
+      "keywords": [
+       "3. Stand"
+      ],
+      "pretest_question": "Was glaubst du, warum gerade der 3. Stand – also die normale Bevölkerung – die Hauptlast trug?",
+      "why_question": "Warum führt politische Machtlosigkeit zusammen mit wirtschaftlichem Druck zu Revolution, aber wirtschaftlicher Druck allein oft nicht?"
+     },
+     {
+      "concept": "Die Ereignisse von 1789",
+      "explanation": "Innerhalb weniger Monate 1789 erschütterten drei Ereignisse die alte Ordnung: Der **Ballhausschwur**, der Sturm auf die **Bastille** und die **Erklärung der Menschen- und Bürgerrechte**. Der 3. Stand weigerte sich aufzulösen, die Bevölkerung griff zur Waffe und die Nationalversammlung stellte Grundrechte fest. Das war in einem Jahr mehr Wandel als in den Jahrzehnten davor.",
+      "question": "Was würde passieren, wenn die Nationalversammlung nach dem Ballhausschwur doch nachgegeben hätte?",
+      "model_answer": "Der König hätte die Kontrolle behalten und eine Verfassung wäre nicht entstanden. Die Revolution hätte in diesem Moment enden können, bevor sie richtig begann.",
+      "visual_type": "timeline",
+      "visual_data": {
+       "items": [
+        "17. Juni: Nationalversammlung gegründet",
+        "20. Juni: Ballhausschwur",
+        "14. Juli: Sturm auf die Bastille",
+        "26. August: Erklärung der Menschen- und Bürgerrechte"
+       ]
+      },
+      "keywords": [
+       "Ballhausschwur",
+       "Bastille",
+       "Erklärung der Menschen- und Bürgerrechte"
+      ],
+      "pretest_question": "Stell dir vor, ein Gefängnis wird gestürmt – warum könnte das ein politisches Symbol sein und nicht nur ein Angriff auf ein Gebäude?"
+     },
+     {
+      "concept": "Von der Monarchie zur Republik",
+      "explanation": "Frankreich wurde innerhalb weniger Jahre zweimal umgebaut: 1791 zur **konstitutionellen Monarchie**, 1792 zur **Republik**. Ludwigs Fluchtversuch zerstörte das Vertrauen in die Monarchie, der Krieg gegen Österreich heizte die Stimmung an. Was folgte, war die Hinrichtung des Königs und unter Robespierre die Terrorherrschaft – bis Napoleon 1799 die Macht übernahm.",
+      "question": "Warum beschleunigte Ludwigs Fluchtversuch den Fall der Monarchie?",
+      "model_answer": "Weil er zeigte, dass der König die neue Ordnung nicht akzeptierte. Das zerstörte das Vertrauen und machte eine Monarchie für viele endgültig undenkbar.",
+      "visual_type": "process",
+      "visual_data": {
+       "steps": [
+        "1791: Konstitutionelle Monarchie",
+        "1792: Fluchtversuch + Krieg → Republik ausgerufen",
+        "1793: Ludwig XVI. hingerichtet",
+        "1793–94: Terrorherrschaft unter Robespierre",
+        "1799: Staatsstreich Napoleons"
+       ]
+      },
+      "keywords": [
+       "konstitutionellen Monarchie",
+       "Republik"
+      ],
+      "pretest_question": "Warum könnte ein König, der flieht, gefährlicher sein als einer, der bleibt und kämpft?",
+      "why_question": "Warum endete die Terrorherrschaft unter Robespierre nicht in einer stabilen Republik, sondern im Staatsstreich Napoleons?"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "karten",
+   "block": "biologie",
+   "variant": "neu",
+   "ms": 15806,
+   "input": 4595,
+   "output": 1001,
+   "cost": 0.0288,
+   "topic": [],
+   "guard": null,
+   "raw": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Die Photosynthese wandelt Lichtenergie in chemische Energie um – zusammengefasst in der Gleichung: 6 CO₂ + 6 H₂O + Licht → C₆H₁₂O₆ + 6 O₂. Sie läuft in den Chloroplasten ab und besteht aus zwei Teilen: Die Lichtreaktion liefert Energie, die der Calvin-Zyklus dann nutzt, um Zucker zu bauen.",
+      "question": "Warum kann der Calvin-Zyklus nicht ohne die Lichtreaktion laufen?",
+      "model_answer": "Der Calvin-Zyklus braucht ATP und NADPH, um CO₂ zu Zucker umzubauen – und genau diese Stoffe liefert die Lichtreaktion.",
+      "visual_type": "none",
+      "keywords": []
+     },
+     {
+      "concept": "Lichtreaktion",
+      "explanation": "Die Lichtreaktion läuft an den **Thylakoidmembranen** ab. **Chlorophyll** absorbiert Licht und löst damit die Spaltung von Wasser aus – dabei entstehen Sauerstoff, Elektronen und Protonen. Der Protonengradient treibt die ATP-Synthase an, und am Ende wird NADP⁺ zu **NADPH** reduziert.",
+      "question": "Warum stammt der Sauerstoff, den wir atmen, aus dem Wasser und nicht aus dem CO₂?",
+      "model_answer": "Weil in der Lichtreaktion Wasser gespalten wird – dieser Vorgang setzt den Sauerstoff frei, nicht die Verarbeitung von CO₂.",
+      "visual_type": "process",
+      "visual_data": {
+       "steps": [
+        "Chlorophyll absorbiert Licht",
+        "Wasser wird gespalten → O₂ + Protonen + Elektronen",
+        "Elektronentransportkette pumpt Protonen → ATP entsteht",
+        "NADP⁺ wird zu NADPH reduziert"
+       ]
+      },
+      "keywords": [
+       "Thylakoidmembranen",
+       "Chlorophyll",
+       "NADPH"
+      ],
+      "pretest_question": "Stell dir vor, Pflanzen würden kein Wasser bekommen – was glaubst du, würde dann mit dem Sauerstoff passieren, den sie abgeben?",
+      "why_question": "Warum reicht es nicht, dass Chlorophyll Licht absorbiert – warum muss dafür extra Wasser gespalten werden?"
+     },
+     {
+      "concept": "Calvin-Zyklus (Dunkelreaktion)",
+      "explanation": "Der **Calvin-Zyklus** läuft im **Stroma** des Chloroplasten ab und braucht kein direktes Licht – aber ATP und NADPH aus der Lichtreaktion. Das Enzym **RuBisCO** bindet CO₂ und startet drei Phasen: Fixierung, Reduktion und Regeneration. Am Ende entsteht Glycerinaldehyd-3-phosphat, aus dem die Pflanze Glucose baut.",
+      "question": "Was würde passieren, wenn RuBisCO nicht funktioniert?",
+      "model_answer": "Ohne RuBisCO kann CO₂ nicht gebunden werden – der Zyklus startet nicht, und die Pflanze kann keine Glucose aufbauen.",
+      "visual_type": "process",
+      "visual_data": {
+       "steps": [
+        "CO₂ wird durch RuBisCO fixiert",
+        "Reduktion mit ATP und NADPH",
+        "Regeneration des Ausgangsstoffs",
+        "Glycerinaldehyd-3-phosphat entsteht"
+       ]
+      },
+      "keywords": [
+       "Calvin-Zyklus",
+       "Stroma",
+       "RuBisCO"
+      ],
+      "pretest_question": "Was glaubst du – warum heißt die Dunkelreaktion so, obwohl sie auch am Tag läuft?",
+      "why_question": "Warum muss der Zyklus sechsmal laufen, damit ein einziges Glucosemolekül entsteht?"
+     }
+    ]
+   },
+   "data": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Die Photosynthese wandelt Lichtenergie in chemische Energie um – zusammengefasst in der Gleichung: 6 CO₂ + 6 H₂O + Licht → C₆H₁₂O₆ + 6 O₂. Sie läuft in den Chloroplasten ab und besteht aus zwei Teilen: Die Lichtreaktion liefert Energie, die der Calvin-Zyklus dann nutzt, um Zucker zu bauen.",
+      "question": "Warum kann der Calvin-Zyklus nicht ohne die Lichtreaktion laufen?",
+      "model_answer": "Der Calvin-Zyklus braucht ATP und NADPH, um CO₂ zu Zucker umzubauen – und genau diese Stoffe liefert die Lichtreaktion.",
+      "visual_type": "none",
+      "keywords": []
+     },
+     {
+      "concept": "Lichtreaktion",
+      "explanation": "Die Lichtreaktion läuft an den **Thylakoidmembranen** ab. **Chlorophyll** absorbiert Licht und löst damit die Spaltung von Wasser aus – dabei entstehen Sauerstoff, Elektronen und Protonen. Der Protonengradient treibt die ATP-Synthase an, und am Ende wird NADP⁺ zu **NADPH** reduziert.",
+      "question": "Warum stammt der Sauerstoff, den wir atmen, aus dem Wasser und nicht aus dem CO₂?",
+      "model_answer": "Weil in der Lichtreaktion Wasser gespalten wird – dieser Vorgang setzt den Sauerstoff frei, nicht die Verarbeitung von CO₂.",
+      "visual_type": "process",
+      "visual_data": {
+       "steps": [
+        "Chlorophyll absorbiert Licht",
+        "Wasser wird gespalten → O₂ + Protonen + Elektronen",
+        "Elektronentransportkette pumpt Protonen → ATP entsteht",
+        "NADP⁺ wird zu NADPH reduziert"
+       ]
+      },
+      "keywords": [
+       "Thylakoidmembranen",
+       "Chlorophyll",
+       "NADPH"
+      ],
+      "pretest_question": "Stell dir vor, Pflanzen würden kein Wasser bekommen – was glaubst du, würde dann mit dem Sauerstoff passieren, den sie abgeben?",
+      "why_question": "Warum reicht es nicht, dass Chlorophyll Licht absorbiert – warum muss dafür extra Wasser gespalten werden?"
+     },
+     {
+      "concept": "Calvin-Zyklus (Dunkelreaktion)",
+      "explanation": "Der **Calvin-Zyklus** läuft im **Stroma** des Chloroplasten ab und braucht kein direktes Licht – aber ATP und NADPH aus der Lichtreaktion. Das Enzym **RuBisCO** bindet CO₂ und startet drei Phasen: Fixierung, Reduktion und Regeneration. Am Ende entsteht Glycerinaldehyd-3-phosphat, aus dem die Pflanze Glucose baut.",
+      "question": "Was würde passieren, wenn RuBisCO nicht funktioniert?",
+      "model_answer": "Ohne RuBisCO kann CO₂ nicht gebunden werden – der Zyklus startet nicht, und die Pflanze kann keine Glucose aufbauen.",
+      "visual_type": "process",
+      "visual_data": {
+       "steps": [
+        "CO₂ wird durch RuBisCO fixiert",
+        "Reduktion mit ATP und NADPH",
+        "Regeneration des Ausgangsstoffs",
+        "Glycerinaldehyd-3-phosphat entsteht"
+       ]
+      },
+      "keywords": [
+       "Calvin-Zyklus",
+       "Stroma",
+       "RuBisCO"
+      ],
+      "pretest_question": "Was glaubst du – warum heißt die Dunkelreaktion so, obwohl sie auch am Tag läuft?",
+      "why_question": "Warum muss der Zyklus sechsmal laufen, damit ein einziges Glucosemolekül entsteht?"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "karten",
+   "block": "biologie",
+   "variant": "neu",
+   "ms": 20214,
+   "input": 4595,
+   "output": 1242,
+   "cost": 0.032415,
+   "topic": [],
+   "guard": null,
+   "raw": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Die Photosynthese wandelt Lichtenergie in chemische Energie um und läuft in den **Chloroplasten** ab. Die **Lichtreaktion** liefert ATP und NADPH, die der **Calvin-Zyklus** dann braucht, um CO2 in Zucker umzubauen – beide Teile hängen direkt voneinander ab.",
+      "question": "Warum kann der Calvin-Zyklus nicht ohne die Lichtreaktion laufen?",
+      "model_answer": "Der Calvin-Zyklus braucht ATP und NADPH, die nur die Lichtreaktion produziert. Ohne Lichtreaktion fehlt ihm die Energie, um CO2 zu fixieren und zu reduzieren.",
+      "visual_type": "none",
+      "keywords": [
+       "Chloroplasten",
+       "Lichtreaktion",
+       "Calvin-Zyklus"
+      ]
+     },
+     {
+      "concept": "Lichtreaktion",
+      "explanation": "Die Lichtreaktion läuft an den **Thylakoidmembranen**. **Chlorophyll** absorbiert Licht, Wasser wird gespalten – dabei entstehen Sauerstoff, Protonen und Elektronen. Der Protonengradient treibt die ATP-Synthase an, am Ende entsteht NADPH.",
+      "question": "Warum kommt der Sauerstoff, den wir atmen, aus Wasser und nicht aus CO2?",
+      "model_answer": "In der Lichtreaktion wird Wasser gespalten, und dabei wird Sauerstoff freigesetzt. CO2 wird erst im Calvin-Zyklus verarbeitet, nicht in der Lichtreaktion.",
+      "visual_type": "process",
+      "visual_data": {
+       "steps": [
+        "Chlorophyll absorbiert Licht",
+        "Wasser wird gespalten → O2, H+, e–",
+        "Elektronentransportkette → Protonengradient",
+        "ATP-Synthase → ATP; NADP+ → NADPH"
+       ]
+      },
+      "keywords": [
+       "Thylakoidmembranen",
+       "Chlorophyll"
+      ],
+      "pretest_question": "Stell dir vor, Pflanzen produzieren Sauerstoff – woher kommt der eigentlich: aus dem Wasser oder aus dem CO2?",
+      "why_question": "Warum reicht es nicht, einfach Licht auf CO2 zu richten, statt erst Wasser zu spalten?"
+     },
+     {
+      "concept": "Calvin-Zyklus",
+      "explanation": "Der **Calvin-Zyklus** läuft im **Stroma** und braucht kein direktes Licht, aber ATP und NADPH. Das Enzym **RuBisCO** bindet CO2, und in drei Phasen entsteht Glycerinaldehyd-3-phosphat – der Baustein für Glucose.",
+      "question": "Was würde passieren, wenn RuBisCO nicht funktioniert?",
+      "model_answer": "Ohne RuBisCO kann CO2 nicht gebunden werden, der Zyklus stoppt. Die Pflanze kann keine Glucose aufbauen, auch wenn Licht und Wasser vorhanden sind.",
+      "visual_type": "process",
+      "visual_data": {
+       "steps": [
+        "Fixierung: RuBisCO bindet CO2",
+        "Reduktion: ATP + NADPH → G3P",
+        "Regeneration: Ribulose-1,5-bisphosphat wird erneuert"
+       ]
+      },
+      "keywords": [
+       "Calvin-Zyklus",
+       "Stroma",
+       "RuBisCO"
+      ],
+      "pretest_question": "Was glaubst du, was passiert mit dem CO2, das die Pflanze aufnimmt – wird es direkt zu Zucker oder braucht das mehrere Schritte?",
+      "why_question": "Warum muss der Zyklus sechsmal laufen, damit ein einziges Glucosemolekül entsteht?"
+     },
+     {
+      "concept": "Kopplung von Licht- und Dunkelreaktion",
+      "explanation": "Licht- und Dunkelreaktion sind direkt gekoppelt: Die Lichtreaktion liefert ATP und NADPH, der Calvin-Zyklus verbraucht sie. Ohne diesen Austausch kann die Photosynthese nicht laufen – wie ein Motor, der Kraftstoff braucht, den erst ein Generator erzeugt.",
+      "question": "Worin liegt der Unterschied zwischen Licht- und Dunkelreaktion in Bezug auf Licht und Ort?",
+      "model_answer": "Die Lichtreaktion braucht Licht direkt und läuft an den Thylakoidmembranen. Der Calvin-Zyklus braucht kein Licht direkt und läuft im Stroma.",
+      "visual_type": "comparison",
+      "visual_data": {
+       "left_label": "Lichtreaktion",
+       "right_label": "Calvin-Zyklus",
+       "description": "\n",
+       "markers": []
+      },
+      "keywords": [],
+      "pretest_question": "Warum könnte es sinnvoll sein, dass die Pflanze zwei getrennte Reaktionen hat, statt alles auf einmal zu erledigen?"
+     }
+    ]
+   },
+   "data": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Die Photosynthese wandelt Lichtenergie in chemische Energie um und läuft in den **Chloroplasten** ab. Die **Lichtreaktion** liefert ATP und NADPH, die der **Calvin-Zyklus** dann braucht, um CO2 in Zucker umzubauen – beide Teile hängen direkt voneinander ab.",
+      "question": "Warum kann der Calvin-Zyklus nicht ohne die Lichtreaktion laufen?",
+      "model_answer": "Der Calvin-Zyklus braucht ATP und NADPH, die nur die Lichtreaktion produziert. Ohne Lichtreaktion fehlt ihm die Energie, um CO2 zu fixieren und zu reduzieren.",
+      "visual_type": "none",
+      "keywords": [
+       "Chloroplasten",
+       "Lichtreaktion",
+       "Calvin-Zyklus"
+      ]
+     },
+     {
+      "concept": "Lichtreaktion",
+      "explanation": "Die Lichtreaktion läuft an den **Thylakoidmembranen**. **Chlorophyll** absorbiert Licht, Wasser wird gespalten – dabei entstehen Sauerstoff, Protonen und Elektronen. Der Protonengradient treibt die ATP-Synthase an, am Ende entsteht NADPH.",
+      "question": "Warum kommt der Sauerstoff, den wir atmen, aus Wasser und nicht aus CO2?",
+      "model_answer": "In der Lichtreaktion wird Wasser gespalten, und dabei wird Sauerstoff freigesetzt. CO2 wird erst im Calvin-Zyklus verarbeitet, nicht in der Lichtreaktion.",
+      "visual_type": "process",
+      "visual_data": {
+       "steps": [
+        "Chlorophyll absorbiert Licht",
+        "Wasser wird gespalten → O2, H+, e–",
+        "Elektronentransportkette → Protonengradient",
+        "ATP-Synthase → ATP; NADP+ → NADPH"
+       ]
+      },
+      "keywords": [
+       "Thylakoidmembranen",
+       "Chlorophyll"
+      ],
+      "pretest_question": "Stell dir vor, Pflanzen produzieren Sauerstoff – woher kommt der eigentlich: aus dem Wasser oder aus dem CO2?",
+      "why_question": "Warum reicht es nicht, einfach Licht auf CO2 zu richten, statt erst Wasser zu spalten?"
+     },
+     {
+      "concept": "Calvin-Zyklus",
+      "explanation": "Der **Calvin-Zyklus** läuft im **Stroma** und braucht kein direktes Licht, aber ATP und NADPH. Das Enzym **RuBisCO** bindet CO2, und in drei Phasen entsteht Glycerinaldehyd-3-phosphat – der Baustein für Glucose.",
+      "question": "Was würde passieren, wenn RuBisCO nicht funktioniert?",
+      "model_answer": "Ohne RuBisCO kann CO2 nicht gebunden werden, der Zyklus stoppt. Die Pflanze kann keine Glucose aufbauen, auch wenn Licht und Wasser vorhanden sind.",
+      "visual_type": "process",
+      "visual_data": {
+       "steps": [
+        "Fixierung: RuBisCO bindet CO2",
+        "Reduktion: ATP + NADPH → G3P",
+        "Regeneration: Ribulose-1,5-bisphosphat wird erneuert"
+       ]
+      },
+      "keywords": [
+       "Calvin-Zyklus",
+       "Stroma",
+       "RuBisCO"
+      ],
+      "pretest_question": "Was glaubst du, was passiert mit dem CO2, das die Pflanze aufnimmt – wird es direkt zu Zucker oder braucht das mehrere Schritte?",
+      "why_question": "Warum muss der Zyklus sechsmal laufen, damit ein einziges Glucosemolekül entsteht?"
+     },
+     {
+      "concept": "Kopplung von Licht- und Dunkelreaktion",
+      "explanation": "Licht- und Dunkelreaktion sind direkt gekoppelt: Die Lichtreaktion liefert ATP und NADPH, der Calvin-Zyklus verbraucht sie. Ohne diesen Austausch kann die Photosynthese nicht laufen – wie ein Motor, der Kraftstoff braucht, den erst ein Generator erzeugt.",
+      "question": "Worin liegt der Unterschied zwischen Licht- und Dunkelreaktion in Bezug auf Licht und Ort?",
+      "model_answer": "Die Lichtreaktion braucht Licht direkt und läuft an den Thylakoidmembranen. Der Calvin-Zyklus braucht kein Licht direkt und läuft im Stroma.",
+      "visual_type": "comparison",
+      "visual_data": {
+       "left_label": "Lichtreaktion",
+       "right_label": "Calvin-Zyklus",
+       "description": "\n",
+       "markers": []
+      },
+      "keywords": [],
+      "pretest_question": "Warum könnte es sinnvoll sein, dass die Pflanze zwei getrennte Reaktionen hat, statt alles auf einmal zu erledigen?"
+     }
+    ]
+   }
+  },
+  {
+   "kind": "bewertung",
+   "i": 0,
+   "ms": 4199,
+   "input": 3256,
+   "output": 96,
+   "cost": 0.011208,
+   "topic": [],
+   "guard": null,
+   "raw": {
+    "unknownTerms": [],
+    "verdict": "teilweise",
+    "isGood": false,
+    "feedback": "Du hast erkannt, dass der Reiz ins Arbeitsgedächtnis gelangt. Es fehlt noch, dass das Arbeitsgedächtnis nur etwa vier Einheiten halten kann – und deshalb für die Aufgabe kein Platz mehr bleibt.",
+    "misconception": ""
+   },
+   "data": {
+    "unknownTerms": [],
+    "verdict": "teilweise",
+    "isGood": false,
+    "feedback": "Du hast erkannt, dass der Reiz ins Arbeitsgedächtnis gelangt. Es fehlt noch, dass das Arbeitsgedächtnis nur etwa vier Einheiten halten kann – und deshalb für die Aufgabe kein Platz mehr bleibt.",
+    "misconception": ""
+   }
+  },
+  {
+   "kind": "bewertung",
+   "i": 1,
+   "ms": 2184,
+   "input": 3236,
+   "output": 77,
+   "cost": 0.010863,
+   "topic": [],
+   "guard": null,
+   "raw": {
+    "unknownTerms": [],
+    "verdict": "teilweise",
+    "isGood": false,
+    "feedback": "Du hast den Zerfall der Gedächtnisspur erkannt. Es fehlt noch, dass ähnliche Inhalte sich gegenseitig überlagern können – das nennt man Interferenz.",
+    "misconception": ""
+   },
+   "data": {
+    "unknownTerms": [],
+    "verdict": "teilweise",
+    "isGood": false,
+    "feedback": "Du hast den Zerfall der Gedächtnisspur erkannt. Es fehlt noch, dass ähnliche Inhalte sich gegenseitig überlagern können – das nennt man Interferenz.",
+    "misconception": ""
+   }
+  },
+  {
+   "kind": "bewertung",
+   "i": 2,
+   "ms": 2629,
+   "input": 3239,
+   "output": 79,
+   "cost": 0.010902,
+   "topic": [],
+   "guard": null,
+   "raw": {
+    "unknownTerms": [],
+    "verdict": "teilweise",
+    "isGood": false,
+    "feedback": "Du hast den ersten Schritt erkannt: Ziffern zusammenfassen. Es fehlt noch, dass diese Gruppe im Arbeitsgedächtnis nur einen Platz belegt statt vieler einzelner.",
+    "misconception": ""
+   },
+   "data": {
+    "unknownTerms": [],
+    "verdict": "teilweise",
+    "isGood": false,
+    "feedback": "Du hast den ersten Schritt erkannt: Ziffern zusammenfassen. Es fehlt noch, dass diese Gruppe im Arbeitsgedächtnis nur einen Platz belegt statt vieler einzelner.",
+    "misconception": ""
+   }
+  },
+  {
+   "kind": "bewertung",
+   "i": 3,
+   "ms": 2253,
+   "input": 3214,
+   "output": 79,
+   "cost": 0.010827,
+   "topic": [],
+   "guard": null,
+   "raw": {
+    "unknownTerms": [],
+    "verdict": "teilweise",
+    "isGood": false,
+    "feedback": "Du hast die Steuerlast erkannt. Es fehlt noch, dass der 3. Stand trotz dieser Last kaum politischen Einfluss hatte – genau das machte die Ordnung ungerecht.",
+    "misconception": ""
+   },
+   "data": {
+    "unknownTerms": [],
+    "verdict": "teilweise",
+    "isGood": false,
+    "feedback": "Du hast die Steuerlast erkannt. Es fehlt noch, dass der 3. Stand trotz dieser Last kaum politischen Einfluss hatte – genau das machte die Ordnung ungerecht.",
+    "misconception": ""
+   }
+  },
+  {
+   "kind": "bewertung",
+   "i": 4,
+   "ms": 2085,
+   "input": 3237,
+   "output": 81,
+   "cost": 0.010926,
+   "topic": [],
+   "guard": null,
+   "raw": {
+    "unknownTerms": [],
+    "verdict": "teilweise",
+    "isGood": false,
+    "feedback": "Du hast den Fluchtversuch erkannt. Es fehlt noch, dass auch der Krieg gegen Österreich dazu beitrug, dass die Monarchie abgeschafft und die Republik ausgerufen wurde.",
+    "misconception": ""
+   },
+   "data": {
+    "unknownTerms": [],
+    "verdict": "teilweise",
+    "isGood": false,
+    "feedback": "Du hast den Fluchtversuch erkannt. Es fehlt noch, dass auch der Krieg gegen Österreich dazu beitrug, dass die Monarchie abgeschafft und die Republik ausgerufen wurde.",
+    "misconception": ""
+   }
+  },
+  {
+   "kind": "bewertung",
+   "i": 5,
+   "ms": 2330,
+   "input": 3207,
+   "output": 86,
+   "cost": 0.010911,
+   "topic": [],
+   "guard": null,
+   "raw": {
+    "unknownTerms": [],
+    "verdict": "teilweise",
+    "isGood": false,
+    "feedback": "Du hast Montesquieus Idee klar hergeleitet. Es fehlt noch, dass Rousseau für die Volkssouveränität stand – also die Idee, dass die Macht vom Volk ausgeht.",
+    "misconception": ""
+   },
+   "data": {
+    "unknownTerms": [],
+    "verdict": "teilweise",
+    "isGood": false,
+    "feedback": "Du hast Montesquieus Idee klar hergeleitet. Es fehlt noch, dass Rousseau für die Volkssouveränität stand – also die Idee, dass die Macht vom Volk ausgeht.",
+    "misconception": ""
+   }
+  },
+  {
+   "kind": "bewertung",
+   "i": 6,
+   "ms": 2439,
+   "input": 3219,
+   "output": 78,
+   "cost": 0.010827,
+   "topic": [],
+   "guard": null,
+   "raw": {
+    "unknownTerms": [],
+    "verdict": "teilweise",
+    "isGood": false,
+    "feedback": "Du hast erkannt, dass ATP aus der Lichtreaktion kommt. Es fehlt noch, dass der Calvin-Zyklus auch NADPH braucht, das ebenfalls nur dort entsteht.",
+    "misconception": ""
+   },
+   "data": {
+    "unknownTerms": [],
+    "verdict": "teilweise",
+    "isGood": false,
+    "feedback": "Du hast erkannt, dass ATP aus der Lichtreaktion kommt. Es fehlt noch, dass der Calvin-Zyklus auch NADPH braucht, das ebenfalls nur dort entsteht.",
+    "misconception": ""
+   }
+  },
+  {
+   "kind": "bewertung",
+   "i": 7,
+   "ms": 2294,
+   "input": 3249,
+   "output": 77,
+   "cost": 0.010902,
+   "topic": [],
+   "guard": null,
+   "raw": {
+    "unknownTerms": [],
+    "verdict": "teilweise",
+    "isGood": false,
+    "feedback": "Du hast den ersten Schritt richtig hergeleitet. Es fehlt noch, dass der entstehende Protonengradient die ATP-Synthase antreibt, die daraus ATP bildet.",
+    "misconception": ""
+   },
+   "data": {
+    "unknownTerms": [],
+    "verdict": "teilweise",
+    "isGood": false,
+    "feedback": "Du hast den ersten Schritt richtig hergeleitet. Es fehlt noch, dass der entstehende Protonengradient die ATP-Synthase antreibt, die daraus ATP bildet.",
+    "misconception": ""
+   }
+  }
+ ],
+ "failed": [
+  {
+   "kind": "karten",
+   "block": "gedaechtnis",
+   "variant": "neu",
+   "ms": null,
+   "input": 4565,
+   "output": 1602,
+   "cost": 0.03772499999999998,
+   "stop": "end_turn",
+   "text": null
+  }
+ ],
+ "cost": 0.47434800000000005,
+ "aborted": null,
+ "gerechnet": {
+  "I1": true,
+  "I5": true,
+  "dauerProzent": 5,
+  "tokensProzent": 17.6,
+  "mittel": {
+   "altMs": 26260.666666666668,
+   "neuMs": 27568.25,
+   "altTokens": 1129,
+   "neuTokens": 1327.25
+  }
+ }
+}

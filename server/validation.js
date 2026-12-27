@@ -166,6 +166,7 @@ export const EVALUATE_CARD_ANSWER_REQ = {
   concept:     { type: 'string', required: true, nonEmpty: true, maxLength: 500 },
   explanation: { type: 'string', required: true, nonEmpty: true, maxLength: 2000 },
   question:    { type: 'string', required: true, nonEmpty: true, maxLength: 1000 },
+  modelAnswer: { type: 'string', maxLength: 1000 }, // fehlt bei Karten von früher; der Client kürzt auf dieselbe Länge
   userAnswer:  { type: 'string', required: true, nonEmpty: true, maxLength: 2000 },
 };
 

@@ -21,6 +21,7 @@ import { SET, materials, wordCount, VARIANTS, countOptional, checkCards, pct, me
 import { pathToFileURL } from 'node:url';
 import { resolve as resolvePath } from 'node:path';
 import { enforceCardRules } from '../server/cardRules.js';
+import { cardsUserContent } from '../server/cardSources.js';
 
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(n); return i === -1 ? d : args[i + 1]; };
@@ -105,7 +106,7 @@ async function runOne({ phase, mat, mood, variant, withJudge }) {
   if (overLimit()) { results.push({ phase, material: mat.id, mood: mood.id, variant, uebersprungen: 'Kostengrenze' }); return; }
   const schema = VARIANTS[variant]();
   const system = getCardSystem(mat.goalType, mood.mood, null);
-  const user = `Block: ${mat.title}\nSchwierigkeit: ${mat.difficulty}\nInhalt: ${mat.content}`;
+  const user = cardsUserContent({ blockTitle: mat.title, difficulty: mat.difficulty, blockContent: mat.content });
   const r = await call({ model: MODEL, system, user, schema, maxTokens: CARDS_MAX_TOKENS });
   tally.calls++;
   if (r.usage) tally.cost += costOf(r.usage);
@@ -148,7 +149,7 @@ const vA = ok(results.filter((r) => r.phase === 'Matrix' && r.mood === 'standard
 const vB = ok(results.filter((r) => r.phase === 'Exp'));
 if (vB.length) {
   console.log('\n=== Experiment (Stimmung Standard): V0 vs. V1 ===');
-  for (const [n, rs] of [['V0 (16 optional)', vA], ['V1 (8 optional)', vB]]) console.log(`${n.padEnd(17)} n=${rs.length} outTok Ø${fmt(mean(rs.map((r) => r.outTok)))} ttft p50 ${fmt(pct(rs.map((r) => r.ttft), 50))} ms ms p50 ${fmt(pct(rs.map((r) => r.ms), 50))} ms | abgeschnitten ${rs.filter((r) => r.stopReason === 'max_tokens').length} | Verstöße ${rs.filter((r) => r.verstoesse?.length).length}`);
+  for (const [n, rs] of [['V0 (17 optional)', vA], ['V1 (9 optional)', vB]]) console.log(`${n.padEnd(17)} n=${rs.length} outTok Ø${fmt(mean(rs.map((r) => r.outTok)))} ttft p50 ${fmt(pct(rs.map((r) => r.ttft), 50))} ms ms p50 ${fmt(pct(rs.map((r) => r.ms), 50))} ms | abgeschnitten ${rs.filter((r) => r.stopReason === 'max_tokens').length} | Verstöße ${rs.filter((r) => r.verstoesse?.length).length}`);
 }
 console.log('\n' + JSON.stringify(summary));
 save();

@@ -141,6 +141,8 @@ export const FAULTS = [
     } }) },
   { rules: ['ohne-einwilligung'], steps: seeded(1, [subject(1)]), // eine KI-Anfrage bringt ein Cookie mit
     server: (real) => ({ ...real, request: async (path, options) => ({ ...await real.request(path, options), ...(path.startsWith('/api/state') ? {} : { cookie: `lumo_uid=${'a'.repeat(64)}`, gives: true }) }) }) },
+  { rules: ['lernkarte'], steps: seeded(1, withCards), // der Server gibt die Belegstellen mit heraus
+    server: (real) => ({ ...real, request: async (path, options) => { const res = await real.request(path, options); return path === '/api/generate-cards' ? { ...res, text: res.text.replaceAll('"question":', '"question_sources":[1],"question":') } : res; } }) },
   { rules: ['karte-veraendert', 'karte-doppelt', 'reihenfolge', 'schleife', 'bewertung-doppelt'], steps: seeded(1, [consent, ...withCards, rate(2), rate(2), { op: 'karteLoeschen' }, wait(6000)]),
     patch: [['src/state/appReducer.js', 'flashcards: state.flashcards.filter(card => card.id !== action.payload),', "flashcards: state.flashcards.filter(card => card.id !== action.payload).map((c) => ({ ...c, hint: `${c.hint}!` })).reverse(),"],
       ['src/state/appReducer.js', '...stamped] };', '...stamped, stamped[0]] };'],

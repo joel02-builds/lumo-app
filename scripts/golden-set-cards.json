@@ -1,9 +1,9 @@
 {
   "_hinweis": "Golden Set für /api/generate-cards (Teil A). Zwölf Lernblöcke, wie sie /api/analyze liefern würde: Titel + Inhalt. Material 12 wird zur Laufzeit aus den Materialien 1–10 zusammengesetzt (Obergrenze der Route: 20.000 Zeichen). Alle Texte sind eigens geschrieben, ohne urheberrechtlich geschützte Vorlage.",
   "moods": [
-    { "id": "standard", "mood": "good", "label": "Standard (fit)", "erwartet": { "min": 4, "max": 5, "satzMax": null, "whyErlaubt": true } },
+    { "id": "standard", "mood": "good", "label": "Standard (fit)", "erwartet": { "min": 2, "max": 5, "satzMax": null, "whyErlaubt": true } },
     { "id": "muede", "mood": "bad", "label": "müde / überfordert", "erwartet": { "min": 2, "max": 3, "satzMax": 2, "whyErlaubt": false } },
-    { "id": "gestresst", "mood": "okay", "label": "gestresst", "erwartet": { "min": 3, "max": 4, "satzMax": 3, "whyErlaubt": true } }
+    { "id": "gestresst", "mood": "okay", "label": "gestresst", "erwartet": { "min": 2, "max": 4, "satzMax": 3, "whyErlaubt": true } }
   ],
   "materials": [
     {

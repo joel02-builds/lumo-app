@@ -31,14 +31,14 @@ describe('Session-Mood: Ritual → Karten-Prompt', () => {
   it('SM-02 müde und überfordert bekommen den reduzierten Prompt', () => {
     for (const mood of ['tired', 'overwhelmed']) {
       const system = getCardSystem('understand', toSessionMood(mood), null);
-      assert.match(system, /Erstelle nur 2-3 Karten/, `"${mood}" landet nicht im schonenden Zweig`);
+      assert.match(system, /Erstelle höchstens 3 Karten/, `"${mood}" landet nicht im schonenden Zweig`);
       assert.doesNotMatch(system, /fit und motiviert/);
     }
   });
 
   it('SM-03 gestresst bekommt den mittleren Prompt', () => {
     const system = getCardSystem('understand', toSessionMood('stressed'), null);
-    assert.match(system, /Erstelle 3-4 Karten/);
+    assert.match(system, /Erstelle höchstens 4 Karten/);
     assert.doesNotMatch(system, /fit und motiviert/);
   });
 

@@ -7,6 +7,8 @@ import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
 import { mountRateLimits, refundAnalyzeAttempt } from './rateLimits.js';
 import { createAnalyzeGate } from './analyzeGate.js';
+import { secondTryMs } from './secondTry.js';
+import { applySources, cardsUserContent } from './cardSources.js';
 import Anthropic from '@anthropic-ai/sdk';
 import {
   initDB,
@@ -89,6 +91,7 @@ import {
 } from './validation.js';
 import { flashcardUserContent, applyCoverage } from './flashcardPrompt.js';
 import { enforceCardRules } from './cardRules.js';
+import { keepToMaterial } from './materialGuard.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -423,7 +426,19 @@ function estimateAbortedCost({ err, startUsage, receivedChars, estimatedInput })
   return costUsd({ input_tokens: estimatedInput });
 }
 
-async function askLumo({ route, system, userContent, schema, maxTokens = 2048, signal: externalSignal, timeoutMs = CLAUDE_TIMEOUT_MS, knownFileTokens = null, finish = null } = {}) {
+/** Ein KI-Aufruf für eine Route. War die Antwort kein lesbares JSON, genau ein zweiter Versuch in derselben Zeitgrenze (secondTry.js). */
+async function askLumo(options = {}) {
+  const startedAt = Date.now();
+  try {
+    return await askOnce(options);
+  } catch (err) {
+    const timeoutMs = secondTryMs(err, Date.now() - startedAt, options.timeoutMs ?? CLAUDE_TIMEOUT_MS);
+    if (!timeoutMs) throw err;
+    return askOnce({ ...options, timeoutMs });
+  }
+}
+
+async function askOnce({ route, system, userContent, schema, maxTokens = 2048, signal: externalSignal, timeoutMs = CLAUDE_TIMEOUT_MS, knownFileTokens = null, material = null, finish = null } = {}) {
   // P-BE-07: Globales Concurrency-Gate — wirft AiCapacityError wenn MAX_CONCURRENT_AI erreicht.
   if (_activeAiCalls >= MAX_CONCURRENT_AI) {
     const e = new Error('ai_at_capacity');
@@ -492,8 +507,10 @@ async function askLumo({ route, system, userContent, schema, maxTokens = 2048, s
     settle(costUsd(response?.usage));
     // finish: Nachbearbeitung einer Route vor der Logzeile, damit es bei EINER [AI]-Zeile je Antwort bleibt.
     const parsed = processLumoResponse(response);
-    const { data, log } = finish ? finish(parsed) : { data: parsed };
-    logAiCall({ route, startedAt, response, firstTokenMs, extra: log });
+    // material: der Stoff dieser Anfrage. Sätze über ADHS, die darin kein Gegenstück haben, entfallen (materialGuard.js).
+    const checked = keepToMaterial(parsed, material);
+    const { data, log } = finish ? finish(checked.data) : { data: checked.data };
+    logAiCall({ route, startedAt, response, firstTokenMs, extra: { ...checked.log, ...log } });
     return data;
   } catch (err) {
     clearTimeout(timeoutId);
@@ -505,7 +522,7 @@ async function askLumo({ route, system, userContent, schema, maxTokens = 2048, s
     let loggedErr = err;
     if (timedOut) loggedErr = new Error('request_timeout');
     else if (externalSignal?.aborted) loggedErr = Object.assign(new Error('client_aborted'), { name: 'ClientAbortError' });
-    logAiCall({ route, startedAt, response, firstTokenMs, err: loggedErr });
+    logAiCall({ route, startedAt, response, firstTokenMs, err: loggedErr, extra: err?.shape });
     // Nur wenn unser eigener Timer den Abbruch ausgelöst hat, einen
     // Timeout-Fehler werfen — nicht bei Client-Abbruch oder API-Fehlern.
     if (timedOut) {
@@ -769,6 +786,8 @@ app.post('/api/analyze',
       maxTokens: 8000,
       signal: clientAbortController.signal,  // H-03: Client-Abbruch weiterleiten
       knownFileTokens: pdfFileTokens > 0 ? pdfFileTokens : null,
+      // Ein PDF kennt der Server nicht als Text, und bei einem bloßen Thema gibt es kein Material: dann nicht prüfen
+      material: !hasPdfFile && trimmedMaterialText?.trim() ? [topic, trimmedMaterialText] : null,
     }));
     req.socket?.off('close', onClientClose);
 
@@ -854,7 +873,8 @@ app.post('/api/explain-chat', async (req, res) => {
       ? `${contextBlock}\n\nBisheriger Chat-Verlauf:\n${transcript}\n\nGib jetzt deine Antwort auf die letzte Nutzer-Nachricht.`
       : `${contextBlock}\n\nGib jetzt deine Eröffnungserklärung.`;
 
-    const data = await askLumo({ route: '/api/explain-chat', system, userContent, schema: explainChatSchema, maxTokens: 768 });
+    const data = await askLumo({ route: '/api/explain-chat', system, userContent, schema: explainChatSchema, maxTokens: 768,
+      material: [blockTitle, blockContent, transcript] });
     res.json({ data });
   } catch (err) {
     sendFriendlyError(res, err);
@@ -873,6 +893,7 @@ app.post('/api/understanding-hint', async (req, res) => {
       userContent,
       schema: understandingHintSchema,
       maxTokens: 256,
+      material: [blockTitle, blockContent],
     });
     res.json({ data });
   } catch (err) {
@@ -892,6 +913,7 @@ app.post('/api/evaluate-understanding', async (req, res) => {
       userContent,
       schema: evaluateUnderstandingSchema,
       maxTokens: 1024,
+      material: [blockTitle, blockContent, userExplanation],
     });
     res.json({ data: normalizeMisconceptions(data) });
   } catch (err) {
@@ -916,11 +938,14 @@ app.post('/api/generate-cards', async (req, res) => {
     const { blockTitle, blockContent, difficulty, goalType, mood, learningStyle } = req.body || {};
     const data = await askLumo({ route: '/api/generate-cards',
       system: getCardSystem(goalType, mood, learningStyle),
-      userContent: `Block: ${blockTitle}\nSchwierigkeit: ${difficulty}\nInhalt: ${blockContent}`,
+      userContent: cardsUserContent({ blockTitle, difficulty, blockContent }),
       schema: cardSchema,
       maxTokens: CARDS_MAX_TOKENS,
       timeoutMs: CARDS_TIMEOUT_MS,
       signal: clientAbortController.signal,
+      material: [blockTitle, blockContent],
+      // Frage ohne gültige Belegstelle: ersetzen, die Karte bleibt (server/cardSources.js).
+      finish: (parsed) => applySources(parsed, { blockTitle, blockContent }),
     });
     // Kartenregeln je Stimmung erzwingen (server/cardRules.js): Das Modell hält Zahl und Zusatzfragen nicht
     // zuverlässig ein. Nur Zähler im Log, kein Inhalt.
@@ -941,12 +966,15 @@ app.post('/api/evaluate-card-answer', async (req, res) => {
     const _ecaCheck = validate(EVALUATE_CARD_ANSWER_REQ, req.body);
     if (!_ecaCheck.ok) return res.status(400).json({ error: _ecaCheck.error });
 
-    const { concept, explanation, question, userAnswer } = req.body || {};
+    const { concept, explanation, question, modelAnswer, userAnswer } = req.body || {};
+    // Karten von früher haben keine Musterantwort: Dann ist die Anfrage wie bisher und die Erklärung der Maßstab.
+    const model = modelAnswer?.trim() ? `\nMusterantwort: ${modelAnswer.trim()}` : '';
     const data = await askLumo({ route: '/api/evaluate-card-answer',
       system: EVALUATE_CARD_ANSWER_SYSTEM,
-      userContent: `Konzept: ${concept}\nErklärung: ${concept} bedeutet: ${explanation}\nFrage: ${question}\nAntwort des Nutzers: ${userAnswer}`,
+      userContent: `Konzept: ${concept}\nErklärung: ${concept} bedeutet: ${explanation}\nFrage: ${question}${model}\nAntwort des Nutzers: ${userAnswer}`,
       schema: evaluateCardAnswerSchema,
-      maxTokens: 400, // feedback (≤15 Wörter) + ggf. misconception (1–2 Sätze)
+      maxTokens: 400, // feedback (≤35 Wörter) + ggf. misconception (1–2 Sätze)
+      material: [concept, explanation, question, modelAnswer, userAnswer],
     });
     res.json({ data: normalizeCardMisconception(data, userAnswer) });
   } catch (err) {
@@ -965,6 +993,7 @@ app.post('/api/generate-lernzettel', async (req, res) => {
       userContent: `Block: ${blockTitle}\nInhalt: ${blockContent}\nGelernte Konzepte: ${cards?.map((c) => c.concept + ': ' + c.explanation).join('\n') || ''}`,
       schema: lernzettelSchema,
       maxTokens: 800,
+      material: [blockTitle, blockContent],
     });
     res.json({ data });
   } catch (err) {
@@ -983,6 +1012,7 @@ app.post('/api/reexplain', async (req, res) => {
       userContent: `Block: ${blockTitle}\nKonzept: ${concept}\nUrsprüngliche Erklärung: ${originalExplanation}`,
       schema: reexplainSchema,
       maxTokens: 300,
+      material: [blockTitle, concept, originalExplanation],
     });
     res.json({ data });
   } catch (err) {
@@ -1001,6 +1031,7 @@ app.post('/api/explain-term', async (req, res) => {
       userContent: `Block: ${blockTitle}\nKontext: ${blockContext}\nBegriff: ${term}`,
       schema: termExplainSchema,
       maxTokens: 150,
+      material: [blockTitle, blockContext, term],
     });
     res.json({ data });
   } catch (err) {
@@ -1019,6 +1050,7 @@ app.post('/api/generate-concept-map', async (req, res) => {
       userContent: `Block: ${blockTitle}\nKernkonzepte: ${cards?.map((c) => c.concept).join(', ') || ''}\nInhalt: ${blockContent}`,
       schema: conceptMapSchema,
       maxTokens: 600,
+      material: [blockTitle, blockContent],
     });
     res.json({ data });
   } catch (err) {
@@ -1036,6 +1068,7 @@ app.post('/api/generate-flashcards', async (req, res) => {
       userContent: flashcardUserContent(req.body || {}),
       schema: flashcardSchema,
       maxTokens: 1200,
+      material: [req.body.blockTitle, req.body.blockContent, ...(req.body.uncertainConcepts || [])],
       finish: (parsed) => {
         if (!Array.isArray(parsed?.flashcards)) return { data: parsed };
         const { flashcards, invalid } = applyCoverage(parsed.flashcards, req.body.existingCards);
