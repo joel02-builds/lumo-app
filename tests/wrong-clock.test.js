@@ -15,6 +15,8 @@ import { fsrs, generatorParameters } from 'ts-fsrs';
 import { appReducer, createInitialState, initialState, SCREENS } from '../src/state/appReducer.js';
 import { qualityToRating, reviewAt } from '../src/utils/fsrs.js';
 import { asRestored, isRestoredAfter, joinMarks } from '../src/utils/deletions.js';
+import { joinStores, withBook } from '../src/utils/joinStores.js';
+import { applyRounds } from '../src/utils/ratingJournal.js';
 import { mergeStates } from '../src/utils/stateMerge.js';
 import { resolveSnapshots } from '../src/utils/tabSync.js';
 import { createSyncController } from '../src/utils/syncController.js';
@@ -109,6 +111,32 @@ const act = (snapshot, action) => snapshotOf(appReducer(createInitialState(wire(
 const has = (s) => [...s.projects.map((p) => p.id), ...s.flashcards.map((c) => c.id)].sort().join(' ');
 let seq = 0;
 const send = (stored, state, options) => planSave(wire(stored), wire(state), { sync: { by: 'x', seq: (seq += 1) }, ...options });
+
+describe('UH-02b Bewertung, die nur im Buch steht (localStorage nahm den Stand nicht mehr auf)', () => {
+  const cards = { neu: () => card('k'), wiederholt: () => reviewed('k', NOW - DAY), 'in der Zukunft wiederholt': () => reviewed('k', NOW + 400 * DAY - 7) }; // nie dieselbe Millisekunde wie der Tipp
+  for (const [name, make] of Object.entries(cards)) {
+    it(`zählt genau einmal, egal wie die Uhr bei Tipp und Neuladen stand (Karte ${name})`, () => quiet(() => {
+      for (const atTap of CLOCKS) for (const atLoad of CLOCKS) for (const isThere of [true, false]) {
+        const where = `Uhr beim Tipp ${atTap / DAY}, beim Laden ${atLoad / DAY} Tage, in IndexedDB ${isThere}`; const n = reps(make());
+        const at = NOW + atTap; const now = NOW + atLoad + 5000; const book = [{ card: 'k', q: 2, at, reps: n }, { card: 'k', q: 1, at: at + 1000, reps: n + 1 }];
+        // Dazu eine offene Runde: Ihr Tipp galt der Karte, wie sie der Stand kannte. Er zählt auch noch.
+        const round = { id: 'r', projectId: 'p-a', blockId: 1, blockTitle: 'Zelle', ratings: { k: { q: 3, at: NOW + 500, card: 'k', reps: n } } };
+        const old = { ...initialState, projects: [subject('p-a', [block(1, 'Zelle')])], flashcards: [make()] };
+        const state = withBook({ ...old, pendingRounds: [round] }, book, now);
+        assert.equal(reps(state.flashcards[0]), n + 2, where); assert.ok(Date.parse(state.flashcards[0].lastReview) <= now, where);
+        assert.equal(withBook(state, book, now + DAY), state, `${where}: beim zweiten Start noch einmal`);
+        assert.equal(reps(applyRounds(state, state.pendingRounds, { now, left: true }).flashcards[0]), n + 3, `${where}: die offene Runde`);
+        const { data } = joinStores(state, isThere ? old : { ...old, flashcards: [] }, { book, counted: [], now });
+        assert.equal(reps(data.flashcards[0]), n + 3, `${where}: mit IndexedDB zusammen`);
+      }
+    }));
+  }
+  it('Steht sie schon im Stand, bleibt er dasselbe Objekt; ein altes Buch ohne Wiederholungszahl ändert nichts', () => {
+    const state = { ...initialState, flashcards: [reviewed('k', NOW), null, card('m')] };
+    for (const book of [[], [{ card: 'k', q: 2, at: NOW, reps: 2 }], [{ card: 'k', q: 2, at: NOW, reps: 3 }], [{ card: 'k', q: 2, at: NOW - DAY }], [{ card: 'weg', q: 2, at: NOW, reps: 0 }]]) assert.equal(withBook(state, book, NOW), state, json(book));
+    for (const broken of [null, {}, { flashcards: 'x' }]) assert.equal(withBook(broken, [{ card: 'k', q: 2, at: NOW, reps: 0 }], NOW), broken);
+  });
+});
 
 describe('UH-03 Karte gelöscht', () => {
   const remove = (id) => ({ type: 'REMOVE_FLASHCARD', payload: id });

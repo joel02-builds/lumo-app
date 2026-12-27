@@ -17,7 +17,7 @@
  * Daten-Schema: lumo_v2 (IDB) / lumo_project (localStorage legacy)
  */
 import { doneIn, doneKey, hasSavedValue } from './progress.js';
-import { addedSince, joinStores, tapsOf } from './joinStores.js';
+import { addedSince, joinStores, tapsOf, withBook } from './joinStores.js';
 import { cleanRounds, isOwnRound, keepOpen } from './ratingJournal.js';
 import { isActiveTab, markChanged } from './activeTab.js';
 import { allNotes } from './notesStorage.js';
@@ -402,7 +402,7 @@ const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
  * Nach dem ersten Render wird loadProjectAsync() aufgerufen und state ggf. aktualisiert.
  */
 export function loadProjectSync() {
-  return parse(lsGet(LS_KEY));
+  return withBook(parse(lsGet(LS_KEY)), readBook());
 }
 
 function parse(raw) {
@@ -521,6 +521,7 @@ export async function readOtherHalf() {
 export async function replaceProject(data) {
   localStorage.setItem(LS_KEY, JSON.stringify(data));
   lsSet(IDB_BEHIND_KEY, `${Date.now()}-backup`);
+  if (lsGet(IDB_UNREAD_KEY) !== null) lsSet(IDB_UNREAD_KEY, '[]'); // die Bewertungen im Buch gehören zum ersetzten Stand
   if (await inTime(idbSet(IDB_KEY, data)) === true) { lsRemove(IDB_BEHIND_KEY); lsRemove(IDB_UNREAD_KEY); }
 }
 

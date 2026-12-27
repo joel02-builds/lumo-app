@@ -92,7 +92,7 @@ function rateCards(state, round, { now, left = false }) {
     if (!card || isCounted(card, rating, { now, left })) continue;
     const when = new Date(left ? Math.min(now, rating.at) : now); // nachgeholt: Uhrzeit des Tipps, nie eine künftige
     updates.set(card.id, review(card, rating.q, when));
-    log.push({ card: card.id, q: rating.q, at: when.getTime(), round: round.id });
+    log.push({ card: card.id, q: rating.q, at: when.getTime(), reps: cardReps(card), round: round.id });
   }
   if (updates.size === 0) return state;
   const flashcards = state.flashcards.map((c) => (c && updates.has(c.id) ? { ...c, ...updates.get(c.id) } : c));

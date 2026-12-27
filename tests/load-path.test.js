@@ -34,7 +34,7 @@ beforeEach(() => {
   ls = new Map(); idb = new Map(); ls.full = false; idb.broken = null;
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, writable: true, value: {
     getItem: (k) => ls.get(k) ?? null, removeItem: (k) => ls.delete(k),
-    setItem(k, v) { if (ls.full === true || (ls.full === 'nichts Größeres' && String(v).length > (ls.get(k) ?? '').length)) throw new DOMException('voll', 'QuotaExceededError'); ls.set(k, String(v)); },
+    setItem(k, v) { if (ls.full === true || (ls.full === 'nur das Buch passt' && k === 'lumo_project') || (ls.full === 'nichts Größeres' && String(v).length > (ls.get(k) ?? '').length)) throw new DOMException('voll', 'QuotaExceededError'); ls.set(k, String(v)); },
   } });
   const later = (run) => { const req = {}; setTimeout(() => { req.result = run(); req.onsuccess?.({ target: req }); }, 1); return req; };
   const fail = () => { const req = {}; setTimeout(() => req.onerror?.({ target: { error: new Error('nicht lesbar') } }), 1); return req; };
@@ -561,6 +561,39 @@ describe('LP-10 beide Speicher fielen nacheinander aus: Jede Bewertung zählt ge
       ls.set(KEY, kept); // IndexedDB war geschrieben, der Vermerk noch nicht entfernt
       page = await start(); assert.equal(repsOf(page), n); rate(page); await page.saveIdb(); ls.full = false; await settled(n + 1);
     }
+  });
+  describe('localStorage nimmt den Stand nicht mehr auf, das kleine Buch aber schon', () => {
+    const round = (page, q = 2) => { const r = inSession(page); tap(page, r, q); finish(page, r); };
+    const without = (id) => { const data = learning(); return { ...data, flashcards: data.flashcards.filter((c) => c.id !== id) }; };
+    // Die Karte a entstand, als IndexedDB schon nicht lesbar war: Dort fehlt sie, oder dort steht noch gar nichts.
+    const stores = { 'dort fehlt die Karte': () => without('a'), 'dort ist sie älter': () => learning(), 'dort steht nichts': () => null };
+    for (const [name, there] of Object.entries(stores)) {
+      it(`Die Bewertung zählt nach dem Neuladen, genau einmal (IndexedDB: ${name})`, async () => {
+        const works = [[1, (page) => rate(page)], [2, (page) => { rate(page); rate(page, 0); }], [1, round], [2, (page) => { round(page); rate(page); }], [2, (page) => { rate(page); round(page); }],
+          [1, (page) => tap(page, `frühere-Seite-${inSession(page)}`)], [2, (page) => { const r = `frühere-Seite-${inSession(page)}`; tap(page, r); rate(page); }]];
+        for (const [n, work] of works) for (const full of ['nur das Buch passt', false]) for (const how of [null, 'open']) {
+          ls.clear(); idb.clear(); ls.full = false; idb.broken = 'open';
+          ls.set('lumo_project', JSON.stringify(learning())); ls.set(KEY, '[]'); if (there()) idb.set('lumo_v2', there());
+          // Eine offene Runde steht nur im Stand, nicht im Buch. Nimmt localStorage ihn nicht auf, steht ihr Tipp wirklich nirgends.
+          let page = await start(); const isOpen = /frühere/.test(String(work)); if (isOpen) ls.full = false; else ls.full = full; work(page);
+          ls.full = false; idb.broken = how; page = await start(); assert.equal(repsOf(page), 3 + n, `${work} ${full} ${how}`);
+          rate(page); await settled(4 + n);
+        }
+      });
+    }
+    it('Die Runde steht dort noch offen, abgerechnet und weitergelernt ist nur im Buch', async () => {
+      for (const again of [false, true]) for (const how of [null, 'open']) {
+        ls.clear(); idb.clear(); ls.full = false; idb.broken = 'open'; ls.set('lumo_project', JSON.stringify(learning())); ls.set(KEY, '[]'); idb.set('lumo_v2', without('a'));
+        let page = await start(); const r = inSession(page); tap(page, r, 1);
+        ls.full = 'nur das Buch passt'; if (again) tap(page, r, 3); finish(page, r); rate(page);
+        ls.full = false; idb.broken = how; page = await start(); assert.equal(repsOf(page), 5); rate(page); await settled(6);
+      }
+    });
+    it('Nach einem eingespielten Backup gilt das alte Buch nicht mehr, auch wenn IndexedDB dabei nicht geht', async () => {
+      idb.broken = 'open'; ls.set('lumo_project', JSON.stringify(learning())); ls.set(KEY, '[]'); idb.set('lumo_v2', without('a'));
+      const page = await start(); ls.full = 'nur das Buch passt'; rate(page); ls.full = false;
+      await page.store.replaceProject({ ...learning(), restoredAt: new Date().toISOString() }); await settled(3);
+    });
   });
   it('nur IndexedDB war gestört, localStorage hat alles: nichts zählt doppelt', async () => {
     seed(learning()); idb.broken = 'open'; let page = await start(); rate(page); rate(page);

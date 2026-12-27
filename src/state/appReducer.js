@@ -1,7 +1,7 @@
 import { topicAfterAnalysis } from '../utils/topic.js';
 import { pickNewCards } from '../utils/cardLimits.js';
 import { activeIdForWork, firstProjectId, freshProjectId, lateSubject, wouldReplaceOther } from '../utils/projectGuard.js';
-import { countProgress, hasSavedValue } from '../utils/progress.js';
+import { cardReps, countProgress, hasSavedValue } from '../utils/progress.js';
 import { hasNewerCards, mergeCardLists } from '../utils/stateMerge.js';
 import { applyRounds, cleanRounds, isOwnRound, keepOpen, noteRating } from '../utils/ratingJournal.js';
 import { addMark, applyMarks, joinMarks } from '../utils/deletions.js';
@@ -579,7 +579,7 @@ export function appReducer(state, action) {
       const next = { ...state, flashcards, pendingRounds: keepOpen(state.pendingRounds, state.flashcards, flashcards) };
       if (quality === undefined) return next; // nur umgestellt (SM-2 → FSRS), nicht bewertet
       const at = Date.parse(updates.lastReview ?? flashcards[idx].lastReviewed);
-      return { ...next, ratingLog: [...state.ratingLog, { card: id, q: quality, at }] };
+      return { ...next, ratingLog: [...state.ratingLog, { card: id, q: quality, at, reps: cardReps(state.flashcards[idx]) }] };
     }
 
     // P-FE-02: Batch-Update für mehrere Karten nach einer Session.

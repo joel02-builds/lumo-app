@@ -17,7 +17,7 @@
 import { mergeStates } from './stateMerge.js';
 import { isRestoredAfter } from './deletions.js';
 import { cardReps } from './progress.js';
-import { applyRounds, cleanRounds, isOwnRound, review } from './ratingJournal.js';
+import { applyRounds, cleanRounds, isOwnRound, keepOpen, review } from './ratingJournal.js';
 
 /** Runden früherer Seiten abrechnen, wie beim Start (APPLY_LEFT_ROUNDS). Die eigene läuft noch, sie bleibt im Reducer. */
 function settle(saved, now) {
@@ -31,6 +31,25 @@ function settle(saved, now) {
  */
 const tapOf = (r) => (r.round ? `${r.round} ${r.card}` : `${r.at} ${r.card}`);
 export const tapsOf = (ratings) => ratings.map(tapOf);
+
+/**
+ * Ist localStorage voll, nimmt es den Stand nicht mehr auf, das kleine Buch aber oft noch. Beim nächsten Start fehlt dem Stand dann, was
+ * nur im Buch steht. Hier wird es nachgerechnet, gleich beim Lesen: Danach steckt jede Bewertung aus dem Buch auch im Stand.
+ * Nachgerechnet wird nur, wenn die Karte genau so oft wiederholt ist wie vor dem Tipp (`reps`). Ist sie weiter, zählt er schon.
+ * Steht die Runde des Tipps im Stand noch offen, ist er damit abgerechnet.
+ */
+export function withBook(saved, book, now = Date.now()) {
+  if (!Array.isArray(saved?.flashcards)) return saved;
+  return book.reduce((state, r) => {
+    const card = state.flashcards.find((c) => c?.id === r.card);
+    if (!card || cardReps(card) !== r.reps || [card.lastReview, card.lastReviewed].some((iso) => Date.parse(iso) === r.at)) return state;
+    const flashcards = state.flashcards.map((c) => (c === card ? { ...c, ...review(c, r.q, new Date(Math.min(now, r.at))) } : c));
+    if (!state.pendingRounds) return { ...state, flashcards };
+    const open = cleanRounds(state.pendingRounds).map((round) => (round.id !== r.round ? round
+      : { ...round, ratings: Object.fromEntries(Object.entries(round.ratings).filter(([, tap]) => tap.card !== r.card)) }));
+    return { ...state, flashcards, pendingRounds: keepOpen(open, state.flashcards, flashcards) };
+  }, saved);
+}
 
 /**
  * Die Fächer samt Karten, die `state` kennt und `before` noch nicht. Ohne Vergleich mit dem anderen Speicher: Was dort fehlt, kann auch
@@ -50,7 +69,7 @@ export function addedSince(before, state) {
 /**
  * @param local    Stand aus localStorage bzw. dieser Seite
  * @param stored   Stand aus IndexedDB
- * @param book     Bewertungen, die in `local` stecken: [{ card, q, at, round? }]
+ * @param book     Bewertungen, die in `local` stecken (withBook): [{ card, q, at, reps, round? }]
  * @param counted  Bewertungen, die in `stored` schon verrechnet sind (tapsOf)
  * @param isNewer  `stored` ist nachweislich der neuere Stand, und seither lief keine Seite ohne ihn
  * @param added    dann: Fächer, die erst auf dieser Seite entstanden sind (addedSince)
