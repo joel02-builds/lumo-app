@@ -30,14 +30,30 @@ const tapOf = (r) => (r.round ? `${r.round} ${r.card}` : null);
 export const tapsOf = (ratings) => ratings.map(tapOf).filter(Boolean);
 
 /**
+ * Die Fächer samt Karten, die `state` kennt und `before` noch nicht. Ohne Vergleich mit dem anderen Speicher: Was dort fehlt, kann auch
+ * gelöscht sein. Ein altes Fach, das seine Nummer gerade erst bekommen hat, ist kein neues.
+ * @returns {object|null} ein Stand nur mit ihnen
+ */
+export function addedSince(before, state) {
+  const list = (v) => (Array.isArray(v) ? v.filter(Boolean) : []);
+  const old = new Set([before.activeProjectId, ...list(before.projects).map((p) => p.id)]);
+  const isNew = (id) => Boolean(id) && !old.has(id);
+  const isOpen = isNew(state.activeProjectId) && list(state.blocks).length > 0 && (Boolean(before.activeProjectId) || list(before.blocks).length === 0);
+  const projects = list(state.projects).filter((p) => isNew(p.id));
+  if (!isOpen && projects.length === 0) return null;
+  return { ...(isOpen ? state : {}), projects, flashcards: list(state.flashcards).filter((c) => isNew(c.projectId)), sessionsTotal: 0, blocksAnalyzedTotal: 0 };
+}
+
+/**
  * @param local    Stand aus localStorage bzw. dieser Seite
  * @param stored   Stand aus IndexedDB
  * @param book     Bewertungen, die in `local` stecken: [{ card, q, at, round? }]
  * @param counted  Tipps aus Kartenrunden, die in `stored` schon verrechnet sind (tapsOf)
  * @param isNewer  `stored` ist nachweislich der neuere Stand, und seither lief keine Seite ohne ihn
+ * @param added    dann: Fächer, die erst auf dieser Seite entstanden sind (addedSince)
  * @returns {{ data: object, counted: string[] }}  der gemeinsame Stand und die Tipps, die darin verrechnet sind
  */
-export function joinStores(local, stored, { book, counted, isNewer = false, now = Date.now() }) {
+export function joinStores(local, stored, { book, counted, isNewer = false, added = null, now = Date.now() }) {
   // Außer hier wurde inzwischen ein Backup eingespielt: Es ersetzt den Stand auf dem Gerät ganz.
   if (isRestoredAfter(local, stored)) return { data: local, counted: [] };
   const [mine, theirs] = [local, stored].map((s) => settle(s, now));
@@ -46,7 +62,7 @@ export function joinStores(local, stored, { book, counted, isNewer = false, now 
   const last = new Map(all.map((r, i) => [tapOf(r), i]));
   const missing = all.filter((r, i) => !r.round || (last.get(tapOf(r)) === i && !known.has(tapOf(r))));
 
-  const { ratingLog, pendingRounds, ...merged } = isNewer ? theirs : mergeStates(mine, theirs);
+  const { ratingLog, pendingRounds, ...merged } = !isNewer ? mergeStates(mine, theirs) : added ? mergeStates(theirs, added) : theirs;
   const there = new Map(theirs.flashcards.map((c) => [c?.id, c]));
   const flashcards = merged.flashcards.map((card) => {
     const start = there.get(card?.id);

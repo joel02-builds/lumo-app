@@ -17,7 +17,7 @@
  * Daten-Schema: lumo_v2 (IDB) / lumo_project (localStorage legacy)
  */
 import { hasSavedValue } from './progress.js';
-import { joinStores, tapsOf } from './joinStores.js';
+import { addedSince, joinStores, tapsOf } from './joinStores.js';
 import { cleanRounds, isOwnRound, keepOpen } from './ratingJournal.js';
 import { isActiveTab, markChanged } from './activeTab.js';
 import { allNotes } from './notesStorage.js';
@@ -247,6 +247,7 @@ export function loadProjectAsync() {
 }
 
 async function readNewest() {
+  const start = lsGet(LS_KEY); // damit hat diese Seite angefangen
   // 0. localStorage ist nachweislich neuer. Ein Stand ohne Wert gewinnt nie gegen IndexedDB.
   // Sofort gelesen, vor jedem await: Der erste Speicher-Effekt der App läuft, während wir auf IDB warten.
   if (lsGet(IDB_BEHIND_KEY)) {
@@ -264,23 +265,38 @@ async function readNewest() {
   if (data === undefined || data === LATE) {
     idbUnreadable = true;
     noteRatings(ratings);
-    return loadProjectSync();
+    return null; // mit localStorage hat die Seite schon angefangen
   }
   idbKnown = true; // nur nach echtem Lesen, sonst gälte ein alter Stand als neuer
 
   // 2. Wenn IDB leer: aus localStorage migrieren
   if (!data) {
-    data = await migrateFromLocalStorage();
-    return hasSavedValue(data) ? data : null;
+    await migrateFromLocalStorage();
+    return null; // auch hier: Der Stand von dort ist längst da, und inzwischen kann ein neues Fach entstehen
   }
+
+  // Der gesunde Fall: Beide Speicher sind gleich, es gibt nichts zu übernehmen. Antwortet IndexedDB erst nach Sekunden, ist die Seite
+  // längst weiter. Übernähme sie den alten Stand trotzdem, setzte sich ein gerade entstehendes Fach auf das zuletzt offene.
+  const { _newerThanLs, _counted, _migratedAt, ...plain } = data;
+  if (!wasUnread && !_newerThanLs && JSON.stringify(plain) === start) return null;
+
+  // Verschieden, und nichts sagt, welcher der neuere ist: Eine ältere App-Version hat das nicht vermerkt, oder die letzte Seite ging zu,
+  // bevor IndexedDB geantwortet hat. Der Zähler der Sitzungen steigt nur, der weitere Stand gilt dann ganz. Sonst zählen beide.
+  const first = parse(start);
+  const isOpen = !wasUnread && !_newerThanLs;
+  const ahead = isOpen && first ? (first.sessionsTotal || 0) - (data.sessionsTotal || 0) : 0;
+  if (ahead > 0) return null;
+  if (ahead < 0) data = { ...data, _newerThanLs: true };
 
   // 3. Beim letzten Mal war IDB nicht lesbar, oder nur dort steht das Neueste, und hier wurde schon bewertet, bevor die Antwort
   // kam (auch auf einer Seite, die davor schon wieder zu war): Beide Stände können etwas haben, das dem anderen fehlt.
-  counted = (wasUnread || data._newerThanLs) && Array.isArray(data._counted) ? data._counted : []; // sonst sind beide Speicher gleich
+  counted = Array.isArray(data._counted) ? data._counted : [];
   const local = hasSavedValue(latest) ? latest : loadProjectSync();
-  if (local && (wasUnread || (data._newerThanLs && (ratings.length > 0 || local.pendingRounds?.length > 0)))) {
+  const isNewer = Boolean(data._newerThanLs) && !wasUnread;
+  const added = isNewer && local && first ? addedSince(first, local) : null; // Fächer, die erst auf dieser Seite entstanden sind
+  if (local && (!isNewer || added || ratings.length > 0 || local.pendingRounds?.length > 0)) {
     const book = [...readBook(), ...ratings.filter((r) => !noted.has(r))];
-    const joined = joinStores(local, data, { book, counted, isNewer: !wasUnread });
+    const joined = joinStores(local, data, { book, counted, isNewer, added });
     counted = joined.counted;
     justJoined = true;
     data = { ...joined.data, _newerThanLs: true };
@@ -347,10 +363,12 @@ const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
  * Nach dem ersten Render wird loadProjectAsync() aufgerufen und state ggf. aktualisiert.
  */
 export function loadProjectSync() {
+  return parse(lsGet(LS_KEY));
+}
+
+function parse(raw) {
   try {
-    const raw = localStorage.getItem(LS_KEY);
-    if (!raw) return null;
-    const data = JSON.parse(raw);
+    const data = raw ? JSON.parse(raw) : null;
     return hasSavedValue(data) ? data : null;
   } catch {
     return null;

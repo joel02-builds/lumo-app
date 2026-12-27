@@ -13,6 +13,8 @@
  *   LP-09  IndexedDB antwortet gar nicht: Nach einer kurzen Frist geht es ohne sie weiter, wie bei LP-06
  *   LP-10  Beide Speicher fielen nacheinander aus, dieselbe Karte in beiden Hälften bewertet: Jede Bewertung zählt genau einmal
  *   LP-11  IndexedDB war beim Start nicht lesbar und geht wieder, dann läuft localStorage voll: Es wird dort gesichert, nichts geht verloren
+ *   LP-12  Zwei verschiedene Stände ohne Vermerk (ältere App-Version, Seite zu früh geschlossen): Der weitere gilt, im Zweifel beide
+ *   LP-13  Der Speicher antwortet erst, wenn schon ein neues Fach entsteht: Formular und Analyse laufen weiter, kein Fach ersetzt das andere
  */
 import { describe, it, beforeEach, after, mock } from 'node:test';
 import assert from 'node:assert/strict';
@@ -678,6 +680,95 @@ describe('LP-10 beide Speicher fielen nacheinander aus: Jede Bewertung zählt ge
       mock.timers.enable({ apis: ['Date'], now: realNow() - 86_400_000 }); try { await saves(page); await saves(page); } finally { mock.timers.reset(); }
       rate(page); await saves(page); await next(5);
     });
+  });
+});
+
+describe('LP-12 verschiedene Stände, und kein Vermerk sagt, welcher der neuere ist', () => {
+  // So übernimmt die App den Stand einer älteren Version: IndexedDB hing dort eine Weile, das Neueste steht nur in localStorage.
+  const two = (second, extra) => [{ ...block(1, 'A1'), confidence: 'unsicher', ...extra }, block(2, 'A2', second)];
+  const stable = async (check) => { for (let i = 0; i < 3; i += 1) { const page = await open(); check(page.state); await page.saveIdb(); assert.deepEqual(plain(idb.get('lumo_v2')), JSON.parse(ls.get('lumo_project')), 'danach steht überall dasselbe'); } };
+  const plain = ({ _newerThanLs, _counted, ...data }) => JSON.parse(JSON.stringify(data));
+  const subjectOf = (state, id) => (state.activeProjectId === id && state.blocks.length ? state : state.projects.find((p) => p.id === id));
+  it('localStorage hat mehr Sitzungen: Der erledigte Block bleibt erledigt, obwohl in IndexedDB noch das offene Fach steht', async () => {
+    seed(saved({ blocks: [], recommendedOrder: [], activeProjectId: null, projectName: '', projects: [subject('A', two('completed', { confidence: 'sicher' }))], sessionsTotal: 2 }));
+    idb.set('lumo_v2', saved({ blocks: two('not-started'), projects: [], sessionsTotal: 1 }));
+    await stable((s) => { assert.deepEqual(subjectOf(s, 'A').blocks.map((b) => [b.status, b.confidence]), [['completed', 'sicher'], ['completed', null]]); assert.equal(s.sessionsTotal, 2); });
+  });
+  it('… und was dort gelöscht wurde, bleibt gelöscht', async () => {
+    seed(saved({ sessionsTotal: 4 })); idb.set('lumo_v2', twoSubjects({ sessionsTotal: 3, flashcards: [...saved().flashcards, card('weg', { projectId: 'B' })] }));
+    await stable((s) => { assert.deepEqual(s.projects.map((p) => p.id), ['A']); assert.equal(JSON.stringify(s.flashcards), JSON.stringify(saved().flashcards)); });
+  });
+  it('gleich viele Sitzungen, nur localStorage kennt das neue Fach mit weniger Blöcken: Beide Fächer bleiben', async () => {
+    const big = [block(1, 'A1'), block(2, 'A2', 'not-started'), block(3, 'A3', 'not-started')]; const fresh = [block(1, 'N1', 'not-started')];
+    seed(saved({ projectName: 'Fach N', blocks: fresh, activeProjectId: 'N', projects: [subject('A', big)] }));
+    idb.set('lumo_v2', saved({ blocks: big, projects: [subject('A', big)] }));
+    await stable((s) => { assert.deepEqual(subjectOf(s, 'N').blocks.map((b) => b.title), ['N1']); assert.equal(subjectOf(s, 'A').blocks.length, 3); });
+  });
+  it('gleich viele Sitzungen, in jedem steht eine andere Bewertung: Beide zählen, einmal', async () => {
+    const more = (id) => saved().flashcards.map((c) => (c.id === id ? { ...c, ...(c.fsrs ? { fsrs: { ...c.fsrs, reps: 4 } } : { repetitions: 3, reps: 3 }) } : c));
+    seed(saved({ flashcards: more('a') })); idb.set('lumo_v2', saved({ flashcards: more('1-1') }));
+    await stable((s) => assert.deepEqual(['a', '1-1'].map((id) => s.flashcards.find((c) => c.id === id).fsrs.reps), [4, 4]));
+  });
+  it('die Seite ging zu, bevor IndexedDB geantwortet hat: Gelöschtes bleibt gelöscht, die Prüfungsnote bleibt', async () => {
+    seed(twoSubjects());
+    const store = await import(`../src/utils/storage.js?besuch=${++visit}`);
+    let state = createInitialState(store.loadProjectSync()); store.loadProjectAsync(); // die Antwort kommt nie an
+    for (const action of [{ type: 'DELETE_PROJECT', payload: 'B' }, { type: 'SET_EXAM_RESULT', payload: 'Gut' }]) { state = appReducer(state, action); store.saveProjectSync(buildSnapshot(state)); }
+    const wanted = state.examResult; assert.ok(wanted);
+    await stable((s) => { assert.deepEqual(s.projects.map((p) => p.id), ['A']); assert.equal(s.examResult, wanted); });
+  });
+  it('beide gleich (der gesunde Fall): nichts zu übernehmen, auch mit alten Merkern im Stand', async () => {
+    for (const extra of [{}, { _counted: ['r a'] }, { _migratedAt: '2026-12-01T00:00:00.000Z' }]) {
+      ls.clear(); seed(saved()); idb.set('lumo_v2', { ...saved(), ...extra });
+      const page = await open(); assert.equal(page.loaded, null); assert.equal(page.state.screen, page.startScreen);
+    }
+  });
+});
+
+describe('LP-13 der Speicher antwortet erst, wenn schon ein neues Fach entsteht', () => {
+  const done = () => [{ ...block(1, 'A1'), confidence: 'sicher' }, block(2, 'A2', 'not-started')];
+  const own = (extra) => saved({ blocks: done(), projects: [subject('A', done())], ...extra });
+  const NEW = { type: 'SET_MATERIAL', topic: 'Fach N', materialText: 'Text', files: [] };
+  const START = { type: 'START_ANALYSIS', goalType: 'exam', goalDate: '2027-02-01', sprintMode: false };
+  const ANSWER = { type: 'ANALYSIS_SUCCESS', data: { subject: 'bio', blocks: [{ id: 1, title: 'N1', content: 'x' }], recommendedOrder: [1] } };
+  const form = (page) => page.dispatch({ type: 'START_NEW_PROJECT' });
+  const analysing = (page) => { form(page); page.dispatch(NEW); page.dispatch(START); };
+  /** Die Analyse wird fertig, dann geht es zur Übersicht: Fach A ist unberührt, das neue steht daneben. */
+  function finish(page, where) {
+    page.dispatch(ANSWER); page.dispatch({ type: 'SAVE_CURRENT_PROJECT' });
+    const a = page.state.projects.find((p) => p.id === 'A'); const fresh = page.state.projects.filter((p) => p.id !== 'A');
+    assert.deepEqual(a?.blocks.map((b) => [b.title, b.status]), [['A1', 'completed'], ['A2', 'not-started']], where);
+    assert.deepEqual(fresh.map((p) => [p.topic, p.goalDate, p.blocks.map((b) => b.title)]), [['Fach N', '2027-02-01', ['N1']]], where);
+    assert.equal(page.state.flashcards.length, 3, where);
+  }
+  const cases = {
+    'beide Speicher gleich': () => seed(own()),
+    'localStorage ging verloren': () => { seed(own()); ls.clear(); },
+    'IndexedDB ist nachweislich neuer': () => { seed(saved({ sessionsTotal: 1 })); idb.set('lumo_v2', { ...own(), _newerThanLs: true }); },
+    'IndexedDB ist neuer, dort ist ein anderes Fach offen': () => { seed(own()); idb.set('lumo_v2', { ...own({ projectName: 'Fach B', activeProjectId: 'B', blocks: [block(1, 'B1')], projects: [subject('A', done())] }), _newerThanLs: true }); },
+    'IndexedDB ist leer': () => { seed(own()); idb.clear(); },
+    'IndexedDB war davor nicht lesbar': () => { seed(own()); ls.set('lumo_idb_unread', '1'); },
+  };
+  for (const [name, prepare] of Object.entries(cases)) {
+    it(`${name}: im Formular und während der Analyse bleibt alles stehen, und beide Fächer bleiben`, async () => {
+      for (const early of [form, (page) => { form(page); page.dispatch(NEW); }, analysing]) {
+        ls.clear(); idb.clear(); prepare();
+        if (!ls.has('lumo_project') && early !== analysing) continue; // ohne Fach auf dem Gerät ist das Formular nur das Onboarding: Dort erscheint der gefundene Stand
+        let before; const page = await open((p) => { early(p); before = p.state; });
+        for (const key of ['screen', 'onboardingStep', 'topic', 'materialText', 'goalType', 'goalDate']) assert.equal(page.state[key], before[key], `${name}: ${key}`);
+        assert.deepEqual(page.state.blocks, [], name);
+        if (early === form) page.dispatch(NEW); if (early !== analysing) page.dispatch(START);
+        if (name.includes('anderes Fach')) { assert.ok(page.state.projects.some((p) => p.id === 'B')); page.state = { ...page.state, projects: page.state.projects.filter((p) => p.id !== 'B') }; }
+        finish(page, name);
+      }
+    });
+  }
+  it('IndexedDB ist neuer, und das neue Fach ist schon fertig, wenn sie antwortet: Es bleibt, und die Sitzung darin läuft weiter', async () => {
+    seed(saved({ sessionsTotal: 1 })); idb.set('lumo_v2', { ...own(), _newerThanLs: true });
+    let id; const page = await open((p) => { analysing(p); p.dispatch(ANSWER); p.dispatch({ type: 'START_BLOCK', blockId: 1 }); id = p.state.activeProjectId; });
+    assert.deepEqual([page.state.screen, page.state.activeProjectId, page.state.blocks.map((b) => b.title)], ['session', id, ['N1']]);
+    assert.deepEqual(page.state.projects.find((p) => p.id === 'A').blocks.map((b) => b.status), ['completed', 'not-started']);
+    await page.saveIdb(); const next = await open(); assert.deepEqual(next.state.projects.map((p) => p.id).concat(next.state.activeProjectId).filter((x, i, l) => l.indexOf(x) === i).sort(), ['A', id].sort());
   });
 });
 

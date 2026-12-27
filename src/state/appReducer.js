@@ -166,6 +166,17 @@ function stayInSubject(next, before) {
 }
 
 /**
+ * Der Speicher hat erst geantwortet, als hier schon ein neues Fach entstand. Formular und Analyse laufen weiter, wie sie sind, und was
+ * dort offen war, kommt in die Übersicht. Sonst setzte die Antwort der KI ihre Blöcke auf das Fach aus dem Speicher.
+ */
+const makesSubject = (state) => state.screen === SCREENS.ANALYZING
+  || (state.screen === SCREENS.ONBOARDING && (state.onboardingStep !== 1 || state.projects.length > 0));
+function stayInForm(next, before) {
+  const { projects, flashcards, pendingRounds, ratingLog, blocksAnalyzedTotal, sessionsTotal, subjectHistory, deletions, restoredAt } = saveUnsavedWork(next);
+  return { ...before, projects, flashcards, pendingRounds, ratingLog, blocksAnalyzedTotal, sessionsTotal, subjectHistory, deletions, restoredAt };
+}
+
+/**
  * Steht im Arbeitsstand ein Fach, kommt es mit in die Übersicht. Steht es dort schon genau so, bleibt der Stand derselbe:
  * Sonst schrieben zwei Tabs, die einander übernehmen, endlos neue Zeitstempel.
  */
@@ -224,7 +235,7 @@ export function appReducer(state, action) {
       const nextScreen = hasBlocks ? 'welcome-back' : hasProjects ? 'projects' : state.screen;
       const data = dataOf(p, mine);
       const flashcards = running && p.flashcards ? mergeCardLists(p.flashcards, mine.flashcards) : (data.flashcards || mine.flashcards);
-      return stayInSubject(settleScreen({
+      const next = {
         ...mine,
         ...data,
         screen: running && state.screen === 'session' ? state.screen : nextScreen,
@@ -234,7 +245,8 @@ export function appReducer(state, action) {
         flashcards,
         // Offen ist, was der übernommene Stand sagt; dazu die Runde, die auf dieser Seite schon läuft.
         pendingRounds: [...cleanRounds(p.pendingRounds), ...keepOpen(state.pendingRounds.filter(isOwnRound), mine.flashcards, flashcards)],
-      }, state), state);
+      };
+      return makesSubject(state) ? stayInForm(next, state) : stayInSubject(settleScreen(next, state), state);
     }
 
     // Abgeglichener Server-Stand (syncController.js): nur Daten übernehmen, wie beim Tab-Abgleich.
