@@ -170,10 +170,11 @@ Alle Funde sind nachgestellt und behoben, jeweils mit einem Test, der vorher rot
 Dazu drei kleine Fehler: Lässt sich eine Backup-Datei nicht anlegen, meldete die App trotzdem „Backup gespeichert.“ (DS-10). Karteikarten stürzten ohne Sprachausgabe ab (`src/utils/speechOutput.js`, SP-01 bis SP-05). „Serverdaten löschen“ legt ohne
 Einwilligung und ohne Sitzung nichts mehr an und setzt kein Cookie (CC-08 bis CC-10); die gelockerte Regel `ohne-einwilligung` ist wieder streng.
 
-**Bekannte Grenzen, bewusst so gelassen** (alle selten, der Tester kennt sie). Gelerntes geht nur in der ersten Zeile verloren, und dort sagt es die App nach spätestens 5 Sekunden:
+**Bekannte Grenzen, bewusst so gelassen** (alle selten, der Tester kennt sie). Gelerntes ist nur in den ersten zwei Zeilen betroffen. Die erste kann höchstens einmal beim Update eintreten und sagt nichts, in der zweiten meldet es die App nach spätestens 5 Sekunden:
 
 | Grenze | Warum sie bleibt |
 |---|---|
+| Nur beim ersten Start nach dem Update: In der alten Version hing IndexedDB, die Uhr wurde zurückgestellt, und derselbe Block wurde wiederholt. Dann gilt wieder sein älteres Ergebnis, der Block bleibt erledigt (Startwert 2570109) | Nicht unterscheidbar: War dort localStorage voll und die Uhr richtig, sehen die Daten genauso aus (kein Merker, gleich viele Sitzungen, das spätere Datum in IndexedDB), und dann ist IndexedDB wirklich neuer. Beides mit der alten Version nachgestellt. Die Regel „das spätere Datum gilt“ rettet den Fall, der nur einen Fehler braucht; `main` verliert ihn |
 | Bis zum Schließen der Seite nimmt wirklich keiner der beiden Gerätespeicher etwas an: Was seit der letzten gelungenen Sicherung dazukam, ist weg. Ebenso der letzte Tipp, wenn localStorage voll ist und die Seite zugeht, während IndexedDB noch mit Früherem beschäftigt ist | Dann lässt sich auf dem Gerät nirgends speichern. Die App sagt es und bietet ein Backup an. Geht einer der beiden wieder, sichert sie von selbst: nach höchstens 5 Sekunden, nach 9, wenn IndexedDB gar nicht antwortet |
 | Was noch die alte App-Version gelöscht hat, während einer der beiden Speicher ausfiel, kommt beim ersten Start der neuen einmal zurück | Die alte Version schrieb keine Markierungen. Beim zweiten Löschen ist es endgültig weg |
 | Ein Block, der bei vorgehender Uhr erledigt wurde, zeigt nach dem Wiederholen weiter das Datum aus der Zukunft | Sonst gewönne beim Zusammenführen sein altes Ergebnis (F27). Ein falsches Datum wiegt weniger als ein verlorenes Ergebnis |
