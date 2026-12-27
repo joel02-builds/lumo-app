@@ -501,7 +501,7 @@ describe('LP-10 beide Speicher fielen nacheinander aus: Jede Bewertung zählt ge
   async function settled(reps, id = 'a') {
     idb.broken = null;
     for (let i = 0; i < 3; i += 1) { const page = await start(); assert.equal(repsOf(page, id), reps, `Start ${i + 1}`); assert.deepEqual(page.state.pendingRounds, []); await page.saveIdb(); assert.equal(ls.has(KEY), false); }
-    for (const stored of [idb.get('lumo_v2'), JSON.parse(ls.get('lumo_project'))]) for (const k of ['_newerThanLs', '_counted', 'ratingLog', 'pendingRounds']) assert.equal(stored[k], undefined, k);
+    for (const stored of [idb.get('lumo_v2'), JSON.parse(ls.get('lumo_project'))]) for (const k of ['_newerThanLs', '_counted', '_hereDone', 'ratingLog', 'pendingRounds']) assert.equal(stored[k], undefined, k);
   }
 
   for (const how of ['open', 'get']) {
@@ -746,7 +746,7 @@ describe('LP-12 verschiedene Stände, und kein Vermerk sagt, welcher der neuere 
   // So übernimmt die App den Stand einer älteren Version: IndexedDB hing dort eine Weile, das Neueste steht nur in localStorage.
   const two = (second, extra) => [{ ...block(1, 'A1'), confidence: 'unsicher', ...extra }, block(2, 'A2', second)];
   const stable = async (check) => { for (let i = 0; i < 3; i += 1) { const page = await open(); check(page.state); await page.saveIdb(); assert.deepEqual(plain(idb.get('lumo_v2')), JSON.parse(ls.get('lumo_project')), 'danach steht überall dasselbe'); } };
-  const plain = ({ _newerThanLs, _counted, ...data }) => JSON.parse(JSON.stringify(data));
+  const plain = ({ _newerThanLs, _counted, _hereDone, ...data }) => JSON.parse(JSON.stringify(data));
   const subjectOf = (state, id) => (state.activeProjectId === id && state.blocks.length ? state : state.projects.find((p) => p.id === id));
   it('localStorage hat mehr Sitzungen: Der erledigte Block bleibt erledigt, obwohl in IndexedDB noch das offene Fach steht', async () => {
     seed(saved({ blocks: [], recommendedOrder: [], activeProjectId: null, projectName: '', projects: [subject('A', two('completed', { confidence: 'sicher' }))], sessionsTotal: 2 }));
@@ -768,6 +768,24 @@ describe('LP-12 verschiedene Stände, und kein Vermerk sagt, welcher der neuere 
     seed(saved({ flashcards: more('a') })); idb.set('lumo_v2', saved({ flashcards: more('1-1') }));
     await stable((s) => assert.deepEqual(['a', '1-1'].map((id) => s.flashcards.find((c) => c.id === id).fsrs.reps), [4, 4]));
   });
+  // Die alte Version sicherte immer zuerst in localStorage. Ohne Vermerk kann dort nur dann das Ältere stehen, wenn es für den Stand zu voll war.
+  const result = (confidence, day, more) => saved({ blocks: two('not-started', { confidence, completedAt: `2026-12-${day}T10:00:00.000Z` }), ...more });
+  const shown = (s) => subjectOf(s, 'A').blocks[0].confidence;
+  it('derselbe Block in beiden, IndexedDB hing dort: Das Ergebnis aus localStorage gilt, egal was die Daten sagen', async () => {
+    for (const [older, newer] of [['unsicher', 'sicher'], ['sicher', 'unsicher']]) for (const [before, after] of [['20', '17'], ['17', '20'], ['20', '20']]) {
+      const where = `${older} am ${before}., dann ${newer} am ${after}.`;
+      ls.clear(); idb.clear(); seed(result(newer, after)); idb.set('lumo_v2', result(older, before)); await stable((s) => assert.equal(shown(s), newer, where));
+      // … auch wenn dort eine Karte mehr steht, die hier schon gelöscht ist: Dann ist IndexedDB die Grundlage
+      ls.clear(); idb.clear(); seed(result(newer, after)); idb.set('lumo_v2', result(older, before, { flashcards: [...saved().flashcards, card('weg', { fsrs: { ...card('x').fsrs, reps: 9 } })] })); await stable((s) => assert.equal(shown(s), newer, `${where}, Karte`));
+    }
+  });
+  it('… war localStorage zu voll für den Stand, gilt das spätere: Dann steht das Neue nur in IndexedDB', async () => {
+    const big = { recommendedOrder: [], projects: [subject('A', two('not-started')), subject('B', [{ ...block(1, 'B1'), content: 'x'.repeat(2_600_000) }])] };
+    for (const [older, newer] of [['unsicher', 'sicher'], ['sicher', 'unsicher']]) {
+      ls.clear(); idb.clear(); seed(result(older, '17')); idb.set('lumo_v2', result(newer, '20', big));
+      const page = await open(); assert.equal(shown(page.state), newer);
+    }
+  });
   it('die Seite ging zu, bevor IndexedDB geantwortet hat: Gelöschtes bleibt gelöscht, die Prüfungsnote bleibt', async () => {
     seed(twoSubjects());
     const store = await import(`../src/utils/storage.js?besuch=${++visit}`);
@@ -777,7 +795,7 @@ describe('LP-12 verschiedene Stände, und kein Vermerk sagt, welcher der neuere 
     await stable((s) => { assert.deepEqual(s.projects.map((p) => p.id), ['A']); assert.equal(s.examResult, wanted); });
   });
   it('beide gleich (der gesunde Fall): nichts zu übernehmen, auch mit alten Merkern im Stand', async () => {
-    for (const extra of [{}, { _counted: ['r a'] }, { _migratedAt: '2026-12-01T00:00:00.000Z' }]) {
+    for (const extra of [{}, { _counted: ['r a'] }, { _hereDone: ['1|A1|x'] }, { _migratedAt: '2026-12-01T00:00:00.000Z' }]) {
       ls.clear(); seed(saved()); idb.set('lumo_v2', { ...saved(), ...extra });
       const page = await open(); assert.equal(page.loaded, null); assert.equal(page.state.screen, page.startScreen);
     }

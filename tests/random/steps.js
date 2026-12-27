@@ -20,6 +20,7 @@ export const TAKE_OVER = 'Hier weitermachen'; // der Hinweis im Tab, den ein and
 const HARMLESS = /^(← ?)?Zurück( zur Übersicht)?$|^\+ Neues Fach$|^Neues Fach( starten)?$|^lumo$|^Andere Fächer$|^Alle Blöcke( ansehen →)?$|Mein Lernstand|^Einstellungen öffnen$|^Blöcke anpassen$|^Fachfarbe ändern$|^Neu analysieren$|^Nochmal versuchen$|^Abbrechen$|^Schließen$|^Fertig$|^Karteikarten ansehen/;
 const norm = (s) => String(s ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
 /** Fächer heißen „Fach M<Material> #<Nummer>.“, daran erkennt der Tester sie überall wieder. */
+const FULL = 'x'.repeat(5e6);
 export const numberOf = (text) => { const m = /#(\d+)\./.exec(text ?? ''); return m ? Number(m[1]) : null; };
 export const repsOf = (c) => c?.fsrs?.reps ?? c?.repetitions ?? 0;
 export const clone = (v) => structuredClone(v);
@@ -31,7 +32,7 @@ export const newBook = () => ({ subjects: {}, cards: {}, notes: {}, oldNotes: []
 const confirmsServerDelete = (button) => /^(Ja, löschen|Nochmal versuchen)$/.test(button.label) && /^Serverdaten wirklich löschen\?/.test(button.parentNode?.parentNode?.textContent ?? '');
 
 export function createUser(world, server) {
-  const u = { world, server, book: newBook(), planned: {}, front: null, nextSubject: 1, backup: null, serverDeleted: false, onServer: null, touched: {}, results: {}, did: {} };
+  const u = { world, server, book: newBook(), planned: {}, front: null, nextSubject: 1, backup: null, serverDeleted: false, onServer: null, touched: {}, results: {}, blind: new Set(), did: {} };
   let left = Infinity; // „cut“: So viele Tipps macht der Schritt noch, dann bricht er ab (irgendwann in der Pause danach)
   let double = false;  // „doppelt“: Jeder Tipp kommt zweimal, der zweite an derselben Stelle
   class Cut extends Error {}
@@ -333,7 +334,7 @@ export function createUser(world, server) {
       if (mode === 'gesperrt') { if (u.nextSubject > 1 || world.store.size) return; world.locked = true; world.net.idb = 'gesperrt'; world.net.local = 'gesperrt'; load(); await wait(2500); return; }
       if (neu) u.front.unload();
       world.net.idb = idb ?? (['lesefehler', 'haengt', 'traege'].includes(mode) ? mode : 'ok'); world.net.local = mode === 'voll' ? mode : 'ok'; u.taps += 1;
-      if (mode === 'voll') world.localFailed = true;
+      if (mode === 'voll') { world.localFailed = true; world.store.set('voll', FULL); } // so voll, wie er sagt: Die App rechnet nach (fitsHere)
       if (neu) { load(); await wait(kurz ? 60 : mode === 'haengt' || mode === 'traege' ? 6000 : 2500); }
     },
     async einstieg() { if (await settings() && await tap(/^Onboarding neu starten/)) await tap('Ja, zurücksetzen'); },
@@ -368,7 +369,7 @@ export function createUser(world, server) {
       const kept = Object.fromEntries(Object.entries(old.notes).filter(([key]) => !old.subjects[key.split('|')[0]]?.deleted)); // mit dem Fach gelöscht
       next.notes = form === 'neu' ? { ...kept, ...next.notes } : kept;
       if (form === 'alt') for (const sub of Object.values(next.subjects)) sub.unknown = true; // Termine je Fach kennt es nicht
-      next.oldNotes = old.oldNotes; next.seen = newBook().seen; u.book = next; u.planned = { ...next.subjects }; page().round = null;
+      next.oldNotes = old.oldNotes; next.seen = newBook().seen; u.blind.clear(); u.book = next; u.planned = { ...next.subjects }; page().round = null;
       await wait(2500);
     },
     /** Herumtippen wie jemand, der etwas sucht. `knoepfe` nennt sie fest (Zahl = so lange warten), sonst n-mal irgendeiner. */

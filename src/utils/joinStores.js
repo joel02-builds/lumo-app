@@ -51,9 +51,10 @@ export function addedSince(before, state) {
  * @param counted  Tipps aus Kartenrunden, die in `stored` schon verrechnet sind (tapsOf)
  * @param isNewer  `stored` ist nachweislich der neuere Stand, und seither lief keine Seite ohne ihn
  * @param added    dann: Fächer, die erst auf dieser Seite entstanden sind (addedSince)
+ * @param isHereNewer  (block) => ist dieses Ergebnis aus `local` sicher jünger als das in `stored`? (mergeStates)
  * @returns {{ data: object, counted: string[] }}  der gemeinsame Stand und die Tipps, die darin verrechnet sind
  */
-export function joinStores(local, stored, { book, counted, isNewer = false, added = null, now: clock = Date.now() }) {
+export function joinStores(local, stored, { book, counted, isNewer = false, added = null, isHereNewer, now: clock = Date.now() }) {
   // Außer hier wurde inzwischen ein Backup eingespielt: Es ersetzt den Stand auf dem Gerät ganz.
   if (isRestoredAfter(local, stored)) return { data: local, counted: [] };
   // Liegt ein Tipp in der Zukunft (Uhr zurückgestellt), bekommt er die Uhrzeit von jetzt. Fiel gerade in dieser Millisekunde ein
@@ -66,7 +67,7 @@ export function joinStores(local, stored, { book, counted, isNewer = false, adde
   const last = new Map(all.map((r, i) => [tapOf(r), i]));
   const missing = all.filter((r, i) => !r.round || (last.get(tapOf(r)) === i && !known.has(tapOf(r))));
 
-  const { ratingLog, pendingRounds, ...merged } = !isNewer ? mergeStates(mine, theirs) : added ? mergeStates(theirs, added) : theirs;
+  const { ratingLog, pendingRounds, ...merged } = !isNewer ? mergeStates(mine, theirs, { isHereNewer }) : added ? mergeStates(theirs, added) : theirs;
   const there = new Map(theirs.flashcards.map((c) => [c?.id, c]));
   // Zeitpunkte nur, wie sie dort stehen. Wurde die Uhr zurückgestellt, bekommen offene Runden beider Hälften gerade dieselbe Uhrzeit.
   const asStored = new Map((Array.isArray(stored.flashcards) ? stored.flashcards : []).map((c) => [c?.id, c]));

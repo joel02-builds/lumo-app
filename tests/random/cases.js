@@ -69,6 +69,8 @@ export const CASES = [
   { open: false, part: 6, rule: 'fach-weg', name: 'Allererstes Fach: „Neu analysieren“ verlassen, zurück ins Formular, anderes Material: Es ersetzt das erste Fach', steps: seeded(1, [subject(1, 2, { then: 'neu', cut: 3 }), { op: 'stoebern', knoepfe: ['lumo', '← Zurück'] }, subject(2, 2)]) },
 
   // Teil 7: zweite Gegenprüfung – die Uhr des Geräts geht falsch, oder IndexedDB antwortet nie
+  ...['haengt', 'lesefehler'].map((mode) => ({ open: false, part: 7, rule: 'block-veraendert', name: `Block wiederholt, während localStorage voll ist, dann noch einmal bei nachgehender Uhr, während IndexedDB ausfällt (${mode}): Das ältere Ergebnis kommt zurück`,
+    steps: seeded(1, [subject(2), finish(0), wait(4000), { op: 'speicher', mode: 'voll', neu: true }, finish(0, { unsicher: false }), wait(4000), clock(-3), { op: 'speicher', mode, neu: true }, finish(0), wait(6000), { op: 'speicher', mode: 'ok', neu: true }, wait(9000)]) })),
   ...[0, -400].map((days) => ({ open: false, part: 7, rule: 'fach-zurueck', also: ['fach-weg'], name: `Altes Fach ohne Nummer gelöscht, während IndexedDB hängt${days ? ' und die Uhr nachgeht' : ''}: Es kommt zurück und verdrängt ein neues aus demselben Material`,
     steps: seeded(1, [{ op: 'alt', form: 'ein-fach' }, { op: 'speicher', mode: 'haengt', neu: true }, clock(days), { op: 'fachLoeschen', i: 0 }, subject(1, 2), { op: 'speicher', mode: 'ok', neu: true }, wait(3000), reload]) })),
   { open: false, part: 7, rule: 'bewertung-verloren', also: ['karte-veraendert', 'block-veraendert'], name: 'Uhr zurückgestellt, dann eine schon wiederholte Karte bewertet: Ihr Lernstand beginnt bei null', steps: seeded(1, [...withCards, finish(0), clock(-3), finish(0)]) },

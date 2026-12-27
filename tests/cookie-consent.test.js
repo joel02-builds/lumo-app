@@ -22,13 +22,16 @@
  */
 import { it, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 let server, port, db;
 
 before(async () => {
   process.env.ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY || 'test-key-cookie-consent';
   process.env.NODE_ENV = 'test';
+  process.env.DB_PATH = mkdtempSync(join(tmpdir(), 'lumo-cookie-')); // eigene Datenbank, vor dem Import: CC-08 bis CC-11 zählen Zeilen, andere Testdateien laufen gleichzeitig
   const { app, __setClientForTesting } = await import('../server/index.js');
   ({ db } = await import('../server/db.js'));
   // Kein echter Anthropic-Aufruf: CC-02 erreicht askLumo().

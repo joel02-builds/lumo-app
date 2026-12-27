@@ -6,7 +6,7 @@ import { CONSENT } from './browser.js';
 import { numberOf, repsOf, TAKE_OVER } from './steps.js';
 
 /** Felder, die absichtlich nur auf einer Seite stehen: Zähler, Serie und Nummer der Sicherung gehören dem Server, offene Bewertungen dem Gerät. */
-const ONE_SIDED = ['blocksAnalyzedTotal', 'streak', 'pendingRounds', '_seq', '_migratedAt', '_sync', '_newerThanLs', '_counted'];
+const ONE_SIDED = ['blocksAnalyzedTotal', 'streak', 'pendingRounds', '_seq', '_migratedAt', '_sync', '_newerThanLs', '_counted', '_hereDone'];
 const sorted = (v) => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v);
 const comparable = (p) => sorted(Object.fromEntries(Object.entries(p ?? {}).filter(([k, v]) => !ONE_SIDED.includes(k) && v != null && v !== ''))); // leer ist leer
 /** Namen der Felder, in denen sich zwei Stände unterscheiden ('' = gleich). */
@@ -37,6 +37,15 @@ export const SAVE_MS = 9_000; // spätestens dann ist gespeichert oder steht fes
 const NO_STORE = /Lumo kann gerade nichts auf diesem Gerät speichern/; // StorageBlockedNotice.jsx, einmal je Seitenaufruf
 const MAX_WRITES_PER_STEP = 400; // mehr als das schafft kein Mensch: Dann schreibt die App im Kreis
 
+/** Die Fächer eines Stands nach ihrer Nummer im Namen; das offene gilt vor seiner Kopie in der Liste. */
+function subjectsIn(p) {
+  const found = {};
+  for (const x of list(p.projects)) { const k = numberOf(x.topic); if (k) found[k] = { ...x, blocks: list(x.blocks) }; }
+  const front = numberOf(p.projectName);
+  if (front && list(p.blocks).length) found[front] = { ...p, id: p.activeProjectId, blocks: list(p.blocks) };
+  return found;
+}
+
 export function check(u, { final = false } = {}) {
   const { world, server, book } = u; const { seen } = book; const out = world.problems.splice(0);
   const add = (rule, detail) => out.push({ rule, detail });
@@ -52,13 +61,18 @@ export function check(u, { final = false } = {}) {
   // Bei gesperrtem Speicher kann nichts bleiben: Dann zählt nur, dass die App bedienbar ist.
   // War localStorage voll, kommt der neueste Stand erst verzögert in IndexedDB an; geprüft wird dann am Ende.
   if (world.locked) return out;
-  if ((world.localFailed || page.unsaved) && !final) { for (const key of Object.keys(u.touched)) delete seen.blocks[key]; return out; }
+  if ((world.localFailed || page.unsaved) && !final) {
+    for (const key of Object.keys(u.touched)) delete seen.blocks[key];
+    // Neue Ergebnisse merkt er sich trotzdem, so wie die Seite sie sichern wollte. Zeigt sie nur eine ältere Hälfte, ist keines davon neu.
+    for (const [k, sub] of Object.entries(subjectsIn(JSON.parse(page.mine ?? '{}')))) for (const b of sub.blocks) {
+      const key = `${k}|${b.title}`; const had = u.results[key] ??= [];
+      if (b.status === 'completed' && !had.includes(resultOf(b))) { had.push(resultOf(b)); u.blind.add(key); }
+    }
+    return out;
+  }
 
   const p = world.local() ?? {};
-  const found = {};
-  for (const x of list(p.projects)) { const k = numberOf(x.topic); if (k) found[k] = { ...x, blocks: list(x.blocks) }; }
-  const front = numberOf(p.projectName);
-  if (front && list(p.blocks).length) found[front] = { ...p, id: p.activeProjectId, blocks: list(p.blocks) };
+  const found = subjectsIn(p);
 
   for (const [k, sub] of Object.entries(book.subjects)) {
     const real = found[k];
@@ -70,7 +84,7 @@ export function check(u, { final = false } = {}) {
       const isBack = isNew && b.status === 'completed' && had.includes(result); if (isNew) had.push(result); // ein früheres Ergebnis kommt nie „noch an“
       if (!b.title?.startsWith(`M${sub.m} `)) add('block-fremd', `Fach #${k} enthält „${b.title}“`);
       else if (b.status === 'completed' && !sub.done.includes(b.title)) add('fortschritt-fremd', `Fach #${k}: „${b.title}“ gilt als erledigt`);
-      else if (before && before !== now && (isBack || !(world.now - u.touched[key] < (forward(before, now) ? LATE_MS : 1)))) add('block-veraendert', `Fach #${k}: „${b.title}“ ${before} → ${now}`);
+      else if (before ? before !== now && (isBack || !(world.now - u.touched[key] < (forward(before, now) ? LATE_MS : 1))) : isBack && u.blind.has(key)) add('block-veraendert', `Fach #${k}: „${b.title}“ ${before ?? had.at(-2)} → ${now}`);
     }
     for (const t of sub.done) if (real.blocks.find((b) => b.title === t)?.status !== 'completed') add('block-offen', `Fach #${k}: „${t}“ war erledigt`);
     if (sub.result && real.examResult !== sub.result) add('ergebnis', `Fach #${k}: „${real.examResult}“ statt „${sub.result}“`);
@@ -119,7 +133,7 @@ export function check(u, { final = false } = {}) {
   const states = server.states();
   if (p.pendingRounds) add('bewertung-verloren', 'Eine Kartenrunde ist noch offen, obwohl keine Seite mehr läuft');
   if (world.store.has('lumo_idb_unread')) add('geraet-uneins', 'Es wird noch Buch geführt, obwohl beide Speicher gelesen sind');
-  if (states.some((x) => x && ['pendingRounds', '_newerThanLs', '_counted'].some((k) => k in x))) add('server-ungleich', 'Auf dem Server liegt etwas, das nur das Gerät angeht');
+  if (states.some((x) => x && ['pendingRounds', '_newerThanLs', '_counted', '_hereDone'].some((k) => k in x))) add('server-ungleich', 'Auf dem Server liegt etwas, das nur das Gerät angeht');
   if (world.store.get(CONSENT) === 'accepted') {
     const other = states.length === 1 ? differing(comparable(states[0]), mine) : `${states.length} Stände auf dem Server`;
     if (other) add('server-ungleich', other);

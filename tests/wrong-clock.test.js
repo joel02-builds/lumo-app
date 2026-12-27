@@ -4,7 +4,7 @@
  * als Abläufe in der echten App: tests/random/cases.js (Teil 7), zufällig: Startwerte ab CLOCK_FROM (tests/random/steps.js).
  *   UH-01  Karte: FSRS rechnet weiter, statt bei null zu beginnen; gesunde Karten wie bisher
  *   UH-02  Nachgeholte Runde: jede Bewertung genau einmal, egal wie die Uhr bei Karte, Tipp und Neuladen stand
- *   UH-03  Gelöschte Karte bleibt weg, auch wenn sie „in der Zukunft“ entstand
+ *   UH-03  Gelöschte Karte bleibt weg, auch wenn sie „in der Zukunft“ entstand; ein altes Fach ohne Nummer auch
  *   UH-04  Backup: gilt als neuer als alles, was der Server als gelöscht kennt
  *   UH-05  Abgleich: Nach einem Fehlschlag geht es weiter, auch wenn die Uhr zurückgestellt wurde
  *   UH-06  Wiederholter Block: Beim Zusammenführen zweier Stände gilt sein neues Ergebnis, nicht das alte
@@ -128,6 +128,17 @@ describe('UH-03 Karte gelöscht', () => {
   }));
 });
 
+describe('UH-03b altes Fach ohne Nummer gelöscht', () => {
+  it('sein Block wurde bei falscher Uhr erledigt: Es bleibt weg, auch aus einer Kopie, die noch keine Nummer hat', () => quiet(() => {
+    for (const done of CLOCKS) for (const clock of CLOCKS) {
+      const where = `erledigt ${done / DAY}, gelöscht ${clock / DAY}`; setClock(NOW + clock);
+      const old = wire({ projectName: 'Bio', goalType: 'understand', blocks: [{ ...block(1, 'Zelle'), completedAt: iso(NOW + done) }], projects: [], flashcards: [], sessionsTotal: 1 });
+      let state = act(old, { type: 'SAVE_CURRENT_PROJECT' }); state = act(state, { type: 'DELETE_PROJECT', payload: state.activeProjectId });
+      for (const both of [[state, old], [old, state]]) { const s = mergeStates(...both.map(wire)); assert.deepEqual([(s.blocks ?? []).length, (s.projects ?? []).length], [0, 0], where); }
+    }
+  }));
+});
+
 describe('UH-04 Backup', () => {
   const removeB = { type: 'DELETE_PROJECT', payload: 'B' };
   /** Auf dem Server ist B gelöscht, um `at`. `restored`: Dort wurde schon einmal ein Backup eingespielt. */
@@ -216,6 +227,12 @@ describe('UH-06 wiederholter Block', () => {
       await open(); assert.deepEqual(result(device), ['sicher', ['alter Tab']], where);
     }
   });
+  it('zwei Gerätespeicher der alten Version, einer sicher neuer: Sein Ergebnis bleibt, egal was die Daten sagen und wer die Grundlage ist', () => quiet(() => {
+    for (const first of CLOCKS) for (const second of CLOCKS) for (const more of [{}, { flashcards: [card('k1'), reviewed('weg', NOW - DAY)] }]) {
+      const old = { ...saved(work(NOW - DAY + first)), ...more }; const here = { ...saved(work(NOW)), blocks: [{ ...block(1, 'Zelle'), confidence: 'sicher', goodPoints: ['neu'], completedAt: iso(NOW + second) }] };
+      assert.deepEqual(result(mergeStates(here, wire(old), { isHereNewer: () => true })), ['sicher', ['neu']], `erst ${first / DAY}, dann ${second / DAY} Tage, ${Object.keys(more)}`);
+    }
+  }));
   it('Uhr richtig: Es gilt genau die Uhrzeit von jetzt. Zweimal gemeldet oder ein kaputtes Datum davor stört nicht', () => {
     setClock(NOW); const once = finish(work(NOW - DAY)); assert.equal(once.blocks[0].completedAt, iso(NOW)); assert.equal(once.sessionsTotal, 1);
     assert.deepEqual(result(finish(once)), ['sicher', ['neu']]);

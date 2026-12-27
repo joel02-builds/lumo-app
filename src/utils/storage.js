@@ -56,11 +56,14 @@ const inTime = (work) => new Promise((resolve) => {
   const timer = setTimeout(() => resolve(LATE), IDB_WAIT_MS);
   work.then((value) => { clearTimeout(timer); resolve(value); });
 });
+// So viele Zeichen fasst localStorage in jedem Browser (üblich sind 5 Millionen, in Safari 2,5).
+const LS_FITS_CHARS = 2_000_000;
 let loading = null;     // das erste Lesen läuft noch: So lange schreibt niemand nach IndexedDB
 const LOAD_SETTLE_MS = 300; // danach hat die App den geladenen Stand übernommen
 
 let latest = null;      // der letzte Stand dieser Seite …
 let lsFailed = false;   // … und ob localStorage ihn nicht mehr aufnehmen konnte (voll oder gesperrt)
+let hereDone = [];      // welche Blockergebnisse dann dort noch liegen (newerHere)
 
 let ratings = [];             // die Bewertungen dieser Seite (ratingLog im Reducer) …
 const noted = new WeakSet();  // … und welche davon schon im Buch stehen
@@ -237,6 +240,39 @@ async function migrateFromLocalStorage() {
 // ─── Öffentliche API ───────────────────────────────────────────────────────
 
 /**
+ * Hätte localStorage den Stand `text` aufgenommen, zusammen mit allem, was dort sonst noch liegt? Dann ist localStorage nie der ältere
+ * von zwei Ständen: Jede App-Version sicherte dort zuerst, nur ein zu großer Stand kam allein in IndexedDB an.
+ */
+function fitsHere(text) {
+  try {
+    let size = text.length;
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (key !== LS_KEY) size += key.length + (localStorage.getItem(key) ?? '').length;
+    }
+    return size < LS_FITS_CHARS;
+  } catch {
+    return false;
+  }
+}
+
+/** Die Blockergebnisse eines Stands, mit ihrem Zeitpunkt. */
+const doneKey = (b) => `${b.id}|${b.title}|${b.completedAt}`;
+const doneIn = (state) => [state, ...(Array.isArray(state?.projects) ? state.projects : [])].flatMap((s) => (Array.isArray(s?.blocks) ? s.blocks : []))
+  .filter((b) => b?.status === 'completed').map(doneKey);
+
+/**
+ * Welche Blockergebnisse aus localStorage sind sicher jünger als die in IndexedDB (`stored`)? Am Datum ist das nicht zu sehen, wenn die Uhr
+ * zurückgestellt wurde. War localStorage voll, steht in `stored`, was damals hier lag: Alles andere kam danach. Sonst ist localStorage nie
+ * der ältere Speicher (fitsHere).
+ */
+function newerHere(stored, text) {
+  if (!stored._newerThanLs) { const fits = fitsHere(text); return () => fits; }
+  const before = Array.isArray(stored._hereDone) ? new Set(stored._hereDone) : null;
+  return (b) => Boolean(before) && !before.has(doneKey(b));
+}
+
+/**
  * Lädt den gespeicherten Projektstand.
  * Reihenfolge: IDB → localStorage-Migration → null
  */
@@ -277,11 +313,14 @@ async function readNewest() {
 
   // Der gesunde Fall: Beide Speicher sind gleich, es gibt nichts zu übernehmen. Antwortet IndexedDB erst nach Sekunden, ist die Seite
   // längst weiter. Übernähme sie den alten Stand trotzdem, setzte sich ein gerade entstehendes Fach auf das zuletzt offene.
-  const { _newerThanLs, _counted, _migratedAt, ...plain } = data;
-  if (!wasUnread && !_newerThanLs && JSON.stringify(plain) === start) return null;
+  const { _newerThanLs, _counted, _hereDone, _migratedAt, ...plain } = data;
+  const text = JSON.stringify(plain);
+  const isHereNewer = newerHere(data, text);
+  if (!wasUnread && !_newerThanLs && text === start) return null;
 
   // Verschieden, und nichts sagt, welcher der neuere ist: Eine ältere App-Version hat das nicht vermerkt, oder die letzte Seite ging zu,
-  // bevor IndexedDB geantwortet hat. Der Zähler der Sitzungen steigt nur, der weitere Stand gilt dann ganz. Sonst zählen beide.
+  // bevor IndexedDB geantwortet hat. Der Zähler der Sitzungen steigt nur, der weitere Stand gilt dann ganz. Sonst zählen beide. Wurde
+  // derselbe Block wiederholt, gilt das Ergebnis aus localStorage, wenn der Stand dort Platz hatte: Das Datum kann von einer falschen Uhr sein.
   const first = parse(start);
   const isOpen = !wasUnread && !_newerThanLs;
   const ahead = isOpen && first ? (first.sessionsTotal || 0) - (data.sessionsTotal || 0) : 0;
@@ -296,7 +335,7 @@ async function readNewest() {
   const added = isNewer && local && first ? addedSince(first, local) : null; // Fächer, die erst auf dieser Seite entstanden sind
   if (local && (!isNewer || added || ratings.length > 0 || local.pendingRounds?.length > 0)) {
     const book = [...readBook(), ...ratings.filter((r) => !noted.has(r))];
-    const joined = joinStores(local, data, { book, counted, isNewer, added });
+    const joined = joinStores(local, data, { book, counted, isNewer, added, isHereNewer });
     counted = joined.counted;
     justJoined = true;
     data = { ...joined.data, _newerThanLs: true };
@@ -342,7 +381,8 @@ async function askAgain() {
   idbUnreadable = false;
   if (!data) return; // dort steht nichts: Dieser Stand ist der einzige
   const book = [...readBook(), ...ratings.filter((r) => !noted.has(r))];
-  other = { data, counted: Array.isArray(data._counted) ? data._counted : [], book, from: ratings.length };
+  const { _newerThanLs, _counted, _hereDone, _migratedAt, ...plain } = data;
+  other = { data, counted: Array.isArray(_counted) ? _counted : [], book, from: ratings.length, isHereNewer: newerHere(data, JSON.stringify(plain)) };
 }
 
 /**
@@ -350,8 +390,8 @@ async function askAgain() {
  * stand: So zählt nichts doppelt, egal wie oft gesichert wird. Eine Kartenrunde, die hier gerade läuft, bleibt offen.
  */
 function joinOther(data) {
-  const { data: joined, counted: inside } = joinStores(data, other.data, { book: [...other.book, ...ratings.slice(other.from)], counted: other.counted });
-  const { _newerThanLs, _counted, ...both } = joined;
+  const { data: joined, counted: inside } = joinStores(data, other.data, { book: [...other.book, ...ratings.slice(other.from)], counted: other.counted, isHereNewer: other.isHereNewer });
+  const { _newerThanLs, _counted, _hereDone, ...both } = joined;
   const running = keepOpen(cleanRounds(data.pendingRounds).filter(isOwnRound), data.flashcards, both.flashcards);
   return { data: running.length > 0 ? { ...both, pendingRounds: running } : both, counted: inside };
 }
@@ -399,9 +439,10 @@ export async function saveProjectAsync(data) {
   // Passt der Stand nicht mehr in localStorage, ist IndexedDB der einzige aktuelle Speicher. Der Vermerk steht im Stand
   // selbst (localStorage ist ja voll) und lässt ihn beim nächsten Start gewinnen.
   const onlyHere = lsFailed && latest === data;
-  const value = joined ? { ...joined.data, _newerThanLs: true, _counted: joined.counted } : {
+  const only = { _newerThanLs: true, _hereDone: lsFailed ? hereDone : doneIn(data) };
+  const value = joined ? { ...joined.data, ...only, _counted: joined.counted } : {
     ...data,
-    ...(onlyHere ? { _newerThanLs: true } : {}),
+    ...(onlyHere ? only : {}),
     ...(onlyHere || counted.length > 0 ? { _counted: [...new Set([...counted, ...tapsOf(ratings)])] } : {}),
   };
   const idbOk = !idbUnreadable && await inTime(idbSet(IDB_KEY, value)) === true;
@@ -450,6 +491,7 @@ export function saveProjectSync(data) {
     return true;
   } catch {
     // localStorage voll: Dort steht noch der ältere Stand, er darf nicht als neuer gelten.
+    if (!lsFailed) hereDone = doneIn(parse(lsGet(LS_KEY)));
     lsFailed = true;
     lsRemove(IDB_BEHIND_KEY);
     return false;
@@ -514,7 +556,7 @@ async function newestProject() {
   if (unsaved) return unsaved;
   const stored = idbUnreadable || lsGet(IDB_BEHIND_KEY) ? null : await inTime(idbGet(IDB_KEY));
   if (stored && stored !== LATE) {
-    const { _newerThanLs, _counted, ...data } = stored;
+    const { _newerThanLs, _counted, _hereDone, ...data } = stored;
     return data;
   }
   try { return JSON.parse(localStorage.getItem(LS_KEY)); } catch { return null; }
