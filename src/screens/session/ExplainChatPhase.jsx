@@ -158,7 +158,8 @@ export default function ExplainChatPhase({ block, projectId, depth, onDone, onEx
         flexShrink: 0,
       }}>
         <LumoMascot state={loading ? 'thinking' : sending ? 'thinking' : 'learning'} label="" size="small" />
-        <div>
+        {/* minWidth 0 und Umbruch: Ein langes Wort im Titel schöbe sonst „Pause“ aus dem Bild. */}
+        <div style={{ minWidth: 0, overflowWrap: 'anywhere', hyphens: 'auto' }}>
           <div style={{
             fontSize: '11px',
             fontWeight: '600',
@@ -177,10 +178,10 @@ export default function ExplainChatPhase({ block, projectId, depth, onDone, onEx
             {block.title}
           </div>
         </div>
+        <NotesPanel projectId={projectId} blockId={block.id} />
         <button
           onClick={onExit}
           style={{
-            marginLeft: 'auto',
             minWidth: '44px',
             minHeight: '44px',
             background: 'none',
@@ -469,8 +470,6 @@ export default function ExplainChatPhase({ block, projectId, depth, onDone, onEx
           </p>
         )}
       </div>
-
-      <NotesPanel projectId={projectId} blockId={block.id} />
 
       <style>{`
         @keyframes lumo-dot-bounce {

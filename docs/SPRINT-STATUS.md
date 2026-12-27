@@ -43,6 +43,17 @@ Benutzte Startwerte (nicht mehr neu): 1 bis 33000, 100001 bis 115000, 200001 bis
 
 **In einem Zug mergen und erst danach deployen.** PR 3 und PR 4 bringen Fehler mit, die erst PR 6 und PR 7 beheben (F2, F4, F5, F14, F20), und machen einen alten schlimmer: F1 ist mit PR 4 leichter auszulösen und mit PR 3 kann es danach auch vom Server verschwinden (Fächer ohne erledigten Block, wenn der Server beim nächsten Öffnen nicht erreichbar ist und dann ein neues Fach entsteht).
 
+## Phase 12: Karten-PRs nach `main` (27.12.2026)
+
+Freigabe des Eigentümers: #143 (enthält #141 und #142) gegen `main` mergen, wenn alle Schritte erfüllt sind. Merge-Commit mit `[skip render]`, kein Squash, kein `--admin`, Branches behalten, kein Deploy. In dieser Sitzung NUR das. Teil 2 (vollständige Kurzfassung) und Teil 3 (Messung) folgen in einer neuen Sitzung, der Auftrag dafür kommt vom Eigentümer.
+
+| Schritt | Stand |
+|---|---|
+| 1 `main` geholt, Konflikte gelöst | erledigt: Testliste aus beiden Seiten, 130 Dateien, keine fehlt |
+| 2 Lernrunde im Browser, 375 px, nachgestellte KI | offen |
+| 3 Tests, Build, Zufallstester, CI auf dem letzten Commit | offen |
+| 4 PR #143 auf `main` umstellen, mergen, #141 und #142 prüfen und schließen | offen |
+
 ## Phasen 10 und 11: Stand (27.12.2026)
 
 | Freigabe | |

@@ -131,6 +131,20 @@ describe('Sitzung', () => {
     assert.deepEqual(s.saved, [{ A: 2 }]);
     assert.ok(s.child('CheckUnderstandingPhase')); assert.ok(!s.child('CardLearningPhase'));
   });
+  // LF-04 (Live-Test 27.12.2026): Wer bei Karte 1 „frei nachfragen“ wählt, verlässt den Kartenteil mitten in einer Karte.
+  // Der letzte Zählerstand blieb stehen, und im Chat, bei der Erklärung und beim Ergebnis stand weiter „Karte 1 von 4“.
+  it('Kartennummer nur im Kartenteil: nach „frei nachfragen“ weder im Chat noch am Blockende', () => {
+    const s = session();
+    const row = (name) => s.child(name).props.timeRow.props;
+    s.child('CardLearningPhase').props.onCardProgress(1, 4);
+    assert.deepEqual([row('CardLearningPhase').completedCards, row('CardLearningPhase').totalCards], [1, 4], 'bei den Karten bleibt sie');
+    s.child('CardLearningPhase').props.onAskFreely();
+    const choice = elements(s.view.tree).find((e) => e.props?.onChoose || e.props?.onSelect || e.props?.onDone);
+    (choice.props.onChoose || choice.props.onSelect || choice.props.onDone)('simple');
+    assert.equal(row('ExplainChatPhase').completedCards, 0);
+    s.child('ExplainChatPhase').props.onDone();
+    assert.equal(row('CheckUnderstandingPhase').completedCards, 0);
+  });
   it('CHECK hat „Pause machen“: Der Block ist nicht erledigt, die Bewertungen sind schon gespeichert', async () => {
     const s = session(); s.child('CardLearningPhase').props.onDone({ A: 2 }, {});
     const props = s.child('CheckUnderstandingPhase').props;
