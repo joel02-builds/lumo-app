@@ -50,8 +50,8 @@ Freigabe des Eigentümers: #143 (enthält #141 und #142) gegen `main` mergen, we
 | Schritt | Stand |
 |---|---|
 | 1 `main` geholt, Konflikte gelöst | erledigt: Testliste aus beiden Seiten, 130 Dateien, keine fehlt |
-| 2 Lernrunde im Browser, 375 px, nachgestellte KI | offen |
-| 3 Tests, Build, Zufallstester, CI auf dem letzten Commit | offen |
+| 2 Lernrunde im Browser, 375 px, nachgestellte KI | erledigt: neue Karten, Ersatzfrage mit der Erklärung als Antwort, Karte ohne Warum-Frage, alte Karten (danach byte-gleich, FSRS-Daten auch, kein neuer KI-Aufruf), Pause am Blockende, Neuladen am Blockende und mitten in der Runde. Keine Satznummern im Gerätespeicher. Einzige Konsolenmeldung: „An unknown error occurred when fetching the script“ (Service Worker im eingebauten Browser), auf `main` (`72cbb0f`) genauso |
+| 3 Tests, Build, Zufallstester, CI auf dem letzten Commit | Tests 1802 von 1802 und Build grün; Zufallstester und CI laufen |
 | 4 PR #143 auf `main` umstellen, mergen, #141 und #142 prüfen und schließen | offen |
 
 ## Phasen 10 und 11: Stand (27.12.2026)
