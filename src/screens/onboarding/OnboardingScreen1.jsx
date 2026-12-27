@@ -94,6 +94,7 @@ export default function OnboardingScreen1({ onNext, skipIntro = false, onBack = 
   const [files, setFiles] = useState([]); // [{ name, base64, mediaType, text }]
   const [dragOver, setDragOver] = useState(false);
   const [fileError, setFileError] = useState('');
+  const [askedTooEarly, setAskedTooEarly] = useState(false); // „Jetzt analysieren“ getippt, als noch zu wenig Text da war
   const [isProcessing, setIsProcessing] = useState(false);
   const fileInputRef = useRef(null);
 
@@ -230,7 +231,7 @@ export default function OnboardingScreen1({ onNext, skipIntro = false, onBack = 
     if (isProcessing) return;
     const wc = countWords(materialText);
     if (wc < MIN_WORDS && !hasFiles) {
-      setFileError(`Mindestens ${MIN_WORDS} Wörter nötig (aktuell: ${wc})`);
+      setAskedTooEarly(true);
       return;
     }
     setIsProcessing(true);
@@ -1066,6 +1067,10 @@ export default function OnboardingScreen1({ onNext, skipIntro = false, onBack = 
         )}
 
         {fileError && <div className="ob-error">{fileError}</div>}
+        {/* Zählt beim Tippen mit und geht weg, sobald genug Text oder eine Datei da ist (vorher blieb der Satz stehen) */}
+        {askedTooEarly && !hasFiles && countWords(materialText) < MIN_WORDS && (
+          <div className="ob-error">Mindestens {MIN_WORDS} Wörter nötig (aktuell: {countWords(materialText)})</div>
+        )}
 
         {/* H-01c: Trunkierungswarnung — sichtbar VOR dem API-Aufruf, basierend
             auf der ursprünglichen Materiallänge (nicht dem bereits gekürzten Text).

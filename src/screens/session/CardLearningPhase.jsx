@@ -9,8 +9,8 @@ import HighlightedText from '../../components/HighlightedText.jsx';
 import OldNotesHint from '../../components/OldNotesHint.jsx';
 import { lumoApi } from '../../api/lumo.js';
 import { BUDGET_PAUSE_MESSAGE, isBudgetPause, pauseOr } from '../../utils/budgetPause.js';
-import { whyEvaluationPayload } from '../../utils/whyEvaluation.js';
-import { answerBoxText } from '../../utils/answerBox.js';
+import { cardEvaluationPayload, whyEvaluationPayload } from '../../utils/whyEvaluation.js';
+import { answerBoxText, answerText } from '../../utils/answerBox.js';
 import { verdictOf, verdictView } from '../../utils/cardVerdict.js';
 import { startCardRequest } from '../../utils/cardRequest.js';
 import { loadNote, saveNote } from '../../utils/notesStorage.js';
@@ -292,12 +292,7 @@ export default function CardLearningPhase({ block, projectId, goalType, mood, le
     if (!answer.trim() || sending) return;
     setSending(true);
     try {
-      const result = await lumoApi.evaluateCardAnswer({
-        concept: currentCard.concept,
-        explanation: currentCard.explanation,
-        question: currentCard.question,
-        userAnswer: answer,
-      });
+      const result = await lumoApi.evaluateCardAnswer(cardEvaluationPayload(currentCard, answer));
       setFeedback(result.feedback);
       setMisconception(typeof result.misconception === 'string' ? result.misconception : '');
       setUnknownTerms(Array.isArray(result.unknownTerms) ? result.unknownTerms : []);
@@ -474,12 +469,7 @@ export default function CardLearningPhase({ block, projectId, goalType, mood, le
     const repeatCard = weakCardQueue[repeatIndex];
     setRepeatSending(true);
     try {
-      const result = await lumoApi.evaluateCardAnswer({
-        concept: repeatCard.concept,
-        explanation: repeatCard.explanation,
-        question: repeatCard.question,
-        userAnswer: repeatAnswer,
-      });
+      const result = await lumoApi.evaluateCardAnswer(cardEvaluationPayload(repeatCard, repeatAnswer));
       setRepeatFeedback(result.feedback);
       setRepeatMisconception(typeof result.misconception === 'string' ? result.misconception : '');
       setRepeatUnknownTerms(Array.isArray(result.unknownTerms) ? result.unknownTerms : []);
@@ -861,7 +851,7 @@ export default function CardLearningPhase({ block, projectId, goalType, mood, le
                 Hier die Antwort
               </p>
               <p style={{ fontSize: '15px', color: 'var(--text-primary)', margin: 0, lineHeight: 1.55 }}>
-                {(repeatCard.explanation || '').replace(/\*\*/g, '')}
+                {answerText(repeatCard)}
               </p>
             </div>
           )}

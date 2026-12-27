@@ -16,7 +16,7 @@ import { cardSchema } from '../server/prompts.js';
 
 const std = SET.moods.find((m) => m.id === 'standard');
 const tired = SET.moods.find((m) => m.id === 'muede');
-const card = (o = {}) => ({ concept: 'Membran', explanation: 'Sie trennt innen und außen.', question: 'Was trennt sie?', visual_type: 'none', keywords: ['Membran'], ...o });
+const card = (o = {}) => ({ concept: 'Membran', explanation: 'Sie trennt innen und außen.', question: 'Was trennt sie?', model_answer: 'Sie trennt innen und außen.', visual_type: 'none', keywords: ['Membran'], ...o });
 const res = (cards, stopReason = 'end_turn') => ({ stopReason, data: { cards } });
 
 it('GC-01 Materialien', () => {
