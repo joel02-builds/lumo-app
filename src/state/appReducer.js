@@ -1,6 +1,6 @@
 import { topicAfterAnalysis } from '../utils/topic.js';
 import { pickNewCards } from '../utils/cardLimits.js';
-import { activeIdForWork, freshProjectId, lateSubject, wouldReplaceOther } from '../utils/projectGuard.js';
+import { activeIdForWork, firstProjectId, freshProjectId, lateSubject, wouldReplaceOther } from '../utils/projectGuard.js';
 import { countProgress, hasSavedValue } from '../utils/progress.js';
 import { hasNewerCards, mergeCardLists } from '../utils/stateMerge.js';
 import { applyRounds, cleanRounds, isOwnRound, keepOpen, noteRating } from '../utils/ratingJournal.js';
@@ -623,7 +623,7 @@ export function appReducer(state, action) {
       // Schutz vor Überschreiben (docs/PLAN-KARTE-FACH.md, Schritt 0): Liegt unter dieser Nummer ein anderes
       // Fach (z. B. weil nach neuem Material activeProjectId noch auf das alte zeigt), wird der aktuelle Stand
       // als NEUES Fach abgelegt. Nichts wird entfernt, darum braucht das kein markReplace und keinen /replace-Aufruf.
-      const wantedId = state.activeProjectId || Date.now().toString();
+      const wantedId = state.activeProjectId || firstProjectId(state);
       const stored = state.projects.find((p) => p?.id === wantedId)?.blocks;
       if (stored?.some(Boolean) && !(state.blocks || []).some(Boolean)) return state; // nichts zu speichern, das Fach bleibt wie es ist
       const current = {

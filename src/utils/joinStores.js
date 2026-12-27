@@ -53,9 +53,13 @@ export function addedSince(before, state) {
  * @param added    dann: Fächer, die erst auf dieser Seite entstanden sind (addedSince)
  * @returns {{ data: object, counted: string[] }}  der gemeinsame Stand und die Tipps, die darin verrechnet sind
  */
-export function joinStores(local, stored, { book, counted, isNewer = false, added = null, now = Date.now() }) {
+export function joinStores(local, stored, { book, counted, isNewer = false, added = null, now: clock = Date.now() }) {
   // Außer hier wurde inzwischen ein Backup eingespielt: Es ersetzt den Stand auf dem Gerät ganz.
   if (isRestoredAfter(local, stored)) return { data: local, counted: [] };
+  // Liegt ein Tipp in der Zukunft (Uhr zurückgestellt), bekommt er die Uhrzeit von jetzt. Fiel gerade in dieser Millisekunde ein
+  // Tipp der laufenden Runde, gälte der danach als schon gezählt: Dann eben eine Millisekunde früher.
+  const running = new Set(cleanRounds(local.pendingRounds).flatMap((r) => Object.values(r.ratings).map(({ at }) => at)));
+  let now = clock; while (running.has(now)) now -= 1;
   const [mine, theirs] = [local, stored].map((s) => settle(s, now));
   const known = new Set([...counted, ...tapsOf(theirs.ratingLog)]);
   const all = [...book, ...mine.ratingLog];

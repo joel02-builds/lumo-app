@@ -15,6 +15,7 @@
  *   LP-11  IndexedDB war beim Start nicht lesbar und geht wieder, dann läuft localStorage voll: Es wird dort gesichert, nichts geht verloren
  *   LP-12  Zwei verschiedene Stände ohne Vermerk (ältere App-Version, Seite zu früh geschlossen): Der weitere gilt, im Zweifel beide
  *   LP-13  Der Speicher antwortet erst, wenn schon ein neues Fach entsteht: Formular und Analyse laufen weiter, kein Fach ersetzt das andere
+ *   LP-14  Altes Fach ohne Nummer, gelöscht, während IndexedDB nicht lesbar ist: Es kommt nicht zurück und verdrängt kein neues
  */
 import { describe, it, beforeEach, after, mock } from 'node:test';
 import assert from 'node:assert/strict';
@@ -446,6 +447,34 @@ describe('LP-06b beide Stände zusammenführen: die offene Kartenrunde', () => {
   });
 });
 
+describe('LP-14 ein altes Fach ohne Nummer wird gelöscht, während IndexedDB nicht lesbar ist', () => {
+  const material = (done) => [block(1, 'M1', done ? 'completed' : 'not-started'), block(2, 'M2', 'not-started')];
+  /** Stand aus der Zeit vor den Fach-Nummern: nur der Arbeitsstand, in beiden Speichern gleich. */
+  const old = () => { const { activeProjectId, ...rest } = saved({ blocks: material(true), projects: [], flashcards: [] }); return rest; };
+  const topics = (page) => [page.state.topic, ...page.state.projects.map((p) => p.topic)];
+  const remove = (page) => { page.dispatch({ type: 'SAVE_CURRENT_PROJECT' }); const { id } = page.state.projects.find((p) => p.topic === old().projectName); page.dispatch({ type: 'START_NEW_PROJECT' }); return () => page.dispatch({ type: 'DELETE_PROJECT', payload: id }); };
+  const make = (page, topic) => { page.dispatch({ type: 'SET_MATERIAL', topic, materialText: 'Text', files: [] }); page.dispatch({ type: 'START_ANALYSIS', goalType: 'understand', goalDate: '', sprintMode: false }); page.dispatch({ type: 'ANALYSIS_SUCCESS', data: { blocks: material(false), recommendedOrder: [1, 2], subject: 'bio' } }); page.dispatch({ type: 'CONFIRM_MATERIAL' }); page.dispatch({ type: 'SAVE_CURRENT_PROJECT' }); };
+
+  for (const how of ['open', 'get']) {
+    it(`es kommt nicht zurück und verdrängt kein neues Fach aus demselben Material („${how}“)`, async () => {
+      seed(old()); idb.broken = how; const page = await open(); const gone = remove(page); make(page, 'Neu'); gone(); await page.saveIdb(); idb.broken = null;
+      for (let i = 0; i < 2; i += 1) {
+        const later = await open(); assert.deepEqual([...new Set(topics(later))].filter(Boolean), ['Neu'], `Start ${i + 1}`);
+        assert.equal(later.state.blocks.filter((b) => b.status === 'completed').length, 0, 'im neuen Fach ist noch nichts erledigt'); await later.saveIdb();
+      }
+    });
+  }
+  it('auch ohne neues Fach bleibt es gelöscht', async () => {
+    seed(old()); idb.broken = 'open'; const page = await open(); remove(page)(); await page.saveIdb(); idb.broken = null;
+    assert.deepEqual(topics(await open()).filter(Boolean), []);
+  });
+  it('dort wurde danach noch gelernt (alte App-Version): Dann bleibt es', async () => {
+    seed(old()); idb.broken = 'open'; const page = await open(); remove(page)(); await page.saveIdb(); idb.broken = null;
+    idb.get('lumo_v2').blocks[1] = { ...block(2, 'M2', 'completed'), completedAt: new Date(Date.now() + 60_000).toISOString() };
+    assert.deepEqual((await open()).state.blocks.map((b) => b.status), ['completed', 'completed']);
+  });
+});
+
 describe('LP-10 beide Speicher fielen nacheinander aus: Jede Bewertung zählt genau einmal', () => {
   const KEY = 'lumo_idb_unread';
   const tick = () => { const t = Date.now(); while (Date.now() === t); }; // zwei Tipps fallen nie auf dieselbe Millisekunde
@@ -661,6 +690,18 @@ describe('LP-10 beide Speicher fielen nacheinander aus: Jede Bewertung zählt ge
       seed(learning()); await firstHalf((page) => rate(page)); const page = await recovered(); const r = inSession(page); tap(page, r, 1); await saves(page);
       const { pendingRounds: [open], flashcards } = idb.get('lumo_v2'); assert.deepEqual([open.id, open.ratings.Ka.reps, flashcards[0].fsrs.reps], [r, 4, 4]);
       idb.get('lumo_v2').pendingRounds[0].id = `frühere-Seite-${r}`; await next(5); // Absturz: Für den nächsten Start ist es eine fremde Runde
+    });
+    it('Uhr zurückgestellt: Der nachgeholte Tipp bekommt nie dieselbe Uhrzeit wie der gerade gefallene, beide zählen', async () => {
+      for (const again of [false, true]) {
+        ls.clear(); idb.clear(); idb.broken = null; ls.full = false; seed(learning()); const first = await start(); tap(first, `frühere-Seite-${inSession(first)}`, 1); await first.saveIdb();
+        mock.timers.enable({ apis: ['Date'], now: Date.now() - 3 * 86_400_000 });
+        try {
+          const page = await recovered(); mock.timers.tick(5000); const r = inSession(page); page.dispatch({ type: 'RATE_CARD', round: r, concept: 'Ka', quality: 2, at: Date.now() }); await saves(page);
+          if (again) { page.dispatch({ type: 'RATE_CARD', round: r, concept: 'Ka', quality: 3, at: Date.now() }); await saves(page); }
+          idb.get('lumo_v2').pendingRounds[0].id = `frühere-Seite-${r}`; // Absturz
+        } finally { mock.timers.reset(); }
+        await next(5);
+      }
     });
     it('in localStorage passt der Stand noch, aber weder Merker noch Buch: Auch dann geht nichts verloren', async () => {
       seed(saved()); await firstHalf((page) => rate(page)); ls.full = 'nichts Größeres'; const page = await start();

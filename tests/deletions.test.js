@@ -16,7 +16,7 @@ import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { appReducer, createInitialState, initialState, SCREENS } from '../src/state/appReducer.js';
-import { MAX_MARKS, addMark, applyMarks, asRestored, joinMarks } from '../src/utils/deletions.js';
+import { MAX_MARKS, addMark, applyMarks, asRestored, joinMarks, legacyId } from '../src/utils/deletions.js';
 import { mergeStates } from '../src/utils/stateMerge.js';
 import { resolveSnapshots } from '../src/utils/tabSync.js';
 import { createSyncController, REPLACE_KEY, SENT_KEY } from '../src/utils/syncController.js';
@@ -606,4 +606,34 @@ describe('LM-07 „Serverdaten löschen“ und eine Sicherung unterwegs', () => 
     globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ ok: true }) });
     assert.equal(await sync.sendServerState({ a: 2 }), 'ok');
   }));
+});
+
+describe('LM-13 Fächer aus der Zeit ohne Nummer', () => {
+  const block = (id, title, extra = {}) => ({ id, title, status: 'not-started', ...extra });
+  const old = (extra = {}) => ({ projectName: 'Alt', blocks: [block(1, 'M1', { status: 'completed', completedAt: '2026-11-20T10:00:00.000Z' }), block(2, 'M2')], projects: [], flashcards: [], sessionsTotal: 1, ...extra });
+  const id = legacyId(old());
+
+  it('die Nummer hängt nur an Name und Blöcken, nicht am Fortschritt, und ist im Stand und im Reducer dieselbe', () => {
+    assert.match(id, /^alt-[0-9a-z]{6,12}$/);
+    const { projectName, ...work } = old({ blocks: [block(1, 'M1'), block(2, 'M2', { status: 'completed' })] });
+    assert.equal(legacyId({ ...work, topic: projectName }), id);
+    for (const other of [old({ projectName: 'Anders' }), old({ blocks: [block(1, 'M1'), block(2, 'M3')] }), old({ blocks: [block(1, 'M1')] })]) assert.notEqual(legacyId(other), id);
+    for (const none of [null, {}, { blocks: null }, { blocks: [null] }]) assert.equal(legacyId(none), null);
+  });
+  it('der Reducer vergibt sie genau einmal; ein Fach mit Nummer behält seine', () => {
+    const state = createInitialState(old()); const once = appReducer(state, { type: 'SAVE_CURRENT_PROJECT' });
+    assert.deepEqual([once.activeProjectId, once.projects.map((p) => p.id)], [id, [id]]);
+    assert.deepEqual(appReducer(once, { type: 'SAVE_CURRENT_PROJECT' }).projects.map((p) => p.id), [id]);
+    assert.equal(appReducer(createInitialState(old({ activeProjectId: '1764000000000' })), { type: 'SAVE_CURRENT_PROJECT' }).activeProjectId, '1764000000000');
+  });
+  it('auf dem Server liegt es noch ohne Nummer: Nach dem Löschen bleibt es auch dort weg', () => {
+    const deletions = { subjects: { [id]: Date.parse('2026-12-27T10:00:00Z') } }; const mine = { projectName: '', blocks: [], projects: [], flashcards: [], sessionsTotal: 1, deletions };
+    for (const merged of [mergeStates(mine, old()), mergeStates(old(), mine)]) assert.deepEqual([merged.blocks, merged.projectName], [[], '']);
+    assert.deepEqual(applyMarks(old({ activeProjectId: 'x' }), joinMarks(mine)).blocks.length, 2, 'ein Fach mit eigener Nummer ist ein anderes');
+  });
+  it('eine alte App-Version ersetzt den Stand auf dem Server bewusst durch dieses Fach: Dann soll es das geben', () => {
+    const before = { blocks: [], projects: [], flashcards: [], deletions: { subjects: { [id]: Date.now(), y: 5 } } };
+    const plan = planSave(before, old(), { replace: true }); const { state } = plan;
+    assert.equal(plan.reject, undefined); assert.equal(state.blocks.length, 2); assert.deepEqual(Object.keys(state.deletions.subjects), ['y']);
+  });
 });
