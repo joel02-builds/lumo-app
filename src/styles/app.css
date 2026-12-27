@@ -910,29 +910,25 @@
 }
 
 /* ---------- Notizen ---------- */
-.notes-fab {
-  position: fixed;
-  bottom: 24px;
-  right: 24px;
-  width: 52px;
-  height: 52px;
+/* Im Kopf des Chats, nicht schwebend: Unten rechts verdeckte der Knopf auf dem Handy Text und Knöpfe. */
+.notes-btn {
+  flex-shrink: 0;
+  margin-left: auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border-radius: 50%;
   background: var(--bg-card-bright);
-  border: 1.5px solid rgba(245, 166, 35, 0.4);
+  border: 1px solid var(--border-gold);
   color: var(--gold);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 16;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
-  transition:
-    transform 0.15s ease,
-    border-color 0.15s ease;
+  transition: border-color 0.15s ease;
 }
-.notes-fab:hover {
+.notes-btn:hover {
   border-color: var(--gold);
-  transform: scale(1.05);
 }
 
 .notes-panel {

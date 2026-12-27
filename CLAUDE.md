@@ -130,7 +130,7 @@ npm ci                 # install exactly what package-lock.json says (needs Node
 npm run dev            # frontend http://localhost:5173 + backend http://localhost:3001
 npm run build          # production build into dist/
 npm start              # run the server only (production mode needs NODE_ENV, DB_PATH, FRONTEND_URL)
-npm test               # 1754 tests in 126 files, no network, no API cost (Anthropic client is mocked)
+npm test               # 1763 tests in 127 files, no network, no API cost (Anthropic client is mocked)
 npm run test:random    # long random run (4000 sequences, 2000 of the targeted series, 2000 with a wrong clock, 2000 with failing storage, 1500 with both stores down at once, 5-6 minutes, no API cost); see "Random tester" below
 node --test tests/input-validation.test.js    # run one test file
 node scripts/golden-set-eval.mjs --quick --yes   # 10 REAL Claude calls (~5 cents) against the running dev server; without --yes it is a dry run. Measures F024 (misconceptions found / invented).
