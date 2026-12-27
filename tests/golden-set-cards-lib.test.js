@@ -2,7 +2,7 @@
  * Golden Set für /api/generate-cards (scripts/golden-set-cards*.mjs) – ohne KI, ohne Schlüssel, ohne Kosten
  *
  *   GC-01  zwölf Materialien, eindeutige IDs, der lange Block hält das Routenlimit ein, jedes besteht die Server-Validierung
- *   GC-02  Schema-Varianten: V0 = Produktionsschema (16 optionale Felder), V1 = 8; V1 bleibt ein Teil von V0
+ *   GC-02  Schema-Varianten: V0 = Produktionsschema (17 optionale Felder), V1 = 9; V1 bleibt ein Teil von V0
  *   GC-03  Prüfer: erkennt Abschneiden, falsche Kartenzahl, zu lange Erklärung, why_question trotz Verbot, Schemabruch
  *   GC-04  Prüfer: saubere Antwort ohne Verstöße; pretest_question-Formen werden erfasst
  *   GC-05  Der Runner läuft ohne --yes nur trocken
@@ -16,7 +16,7 @@ import { cardSchema } from '../server/prompts.js';
 
 const std = SET.moods.find((m) => m.id === 'standard');
 const tired = SET.moods.find((m) => m.id === 'muede');
-const card = (o = {}) => ({ concept: 'Membran', explanation: 'Sie trennt innen und außen.', question: 'Was trennt sie?', model_answer: 'Sie trennt innen und außen.', visual_type: 'none', keywords: ['Membran'], ...o });
+const card = (o = {}) => ({ concept: 'Membran', explanation: 'Sie trennt innen und außen.', question_sources: [1], question: 'Was trennt sie?', model_answer: 'Sie trennt innen und außen.', visual_type: 'none', keywords: ['Membran'], ...o });
 const res = (cards, stopReason = 'end_turn') => ({ stopReason, data: { cards } });
 
 it('GC-01 Materialien', () => {
@@ -36,8 +36,8 @@ it('GC-01 Materialien', () => {
 
 it('GC-02 Schema-Varianten', () => {
   assert.equal(VARIANTS.V0(), cardSchema);
-  assert.equal(countOptional(VARIANTS.V0()), 16);
-  assert.equal(countOptional(VARIANTS.V1()), 8);
+  assert.equal(countOptional(VARIANTS.V0()), 17);
+  assert.equal(countOptional(VARIANTS.V1()), 9);
   const v1 = VARIANTS.V1();
   assert.deepEqual(v1.properties.cards.items.required, cardSchema.properties.cards.items.required);
   assert.equal(v1.properties.cards.items.additionalProperties, false);
@@ -49,7 +49,9 @@ it('GC-02 Schema-Varianten', () => {
 it('GC-03 Prüfer erkennt Verstöße', () => {
   const four = [card(), card(), card(), card()];
   assert.match(checkCards({ res: res(four, 'max_tokens'), mood: std, schema: cardSchema }).verstoesse.join(), /abgeschnitten/);
-  assert.match(checkCards({ res: res([card(), card()]), mood: std, schema: cardSchema }).verstoesse.join(), /Kartenzahl 2/);
+  assert.match(checkCards({ res: res([card()]), mood: std, schema: cardSchema }).verstoesse.join(), /Kartenzahl 1/, 'Überblick und ein Konzept gibt es immer');
+  assert.deepEqual(checkCards({ res: res([card(), card()]), mood: std, schema: cardSchema }).verstoesse, [], 'weniger Stoff, weniger Karten: zwei sind in Ordnung');
+  assert.match(checkCards({ res: res([card({ question_sources: ['1'] }), card()]), mood: std, schema: cardSchema }).verstoesse.join(), /keine ganze Zahl/);
   const longExpl = card({ explanation: 'Eins. Zwei. Drei.' });
   assert.match(checkCards({ res: res([longExpl, card()]), mood: tired, schema: cardSchema }).verstoesse.join(), /3 Sätzen/);
   assert.match(checkCards({ res: res([card({ why_question: 'Warum?' }), card()]), mood: tired, schema: cardSchema }).verstoesse.join(), /why_question/);
@@ -81,6 +83,6 @@ it('GC-04 saubere Antwort und Formen', () => {
 it('GC-05 Runner ohne --yes ist trocken', () => {
   const out = execFileSync(process.execPath, ['scripts/golden-set-cards.mjs'], { cwd: new URL('..', import.meta.url), encoding: 'utf8', env: { ...process.env, ANTHROPIC_API_KEY: '' } });
   assert.match(out, /Matrix 36 Aufrufe/);
-  assert.match(out, /Optionale Felder: V0 16, V1 8/);
+  assert.match(out, /Optionale Felder: V0 17, V1 9/);
   assert.match(out, /Trockenlauf – nichts aufgerufen/);
 });

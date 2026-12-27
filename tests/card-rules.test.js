@@ -20,8 +20,8 @@ import { CARD_RULES, cardRulesFor, enforceCardRules } from '../server/cardRules.
 import { getCardSystem } from '../server/prompts.js';
 
 const card = (i, extra = {}) => ({
-  concept: `K${i}`, explanation: `E${i}`, question: `F${i}`, visual_type: 'none', keywords: ['a'],
-  why_question: `Warum ${i}?`, pretest_question: `Vorab ${i}?`, ...extra,
+  concept: `K${i}`, explanation: `E${i}`, question_sources: [1], question: `F${i}`, visual_type: 'none', keywords: ['a'],
+  why_sources: [1], why_question: `Warum ${i}?`, pretest_question: `Vorab ${i}?`, ...extra,
 });
 const cards = (n) => Array.from({ length: n }, (_, i) => card(i + 1));
 
@@ -83,14 +83,14 @@ describe('Karten-Regeln: reine Funktion', () => {
     const bad = getCardSystem('understand', 'bad', null);
     const okay = getCardSystem('understand', 'okay', null);
     const good = getCardSystem('understand', 'good', null);
-    assert.match(bad, new RegExp(`Erstelle nur 2-${CARD_RULES.bad.maxCards} Karten`));
+    assert.match(bad, new RegExp(`Erstelle höchstens ${CARD_RULES.bad.maxCards} Karten`));
     assert.match(bad, new RegExp(`Mehr als ${CARD_RULES.bad.maxCards} Karten`));
     assert.match(bad, /höchstens 2 kurze Sätze/);
     assert.match(bad, /lass das Feld pretest_question ganz weg/);
     assert.match(bad, /lass das Feld why_question ganz weg/);
-    assert.match(okay, new RegExp(`Erstelle 3-${CARD_RULES.okay.maxCards} Karten`));
+    assert.match(okay, new RegExp(`Erstelle höchstens ${CARD_RULES.okay.maxCards} Karten`));
     assert.match(okay, new RegExp(`nie mehr als ${CARD_RULES.okay.maxCards}`));
-    assert.match(good, new RegExp(`Erstelle 4-${CARD_RULES.good.maxCards} Karten`));
+    assert.match(good, new RegExp(`Erstelle höchstens ${CARD_RULES.good.maxCards} Karten`));
     assert.match(good, new RegExp(`nie mehr als ${CARD_RULES.good.maxCards}`));
     assert.equal(cardRulesFor('bad'), CARD_RULES.bad);
     assert.equal(cardRulesFor('x'), CARD_RULES.good);

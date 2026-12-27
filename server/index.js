@@ -8,6 +8,7 @@ import rateLimit from 'express-rate-limit';
 import { mountRateLimits, refundAnalyzeAttempt } from './rateLimits.js';
 import { createAnalyzeGate } from './analyzeGate.js';
 import { secondTryMs } from './secondTry.js';
+import { applySources, cardsUserContent } from './cardSources.js';
 import Anthropic from '@anthropic-ai/sdk';
 import {
   initDB,
@@ -937,12 +938,14 @@ app.post('/api/generate-cards', async (req, res) => {
     const { blockTitle, blockContent, difficulty, goalType, mood, learningStyle } = req.body || {};
     const data = await askLumo({ route: '/api/generate-cards',
       system: getCardSystem(goalType, mood, learningStyle),
-      userContent: `Block: ${blockTitle}\nSchwierigkeit: ${difficulty}\nInhalt: ${blockContent}`,
+      userContent: cardsUserContent({ blockTitle, difficulty, blockContent }),
       schema: cardSchema,
       maxTokens: CARDS_MAX_TOKENS,
       timeoutMs: CARDS_TIMEOUT_MS,
       signal: clientAbortController.signal,
       material: [blockTitle, blockContent],
+      // Frage ohne gültige Belegstelle: ersetzen, die Karte bleibt (server/cardSources.js).
+      finish: (parsed) => applySources(parsed, { blockTitle, blockContent }),
     });
     // Kartenregeln je Stimmung erzwingen (server/cardRules.js): Das Modell hält Zahl und Zusatzfragen nicht
     // zuverlässig ein. Nur Zähler im Log, kein Inhalt.

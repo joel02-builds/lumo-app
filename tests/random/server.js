@@ -12,6 +12,11 @@ import http from 'node:http';
 export const materialText = (m, blocks) => `[[M${m}/${blocks}]] ${Array.from({ length: 24 }, (_, i) => `Satz ${i} über das Thema M${m} für den Test.`).join(' ')}`;
 export const conceptsOf = (m, block) => [`M${m}.${block}a`, `M${m}.${block}b`];
 
+/** Belegstellen der nachgestellten Lernkarten (server/cardSources.js), reihum gültig, fehlend, ungültig und leer. Fest nach Block und Nummer, nicht gewürfelt: Bekannte Startwerte behalten ihren Ablauf. */
+const sourcesOf = (block, i) => [{ question_sources: [1] }, {}, { question_sources: [99] }, { question_sources: [] }][(Number(block) * 2 + i) % 4];
+/** Diese Frage muss auf der gespeicherten Karte stehen: die der KI, wenn die Belegstelle stimmt, sonst die Ersatzfrage. */
+export const questionOf = (concept) => { const [, block, letter] = /\.(\d+)([ab])$/.exec(concept) ?? []; return sourcesOf(block, letter === 'b' ? 1 : 0)?.question_sources?.[0] === 1 ? `Was ist ${concept}?` : `Erklär in eigenen Worten: ${concept}`; };
+
 function aiReply(schema, text, call) {
   const p = schema.properties;
   const [, m, b] = /M(\d+) Block (\d+)/.exec(text) ?? [];
@@ -20,7 +25,7 @@ function aiReply(schema, text, call) {
     const blocks = Array.from({ length: Number(n) }, (_, i) => ({ id: i + 1, title: `M${mat} Block ${i + 1}`, difficulty: 'mittel', estimatedMinutes: 5, content: `Inhalt M${mat} Block ${i + 1}`, subtopics: [`Teil ${i + 1}`] }));
     return { blocks, totalBlocks: blocks.length, recommendedOrder: blocks.map((x) => x.id), subject: 'biologie', subject_color: '#8FB8A8' };
   }
-  if (p.cards) return { cards: conceptsOf(m, b).map((c) => ({ concept: c, explanation: `Erklärung zu ${c}.`, question: `Was ist ${c}?`, visual_type: 'none', keywords: [] })) };
+  if (p.cards) return { cards: conceptsOf(m, b).map((c, i) => ({ concept: c, explanation: `Erklärung zu ${c}.`, ...sourcesOf(b, i), question: `Was ist ${c}?`, model_answer: `Antwort zu ${c}.`, visual_type: 'none', keywords: [] })) };
   if (p.flashcards) return { flashcards: conceptsOf(m, b).map((c, i) => ({ id: String(i + 1), concept: c, question: `Frage zu ${c}? (n${call}-${i})`, answer: `Antwort ${c}`, hint: 'Tipp', difficulty: 'mittel', aspect: 'verstehen' }))
     .concat({ id: '3', concept: conceptsOf(m, b)[0], question: `Anwendung zu ${conceptsOf(m, b)[0]}? (n${call}-9)`, answer: 'Antwort', hint: 'Tipp', difficulty: 'mittel', aspect: 'anwenden' }) };
   if (p.sampleAnswer) {

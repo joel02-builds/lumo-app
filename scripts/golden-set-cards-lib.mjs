@@ -46,7 +46,7 @@ export function countOptional(schema) {
   return n;
 }
 
-/** V1 „schlank“: acht statt sechzehn optionale Felder. */
+/** V1 „schlank“: neun statt siebzehn optionale Felder. */
 export function slimSchema() {
   const s = clone(cardSchema);
   const item = s.properties.cards.items;
@@ -76,6 +76,8 @@ export function schemaProblems(schema, value, path = '$') {
     else if (schema.enum && !schema.enum.includes(value)) out.push(`${path}: Wert „${value}“ nicht erlaubt`);
   } else if (t === 'number') {
     if (typeof value !== 'number') out.push(`${path}: keine Zahl`);
+  } else if (t === 'integer') {
+    if (!Number.isInteger(value)) out.push(`${path}: keine ganze Zahl`);
   }
   return out;
 }

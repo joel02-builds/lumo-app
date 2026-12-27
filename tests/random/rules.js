@@ -4,6 +4,7 @@
  */
 import { CONSENT } from './browser.js';
 import { numberOf, repsOf, TAKE_OVER } from './steps.js';
+import { questionOf } from './server.js';
 
 /** Felder, die absichtlich nur auf einer Seite stehen: Zähler, Serie und Nummer der Sicherung gehören dem Server, offene Bewertungen dem Gerät. */
 const ONE_SIDED = ['blocksAnalyzedTotal', 'streak', 'pendingRounds', '_seq', '_migratedAt', '_sync', '_newerThanLs', '_counted', '_doneSeen'];
@@ -19,7 +20,7 @@ export const RULES = [
   'fach-weg', 'fach-zurueck', 'termin', 'ergebnis', 'zaehler', 'reihenfolge',
   'block-fremd', 'block-offen', 'block-veraendert', 'fortschritt-fremd',
   'karte-weg', 'karte-zurueck', 'karte-des-fachs-zurueck', 'karte-doppelt', 'karte-falsches-fach', 'karte-veraendert',
-  'bewertung-verloren', 'bewertung-doppelt', 'notiz-verloren', 'notiz-fremd',
+  'bewertung-verloren', 'bewertung-doppelt', 'notiz-verloren', 'notiz-fremd', 'lernkarte',
 ];
 
 /** Alles am Block, was nur der Nutzer ändern darf. */
@@ -126,6 +127,12 @@ export function check(u, { final = false } = {}) {
   if ((p.sessionsTotal || 0) < seen.sessions) add('zaehler', `Sitzungen: ${p.sessionsTotal} statt ${seen.sessions}`);
   seen.sessions = p.sessionsTotal || 0;
   if (!final) return out;
+
+  // Lernkarten: Belegstellen bleiben auf dem Server, und ohne gültige steht die Ersatzfrage da (server/cardSources.js).
+  for (const c of [p, ...list(p.projects)].flatMap((x) => list(x.blocks)).flatMap((b) => list(b.cards)).filter((x) => x.model_answer)) {
+    if ('question_sources' in c || 'why_sources' in c) add('lernkarte', `${c.concept}: Belegstelle gespeichert`);
+    if (c.question !== questionOf(c.concept)) add('lernkarte', `${c.concept}: „${c.question}“ statt „${questionOf(c.concept)}“`);
+  }
 
   const stored = [...world.store].filter(([k]) => k.startsWith('lumo_note')).map(([, v]) => v);
   for (const text of [...book.oldNotes, ...Object.entries(book.notes).filter(([key]) => !book.subjects[key.split('|')[0]]?.deleted).map(([, t]) => t)]) {
