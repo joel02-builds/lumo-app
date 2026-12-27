@@ -7,6 +7,7 @@ import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
 import { mountRateLimits, refundAnalyzeAttempt } from './rateLimits.js';
 import { createAnalyzeGate } from './analyzeGate.js';
+import { secondTryMs } from './secondTry.js';
 import Anthropic from '@anthropic-ai/sdk';
 import {
   initDB,
@@ -424,7 +425,19 @@ function estimateAbortedCost({ err, startUsage, receivedChars, estimatedInput })
   return costUsd({ input_tokens: estimatedInput });
 }
 
-async function askLumo({ route, system, userContent, schema, maxTokens = 2048, signal: externalSignal, timeoutMs = CLAUDE_TIMEOUT_MS, knownFileTokens = null, material = null, finish = null } = {}) {
+/** Ein KI-Aufruf für eine Route. War die Antwort kein lesbares JSON, genau ein zweiter Versuch in derselben Zeitgrenze (secondTry.js). */
+async function askLumo(options = {}) {
+  const startedAt = Date.now();
+  try {
+    return await askOnce(options);
+  } catch (err) {
+    const timeoutMs = secondTryMs(err, Date.now() - startedAt, options.timeoutMs ?? CLAUDE_TIMEOUT_MS);
+    if (!timeoutMs) throw err;
+    return askOnce({ ...options, timeoutMs });
+  }
+}
+
+async function askOnce({ route, system, userContent, schema, maxTokens = 2048, signal: externalSignal, timeoutMs = CLAUDE_TIMEOUT_MS, knownFileTokens = null, material = null, finish = null } = {}) {
   // P-BE-07: Globales Concurrency-Gate — wirft AiCapacityError wenn MAX_CONCURRENT_AI erreicht.
   if (_activeAiCalls >= MAX_CONCURRENT_AI) {
     const e = new Error('ai_at_capacity');
@@ -508,7 +521,7 @@ async function askLumo({ route, system, userContent, schema, maxTokens = 2048, s
     let loggedErr = err;
     if (timedOut) loggedErr = new Error('request_timeout');
     else if (externalSignal?.aborted) loggedErr = Object.assign(new Error('client_aborted'), { name: 'ClientAbortError' });
-    logAiCall({ route, startedAt, response, firstTokenMs, err: loggedErr });
+    logAiCall({ route, startedAt, response, firstTokenMs, err: loggedErr, extra: err?.shape });
     // Nur wenn unser eigener Timer den Abbruch ausgelöst hat, einen
     // Timeout-Fehler werfen — nicht bei Client-Abbruch oder API-Fehlern.
     if (timedOut) {

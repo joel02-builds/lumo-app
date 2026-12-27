@@ -4,6 +4,7 @@
  *
  * H-01 Umsetzung: Materialverarbeitung vollständig und zuverlässig machen.
  */
+import { jsonShape } from './secondTry.js';
 
 /**
  * Maximale Zeichenzahl, die an Claude weitergegeben wird.
@@ -297,6 +298,7 @@ export function processLumoResponse(response) {
   try {
     return JSON.parse(textBlock.text);
   } catch {
-    throw new Error('json_parse_error');
+    // shape: nur Zahlen fürs Log. Die Meldung von JSON.parse enthält ein Stück der Antwort und darf dort nicht hin.
+    throw Object.assign(new Error('json_parse_error'), { shape: jsonShape(textBlock.text) });
   }
 }
