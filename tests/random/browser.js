@@ -54,6 +54,9 @@ export function prng(seed) {
 }
 
 export const CONSENT = 'lumo_cookie_consent';
+const ACTIVE_TAB = 'lumo_active_tab';
+/** Daten des Nutzers: Die schreibt nur der Tab, der zuletzt übernommen hat. */
+const USER_DATA = /^lumo_(project|project_rev|idb_behind|notes|note_.*|streak|sync_replace|sync_sent|import_pending)$/;
 const isState = (path) => path.startsWith('/api/state');
 
 export function createWorld({ app, server, startAt }) {
@@ -61,10 +64,13 @@ export function createWorld({ app, server, startAt }) {
     now: startAt, rand: prng(1), problems: [], requests: [],
     net: { mode: 'ok', idb: 'ok', local: 'ok' }, // ok | langsam | offline | 429 ; ok | lesefehler | gesperrt ; localStorage ok | voll | gesperrt
     tabs: [], store: new Map(), idb: new Map(), cookie: null, downloads: [], writes: 0, localFailed: false, locked: false, answers: {},
+    front: null, owner: null, // der Tab, den man sieht, und die Seite, die zuletzt „ich bin aktiv“ geschrieben hat
   };
   let timers = []; let nextTimer = 1; const io = new Set();
   const between = (a, b) => a + world.rand() * (b - a);
   const report = (rule, detail) => world.problems.push({ rule, detail });
+  /** Ein Tab mit einer alten App-Version (`app`) kennt die Regel nicht. */
+  const writing = (page, what) => { if (world.owner && world.owner !== page && !page.tab.app) report('zwei-schreiber', `${what} aus einem Tab, der abgelöst wurde`); };
 
   // ── Zeit ──────────────────────────────────────────────────────────────────────────────────────────────────────
   const later = (page, fn, ms = 0, every = null) => { const t = { id: nextTimer++, at: world.now + Math.max(0, Number(ms) || 0), page, fn, every }; timers.push(t); return t.id; };
@@ -104,9 +110,14 @@ export function createWorld({ app, server, startAt }) {
         if (page.dead) return;
         if (shared && world.net.local === 'voll' && String(v).length > 800) throw Object.assign(new Error('Speicher voll'), { name: 'QuotaExceededError' });
         if (k === 'lumo_project') world.writes += 1;
+        if (shared && k === ACTIVE_TAB) world.owner = page; else if (shared && USER_DATA.test(k)) writing(page, k);
         const old = map.get(String(k)) ?? null; map.set(String(k), String(v)); tell(String(k), old, String(v));
       },
-      removeItem: (k) => { if (page.dead) return; const old = map.get(String(k)) ?? null; if (map.delete(String(k))) tell(String(k), old, null); },
+      removeItem: (k) => {
+        if (page.dead || !map.has(String(k))) return;
+        if (shared && k === ACTIVE_TAB) world.owner = null; else if (shared && USER_DATA.test(k)) writing(page, `${k} (entfernt)`);
+        const old = map.get(String(k)); map.delete(String(k)); tell(String(k), old, null);
+      },
       clear: () => { for (const k of [...map.keys()]) api.removeItem(k); }, key: (i) => [...map.keys()][i] ?? null,
     };
     const locked = () => { if (shared && world.net.local === 'gesperrt') throw Object.assign(new Error('Speicher gesperrt'), { name: 'SecurityError' }); };
@@ -131,8 +142,8 @@ export function createWorld({ app, server, startAt }) {
     };
     const store = {
       get: (k) => request(() => { if (world.net.idb === 'lesefehler') throw new Error('IDB: UnknownError'); const v = world.idb.get(k); return v === undefined ? undefined : JSON.parse(v); }),
-      put: (v, k) => { const text = JSON.stringify(v); return request(() => { world.idb.set(k, text); }, { write: true }); },
-      delete: (k) => request(() => { world.idb.delete(k); }, { write: true }),
+      put: (v, k) => { writing(page, 'IndexedDB'); const text = JSON.stringify(v); return request(() => { world.idb.set(k, text); }, { write: true }); },
+      delete: (k) => { writing(page, 'IndexedDB (löschen)'); return request(() => { world.idb.delete(k); }, { write: true }); },
     };
     const db = { objectStoreNames: { contains: () => true }, createObjectStore() {}, close() {}, transaction: () => ({ objectStore: () => store }) };
     return { open: () => request(() => { if (world.net.idb === 'gesperrt') throw new Error('IDB: SecurityError'); return db; }), deleteDatabase: () => request(() => { world.idb.clear(); }, { write: true }) };
@@ -157,6 +168,7 @@ export function createWorld({ app, server, startAt }) {
     const record = { path, method: options.method || 'GET', at: world.now, session: page.session && { ...page.session } };
     world.requests.push(record);
     if (state && world.store.get(CONSENT) !== 'accepted') report('ohne-einwilligung', `${record.method} ${path}`);
+    if (state && record.method !== 'GET') writing(page, `${record.method} ${path}`);
     const slow = mode === 'langsam';
     const there = state ? between(slow ? 200 : 20, slow ? 6000 : 200) : between(100, 500);
     const back = state ? between(slow ? 200 : 20, slow ? 6000 : 200) : between(500, slow ? 20000 : 6000);
@@ -206,12 +218,23 @@ export function createWorld({ app, server, startAt }) {
     window.document = createDocument(window);
     window.reportError = (err) => { page.errors.push(String(err?.stack || err)); report('absturz', String(err?.message || err)); window.onerror?.(String(err?.message), '', 0, 0, err); };
     page.window = window; page.document = window.document;
+    if (world.front !== tab) { page.document.visibilityState = 'hidden'; page.document.hidden = true; }
     tab.page = page;
     try { (tab.app ?? app)(...GLOBALS.map((name) => window[name])); } catch (err) { window.reportError(err); }
     return page;
   }
 
-  world.openTab = (options = {}) => {
+  /** Nur ein Tab ist zu sehen, alle anderen liegen verborgen dahinter. */
+  const bringToFront = (tab) => {
+    world.front = tab;
+    for (const { page } of world.tabs) {
+      if (!page || page.dead) continue;
+      const state = page.tab === tab ? 'visible' : 'hidden'; if (page.document.visibilityState === state) continue;
+      page.document.visibilityState = state; page.document.hidden = state === 'hidden'; page.document.dispatchEvent({ type: 'visibilitychange' });
+    }
+  };
+  /** Neuer Tab. `hinten`: im Hintergrund geöffnet, man bleibt, wo man ist. `app`: eine ältere App-Version. */
+  world.openTab = ({ hinten = false, ...options } = {}) => {
     const tab = { id: world.tabs.length + 1, session: new Map(), page: null, wantsReload: false, ...options };
     tab.load = ({ crash = false } = {}) => { tab.unload({ crash }); loadPage(tab); };
     tab.unload = ({ crash = false } = {}) => {
@@ -222,8 +245,8 @@ export function createWorld({ app, server, startAt }) {
     };
     tab.close = (o) => { tab.unload(o); world.tabs.splice(world.tabs.indexOf(tab), 1); };
     /** Tab in den Vordergrund holen. */
-    tab.focus = () => { tab.page.document.visibilityState = 'visible'; tab.page.window.dispatchEvent({ type: 'focus', bubbles: false }); tab.page.document.dispatchEvent({ type: 'visibilitychange' }); };
-    world.tabs.push(tab); tab.load();
+    tab.focus = () => { bringToFront(tab); tab.page.window.dispatchEvent({ type: 'focus', bubbles: false }); };
+    world.tabs.push(tab); if (!hinten) bringToFront(tab); tab.load();
     return tab;
   };
   /** Der gespeicherte Stand auf dem Gerät. War localStorage in diesem Lauf voll, steht der neueste nur in IndexedDB. */
@@ -237,18 +260,18 @@ export function createWorld({ app, server, startAt }) {
 const matches = (label, want) => (want instanceof RegExp ? want.test(label) : label === want);
 export function screenOf(tab) {
   const body = () => tab.page.document.body; // nach dem Neuladen ist es ein neues Dokument
-  const buttons = () => body().find((e) => e.localName === 'button' || e.attrs.role === 'button');
+  const buttons = () => body().shown((e) => e.localName === 'button' || e.attrs.role === 'button');
   // Ohne Layout bekommt jeder Knopf eine eigene Stelle, sonst hielte der Doppeltipp-Schutz jeden Tipp für den zweiten.
   const spot = (el) => ({ clientX: 100, clientY: 50 * (buttons().indexOf(el) + 1) });
   const press = (el, at = {}) => { tab.page.document.activeElement = el; el.dispatchEvent({ type: 'click', button: 0, detail: 1, ...spot(el), timeStamp: tab.page.window.performance.now(), ...at }); };
   const find = (want) => buttons().filter((b) => matches(b.label, want) && !b.disabled);
   return {
-    text: () => body().textContent.replace(/\s+/g, ' '),
+    text: () => body().shownText.replace(/\s+/g, ' '),
     buttons, press, find, spot,
     has: (want) => find(want).length > 0,
     /** Zweiter Tipp eines Doppeltipps: derselbe Knopf, sonst der, der jetzt an seiner Stelle liegt. */
     pressAt(label, at) { const b = find(label).at(-1) ?? buttons()[Math.round(at.clientY / 50) - 1]; if (b && !b.disabled) press(b, at); },
-    fields: () => body().find((e) => (e.localName === 'textarea' || e.localName === 'input') && !e.disabled),
+    fields: () => body().shown((e) => (e.localName === 'textarea' || e.localName === 'input') && !e.disabled),
     type(field, value) { if (!field) return false; field.value = value; field.dispatchEvent({ type: 'input' }); return true; },
     change(field, extra) { Object.assign(field, extra); field.dispatchEvent({ type: 'change' }); },
   };

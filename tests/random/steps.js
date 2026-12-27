@@ -14,6 +14,7 @@ const CLICKED = /klick gemacht/;
 const NEXT = /^(Weiter →|Fertig ✓)$/;
 const SEND = /^(Abschicken|Antworten)$/; // „Antworten“ heißt der Knopf in der Schlussrunde
 const DOUBLE_TAP_MS = 60;
+export const TAKE_OVER = 'Hier weitermachen'; // der Hinweis im Tab, den ein anderer abgelöst hat
 const norm = (s) => String(s ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
 /** Fächer heißen „Fach M<Material> #<Nummer>.“, daran erkennt der Tester sie überall wieder. */
 export const numberOf = (text) => { const m = /#(\d+)\./.exec(text ?? ''); return m ? Number(m[1]) : null; };
@@ -255,9 +256,10 @@ export function createUser(world, server) {
     },
     /** Seite neu laden. `crash`: ohne dass die Seite sich verabschieden kann (Absturz, vom System beendet). */
     async neuladen({ crash }) { load({ crash }); u.taps += 1; await wait(world.rand() < 0.5 ? 60 : 2500); },
-    async tab({ i }) {
+    /** Zweiten Tab öffnen (`hinten`: im Hintergrund) oder zwischen beiden wechseln. */
+    async tab({ i, hinten = world.rand() < 0.2 }) {
       u.taps += 1;
-      if (world.tabs.length < 2) { openTab(); await wait(2500); return; }
+      if (world.tabs.length < 2) { openTab({ hinten }); await wait(2500); return; }
       u.front = nth(world.tabs, i); if (page().dead) load(); u.front.focus(); await wait(50);
     },
     async tabZu() { if (world.tabs.length < 2) return; u.taps += 1; u.front.close(); u.front = world.tabs[0]; u.front.focus(); await wait(50); },
@@ -273,7 +275,9 @@ export function createUser(world, server) {
     async speicher({ mode }) {
       if (world.locked) return;
       if (mode === 'gesperrt') { if (u.nextSubject > 1 || world.store.size) return; world.locked = true; world.net.idb = 'gesperrt'; world.net.local = 'gesperrt'; load(); await wait(2500); return; }
-      world.net.idb = mode === 'lesefehler' ? mode : 'ok'; world.net.local = mode === 'voll' ? mode : 'ok'; if (mode === 'voll') world.localFailed = true; u.taps += 1;
+      world.net.idb = mode === 'lesefehler' ? mode : 'ok'; world.net.local = mode === 'voll' ? mode : 'ok'; u.taps += 1;
+      if (mode === 'voll') world.localFailed = true;
+      if (mode === 'voll' && world.store.has('lumo_idb_unread')) world.locked = true; // beide Speicher fallen aus: Nichts kann bleiben, die App sagt es
     },
     async einstieg() { if (await settings() && await tap(/^Onboarding neu starten/)) await tap('Ja, zurücksetzen'); },
     async backup() {
@@ -301,27 +305,36 @@ export function createUser(world, server) {
       await wait(2500);
     },
     async warten({ ms }) { u.taps += 1; await wait(ms); },
-    async tage({ n }) { u.taps += 1; if (world.rand() < 0.5) await home(); await world.sleep(n * 864e5); },
+    async tage({ n }) {
+      u.taps += 1; if (world.rand() < 0.5) await home();
+      for (const key of Object.keys(u.touched)) u.touched[key] += n * 864e5; // im Ruhezustand vergeht für die App keine Zeit
+      await world.sleep(n * 864e5);
+    },
   };
   const rowNumber = (button) => { let row = button; while (row.parentNode && !numberOf(row.textContent)) row = row.parentNode; return numberOf(row.textContent); };
   const load = (options) => { u.front.load(options); page().k = numberOf(state()?.projectName); };
-  const openTab = (options) => { const tab = world.openTab(options); tab.screen = screenOf(tab); u.front = tab; page().k = numberOf(state()?.projectName); return tab; };
+  const openTab = (options) => { const tab = world.openTab(options); tab.screen = screenOf(tab); if (!options?.hinten) u.front = tab; tab.page.k = numberOf(state()?.projectName); return tab; };
   u.openTab = openTab;
   /** Einen Schritt ausführen. Aller Zufall darin hängt nur an step.seed. */
   u.run = async (step) => {
-    world.rand = prng(step.seed ?? 1); left = step.cut ?? Infinity; double = Boolean(step.doppelt); u.taps = 0; world.writes = 0;
+    world.rand = prng(step.seed ?? 1); left = Infinity; double = false;
+    if (has(TAKE_OVER)) await tap(TAKE_OVER, world.rand() < 0.5 ? 60 : 2500); // wer hier weitermacht, tippt zuerst darauf
+    left = step.cut ?? Infinity; double = Boolean(step.doppelt); u.taps = 0; world.writes = 0;
     for (const key of Object.keys(u.touched)) if (u.touched[key] === Infinity) u.touched[key] = u.lastEnd; // „berührt“ zählt ab dem Ende des Schritts
     try { await steps[step.op](step); } catch (err) { if (!(err instanceof Cut)) throw err; }
     if (u.taps) u.did[step.op] = (u.did[step.op] ?? 0) + 1;
     await world.settle();
     if (world.localFailed) await wait(1000); // ohne localStorage sichert nur IndexedDB, 300 ms verzögert
     for (const tab of world.tabs) if (tab.page.round && (tab.page.dead || (tab === u.front && !at.cards()))) endRound(tab.page);
+    // Hat ein anderer Tab übernommen, holt er die offenen Bewertungen des vorigen nach: Dessen Runde ist damit zu Ende.
+    if (u.owner !== world.owner && Object.keys(u.owner?.round?.targets ?? {}).length) endRound(u.owner);
+    u.owner = world.owner;
     noteNew();
     u.lastEnd = world.now;
   };
   u.sync = noteNew;
   /** Kommt der Nutzer noch zu seinen Fächern oder zum Einstieg? Erst am Ende aufrufen, tippt sich durch. */
-  u.reach = async () => { left = Infinity; double = false; await tap('Hier weitermachen', 3000); return at.form() || await home() || has(/^(Erstes Fach starten →|Projekt starten)$/); };
+  u.reach = async () => { left = Infinity; double = false; await tap(TAKE_OVER, 3000); return at.form() || await home() || has(/^(Erstes Fach starten →|Projekt starten)$/); };
   return u;
 }
 

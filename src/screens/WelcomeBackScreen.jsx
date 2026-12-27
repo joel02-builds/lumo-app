@@ -6,6 +6,7 @@ import { getDueCards } from '../utils/fsrs.js';
 import { cardsOfBlock } from '../utils/cardsOfSubject.js';
 import { daysUntilDate } from '../utils/examDays.js';
 import { plural } from '../utils/countTexts.js';
+import { isActiveTab } from '../utils/activeTab.js';
 
 // FSRS-gestützte Fälligkeitserkennung: gruppiert fällige Karten nach Block.
 // Gibt { blockId: dueCount } zurück, nur für Blöcke mit ≥1 fälliger Karte.
@@ -120,13 +121,13 @@ export default function WelcomeBackScreen({ blocks, flashcards, activeProjectId,
       } else if (streak.lastDate === yesterday) {
         // Gestern gelernt – Streak weiterführen
         const newStreak = { days: streak.days + 1, lastDate: today };
-        localStorage.setItem('lumo_streak', JSON.stringify(newStreak));
+        if (isActiveTab()) localStorage.setItem('lumo_streak', JSON.stringify(newStreak));
         setStreakDays(newStreak.days);
       } else {
         // Länger nicht gelernt – Streak bricht ab, neu bei 1 heute
         // (zeige 0 bis der Nutzer heute wirklich lernt – passiert nach dem ersten Block)
         const newStreak = { days: 0, lastDate: null };
-        localStorage.setItem('lumo_streak', JSON.stringify(newStreak));
+        if (isActiveTab()) localStorage.setItem('lumo_streak', JSON.stringify(newStreak));
         setStreakDays(0);
       }
     } catch {

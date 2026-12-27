@@ -3,7 +3,7 @@
  * Namen; cases.js nennt die Regeln, die beim jeweiligen Stand der App noch verletzt werden dürfen.
  */
 import { CONSENT } from './browser.js';
-import { numberOf, repsOf } from './steps.js';
+import { numberOf, repsOf, TAKE_OVER } from './steps.js';
 
 /** Felder, die absichtlich nur auf einer Seite stehen: Zähler, Serie und Nummer der Sicherung gehören dem Server, offene Bewertungen dem Gerät. */
 const ONE_SIDED = ['blocksAnalyzedTotal', 'streak', 'pendingRounds', '_seq', '_migratedAt', '_sync', '_newerThanLs'];
@@ -27,6 +27,9 @@ export function check(u, { final = false } = {}) {
   const { world, server, book } = u; const { seen } = book; const out = world.problems.splice(0);
   const add = (rule, detail) => out.push({ rule, detail });
   for (const tab of world.tabs) if (!tab.page.dead && /Etwas ist schiefgelaufen/.test(tab.page.document.body.textContent)) add('absturz', 'Die App zeigt „Etwas ist schiefgelaufen.“');
+  // Nur ein aktiver Tab: Wer abgelöst wurde, sagt es und bietet den Rückweg an. Sonst lernt jemand, und nichts wird gesichert.
+  const { page, app, screen } = u.front;
+  if (world.owner && !page.dead && !app && screen.has(TAKE_OVER) === (world.owner === page)) add('stumm', world.owner === page ? 'Hinweis, obwohl dieser Tab aktiv ist' : 'Dieser Tab sichert nichts mehr und sagt es nicht');
   if (world.writes > (final ? 20 : MAX_WRITES_PER_STEP)) add('schleife', `${world.writes} Schreibvorgänge`);
   if (final && world.requests.filter((r) => r.path.startsWith('/api/state')).length > 6) add('schleife', 'Abgleich mit dem Server hört nicht auf');
   // Bei gesperrtem Speicher kann nichts bleiben: Dann zählt nur, dass die App bedienbar ist.

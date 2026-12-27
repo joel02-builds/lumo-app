@@ -9,11 +9,25 @@ Regeln: nur Entwurfs-PRs, **kein Merge**, kein Deploy, keine echten KI-Aufrufe, 
 | 1 Zufallstester | `test/zufallstester` | `main` | fertig |
 | 2 Bewertungen sofort sichern | `fix/bewertungen-sofort-sichern` | PR 1 | fertig |
 | 3 Löschen gilt | `fix/loeschen-gilt` | PR 2 | fertig |
-| 4 Nur ein aktiver Tab | `fix/ein-aktiver-tab` | PR 3 | offen |
+| 4 Nur ein aktiver Tab | `fix/ein-aktiver-tab` | PR 3 | fertig |
 | 5 Alles hängt am Fach | `fix/alles-am-fach` | PR 4 | offen |
 | 6 Gegenprüfung | – | alle | offen |
 
-**Nächster Schritt:** Phase 4. Zuerst in `tests/random/cases.js` die Fälle mit `part: 4` auf `open: false` stellen (sie schlagen dann fehl), danach bauen.
+**Nächster Schritt:** Phase 5. Zuerst in `tests/random/cases.js` die Fälle mit `part: 5` auf `open: false` stellen (sie schlagen dann fehl), danach bauen.
+
+## Phase 4: Ergebnis
+
+| Punkt | Stand |
+|---|---|
+| Wie | Der zuletzt geöffnete Tab schreibt, jeder andere nicht mehr (`src/utils/activeTab.js`, Prüfung direkt vor jedem Schreiben). Der ältere zeigt einen ruhigen Hinweis mit „Hier weitermachen“. Hat sich nichts geändert, geht es ohne Neuladen weiter, sonst lädt er den neuesten Stand |
+| 11.000 Abläufe mit zweitem Tab (Startwerte 1 bis 11000) | nur noch `notiz-verloren` 2892, `fach-weg` 715, `termin` 669, `notiz-fremd` 53, alle aus Teil 5. Vorher dazu 13 weitere Regeln, zum Beispiel `bewertung-verloren` 53, `block-veraendert` 20, `karte-weg` 8 |
+| Dieselben Startwerte ohne zweiten Tab | dieselben vier Regeln: 2894, 715, 667, 53 |
+| Neue Regeln im Tester | `zwei-schreiber`: Ein abgelöster Tab schreibt (localStorage, IndexedDB oder Server). `stumm`: Der Tab vorne sagt nicht, dass er abgelöst ist. Beide 0 Verstöße |
+| Gegenprobe | Jede Sperre einzeln ausgebaut: `tests/active-tab.test.js` oder der Zufallstester wird rot |
+| Neu gefunden und behoben | Zweiter Tab wartet im Formular und benennt danach das Fach des ersten um (Startwert 13). Ein nur geöffneter Tab änderte den Stand (`materialName` von `null` auf leer), dadurch hätte der erste unnötig neu geladen |
+| Tester korrigiert | Prüfzeitpunkt am Ende (8098, 8198); nichts speicherbar, wenn IndexedDB nicht lesbar und localStorage voll ist (7194, 10660): Die App sagt es, der Tester wertet es nicht mehr als Verlust |
+| Browser | gebaute App, zwei echte Tabs, 375 px, Dämmerung: Hinweis, Übernahme ohne Neuladen, „Neu laden“ bei neuer Version |
+| Bewusste Grenzen | Hat der andere Tab etwas geändert, gehen im älteren eine laufende Analyse, angefangener Text und noch nicht angekommene Karteikarten verloren. Tabs mit alter App-Version schreiben weiter wie bisher (`tabSync.js` bleibt dafür). iOS-Safari und die installierte App haben getrennte Speicher, dort gibt es nichts abzugleichen |
 
 ## Phase 3: Ergebnis
 

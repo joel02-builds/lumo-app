@@ -18,6 +18,7 @@
  */
 import { hasSavedValue } from './progress.js';
 import { mergeStates } from './stateMerge.js';
+import { isActiveTab } from './activeTab.js';
 
 export const IDB_NAME = 'lumo_db';
 const IDB_VERSION = 1;
@@ -85,6 +86,7 @@ async function idbGet(key) {
 async function idbSet(key, value) {
   try {
     const db = await openDB();
+    if (!isActiveTab()) return false; // direkt vor dem Schreiben: Beim Öffnen kann ein anderer Tab übernommen haben
     return await new Promise((resolve, reject) => {
       const tx = db.transaction(IDB_STORE, 'readwrite');
       const req = tx.objectStore(IDB_STORE).put(value, key);
@@ -99,6 +101,7 @@ async function idbSet(key, value) {
 async function idbDelete(key) {
   try {
     const db = await openDB();
+    if (!isActiveTab()) return false;
     return new Promise((resolve, reject) => {
       const tx = db.transaction(IDB_STORE, 'readwrite');
       const req = tx.objectStore(IDB_STORE).delete(key);
@@ -276,12 +279,12 @@ export function loadProjectSync() {
  * Beide Layer werden beschrieben (defense in depth).
  */
 export async function saveProjectAsync(data) {
-  if (writesBlocked) return true; // beim Löschen der lokalen Daten: nichts zurückschreiben
+  if (!mayWrite()) return true;
   if (loading) {
     // Dieser Stand entstand, bevor IndexedDB gelesen war, und darf dort nichts Neueres ersetzen.
     await loading;
     await pause(LOAD_SETTLE_MS);
-    if (writesBlocked || (latest && latest !== data)) return true; // der neuere sichert sich selbst
+    if (!mayWrite() || (latest && latest !== data)) return true; // der neuere sichert sich selbst
   }
   // IDB (primär)
   const seen = behind;
@@ -289,6 +292,7 @@ export async function saveProjectAsync(data) {
   // selbst (localStorage ist ja voll) und lässt ihn beim nächsten Start gewinnen.
   const onlyHere = lsFailed && latest === data;
   const idbOk = !idbUnreadable && await idbSet(IDB_KEY, onlyHere ? { ...data, _newerThanLs: true } : data);
+  if (!isActiveTab()) return true; // inzwischen abgelöst: Auch die Merker gehören jetzt dem anderen Tab
   if (idbOk) {
     idbKnown = true;
     // Nur wenn genau dieser Stand der letzte war (nicht, wenn inzwischen neu gespeichert wurde, auch in einem anderen Tab)
@@ -314,7 +318,7 @@ export async function saveProjectAsync(data) {
  */
 export function saveProjectSync(data) {
   // Rückgabe: ob der Schreibvorgang geklappt hat (für den Hinweis „kann nichts speichern“).
-  if (writesBlocked) return true; // beim Löschen der lokalen Daten: absichtlich nichts schreiben
+  if (!mayWrite()) return true; // absichtlich nichts geschrieben, kein Fehler
   latest = data;
   try {
     localStorage.setItem(LS_KEY, JSON.stringify(data));
@@ -351,6 +355,9 @@ export const blockStorageWrites = () => { writesBlocked = true; };
 export const unblockStorageWrites = () => { writesBlocked = false; };
 export const areStorageWritesBlocked = () => writesBlocked;
 
+/** Darf diese Seite den Stand sichern? Nicht, wenn ein anderer Tab übernommen hat (activeTab.js). Vor jedem Schreiben fragen. */
+const mayWrite = () => !writesBlocked && isActiveTab();
+
 // Ein importiertes Backup ist beim nächsten Start der neueste Stand: Weder der IndexedDB-Stand
 // noch der Server-Stand dürfen es überschreiben (Prüfbericht 2026-12-03, Nr. 10). Der Schlüssel wird
 // beim Import gesetzt und beim nächsten Start gelesen und sofort entfernt.
@@ -361,6 +368,7 @@ export const IMPORT_PENDING_KEY = 'lumo_import_pending';
  * Löscht alle Projektdaten aus beiden Layern.
  */
 export async function clearProjectAsync() {
+  if (!isActiveTab()) return;
   await idbDelete(IDB_KEY);
   try { localStorage.removeItem(LS_KEY); } catch { /* ignore */ }
   try { localStorage.removeItem(LS_PERSIST_FLAG); } catch { /* ignore */ }
@@ -456,6 +464,7 @@ export async function importFromFile(file) {
 export const loadProject = loadProjectSync;
 export const saveProject = saveProjectSync;
 export function clearProject() {
+  if (!isActiveTab()) return;
   try { localStorage.removeItem(LS_KEY); } catch { /* ignore */ }
   idbDelete(IDB_KEY).catch(() => {});
 }
