@@ -546,12 +546,13 @@ describe('LP-10 beide Speicher fielen nacheinander aus: Jede Bewertung zählt ge
     page = await start(); assert.equal(repsOf(page), 4); rate(page); await settled(5);
   });
   it('localStorage ist beim Zusammenführen noch voll, und die Seite endet mittendrin: Es zählt trotzdem einmal', async () => {
-    for (const work of [(page) => rate(page), (page) => { const r = inSession(page); tap(page, r); finish(page, r); }]) {
+    const round = (page) => { const r = inSession(page); tap(page, r); finish(page, r); };
+    for (const [n, work] of [[5, (page) => rate(page)], [5, round], [6, (page) => { rate(page); round(page); }], [6, (page) => { round(page); rate(page); }]]) {
       ls.clear(); idb.clear(); idb.broken = null; seed(learning()); await firstHalf((page) => rate(page)); work(await start());
       const kept = ls.get(KEY); idb.broken = null; ls.full = true;
-      let page = await start(); assert.equal(repsOf(page), 5); await page.saveIdb(); assert.equal(ls.has(KEY), false);
+      let page = await start(); assert.equal(repsOf(page), n); await page.saveIdb(); assert.equal(ls.has(KEY), false);
       ls.set(KEY, kept); // IndexedDB war geschrieben, der Vermerk noch nicht entfernt
-      page = await start(); assert.equal(repsOf(page), 5); rate(page); await page.saveIdb(); ls.full = false; await settled(6);
+      page = await start(); assert.equal(repsOf(page), n); rate(page); await page.saveIdb(); ls.full = false; await settled(n + 1);
     }
   });
   it('nur IndexedDB war gestört, localStorage hat alles: nichts zählt doppelt', async () => {

@@ -341,6 +341,7 @@ export function createUser(world, server) {
     async backup() {
       const notice = has('Backup sichern'); if (!notice && !await settings()) return; // im Hinweis „kann nichts speichern“ oder in den Einstellungen
       if (world.localFailed) await wait(1000);
+      if (page().round && !notice) endRound(page()); // in den Einstellungen ist sie abgerechnet, auch auf Karten, die erst während der Runde ankamen
       noteNew(); // auch Karten, die erst auf dem Weg hierher angekommen sind, stehen im Backup
       const before = world.downloads.length; const book = clone(u.book);
       if (await tap(notice ? 'Backup sichern' : /^Backup exportieren/) && await until(() => world.downloads.length > before, 5000)) { // sie fragt IndexedDB noch einmal

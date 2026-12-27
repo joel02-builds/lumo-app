@@ -67,8 +67,8 @@ let doneSeen = new Set(); // seit localStorage voll ist: jedes Blockergebnis, da
 
 let ratings = [];             // die Bewertungen dieser Seite (ratingLog im Reducer) …
 const noted = new WeakSet();  // … und welche davon schon im Buch stehen
-// Tipps aus Kartenrunden, die in IndexedDB schon verrechnet sind (joinStores.js). Woanders kann so eine Runde noch offen sein: in
-// localStorage, wenn es voll war und den älteren Stand behielt, oder in einem abgelösten Tab. Sie zählte sonst ein zweites Mal.
+// Bewertungen, die in IndexedDB schon verrechnet sind (joinStores.js). Woanders können sie noch offen sein: in localStorage, wenn es
+// voll war und den älteren Stand behielt, im Buch oder in einem abgelösten Tab. Sie zählten sonst ein zweites Mal.
 let counted = [];
 let justJoined = false;       // beim Start beide Hälften zusammengelegt, und noch kein anderer Tab weiß davon
 

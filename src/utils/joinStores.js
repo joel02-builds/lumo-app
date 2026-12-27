@@ -11,7 +11,7 @@
  * IndexedDB nachgerechnet, mit der Uhrzeit des Tipps, als hätte dieselbe Seite einfach weitergelernt. Doppelt zählt nichts:
  *   • Offene Kartenrunden rechnet jede Seite zuerst auf ihren eigenen Karten ab. Derselbe Tipp kann in beiden Hälften stecken und
  *     zweimal im Buch stehen (ein zweiter Tab holte die Runde nach, dann ging sie im ersten weiter). Er zählt einmal, erkannt an
- *     Runde und Karte; was IndexedDB davon schon hat, steht in `counted`.
+ *     Runde und Karte. Was IndexedDB schon hat, steht in `counted`, auch wiederholte Karteikarten.
  *   • Steht an der Karte dort schon der Zeitpunkt einer Bewertung aus dem Buch, sind auch alle davor enthalten.
  */
 import { mergeStates } from './stateMerge.js';
@@ -25,9 +25,12 @@ function settle(saved, now) {
   return applyRounds({ ...saved, flashcards: Array.isArray(saved.flashcards) ? saved.flashcards : [], pendingRounds: rounds, ratingLog: [] }, rounds, { now, left: true });
 }
 
-/** Kennung eines Tipps aus einer Kartenrunde: Je Runde und Karte zählt einer, der letzte. Wiederholte Karteikarten haben keine. */
-const tapOf = (r) => (r.round ? `${r.round} ${r.card}` : null);
-export const tapsOf = (ratings) => ratings.map(tapOf).filter(Boolean);
+/**
+ * Kennung einer Bewertung. Aus einer Kartenrunde zählt je Runde und Karte eine, die letzte. Eine wiederholte Karteikarte erkennt man
+ * am Zeitpunkt: Zwei Tipps auf dieselbe Karte in derselben Millisekunde gibt es nicht.
+ */
+const tapOf = (r) => (r.round ? `${r.round} ${r.card}` : `${r.at} ${r.card}`);
+export const tapsOf = (ratings) => ratings.map(tapOf);
 
 /**
  * Die Fächer samt Karten, die `state` kennt und `before` noch nicht. Ohne Vergleich mit dem anderen Speicher: Was dort fehlt, kann auch
@@ -48,11 +51,11 @@ export function addedSince(before, state) {
  * @param local    Stand aus localStorage bzw. dieser Seite
  * @param stored   Stand aus IndexedDB
  * @param book     Bewertungen, die in `local` stecken: [{ card, q, at, round? }]
- * @param counted  Tipps aus Kartenrunden, die in `stored` schon verrechnet sind (tapsOf)
+ * @param counted  Bewertungen, die in `stored` schon verrechnet sind (tapsOf)
  * @param isNewer  `stored` ist nachweislich der neuere Stand, und seither lief keine Seite ohne ihn
  * @param added    dann: Fächer, die erst auf dieser Seite entstanden sind (addedSince)
  * @param isHereNewer  (block) => ist dieses Ergebnis aus `local` sicher jünger als das in `stored`? (mergeStates)
- * @returns {{ data: object, counted: string[] }}  der gemeinsame Stand und die Tipps, die darin verrechnet sind
+ * @returns {{ data: object, counted: string[] }}  der gemeinsame Stand und die Bewertungen, die darin verrechnet sind
  */
 export function joinStores(local, stored, { book, counted, isNewer = false, added = null, isHereNewer, now: clock = Date.now() }) {
   // Außer hier wurde inzwischen ein Backup eingespielt: Es ersetzt den Stand auf dem Gerät ganz.
@@ -65,7 +68,7 @@ export function joinStores(local, stored, { book, counted, isNewer = false, adde
   const known = new Set([...counted, ...tapsOf(theirs.ratingLog)]);
   const all = [...book, ...mine.ratingLog];
   const last = new Map(all.map((r, i) => [tapOf(r), i]));
-  const missing = all.filter((r, i) => !r.round || (last.get(tapOf(r)) === i && !known.has(tapOf(r))));
+  const missing = all.filter((r, i) => last.get(tapOf(r)) === i && !known.has(tapOf(r)));
 
   const { ratingLog, pendingRounds, ...merged } = !isNewer ? mergeStates(mine, theirs, { isHereNewer }) : added ? mergeStates(theirs, added) : theirs;
   const there = new Map(theirs.flashcards.map((c) => [c?.id, c]));
