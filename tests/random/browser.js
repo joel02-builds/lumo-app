@@ -106,10 +106,13 @@ export function createWorld({ app, server, startAt, speech = SPEECH }) {
    * Die Seite mit dem neuesten Stand geht zu oder wird abgelöst, und er steht nirgends: Er ist weg. Verhindern kann das keine App, solange
    * wirklich keiner der beiden Speicher geht (jetzt oder bei ihrem letzten Versuch, genau diesen Stand zu sichern). Geht einer wieder und hat
    * sie es seither nicht noch einmal versucht (alle 5 s, dazu 4 s Wartezeit auf eine hängende IndexedDB), ist es ihr Fehler.
+   * Auch nicht, wenn IndexedDB noch mit Früherem beschäftigt ist: Sie hat ihr genau diesen Stand schon gegeben, oder der Stand dieser Seite
+   * ist dort noch nicht einmal gelesen (vorher darf sie nicht schreiben). Hat sie von sich aus gewartet, ist es ihr Fehler.
    */
   const lose = (page) => {
     const works = world.net.local === 'ok' || ['ok', 'traege'].includes(world.net.idb);
-    if (page?.unsaved && (!works || world.now - page.unsaved.failedAt < 12000)) world.locked = true;
+    const isBusy = Boolean(page?.unsaved) && [...(page.asked ?? [])].some((asked) => asked.at >= page.unsaved.at || !page.idbRead);
+    if (page?.unsaved && (!works || isBusy || world.now - page.unsaved.failedAt < 12000)) world.locked = true;
   };
   const failed = (page) => { if (page.unsaved) page.unsaved.failedAt = world.now; };
   /** Steht dieser Stand in IndexedDB? saveProjectAsync hängt dort nur Merker an. */
@@ -130,7 +133,7 @@ export function createWorld({ app, server, startAt, speech = SPEECH }) {
         const isOld = (page.texts ??= new Set()).has(String(v)) && page.mine !== String(v);
         if (k === 'lumo_project' && !isOld && !(full && map.get(k) === String(v))) { // steht er schon genau so dort, schadet der zweite Versuch nicht
           const text = String(v); const isSaved = !full || page.joined === text || holds(world.idb.get('lumo_v2'), text); page.mine = text; page.texts.add(text);
-          world.localIsNewest = !full; if (isSaved || page.unsaved?.text !== text) page.unsaved = isSaved ? null : { text, since: page.unsaved?.since ?? world.now };
+          world.localIsNewest = !full; if (isSaved || page.unsaved?.text !== text) page.unsaved = isSaved ? null : { text, since: page.unsaved?.since ?? world.now, at: world.now };
         }
         if (full) throw Object.assign(new Error('Speicher voll'), { name: 'QuotaExceededError' });
         if (k === 'lumo_project') world.writes += 1;
@@ -156,7 +159,9 @@ export function createWorld({ app, server, startAt, speech = SPEECH }) {
     // Ein schon abgeschicktes Schreiben kann das Schließen der Seite überleben oder nicht.
     const request = (work, { write = false } = {}) => {
       const req = {}; if (world.net.idb === 'haengt') { failed(page); return req; } const survives = write && world.rand() < 0.5;
+      const asked = { at: world.now }; (page.asked ??= new Set()).add(asked);
       later(null, () => {
+        page.asked.delete(asked);
         if (page.dead && !survives) return;
         let ok = true; let result;
         try { result = work(); } catch (error) { ok = false; req.error = error; }
