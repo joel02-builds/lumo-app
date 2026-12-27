@@ -49,10 +49,29 @@ export const initialState = {
   restoredAt: 0,   // letztes eingespieltes Backup: ältere Markierungen gelten nicht mehr
 };
 
+const isEntry = (x) => Boolean(x) && typeof x === 'object';
+const cleanEntries = (v, none) => (v === undefined || (Array.isArray(v) && v.every(isEntry)) ? v : Array.isArray(v) ? v.filter(isEntry) : none);
+const cleanOrder = (v, none) => (v === undefined || Array.isArray(v) ? v : none);
+/**
+ * Gespeicherter Stand mit heilen Listen. Ein einziges `null` darin ließ die App sonst bei jedem Start abstürzen, und niemand
+ * kam mehr an seine Daten. Heiles bleibt dasselbe Objekt; was keine Liste ist, gilt als nicht vorhanden (im Fach: leer).
+ */
+function withCleanLists(saved) {
+  const changed = (from, to) => (Object.keys(to).every((key) => to[key] === from[key]) ? from : { ...from, ...to });
+  const lists = (x, none) => ({ blocks: cleanEntries(x.blocks, none), recommendedOrder: cleanOrder(x.recommendedOrder, none) });
+  const projects = cleanEntries(saved.projects);
+  const cleaned = projects?.map((p) => changed(p, lists(p, [])));
+  return changed(saved, {
+    ...lists(saved), flashcards: cleanEntries(saved.flashcards), subjectHistory: cleanOrder(saved.subjectHistory),
+    projects: cleaned?.some((p, i) => p !== projects[i]) ? cleaned : projects,
+  });
+}
+
 // Lazy-Init für useReducer: baut den Startzustand aus einem evtl. in
 // localStorage gefundenen Projekt auf (siehe utils/projectStorage.js).
-export function createInitialState(savedProject) {
-  if (!savedProject) return initialState;
+export function createInitialState(saved) {
+  if (!saved) return initialState;
+  const savedProject = withCleanLists(saved);
   const hasActiveBlocks = Array.isArray(savedProject.blocks) && savedProject.blocks.length > 0;
   const projects = savedProject.projects || [];
   return {
@@ -126,6 +145,17 @@ function settleScreen(next, before) {
   return next;
 }
 
+/**
+ * Steht im Arbeitsstand ein Fach, kommt es mit in die Übersicht. Steht es dort schon genau so, bleibt der Stand derselbe:
+ * Sonst schrieben zwei Tabs, die einander übernehmen, endlos neue Zeitstempel.
+ */
+function saveUnsavedWork(state) {
+  if (!(state.blocks || []).some(Boolean)) return state;
+  const saved = appReducer(state, { type: 'SAVE_CURRENT_PROJECT' });
+  const entry = (s) => JSON.stringify({ ...s.projects.find((p) => p?.id === saved.activeProjectId), savedAt: '' });
+  return entry(saved) === entry(state) ? state : saved;
+}
+
 export function appReducer(state, action) {
   switch (action.type) {
     // IDB-Hydration: Nach dem ersten async IDB-Load wird der State aktualisiert.
@@ -141,7 +171,7 @@ export function appReducer(state, action) {
 
     case 'HYDRATE_FROM_STORAGE': {
       // Auch ein Stand, der nicht übernommen wird, kann wissen, was gelöscht ist.
-      const [mine, p] = withoutDeleted(state, action.payload);
+      const [mine, p] = withoutDeleted(state, withCleanLists(action.payload));
       const hasBlocks = Array.isArray(p.blocks) && p.blocks.length > 0;
       const hasProjects = Array.isArray(p.projects) && p.projects.length > 0;
       if (!hasSavedValue(p)) return settleScreen(mine, state);
@@ -190,7 +220,10 @@ export function appReducer(state, action) {
     // Die Ansicht wechselt allein dann, wenn hier noch gar nichts lag (wiederhergestellter Stand) –
     // niemand wird aus Lerneinheit, Karteikarten oder Formular geholt. Idempotent.
     case 'APPLY_SERVER_STATE': {
-      const next = appReducer(state, { type: 'ADOPT_SNAPSHOT', payload: action.payload });
+      // Abgeglichen wurde mit dem zuletzt gezeichneten Stand. Wer gerade die Lernkarten verlässt, dessen Runde ist hier schon
+      // verrechnet (APPLY_ROUND), dort noch nicht. Je Karte gilt die weitere, sonst ginge die Bewertung verloren.
+      const p = action.payload;
+      const next = appReducer(state, { type: 'ADOPT_SNAPSHOT', payload: p && { ...p, flashcards: mergeCardLists(p.flashcards, state.flashcards) } });
       const wasEmpty = !state.blocks?.length && !state.projects?.length && !state.flashcards?.length;
       if (!wasEmpty || state.screen !== SCREENS.ONBOARDING || next === state) return next;
       if (next.blocks?.length) return { ...next, screen: SCREENS.WELCOME_BACK };
@@ -205,13 +238,19 @@ export function appReducer(state, action) {
     // Idempotent: zweimal ausgeführt ergibt dasselbe.
     case 'ADOPT_SNAPSHOT': {
       if (!action.payload || typeof action.payload !== 'object') return state;
-      const [mine, p] = withoutDeleted(state, action.payload);
-      return settleScreen({ ...mine, ...dataOf(p, mine) }, state);
+      const [mine, p] = withoutDeleted(state, withCleanLists(action.payload));
+      const next = settleScreen({ ...mine, ...dataOf(p, mine) }, state);
+      // „Meine Fächer“ zeigt und lädt nur, was in der Liste steht. Ohne den Arbeitsstand darin hieß es „Noch keine Fächer“,
+      // „Erstes Fach starten“ verwarf das übernommene Fach, und „Weiter lernen“ lud eine ältere Kopie davon.
+      return next.screen === SCREENS.PROJECTS ? saveUnsavedWork(next) : next;
     }
 
-    case 'SET_MATERIAL':
+    case 'SET_MATERIAL': {
+      // Neues Material ist ein neues Fach. Steht im Arbeitsstand noch eines (allererstes Fach, „Neu analysieren“ verlassen und
+      // zurück ins Formular), kommt es vorher in die Übersicht. Sonst ersetzte die Analyse es unter derselben Nummer.
+      const base = (state.blocks || []).some(Boolean) ? appReducer(saveUnsavedWork(state), { type: 'START_NEW_PROJECT' }) : state;
       return {
-        ...state,
+        ...base,
         topic: action.topic,
         materialText: action.materialText,
         files: action.files || [],
@@ -221,6 +260,7 @@ export function appReducer(state, action) {
         fileMediaType: action.files?.[0]?.mediaType || action.fileMediaType || null,
         onboardingStep: 3,
       };
+    }
 
     // P2-BUG-02: BACK_TO_STEP2 wird von onboardingStep===3 dispatcht.
     // Seit Screen 2 mit Screen 1 zusammengeführt wurde (Step 2 existiert nicht mehr
@@ -230,9 +270,12 @@ export function appReducer(state, action) {
     // Bug-Fix: Rückkehrende Nutzer (bereits mind. 1 Projekt) kamen über den
     // Projects-Screen hierher. Für sie geht "Zurück" zur Projektliste, nicht
     // zum Welcome-Screen, den sie schon kennen.
+    //
+    // Ist „Neu analysieren“ gescheitert, steht die erste Analyse hier noch ungespeichert im Arbeitsstand (wie bei
+    // ANALYSIS_CANCELLED): erst sichern, sonst verwirft sie der nächste Tipp in der Übersicht.
     case 'BACK_TO_STEP2':
       return state.projects.length > 0
-        ? { ...state, screen: SCREENS.PROJECTS }
+        ? { ...saveUnsavedWork(state), screen: SCREENS.PROJECTS }
         : { ...state, onboardingStep: 1 };
 
     case 'START_ANALYSIS':
@@ -259,8 +302,7 @@ export function appReducer(state, action) {
       if (state.projects.length === 0) return { ...back, screen: SCREENS.ONBOARDING, onboardingStep: 3 };
       // Nach „Neu analysieren“ steht die erste Analyse noch ungespeichert im Arbeitsstand. Sie gehört mit in die
       // Übersicht, sonst verwirft „+ Neues Fach“ sie ohne ein Wort.
-      const saved = (state.blocks || []).some(Boolean) ? appReducer(back, { type: 'SAVE_CURRENT_PROJECT' }) : back;
-      return { ...saved, screen: SCREENS.PROJECTS };
+      return { ...saveUnsavedWork(back), screen: SCREENS.PROJECTS };
     }
 
     case 'ANALYSIS_SUCCESS': {

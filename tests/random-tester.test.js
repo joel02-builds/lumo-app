@@ -9,11 +9,12 @@
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { createTester, show } from './random/run.js';
-import { randomSteps } from './random/steps.js';
+import { AIMED_FROM, randomSteps } from './random/steps.js';
 import { CASES, FAULTS } from './random/cases.js';
 import { RULES } from './random/rules.js';
 
-const RUNS = 200; // feste Startwerte 1 bis 200; mit den gezielten Abläufen auch auf dem CI-Rechner unter einer Minute
+// Feste Startwerte 1 bis 200, dazu 60 aus der gezielten Reihe (steps.js); mit den gezielten Abläufen auch auf dem CI-Rechner unter einer Minute
+const SEEDS = [...Array.from({ length: 200 }, (_, i) => 1 + i), ...Array.from({ length: 60 }, (_, i) => AIMED_FROM + 1 + i)];
 const text = (found) => found.map((v) => `${v.rule} (Schritt ${v.at}): ${v.detail}`).join('\n');
 
 describe('Zufallstester', { concurrency: false }, () => {
@@ -31,9 +32,9 @@ describe('Zufallstester', { concurrency: false }, () => {
     }
   });
 
-  it(`ZT-02 ${RUNS} zufällige Abläufe: keine unbekannte Regelverletzung`, async () => {
+  it(`ZT-02 ${SEEDS.length} zufällige Abläufe: keine unbekannte Regelverletzung`, async () => {
     const known = new Set(CASES.filter((c) => c.open).flatMap((c) => [c.rule, ...(c.also ?? [])]));
-    for (let seed = 1; seed <= RUNS; seed++) {
+    for (const seed of SEEDS) {
       const steps = randomSteps(seed); const found = (await tester.run(steps)).filter((v) => !known.has(v.rule));
       if (found.length) assert.fail(`Startwert ${seed}:\n${text(found)}\nKürzester Ablauf: ${show(await tester.shrink(steps, found[0].rule))}`);
     }

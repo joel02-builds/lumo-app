@@ -167,7 +167,10 @@ export function createWorld({ app, server, startAt }) {
     const path = String(url); const { mode } = world.net; const state = isState(path);
     const record = { path, method: options.method || 'GET', at: world.now, session: page.session && { ...page.session } };
     world.requests.push(record);
-    if (state && world.store.get(CONSENT) !== 'accepted') report('ohne-einwilligung', `${record.method} ${path}`);
+    // „Ja, löschen“ ist ein Befehl des Nutzers und überträgt nichts. Er darf ihn auch ohne Einwilligung geben (zweimal getippt, „Nur lokal“):
+    // Nach „Daten auf diesem Gerät löschen“ kann auf dem Server noch etwas liegen.
+    const asked = record.method === 'DELETE' && page.deletesAsked > 0; if (asked) page.deletesAsked -= 1;
+    if (state && !asked && world.store.get(CONSENT) !== 'accepted') report('ohne-einwilligung', `${record.method} ${path}`);
     if (state && record.method !== 'GET') writing(page, `${record.method} ${path}`);
     const slow = mode === 'langsam';
     const there = state ? between(slow ? 200 : 20, slow ? 6000 : 200) : between(100, 500);
@@ -189,7 +192,7 @@ export function createWorld({ app, server, startAt }) {
   // ── Seite und Tab ─────────────────────────────────────────────────────────────────────────────────────────────
   const channels = new Set();
   function loadPage(tab) {
-    const page = { tab, dead: false };
+    const page = { tab, dead: false, deletesAsked: 0 }; // deletesAsked: so oft „Ja, löschen“ getippt, ohne dass die Anfrage schon hinausging
     const session = tab.session;
     const base = {
       navigator: { onLine: true, userAgent: 'Zufallstester', platform: 'Win32', maxTouchPoints: 0, language: 'de', storage: { persist: async () => true, persisted: async () => true, estimate: async () => ({ usage: 0, quota: 1e9 }) } },

@@ -255,6 +255,15 @@ describe('LP-06 IndexedDB nicht lesbar', () => {
       }
     });
   }
+  it('inzwischen ein Backup eingespielt: Es ersetzt den Stand dort ganz, statt sich mit ihm zu mischen', async () => {
+    seed(stand('not-started', { restoredAt: Date.now() }));
+    idb.set('lumo_v2', stand('completed', { sessionsTotal: 9 }));
+    ls.set('lumo_idb_unread', '1');
+    const page = await open();
+    assert.deepEqual([page.state.blocks[1].status, page.state.sessionsTotal], ['not-started', 3]);
+    await page.saveIdb();
+    assert.deepEqual([idb.get('lumo_v2').blocks[1].status, idb.get('lumo_v2').sessionsTotal], ['not-started', 3]);
+  });
   it('nur kurz gestört: Der zweite Versuch liest, nichts wird vermerkt', async () => {
     seed(stand('not-started'));
     idb.set('lumo_v2', stand('completed', { sessionsTotal: 4 }));

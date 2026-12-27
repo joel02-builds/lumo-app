@@ -180,12 +180,13 @@ describe('Der zweite Tipp trifft nicht den Knopf des nächsten Bildschirms', () 
     assert.notEqual(card().card.id, first); assert.equal(opened, false); assert.deepEqual(rated, [first]);
     tap(null, () => { opened = true; }, { after: 400 }); assert.equal(opened, true, 'bewusst getippt deckt sie sich auf');
   });
-  it('DT-06 Was weiter gehen muss: derselbe Knopf, andere Stelle, später, Tastatur', () => {
+  it('DT-06 Was weiter gehen muss: derselbe Knopf, andere Stelle, später, Tastatur, Klick ohne Koordinaten', () => {
     startApp(); assert.equal(clicks.size, 1, 'genau ein Listener in App.jsx');
     let tap = finger(); tap('A'); assert.equal(tap('B', null, { after: 299 }), false); assert.equal(tap('B', null, { after: 1 }), true, 'ab 300 ms');
     tap = finger(); tap('An/Aus', null, { after: 5000 }); assert.equal(tap('An/Aus'), true, 'derselbe Knopf');
     tap = finger(); tap('A', null, { after: 9000 }); assert.equal(tap('B', null, { y: 640 }), true, 'andere Stelle');
     tap = finger(); tap('A', null, { after: 15000 }); assert.equal(tap('B', null, { detail: 0 }), true, 'Tastatur');
+    tap = finger(); tap('A', null, { after: 20000, x: 0, y: 0 }); assert.equal(tap('B', null, { x: 0, y: 0 }), true, 'Klick eines Hilfsprogramms ohne Koordinaten');
   });
   it('DT-07 Beim Abbau der App verschwindet der Listener', () => { const app = startApp(); app.unmount(); open.length = 0; assert.equal(clicks.size, 0); });
 });

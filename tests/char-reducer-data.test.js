@@ -394,10 +394,13 @@ describe('CR-08 createInitialState mit Altdaten', () => {
     assert.equal(s.examResult, null);
   });
 
-  it('blocks als Text/Objekt (kaputt) → gilt nicht als „hat Blöcke", wird aber unverändert durchgereicht', () => {
-    const s = createInitialState({ blocks: 'kaputt' });
-    assert.equal(s.screen, SCREENS.ONBOARDING);
-    assert.equal(s.blocks, 'kaputt');
+  // Bis Dezember 2026 reichte der Reducer den kaputten Wert weiter, und die App zeigte bei jedem Start die Fehlerseite (broken-lists.test.js).
+  it('blocks als Text/Objekt (kaputt) → gilt nicht als „hat Blöcke", sondern als leere Liste', () => {
+    for (const broken of ['kaputt', { a: 1 }, 5]) {
+      const s = createInitialState({ blocks: broken });
+      assert.equal(s.screen, SCREENS.ONBOARDING);
+      assert.deepEqual(s.blocks, []);
+    }
   });
 });
 

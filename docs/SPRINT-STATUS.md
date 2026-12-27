@@ -11,9 +11,28 @@ Regeln: nur Entwurfs-PRs, **kein Merge**, kein Deploy, keine echten KI-Aufrufe, 
 | 3 Löschen gilt | `fix/loeschen-gilt` | PR 2 | fertig |
 | 4 Nur ein aktiver Tab | `fix/ein-aktiver-tab` | PR 3 | fertig |
 | 5 Alles hängt am Fach | `fix/alles-am-fach` | PR 4 | fertig |
-| 6 Gegenprüfung | – | alle | offen |
+| 6 Gegenprüfung | `fix/gegenpruefung` | PR 5 | fertig |
 
-**Nächster Schritt:** Phase 6. Reihenfolge: Tab mit alter App-Version (gebaut aus `85429a0`) in den Zufallstester aufnehmen und lang laufen lassen, frischer Subagent prüft alle fünf PRs, belegte Funde beheben (im PR, zu dem sie gehören, dann nach oben mergen), Browser mit echtem lokalem Server, Doppeltipp-Schutz gegen Tastatur und Screenreader.
+**Nächster Schritt:** Der Eigentümer entscheidet über das Mergen. Reihenfolge: PR 1 bis PR 6, einer nach dem anderen. Jeder PR baut auf dem vorigen auf, deshalb vor jedem Merge die Basis auf `main` umstellen (`gh pr edit <Nr> --base main`) und die CI abwarten. Nicht gemergt, nicht deployt.
+
+**Erst deployen, wenn alle sechs gemergt sind, nicht dazwischen aufhören.** PR 3 und PR 4 bringen Fehler mit, die erst PR 6 behebt (F2, F4, F5), und machen einen alten schlimmer: F1 ist mit PR 4 leichter auszulösen und mit PR 3 kann es danach auch vom Server verschwinden (Fächer ohne erledigten Block, wenn der Server beim nächsten Öffnen nicht erreichbar ist und dann ein neues Fach entsteht).
+
+## Phase 6: Ergebnis
+
+| Punkt | Stand |
+|---|---|
+| Fremdprüfung | Ein frischer Subagent ohne Vorwissen prüfte die PRs 1 bis 5 wie fremden Code: 7 belegte Funde (F1 bis F7, Tabelle im Plan). 6 behoben. F6 ist eine bewusste Abweichung vom Auftrag, der Eigentümer entscheidet (Plan, Abschnitt 5). Den Quelltext von PR 6 selbst hat niemand Fremdes geprüft |
+| Selbst nachgefunden und behoben | F8, F9 und F10 durch weitere Zufallsläufe. Dazu ein Rest aus Teil 3: Bei alten Ständen ohne Fach-Nummer ging der Fortschritt auch an ein zweites Fach aus demselben Material (Startwerte 11925 und 12796 beim Versionswechsel) |
+| Schon auf `main` | F1, F3, F6, F7, F8, F9 und F10. F1, F3, F8 und F9 lassen schon mit einem einzigen Tab ganze Fächer verschwinden. Bei F1 mit „Nur lokal“ endgültig, mit Einwilligung kommt beim nächsten Öffnen alles vom Server zurück |
+| Lange Zufallsläufe mit dem Endstand | **47.000 Abläufe, 0 Verstöße**: Startwerte 1 bis 12000 und 600001 bis 612000, 1 bis 11000 ohne zweiten Tab, 1000001 bis 1012000 aus der gezielten Reihe. Zwei Treffer unterwegs: 603458 war ein Zählfehler des Testers (Karteikarte entsteht zwischen zwei Bewertungen desselben Begriffs). 1009701 war echtes Verhalten, die Regel dafür zu streng: „Serverdaten löschen“ fragt den Server auch ohne Einwilligung (nächste Zeile). Danach alle vier Reihen wiederholt |
+| „Serverdaten löschen“ ohne Einwilligung | Schon auf `main` so, nicht geändert. Wer nie eingewilligt hat und in den Einstellungen „Serverdaten löschen“ bestätigt, schickt eine Lösch-Anfrage ohne Inhalt. Der Server legt dafür eine leere Nutzerzeile an, setzt das Cookie und löscht es in derselben Antwort wieder. Den Knopf deshalb nicht verstecken: Nach „Daten auf diesem Gerät löschen“ kann auf dem Server noch etwas liegen, und er ist dann der Weg, es zu löschen. Kleinste Korrektur später: Der Server legt beim Löschen niemanden neu an |
+| Wechsel der App-Version | Echte App von `main` (`85429a0`), dann die neue, mitten im Ablauf: 7.000 Abläufe (Startwerte 1001 bis 5000, 30001 bis 33000), dazu 4.000 neu → alt → neu (1 bis 4000). Ein echter Treffer (32409), die bekannte Grenze: Die alte Version legt ein frisches Fach ohne Nummer auf den Server. Wird es direkt nach dem Update ohne Netz gelöscht, kommt es einmal zurück, beim zweiten Löschen ist es endgültig weg |
+| Vorher und nachher | Zwei Fassungen des Testers, nicht vermischen. Fassung aus PR 1, Startwerte 1 bis 11000: auf `main` 6.193 Verstöße, nach PR 5 noch 0. Geschärfte Fassung, Startwerte 1 bis 6000: vor den Korrekturen F1 bis F10 (`8884cea`) 120 Abläufe mit Verstoß, danach 0 |
+| Tester geschärft | Tippt jetzt auch zufällige harmlose Knöpfe (`stoebern`), leert den Browser-Speicher bei erhaltenem Cookie (`geraetLeer`) und hat eine gezielte Reihe rund um Stellen, an denen schon Fehler saßen (Startwerte ab 1000001). Sein Cookie verhält sich jetzt wie im Browser (das letzte einer Antwort gilt). F8, F9 und F10 einzeln wieder ausgebaut: Die erste Fassung der gezielten Reihe fand in 9.000 Abläufen nur F8 (4-mal). Nachgeschärft findet sie jeden schon in 900 Abläufen: F8 37-mal `fach-weg` und 15-mal `block-offen`, F9 61-mal `fach-weg`, F10 44-mal `bewertung-verloren` |
+| Startwerte | Die Startwerte aus den Phasen 1 bis 5 gehören zu `steps.js` bis `5d09390`; seit `stoebern` und `geraetLeer` ergeben sie andere Abläufe. Jeder Fund steht als gezielter Ablauf in `tests/random/cases.js` |
+| Doppeltipp-Schutz (#133) | Klicks von Tastatur und Screenreader (`detail` 0 oder ohne Koordinaten) gehen immer durch (`tests/double-tap.test.js` DT-06, im Browser mit echten Tasten geprüft) |
+| Browser | Gebaute App, echter lokaler Server mit Wegwerf-Datenbank, KI nachgestellt, 375 px, Dämmerung: F1 bis F3, F5 und F7 bis F10 nachgestellt; mit und ohne Einwilligung; zwei echte Tabs; löschen und sofort neu laden |
+| Bewusste Grenzen | Ein vor der Einwilligung eingespieltes Backup wird mit dem Stand auf dem Server zusammengeführt, nicht ersetzt. Nach verlassenem „Neu analysieren“ des allerersten Fachs erscheint das Formular; das Fach steht in der Übersicht, sobald neues Material analysiert ist oder die App neu geladen wurde |
 
 ## Phase 5: Ergebnis
 

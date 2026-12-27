@@ -18,6 +18,7 @@
  */
 import { hasSavedValue } from './progress.js';
 import { mergeStates } from './stateMerge.js';
+import { isRestoredAfter } from './deletions.js';
 import { isActiveTab } from './activeTab.js';
 import { allNotes } from './notesStorage.js';
 
@@ -254,7 +255,8 @@ async function readNewest() {
 
   // 3. Beim letzten Mal war IDB nicht lesbar: Beide Stände können etwas haben, das dem anderen fehlt.
   const local = lsGet(IDB_UNREAD_KEY) ? loadProjectSync() : null;
-  if (local) data = { ...mergeStates(local, data), _newerThanLs: true };
+  // Außer hier wurde inzwischen ein Backup eingespielt: Es ersetzt den Stand auf dem Gerät ganz.
+  if (local) data = { ...(isRestoredAfter(local, data) ? local : mergeStates(local, data)), _newerThanLs: true };
   return hasSavedValue(data) ? data : null;
 }
 
@@ -467,8 +469,3 @@ export async function importFromFile(file) {
 
 export const loadProject = loadProjectSync;
 export const saveProject = saveProjectSync;
-export function clearProject() {
-  if (!isActiveTab()) return;
-  try { localStorage.removeItem(LS_KEY); } catch { /* ignore */ }
-  idbDelete(IDB_KEY).catch(() => {});
-}

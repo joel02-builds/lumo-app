@@ -15,6 +15,8 @@
  */
 /** Mehr merkt sich der Stand nicht; die ältesten Markierungen fallen weg. */
 export const MAX_MARKS = { subjects: 200, cards: 1000 };
+/** Echte Nummern haben höchstens etwa 50 Zeichen. Ohne Grenze ließe sich der Stand auf dem Server beliebig aufblähen. */
+const MAX_ID_LENGTH = 100;
 const KINDS = ['subjects', 'cards'];
 
 const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
@@ -34,7 +36,7 @@ export function joinMarks(...states) {
     for (const s of states) {
       const marks = s?.deletions?.[kind];
       for (const [id, t] of isObject(marks) ? Object.entries(marks) : []) {
-        if (validTime(t) > Math.max(restoredAt, times.get(id) ?? 0)) times.set(id, t);
+        if (id.length <= MAX_ID_LENGTH && validTime(t) > Math.max(restoredAt, times.get(id) ?? 0)) times.set(id, t);
       }
     }
     const newest = [...times].sort(([a, x], [b, y]) => y - x || (a < b ? -1 : 1)).slice(0, MAX_MARKS[kind]);
