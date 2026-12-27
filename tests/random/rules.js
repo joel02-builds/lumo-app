@@ -6,7 +6,7 @@ import { CONSENT } from './browser.js';
 import { numberOf, repsOf, TAKE_OVER } from './steps.js';
 
 /** Felder, die absichtlich nur auf einer Seite stehen: Zähler, Serie und Nummer der Sicherung gehören dem Server, offene Bewertungen dem Gerät. */
-const ONE_SIDED = ['blocksAnalyzedTotal', 'streak', 'pendingRounds', '_seq', '_migratedAt', '_sync', '_newerThanLs', '_counted', '_hereDone'];
+const ONE_SIDED = ['blocksAnalyzedTotal', 'streak', 'pendingRounds', '_seq', '_migratedAt', '_sync', '_newerThanLs', '_counted', '_doneSeen'];
 const sorted = (v) => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v);
 const comparable = (p) => sorted(Object.fromEntries(Object.entries(p ?? {}).filter(([k, v]) => !ONE_SIDED.includes(k) && v != null && v !== ''))); // leer ist leer
 /** Namen der Felder, in denen sich zwei Stände unterscheiden ('' = gleich). */
@@ -26,6 +26,8 @@ export const RULES = [
 const progressOf = ({ status, confidence, goodPoints, uncertainPoints, selfRating, completedAt, cardsDone }) => JSON.stringify([status, confidence, goodPoints, uncertainPoints, selfRating, completedAt, cardsDone]);
 /** Nur das Ergebnis. „Karten durch, Abschlussfrage offen“ (cardsDone) gehört nicht dazu: Das setzt jede neue Kartenrunde wieder. */
 const resultOf = ({ cardsDone, ...b }) => progressOf(b);
+/** Dasselbe Ergebnis mit späterem Datum: So hebt die App beim Zusammenführen das jüngere hervor, wenn die Uhr nachging (stateMerge.js, dated). */
+const isLaterDated = (before, now) => { if (!before) return false; const [a, b] = [before, now].map((x) => JSON.parse(x)); return Boolean(a[5]) && b[5] > a[5] && a.every((v, i) => i === 5 || JSON.stringify(v) === JSON.stringify(b[i])); };
 const RANK = { 'not-started': 0, 'in-progress': 1, completed: 2 };
 /** Ging es am Block nur voran? Was ein Tipp anstößt (Karten fertig, Block bewertet), kann etwas später ankommen. */
 const forward = (before, now) => {
@@ -81,7 +83,8 @@ export function check(u, { final = false } = {}) {
     for (const b of real.blocks) {
       const key = `${k}|${b.title}`; const now = progressOf(b); const before = seen.blocks[key]; seen.blocks[key] = now;
       const had = u.results[key] ??= []; const result = resultOf(b); const isNew = had.at(-1) !== result;
-      const isBack = isNew && b.status === 'completed' && had.includes(result); if (isNew) had.push(result); // ein früheres Ergebnis kommt nie „noch an“
+      const isBack = isNew && b.status === 'completed' && had.includes(result); // ein früheres Ergebnis kommt nie „noch an“
+      const isDated = isNew && !isBack && isLaterDated(had.at(-1), result); if (isNew) had.push(result); if (isDated && world.skewed) continue;
       if (!b.title?.startsWith(`M${sub.m} `)) add('block-fremd', `Fach #${k} enthält „${b.title}“`);
       else if (b.status === 'completed' && !sub.done.includes(b.title)) add('fortschritt-fremd', `Fach #${k}: „${b.title}“ gilt als erledigt`);
       else if (before ? before !== now && (isBack || !(world.now - u.touched[key] < (forward(before, now) ? LATE_MS : 1))) : isBack && u.blind.has(key)) add('block-veraendert', `Fach #${k}: „${b.title}“ ${before ?? had.at(-2)} → ${now}`);
@@ -133,7 +136,7 @@ export function check(u, { final = false } = {}) {
   const states = server.states();
   if (p.pendingRounds) add('bewertung-verloren', 'Eine Kartenrunde ist noch offen, obwohl keine Seite mehr läuft');
   if (world.store.has('lumo_idb_unread')) add('geraet-uneins', 'Es wird noch Buch geführt, obwohl beide Speicher gelesen sind');
-  if (states.some((x) => x && ['pendingRounds', '_newerThanLs', '_counted', '_hereDone'].some((k) => k in x))) add('server-ungleich', 'Auf dem Server liegt etwas, das nur das Gerät angeht');
+  if (states.some((x) => x && ['pendingRounds', '_newerThanLs', '_counted', '_doneSeen'].some((k) => k in x))) add('server-ungleich', 'Auf dem Server liegt etwas, das nur das Gerät angeht');
   if (world.store.get(CONSENT) === 'accepted') {
     const other = states.length === 1 ? differing(comparable(states[0]), mine) : `${states.length} Stände auf dem Server`;
     if (other) add('server-ungleich', other);

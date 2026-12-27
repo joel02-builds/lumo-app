@@ -233,6 +233,41 @@ describe('UH-06 wiederholter Block', () => {
       assert.deepEqual(result(mergeStates(here, wire(old), { isHereNewer: () => true })), ['sicher', ['neu']], `erst ${first / DAY}, dann ${second / DAY} Tage, ${Object.keys(more)}`);
     }
   }));
+  it('Steht fest, welches Ergebnis das jüngere ist, trägt es danach auch das spätere Datum: Der nächste Abgleich (Server, anderer Tab) kennt nur noch das', () => quiet(() => {
+    for (const first of CLOCKS) for (const second of CLOCKS) for (const more of [{}, { sessionsTotal: 5 }]) {
+      const where = `erst ${first / DAY}, dann ${second / DAY} Tage, ${Object.keys(more)}`; const at = NOW + second;
+      const here = saved(work(NOW)); here.blocks[0] = { ...here.blocks[0], confidence: 'sicher', goodPoints: ['neu'], completedAt: iso(at) }; const there = wire({ ...saved(work(NOW - DAY + first)), ...more });
+      const joined = wire(mergeStates(here, there, { isHereNewer: () => true }));
+      assert.deepEqual(result(mergeStates(joined, there)), ['sicher', ['neu']], where); assert.deepEqual(result(mergeStates(there, joined)), ['sicher', ['neu']], where);
+      if (at > NOW - DAY + first) assert.equal(joined.blocks[0].completedAt, iso(at), `${where}: Das Datum stimmte schon`);
+    }
+  }));
+  it('Die Antwort des Servers wartet, bis die Abschlussfrage fertig ist: Was inzwischen hier entstand, ist jünger als sie, auch wenn die Uhr nachgeht', () => quiet(async () => {
+    for (const back of [1 / 24, 3, 400]) for (const more of [{}, { sessionsTotal: 5 }]) {
+      setClock(NOW); const old = saved(work(NOW)); let mine = wire({ ...old, blocks: [block(1, 'Zelle', 'in-progress')], sessionsTotal: 0 }); let isCalm = false;
+      const c = createSyncController({ load: async () => ({ state: wire({ ...old, ...more }), sync: { by: 'ich', seq: 9 } }), send: async () => 'ok', merge: (a, b, how) => quiet(() => mergeStates(a, b, how)),
+        getSnapshot: () => mine, canApply: () => isCalm, apply: (s) => { mine = s; }, allowed: () => true, storage: { getItem: () => null, setItem() {}, removeItem() {} } });
+      await c.connect(); assert.equal(c.status(), 'waiting');
+      mine = { ...mine, blocks: [{ ...old.blocks[0], confidence: 'sicher', goodPoints: ['neu'], completedAt: iso(NOW - back * DAY) }], sessionsTotal: 1 };
+      isCalm = true; c.screenChanged(); assert.deepEqual(result(mine), ['sicher', ['neu']], `${back} Tage zurück, ${Object.keys(more)}`);
+    }
+  }));
+  it('dasselbe, aber der Server war gar nicht erreichbar und die Seite wurde dazwischen neu geladen. Nach der Auswertung gilt wieder das Datum', () => quiet(async () => {
+    for (const back of [1 / 24, 3, 400]) for (const reloads of [1, 3]) {
+      setClock(NOW); const old = saved(work(NOW)); let mine = wire({ ...old, blocks: [block(1, 'Zelle', 'in-progress')], sessionsTotal: 0 }); const store = new Map(); let server = null;
+      const open = async () => {
+        const c = createSyncController({ load: async () => server, send: async () => 'ok', merge: (a, b, how) => quiet(() => mergeStates(a, b, how)), getSnapshot: () => mine, canApply: () => true, apply: (s) => { mine = s; }, allowed: () => true,
+          storage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) } });
+        await c.connect(); return c;
+      };
+      await open(); mine = { ...mine, blocks: [{ ...old.blocks[0], confidence: 'sicher', goodPoints: ['neu'], completedAt: iso(NOW - back * DAY) }], sessionsTotal: 1 };
+      for (let n = 1; n < reloads; n += 1) await open();
+      server = { state: wire(old), sync: { by: 'ich', seq: 9 } }; assert.equal((await open()).status(), 'ready');
+      assert.deepEqual(result(mine), ['sicher', ['neu']], `${back} Tage zurück, ${reloads}-mal neu geladen`);
+      server = { state: wire({ ...old, blocks: [{ ...old.blocks[0], goodPoints: ['anderer Tab'], completedAt: iso(NOW + 9 * DAY) }] }), sync: { by: 'ich', seq: 99 } }; await open();
+      assert.deepEqual(result(mine), ['unsicher', ['anderer Tab']], 'der Merker ist nach der Auswertung weg');
+    }
+  }));
   it('Uhr richtig: Es gilt genau die Uhrzeit von jetzt. Zweimal gemeldet oder ein kaputtes Datum davor stört nicht', () => {
     setClock(NOW); const once = finish(work(NOW - DAY)); assert.equal(once.blocks[0].completedAt, iso(NOW)); assert.equal(once.sessionsTotal, 1);
     assert.deepEqual(result(finish(once)), ['sicher', ['neu']]);

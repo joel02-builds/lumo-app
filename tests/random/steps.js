@@ -300,7 +300,7 @@ export function createUser(world, server) {
       if (has('Ja, gerne')) { if (an) u.serverDeleted = false; await tap(an ? 'Ja, gerne' : 'Nur lokal'); return; }
       if (an || world.store.get(CONSENT) !== 'accepted' || !await settings() || !await tap(/^Serverdaten löschen/) || !await tap('Ja, löschen', 100)) return;
       await until(() => world.store.get(CONSENT) !== 'accepted' || has('Nochmal versuchen'));
-      u.serverDeleted = world.store.get(CONSENT) !== 'accepted'; if (u.serverDeleted) u.onServer = null; await tap('← Zurück');
+      u.serverDeleted = world.store.get(CONSENT) !== 'accepted'; if (u.serverDeleted) { noteReturn(); u.onServer = null; } await tap('← Zurück'); // seine Antwort kann gerade noch angekommen sein
     },
     async netz({ mode }) { world.net.mode = mode; u.taps += 1; },
     async ki({ mode }) { server.ai.mode = mode; u.taps += 1; },
@@ -322,7 +322,7 @@ export function createUser(world, server) {
         subjects: Object.fromEntries(all.map((x) => [numberOf(x.topic), x]).filter(([k]) => k).map(([k, x]) => [k, { ...(old.subjects[k] ?? u.planned[k] ?? earlier?.subjects[k]), deleted: false, done: x.blocks.filter((b) => b.status === 'completed').map((b) => b.title), result: x.examResult || undefined }])),
         cards: Object.fromEntries((kept.flashcards ?? []).map((c) => [c.id, { ...(old.cards[c.id] ?? earlier?.cards[c.id]), deleted: false, reps: repsOf(c), maybe: 0, question: c.question }])),
       } : null;
-      u.book = newBook(); u.planned = {}; u.touched = {}; u.taps += 1;
+      u.book = newBook(); u.planned = {}; u.touched = {}; u.results = {}; u.blind.clear(); u.taps += 1; // der Server kann ein früheres Ergebnis haben
       if (!knopf) { world.store.clear(); world.idb.clear(); world.owner = null; openTab(); await wait(2500); }
     },
     /**

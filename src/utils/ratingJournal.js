@@ -87,7 +87,8 @@ export function review(card, q, when) {
 function rateCards(state, round, { now, left = false }) {
   const updates = new Map(); const log = [];
   for (const [concept, rating] of Object.entries(round.ratings)) {
-    const card = findRateTarget(state.flashcards, concept, round);
+    // Der Tipp galt einer bestimmten Karte. Die bleibt es, auch wenn sie inzwischen gemeistert ist (die Gerätespeicher kamen zusammen).
+    const card = findRateTarget(state.flashcards, concept, round) ?? state.flashcards.find((c) => c?.id && c.id === rating.card);
     if (!card || isCounted(card, rating, { now, left })) continue;
     const when = new Date(left ? Math.min(now, rating.at) : now); // nachgeholt: Uhrzeit des Tipps, nie eine künftige
     updates.set(card.id, review(card, rating.q, when));

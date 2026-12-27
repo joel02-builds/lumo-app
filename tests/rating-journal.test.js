@@ -171,6 +171,13 @@ describe('RJ-04 nachgeholte Runde', () => {
     const again = left({ ...all, pendingRounds: early.pendingRounds }); assert.deepEqual([reps(again, 'k1'), reps(again, 'k2')], [6, 4], 'ein anderer Tab hat sie nachgeholt');
     const old = review(withoutCount(open), 'k1'); assert.equal(json(old.pendingRounds), json(withoutCount(open).pendingRounds), 'Runden ohne die Angabe bleiben, wie sie sind');
   });
+  it('Karte inzwischen gemeistert, weil beide Gerätespeicher zusammenkamen: Der Tipp galt genau ihr und zählt', () => {
+    const open = reloaded(rate(session([card('k1', 'A'), card('k2', 'B')]), 'r1', 'A', 2, NOW - 60_000)); const with1 = (extra) => ({ ...open, flashcards: [card('k1', 'A', extra), open.flashcards[1]] });
+    const done = left(with1({ status: 'mastered' })); assert.deepEqual([reps(done, 'k1'), reps(done, 'k2'), done.pendingRounds], [4, 3, []]);
+    const again = left({ ...done, pendingRounds: open.pendingRounds }); assert.equal(reps(again, 'k1'), 4, 'nie zweimal');
+    const gone = left({ ...open, flashcards: [open.flashcards[1]] }); assert.deepEqual([gone.flashcards.length, reps(gone, 'k2')], [1, 3], 'gelöscht: nichts zu zählen');
+    const before = withoutCount(with1({ status: 'mastered' })); assert.equal(reps(left(before), 'k1'), 3, 'alte Runden nennen keine Karte: wie bisher');
+  });
   it('dieselbe Karte in zwei Runden offen: Beide Tipps zählen, egal wann die erste nachgeholt wird', () => {
     const cards = () => session([card('k1', 'A')]); const both = (s) => rate(rate(s, 'r1', 'A', 0, NOW - 60_000), 'r2', 'A', 0, NOW - 30_000);
     const all = left(reloaded(both(cards()))); assert.deepEqual([reps(all, 'k1'), all.pendingRounds], [5, []], 'beide Seiten zu, dann beide nachgeholt');

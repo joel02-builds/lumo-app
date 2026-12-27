@@ -501,7 +501,7 @@ describe('LP-10 beide Speicher fielen nacheinander aus: Jede Bewertung zählt ge
   async function settled(reps, id = 'a') {
     idb.broken = null;
     for (let i = 0; i < 3; i += 1) { const page = await start(); assert.equal(repsOf(page, id), reps, `Start ${i + 1}`); assert.deepEqual(page.state.pendingRounds, []); await page.saveIdb(); assert.equal(ls.has(KEY), false); }
-    for (const stored of [idb.get('lumo_v2'), JSON.parse(ls.get('lumo_project'))]) for (const k of ['_newerThanLs', '_counted', '_hereDone', 'ratingLog', 'pendingRounds']) assert.equal(stored[k], undefined, k);
+    for (const stored of [idb.get('lumo_v2'), JSON.parse(ls.get('lumo_project'))]) for (const k of ['_newerThanLs', '_counted', '_doneSeen', 'ratingLog', 'pendingRounds']) assert.equal(stored[k], undefined, k);
   }
 
   for (const how of ['open', 'get']) {
@@ -746,7 +746,7 @@ describe('LP-12 verschiedene Stände, und kein Vermerk sagt, welcher der neuere 
   // So übernimmt die App den Stand einer älteren Version: IndexedDB hing dort eine Weile, das Neueste steht nur in localStorage.
   const two = (second, extra) => [{ ...block(1, 'A1'), confidence: 'unsicher', ...extra }, block(2, 'A2', second)];
   const stable = async (check) => { for (let i = 0; i < 3; i += 1) { const page = await open(); check(page.state); await page.saveIdb(); assert.deepEqual(plain(idb.get('lumo_v2')), JSON.parse(ls.get('lumo_project')), 'danach steht überall dasselbe'); } };
-  const plain = ({ _newerThanLs, _counted, _hereDone, ...data }) => JSON.parse(JSON.stringify(data));
+  const plain = ({ _newerThanLs, _counted, _doneSeen, ...data }) => JSON.parse(JSON.stringify(data));
   const subjectOf = (state, id) => (state.activeProjectId === id && state.blocks.length ? state : state.projects.find((p) => p.id === id));
   it('localStorage hat mehr Sitzungen: Der erledigte Block bleibt erledigt, obwohl in IndexedDB noch das offene Fach steht', async () => {
     seed(saved({ blocks: [], recommendedOrder: [], activeProjectId: null, projectName: '', projects: [subject('A', two('completed', { confidence: 'sicher' }))], sessionsTotal: 2 }));
@@ -795,7 +795,7 @@ describe('LP-12 verschiedene Stände, und kein Vermerk sagt, welcher der neuere 
     await stable((s) => { assert.deepEqual(s.projects.map((p) => p.id), ['A']); assert.equal(s.examResult, wanted); });
   });
   it('beide gleich (der gesunde Fall): nichts zu übernehmen, auch mit alten Merkern im Stand', async () => {
-    for (const extra of [{}, { _counted: ['r a'] }, { _hereDone: ['1|A1|x'] }, { _migratedAt: '2026-12-01T00:00:00.000Z' }]) {
+    for (const extra of [{}, { _counted: ['r a'] }, { _doneSeen: ['1|A1|x'] }, { _migratedAt: '2026-12-01T00:00:00.000Z' }]) {
       ls.clear(); seed(saved()); idb.set('lumo_v2', { ...saved(), ...extra });
       const page = await open(); assert.equal(page.loaded, null); assert.equal(page.state.screen, page.startScreen);
     }

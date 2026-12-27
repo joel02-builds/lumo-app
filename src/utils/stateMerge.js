@@ -225,9 +225,11 @@ function learned(state) {
  * `isFirst`: Der Stand auf dem Server stammt noch von der App-Version ohne Nummern (syncController.js). Sie sicherte immer erst
  * hier und 2 s später dort, neuer ist er also nicht. Ist ein Block in beiden erledigt, bleibt dann das Ergebnis der Grundlage:
  * Sein Datum kann von einer falschen Geräteuhr kommen, und das alte Ergebnis wäre wieder da.
- * `isHereNewer(block)`: Dieses Ergebnis aus `localState` ist sicher das jüngere (localStorage gegen IndexedDB, storage.js). Dann bleibt
- * es, auch wenn die andere Seite die Grundlage ist, zum Beispiel weil hier inzwischen eine Karte gelöscht wurde.
+ * `isHereNewer(block)`: Dieses Ergebnis aus `localState` ist sicher das jüngere (localStorage gegen IndexedDB, storage.js; seit der Antwort
+ * des Servers entstanden, syncController.js). Dann bleibt es, auch wenn die andere Seite die Grundlage ist, zum Beispiel weil hier inzwischen
+ * eine Karte gelöscht wurde. Es bekommt das spätere Datum: Der nächste Abgleich weiß nicht mehr, dass die Uhr falsch ging.
  */
+const dated = (block, old) => (time(block.completedAt) >= time(old.completedAt) ? block : { ...block, completedAt: new Date(Math.min(8.64e15, time(old.completedAt) + 1)).toISOString() });
 export function mergeStates(localState, serverState, { isFirst = false, isHereNewer = () => false } = {}) {
   if (!serverState) return localState;
   if (!localState) return serverState;
@@ -243,7 +245,7 @@ export function mergeStates(localState, serverState, { isFirst = false, isHereNe
   if (isLocalEmpty || (learned(server) > learned(local) && !isUnknownSubject(local, server))) {
     console.log(isLocalEmpty ? '[Sync] Lokaler Stand ist leer — Server gewinnt' : '[Sync] Server-State hat mehr Fortschritt — Server gewinnt');
     const cards = mergeCardLists(server.flashcards, local.flashcards);
-    return keepProgress(cards === server.flashcards ? server : { ...server, flashcards: cards }, local, { keep: (mine, other) => (isHereNewer(other) ? other : isFirst ? mine : null) });
+    return keepProgress(cards === server.flashcards ? server : { ...server, flashcards: cards }, local, { keep: (mine, other) => (isHereNewer(other) ? dated(other, mine) : isFirst ? mine : null) });
   }
 
   if (learned(local) > learned(server)) console.log('[Sync] Lokaler State hat mehr Fortschritt — Lokal gewinnt');
@@ -253,7 +255,7 @@ export function mergeStates(localState, serverState, { isFirst = false, isHereNe
     ...(cards === local.flashcards ? {} : { flashcards: cards }),
     ...((server.blocksAnalyzedTotal || 0) > (local.blocksAnalyzedTotal || 0) ? { blocksAnalyzedTotal: server.blocksAnalyzedTotal } : {}),
     streak: mergeStreak(local.streak, server.streak),
-  }, server, { keep: (mine) => (isHereNewer(mine) || isFirst ? mine : null) });
+  }, server, { keep: (mine, other) => (isHereNewer(mine) ? dated(mine, other) : isFirst ? mine : null) });
 }
 
 function mergeStreak(localStreak, serverStreak) {

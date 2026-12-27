@@ -31,6 +31,11 @@ export function hasSavedValue(data) {
     || data.sessionsTotal > 0 || data.blocksAnalyzedTotal > 0 || Boolean(data.deletions);
 }
 
+/** Kennung eines Blockergebnisses, mit seinem Zeitpunkt, und alle Ergebnisse eines Stands. */
+export const doneKey = (b) => `${b.id}|${b.title}|${b.completedAt}`;
+export const doneIn = (state) => [state, ...(Array.isArray(state?.projects) ? state.projects : [])].flatMap((s) => (Array.isArray(s?.blocks) ? s.blocks : []))
+  .filter((b) => b?.status === 'completed').map(doneKey);
+
 export function countProgress(state) {
   if (!state) return 0;
   let count = 0;
