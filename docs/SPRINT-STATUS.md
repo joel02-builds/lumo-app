@@ -11,29 +11,46 @@ Auftrag: Prompt 48 vom 2026-12-23 (Phasen 0 bis 6), Prompt 49 vom 2026-12-24 (Ph
 
 | Phase | Branch | Basis | Stand |
 |---|---|---|---|
-| 0 Plan | `test/zufallstester` | `main` | fertig |
-| 1 Zufallstester | `test/zufallstester` | `main` | fertig (#134) |
-| 2 Bewertungen sofort sichern | `fix/bewertungen-sofort-sichern` | PR 1 | fertig (#135) |
-| 3 Löschen gilt | `fix/loeschen-gilt` | PR 2 | fertig (#136) |
-| 4 Nur ein aktiver Tab | `fix/ein-aktiver-tab` | PR 3 | fertig (#137) |
-| 5 Alles hängt am Fach | `fix/alles-am-fach` | PR 4 | fertig (#138) |
-| 6 Gegenprüfung | `fix/gegenpruefung` | PR 5 | fertig (#139) |
-| 7 Zweite Gegenprüfung, dazu Vorlesen und „Serverdaten löschen“ | `fix/gegenpruefung-2` | PR 6 | fertig (#140) |
-| 8 Inhalte der Lernkarten | `fix/lernkarten-inhalte` (erst nur lokal) | `main` nach dem Merge | gebaut, getestet und dokumentiert, **noch nicht gemessen** |
+| 0 Plan | `test/zufallstester` | `main` | gemergt am 27.12.2026 (#134) |
+| 1 Zufallstester | `test/zufallstester` | `main` | gemergt am 27.12.2026 (#134) |
+| 2 Bewertungen sofort sichern | `fix/bewertungen-sofort-sichern` | PR 1 | gemergt am 27.12.2026 (#135) |
+| 3 Löschen gilt | `fix/loeschen-gilt` | PR 2 | gemergt am 27.12.2026 (#136) |
+| 4 Nur ein aktiver Tab | `fix/ein-aktiver-tab` | PR 3 | gemergt am 27.12.2026 (#137) |
+| 5 Alles hängt am Fach | `fix/alles-am-fach` | PR 4 | gemergt am 27.12.2026 (#138) |
+| 6 Gegenprüfung | `fix/gegenpruefung` | PR 5 | gemergt am 27.12.2026 (#139) |
+| 7 Zweite Gegenprüfung, dazu Vorlesen und „Serverdaten löschen“ | `fix/gegenpruefung-2` | PR 6 | gemergt am 27.12.2026 (#140) |
+| 8 Inhalte der Lernkarten | `fix/lernkarten-inhalte` | `main` (`76bab4a`) | **Entwurf, nicht mergen.** Gebaut und gemessen, Kriterium I2 verfehlt (`docs/MESSUNG-2026-12-27.md`) |
 
-**Stand 27.12.2026: Phase 7 ist fertig, kein Fund mit Datenverlust, Aussperren oder doppelten Bewertungen ist mehr offen.** Es fehlen der Merge und Phase 8. Reihenfolge, falls eine neue Sitzung übernimmt:
+**Stand 27.12.2026: #134 bis #140 sind in `main` (`76bab4a`), dieser Auftrag hat nichts deployt. Phase 8 steht als Entwurf.** Der Auftrag ist damit abgearbeitet. Was jetzt der Eigentümer entscheidet:
 
-| Schritt | Was | Fertig, wenn |
-|---|---|---|
-| 1 | Mergen, siehe „Mergen“ unten. Mit `gh pr list --state all` nachsehen, was schon gemergt ist | `git diff <letzter Commit von #140> origin/main` ist leer |
-| 2 | Auf `main`: `npm test`, `npm run build`, CI | alles grün |
-| 3 | Phase 8: `fix/lernkarten-inhalte` auf das neue `main` setzen, dann messen (`scripts/card-content-eval.mjs`, Kriterien und Aufrufe in `docs/MESSUNG-2026-12-27.md` auf dem Branch) | Entwurf-PR steht, Protokoll ist ausgefüllt |
+| Punkt | Worum es geht |
+|---|---|
+| Deploy | `main` als Ganzes, nicht einzelne Commits dazwischen (siehe „Mergen“). Alle sieben Merge-Commits tragen `[skip render]`. Ist Auto-Deploy doch an, bringt der nächste Push auf `main` ohne diesen Zusatz alles auf einmal live |
+| Phase 8 | Die Karten fügen noch zu viel hinzu, was nicht im Material steht: 29 Stellen auf 31 Karten, erlaubt waren 3. Vor allem Geschichte: „Warum“-Fragen zu einem Text, der nur Daten aufzählt. Neue Messung nur mit neuer Freigabe |
+
+| Geprüft auf `main` (`76bab4a`) | |
+|---|---|
+| Inhalt | gleich dem letzten Commit von #140 (`70237a5`), Unterschied 0 Zeichen |
+| `npm test`, `npm run build` | 1754 von 1754, Build läuft durch |
+| CI | grün auf allen sieben Merge-Commits |
 
 Benutzte Startwerte (nicht mehr neu): 1 bis 33000, 100001 bis 115000, 200001 bis 225000, 400001 bis 418000, 500001 bis 660000, 700001 bis 936000, 1000001 bis 1012000, 1100001 bis 1108000, 1200001 bis 1205000, 1300001 bis 1473000, 1510001 bis 1640000, 2000001 bis 2002000, 2130001 bis 2131200, 2200001 bis 2202000, 2300001 bis 2305000, 2510001 bis 2780000, 3000001 bis 3000700, 3200001 bis 3202000, 3300001 bis 3422000, 4000001 bis 4230000, 5000001 bis 5125000.
 
-**Mergen:** Offene PRs in dieser Reihenfolge: #134, #135, #136, #137, #138, #139, #140. Jeder baut auf dem vorigen auf, deshalb vor jedem Merge die Basis auf `main` umstellen (`gh pr edit <Nr> --base main`), „bereit“ setzen und prüfen, dass die CI auf dem letzten Commit grün ist (umstellen startet keinen neuen Lauf). `[skip render]` an den Anfang der ersten Zeile jedes Merge-Commits: Die README (Zeile 33) sagt, dass Render `main` von selbst ausliefert. Ob das noch eingeschaltet ist, lässt sich von hier aus nicht sehen; so wird sicher nichts ausgeliefert.
+**Mergen (erledigt):** Reihenfolge war #134, #135, #136, #137, #138, #139, #140. Jeder baut auf dem vorigen auf, deshalb vor jedem Merge die Basis auf `main` umstellen (`gh pr edit <Nr> --base main`), „bereit“ setzen und prüfen, dass die CI auf dem letzten Commit grün ist (umstellen startet keinen neuen Lauf). `[skip render]` an den Anfang der ersten Zeile jedes Merge-Commits: Die README (Zeile 33) sagt, dass Render `main` von selbst ausliefert. Ob das noch eingeschaltet ist, lässt sich von hier aus nicht sehen; so wird sicher nichts ausgeliefert.
 
 **In einem Zug mergen und erst danach deployen.** PR 3 und PR 4 bringen Fehler mit, die erst PR 6 und PR 7 beheben (F2, F4, F5, F14, F20), und machen einen alten schlimmer: F1 ist mit PR 4 leichter auszulösen und mit PR 3 kann es danach auch vom Server verschwinden (Fächer ohne erledigten Block, wenn der Server beim nächsten Öffnen nicht erreichbar ist und dann ein neues Fach entsteht).
+
+## Phase 8: Ergebnis
+
+| Punkt | Stand |
+|---|---|
+| Nur Stoff aus dem Material | Regel in allen Prompts, die Lernstoff erzeugen oder bewerten (`CONTENT_RULES`, `server/prompts.js`). Dazu `server/materialGuard.js`: Ein Satz über ADHS ohne Gegenstück im Material entfällt, wenn danach noch einer übrig bleibt; im Log stehen nur Zahlen |
+| Musterantwort | neues Feld `model_answer`. „Hier die Antwort“ zeigt es, alte Karten zeigen wie bisher den Kartentext. Die Bewertung bekommt es und nennt den fehlenden Punkt |
+| „Du hast drangeblieben“ | stand seit `a65e5a4` als Beispiel im Prompt, behoben mit `1e713c0` (#129), das noch nicht deployt ist |
+| „Mindestens 100 Wörter nötig“ | verschwindet jetzt, sobald genug Text da ist |
+| Tests | `tests/card-content.test.js`, zusammen 1775 von 1775 |
+| Messung | 20 Aufrufe, 0,4743 $: I1, I3, I4, I5 und I6 erfüllt, **I2 verfehlt**. Eine Antwort war kein lesbares JSON und zählt als misslungener Lauf |
+| Abweichungen vom Auftrag | Im Schema der KI ist `model_answer` Pflicht, damit es nicht fehlt; an gespeicherten Karten ist es optional. Die Prüfung lässt einen ADHS-Satz auch dann stehen, wenn sonst die Frage im Text fehlen würde. Nach der unlesbaren Antwort lief die Messung mit den Aufrufen weiter, die noch nie gestartet waren |
 
 ## Phase 7: Ergebnis
 
