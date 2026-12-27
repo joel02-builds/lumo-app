@@ -427,6 +427,13 @@ describe('LP-09 IndexedDB antwortet nie', () => {
     idb.broken = 'haengt'; ls.full = true; page.dispatch({ type: 'REMOVE_FLASHCARD', payload: 'a' });
     assert.equal(await hurry(page.saveIdb()), false);
   });
+  timed('gelernt, während sie beim Start hängt und localStorage voll ist: Sobald die App nicht mehr wartet, sichert sie sofort', async () => {
+    seed(saved()); idb.broken = 'haengt-schon-beim-oeffnen'; let saving;
+    await hurry(open((page) => { idb.broken = null; ls.full = true; // nur die erste Frage bleibt ohne Antwort
+      page.dispatch({ type: 'REMOVE_FLASHCARD', payload: 'a' }); saving = page.saveIdb(); }));
+    assert.equal(await hurry(saving, 250), true, 'der Stand steht bis dahin nirgends'); // vier Zugriffe, der Zeitraffer springt je 50 ms
+    ls.full = false; assert.deepEqual(ids(await hurry(open())), ['1-1', '1-2']);
+  });
 });
 
 describe('LP-06b beide Stände zusammenführen: die offene Kartenrunde', () => {

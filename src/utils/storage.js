@@ -423,7 +423,7 @@ export async function saveProjectAsync(data) {
   if (loading) {
     // Dieser Stand entstand, bevor IndexedDB gelesen war, und darf dort nichts Neueres ersetzen.
     await loading;
-    await pause(LOAD_SETTLE_MS);
+    if (!idbUnreadable) await pause(LOAD_SETTLE_MS); // sonst gibt es nichts zu übernehmen, und das Neueste steht vielleicht noch nirgends
     if (!mayWrite() || (latest && latest !== data)) return true; // der neuere sichert sich selbst
   }
   if (idbUnreadable && missesHere()) {
