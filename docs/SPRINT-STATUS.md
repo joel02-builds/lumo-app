@@ -1,11 +1,11 @@
 # Stand des Datensicherheits-Sprints
 
-Auftrag: Prompt 48 vom 2026-12-23 (Phasen 0 bis 6), Prompt 49 vom 2026-12-24 (Phasen 7 und 8), Prompt 50 vom 2026-12-27 (Phase 9), Prompt 51 vom 2026-12-27 (Phasen 10 und 11). Plan: `docs/PLAN-DATENSICHERHEIT.md`. Eine neue Sitzung macht beim Punkt „Nächster Schritt“ weiter.
+Auftrag: Prompt 48 vom 2026-12-23 (Phasen 0 bis 6), Prompt 49 vom 2026-12-24 (Phasen 7 und 8), Prompt 50 vom 2026-12-27 (Phase 9), Prompt 51 vom 2026-12-27 (Phasen 10 und 11), danach Phase 12 (Merge der Karten-PRs). **Aktueller Stand und nächster Schritt: Abschnitt „Phase 12“.** Plan: `docs/PLAN-DATENSICHERHEIT.md`. Eine neue Sitzung macht beim Punkt „Nächster Schritt“ weiter.
 
 | Freigabe des Eigentümers (Prompt 49) | |
 |---|---|
 | Mergen | #134 bis #139 der Reihe nach, zuletzt der Korrektur-PR (Phase 7). Nur mit Merge-Commit und grüner CI auf dem letzten Commit, Branches nicht löschen, kein `--admin`, kein Force-Push. Bedingung: kein offener Fund mit Datenverlust, Aussperren oder doppelten Bewertungen; F6 ist bekannt und bleibt |
-| Nicht mergen | der Entwurf zu Phase 8 (Inhalte der Lernkarten) |
+| Nicht mergen | der Entwurf zu Phase 8 (Inhalte der Lernkarten); später freigegeben, siehe Phase 12 |
 | Echte KI | nur für die Messung in Phase 8, höchstens 0,55 $ |
 | Nie | Deploy, Änderungen an Render, Aufrufe gegen die Live-Seite |
 
@@ -24,7 +24,7 @@ Auftrag: Prompt 48 vom 2026-12-23 (Phasen 0 bis 6), Prompt 49 vom 2026-12-24 (Ph
 | 10 Fragen nach dem Text (Schritt A) | `fix/lernkarten-fragearten` | PR 9 (#142) | **#143 nach `main`** (Phase 12). Gebaut und gemessen: M4 und M5 erfüllt, M1, M2, M3 und M6 verfehlt (`docs/MESSUNG-2026-12-27-2.md`). Der Eigentümer liest die Karten selbst |
 | 11 Kleine Funde aus dem Live-Test | `fix/live-funde` | `main` (`76bab4a`) | **gemergt (#144, `72cbb0f`)**, nicht deployt |
 
-**Stand 27.12.2026: #134 bis #140 sind in `main` (`76bab4a`), dieser Auftrag hat nichts deployt. Phase 8 steht als Entwurf.** Der Auftrag ist damit abgearbeitet. Was jetzt der Eigentümer entscheidet:
+**Stand 27.12.2026: #134 bis #140 sind in `main` (`76bab4a`), dieser Auftrag hat nichts deployt. Phase 8 stand damals als Entwurf, seither siehe Phase 12.** Der Auftrag ist damit abgearbeitet. Was jetzt der Eigentümer entscheidet:
 
 | Punkt | Worum es geht |
 |---|---|
