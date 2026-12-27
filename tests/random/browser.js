@@ -111,7 +111,7 @@ export function createWorld({ app, server, startAt, speech = SPEECH }) {
    */
   const lose = (page) => {
     const works = world.net.local === 'ok' || ['ok', 'traege'].includes(world.net.idb);
-    const isBusy = Boolean(page?.unsaved) && [...(page.asked ?? [])].some((asked) => asked.at >= page.unsaved.at || !page.idbRead);
+    const isBusy = Boolean(page?.unsaved) && [...(page.asked ?? [])].some((asked) => (asked.until ?? Infinity) > world.now && (asked.at >= page.unsaved.at || !page.idbRead));
     if (page?.unsaved && (!works || isBusy || world.now - page.unsaved.failedAt < 12000)) world.locked = true;
   };
   const failed = (page) => { if (page.unsaved) page.unsaved.failedAt = world.now; };
@@ -158,8 +158,9 @@ export function createWorld({ app, server, startAt, speech = SPEECH }) {
   const idbFor = (page) => {
     // Ein schon abgeschicktes Schreiben kann das Schließen der Seite überleben oder nicht.
     const request = (work, { write = false } = {}) => {
-      const req = {}; if (world.net.idb === 'haengt') { failed(page); return req; } const survives = write && world.rand() < 0.5;
-      const asked = { at: world.now }; (page.asked ??= new Set()).add(asked);
+      const req = {}; const asked = { at: world.now }; (page.asked ??= new Set()).add(asked);
+      // Auf eine Anfrage, die nie beantwortet wird, wartet die App 4 s. Dass IndexedDB inzwischen wieder geht, kann sie so lange nicht wissen.
+      if (world.net.idb === 'haengt') { failed(page); asked.until = world.now + 4000; return req; } const survives = write && world.rand() < 0.5;
       later(null, () => {
         page.asked.delete(asked);
         if (page.dead && !survives) return;

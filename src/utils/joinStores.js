@@ -64,10 +64,12 @@ export function joinStores(local, stored, { book, counted, isNewer = false, adde
 
   const { ratingLog, pendingRounds, ...merged } = !isNewer ? mergeStates(mine, theirs) : added ? mergeStates(theirs, added) : theirs;
   const there = new Map(theirs.flashcards.map((c) => [c?.id, c]));
+  // Zeitpunkte nur, wie sie dort stehen. Wurde die Uhr zurückgestellt, bekommen offene Runden beider Hälften gerade dieselbe Uhrzeit.
+  const asStored = new Map((Array.isArray(stored.flashcards) ? stored.flashcards : []).map((c) => [c?.id, c]));
   const flashcards = merged.flashcards.map((card) => {
     const start = there.get(card?.id);
     const own = start ? missing.filter((r) => r.card === card.id) : [];
-    const seen = [start?.lastReview, start?.lastReviewed].map((iso) => Date.parse(iso));
+    const seen = [asStored.get(card?.id)?.lastReview, asStored.get(card?.id)?.lastReviewed].map((iso) => Date.parse(iso));
     const rest = own.slice(own.map((r) => seen.includes(r.at)).lastIndexOf(true) + 1);
     const both = rest.reduce((c, r) => ({ ...c, ...review(c, r.q, new Date(Math.min(now, r.at))) }), start);
     return cardReps(both) > cardReps(card) ? both : card;

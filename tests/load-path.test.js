@@ -586,6 +586,14 @@ describe('LP-10 beide Speicher fielen nacheinander aus: Jede Bewertung zählt ge
       await settled(5);
     }
   });
+  it('in jeder Hälfte blieb eine Runde offen, danach wurde die Uhr zurückgestellt: Beide zählen, obwohl die Tipps jetzt in der Zukunft liegen', async () => {
+    for (const shift of [-1 / 24, -3, -400]) for (const how of ['open', 'get']) {
+      ls.clear(); idb.clear(); idb.broken = null; seed(learning()); await firstHalf((page) => tap(page, `frühere-Seite-${inSession(page)}`, 1), how);
+      const second = await start(); assert.equal(repsOf(second), 3, 'diese Seite kennt die erste Runde nicht'); tap(second, `frühere-Seite-${inSession(second)}`, 3);
+      mock.timers.enable({ apis: ['Date'], now: Date.now() + shift * 86_400_000 });
+      try { await settled(5); } finally { mock.timers.reset(); }
+    }
+  });
   it('gelöschte Karte, gelöschtes Fach: Eine Bewertung aus der anderen Hälfte bringt nichts zurück', async () => {
     seed(saved()); await firstHalf((page) => page.dispatch({ type: 'REMOVE_FLASHCARD', payload: 'a' })); rate(await start()); idb.broken = null;
     for (let i = 0; i < 2; i += 1) { const page = await start(); assert.deepEqual(ids(page), ['1-1', '1-2']); await page.saveIdb(); }
