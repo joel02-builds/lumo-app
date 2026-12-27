@@ -21,8 +21,8 @@ export const REPLACE_KEY = 'lumo_sync_replace';
 export const SYNC_DEBOUNCE_MS = 2000;
 export const SYNC_RETRY_MS = 15_000;
 
-/** Zähler, den der Server führt – für den Vergleich „hat sich etwas geändert?“ unwichtig. */
-const comparable = (s) => JSON.stringify(s ? { ...s, blocksAnalyzedTotal: 0, streak: undefined } : s);
+/** Zähler, den der Server führt, und offene Bewertungen, die auf dem Gerät bleiben – für „hat sich etwas geändert?“ unwichtig. */
+const comparable = (s) => JSON.stringify(s ? { ...s, blocksAnalyzedTotal: 0, streak: undefined, pendingRounds: undefined } : s);
 
 export function createSyncController({
   load,          // () => Promise<{ state } | null>   (null = nicht erreichbar)
@@ -46,6 +46,7 @@ export function createSyncController({
   let failedAt = -Infinity;
   let armed = false;        // erst nach connect(): vorher ist der lokale Stand noch nicht fertig geladen
   let staleRetried = false;
+  let confirmed = null;     // zuletzt vom Server angenommener Stand
 
   const flag = () => { try { return storage.getItem(REPLACE_KEY) === '1'; } catch { return false; } };
   const setFlag = (on) => { try { if (on) storage.setItem(REPLACE_KEY, '1'); else storage.removeItem(REPLACE_KEY); } catch { /* Speicher gesperrt */ } };
@@ -61,9 +62,13 @@ export function createSyncController({
     if (status !== 'ready' || !latest || !allowed()) return;
     const replace = flag();
     const snapshot = latest;
+    const content = comparable(snapshot);
+    if (!replace && content === confirmed) return; // nur eine Bewertung mitten in der Runde: nichts Neues für den Server
+    confirmed = null; // geht die Antwort verloren, ist offen, was auf dem Server liegt
     const result = await send(snapshot, { replace });
     if (result === 'ok') {
       staleRetried = false;
+      confirmed = content;
       if (replace && latest === snapshot) setFlag(false);
       return;
     }

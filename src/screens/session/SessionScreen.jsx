@@ -16,6 +16,7 @@ import { getBlockColor } from '../../utils/subjectColors.js';
 import { toSessionMood } from '../../utils/sessionMood.js';
 import { openCardsOfBlock } from '../../utils/cardLimits.js';
 import { getReusableCards } from '../../utils/savedCards.js';
+import { newRoundId } from '../../utils/ratingJournal.js';
 
 const PHASES = {
   FOCUS_RITUAL: 'focus-ritual',
@@ -69,7 +70,7 @@ function getBreakIntervalSeconds(block) {
 
 // Owns the full flow for exactly one block. Mount with key={block.id} from
 // the parent so a new block always starts with a clean phase state.
-export default function SessionScreen({ block, blocks, flashcards, activeProjectId, goalType, sprintMode, learningStyle, onRecordCompletion, onSaveCards, onTrackSubject, onAddFlashcards, onSaveCardResults, onCardsDone, onPause, onHeaderVisibilityChange }) {
+export default function SessionScreen({ block, blocks, flashcards, activeProjectId, goalType, sprintMode, learningStyle, onRecordCompletion, onSaveCards, onTrackSubject, onAddFlashcards, onRateCard, onSaveCardResults, onLeaveCards, onCardsDone, onPause, onHeaderVisibilityChange }) {
   // Pause nach den Karten: Der Merker am Block (CARDS_DONE) führt direkt zu CHECK. Beim Einhängen gemerkt,
   // weil er während der Sitzung gesetzt und beim Abschluss entfernt wird.
   const [resumed] = useState(() => Boolean(block?.cardsDone));
@@ -144,18 +145,24 @@ export default function SessionScreen({ block, blocks, flashcards, activeProject
   // würden dadurch jede Sekunde abgebrochen und neu gestartet, bevor sie je
   // ablaufen können. Stabile Referenzen sind hier kein Stil, sondern nötig.
   const handleExplainDone = useCallback(() => setPhase(PHASES.CHECK), []);
+  const [roundId] = useState(newRoundId); // Runde der Kartenphase im gespeicherten Stand (ratingJournal.js)
   const cardsRatedRef = useRef(resumed); // schon bewertet („Karten nochmal ansehen“): nicht noch einmal speichern
   const handleCardsDone = useCallback((answerResults, retryResults = {}) => {
     // Session→FSRS Bridge: Lernergebnisse an App weitergeben, damit FSRS-Karten
     // aktualisiert werden (isGood=true → Rating.Good, false → Rating.Again).
     // retryResults ({ [concept]: 'right'|'wrong'|'skipped' }) wird nicht persistiert.
     if (!cardsRatedRef.current && answerResults && Object.keys(answerResults).length > 0) {
-      onSaveCardResults?.(answerResults, retryResults);
+      onSaveCardResults?.(answerResults, retryResults, roundId);
     }
     cardsRatedRef.current = true;
     onCardsDone?.();
     setPhase(PHASES.CHECK);
-  }, [onSaveCardResults, onCardsDone]);
+  }, [onSaveCardResults, onCardsDone, roundId]);
+  // Kartenphase verlassen, ohne fertig zu sein („frei nachfragen“, Pause): Was schon bewertet ist, zählt trotzdem.
+  // Nach dem normalen Ende ist die Runde schon angewendet, dann ändert das nichts.
+  const leaveCardsRef = useRef(null);
+  leaveCardsRef.current = () => onLeaveCards?.(roundId);
+  useEffect(() => (phase === PHASES.CARDS ? () => leaveCardsRef.current() : undefined), [phase]);
   const handleCheckDone = useCallback((r) => {
     setResult(r);
     setPhase(PHASES.COMPLETE);
@@ -291,6 +298,7 @@ export default function SessionScreen({ block, blocks, flashcards, activeProject
           elapsedSeconds={elapsedSeconds}
           timeRow={timeRow}
           onDone={handleCardsDone}
+          onRate={resumed ? undefined : (concept, quality) => onRateCard?.(roundId, concept, quality)}
           onExit={onPause}
           onAskFreely={() => setPhase(PHASES.DEPTH_CHOICE)}
           onCardsReady={(cards, { reused = false } = {}) => {

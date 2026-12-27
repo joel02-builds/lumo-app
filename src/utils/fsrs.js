@@ -76,11 +76,11 @@ export function needsMigration(card) {
  * - Lernend (3-4): FSRS Review State, Stabilität aus SM-2 Interval
  * - Gemeistert (>=5): FSRS Review State, hohe Stabilität
  */
-export function migrateSM2ToFSRS(card) {
+export function migrateSM2ToFSRS(card, now = new Date()) {
   const rep = card.repetitions || 0;
   const interval = card.interval || 1;
 
-  let fsrsCard = createEmptyCard();
+  let fsrsCard = createEmptyCard(now);
 
   if (rep === 0) {
     // Neue Karte — unverändert lassen
@@ -99,8 +99,8 @@ export function migrateSM2ToFSRS(card) {
     state: rep >= 5 ? State.Review : rep >= 2 ? State.Review : State.Learning,
     difficulty,
     stability: estimatedStability,
-    due: card.nextReview ? new Date(card.nextReview) : new Date(),
-    last_review: card.lastReview ? new Date(card.lastReview) : new Date(Date.now() - interval * 86400000),
+    due: card.nextReview ? new Date(card.nextReview) : now,
+    last_review: card.lastReview ? new Date(card.lastReview) : new Date(now.getTime() - interval * 86400000),
     reps: rep,
     lapses: 0,
     elapsed_days: interval,
@@ -126,13 +126,17 @@ export function migrateSM2ToFSRS(card) {
  * @returns {object} Aktualisierte Karteikarte-Properties zum Mergen
  */
 export function calculateNextReview(card, quality) {
+  return reviewAt(card, quality, new Date());
+}
+
+/** Dieselbe Rechnung für einen festen Zeitpunkt (nachgeholte Bewertung, ratingJournal.js). */
+export function reviewAt(card, quality, now) {
   // Migration wenn nötig
-  let workCard = needsMigration(card) ? migrateSM2ToFSRS(card) : card;
+  let workCard = needsMigration(card) ? migrateSM2ToFSRS(card, now) : card;
 
   // FSRS Card initialisieren oder aus bestehenden Daten laden
-  const fsrsCard = workCard.fsrs || createEmptyCard();
+  const fsrsCard = workCard.fsrs || createEmptyCard(now);
   const rating = qualityToRating(quality);
-  const now = new Date();
 
   try {
     // FSRS-Scheduling-Algorithmus ausführen
@@ -177,7 +181,7 @@ export function calculateNextReview(card, quality) {
     //   - bricht den Dauerfehler-Loop (nächster Aufruf startet mit createEmptyCard)
     //   - isDueForReview fällt korrekt auf card.nextReview zurück
     const days = quality === 0 ? 1 : quality === 1 ? 2 : quality === 2 ? 4 : 7;
-    const nextReview = new Date();
+    const nextReview = new Date(now);
     nextReview.setDate(nextReview.getDate() + days);
     return {
       nextReview: nextReview.toISOString(),

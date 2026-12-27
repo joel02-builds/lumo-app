@@ -116,7 +116,13 @@ describe('CS-04 Verdrahtung in App.jsx', () => {
   });
   it('Speichern und Bewerten arbeiten weiter mit allen Karten', () => {
     assert.match(app, /flashcards: state\.flashcards,/);
-    assert.match(app, /findRateTarget\(state\.flashcards, concept/); // bewertet über alle Karten, Zuordnung in rateTarget.js
+    // Bewertet wird im Reducer über alle Karten (ratingJournal.js, Zuordnung in rateTarget.js), keine geht verloren.
+    const all = [card('fremd', 1, 'Zelle', 'p-b'), card('alt', 1, 'Zelle', undefined, { concept: 'A' }), card('neu', 1, 'Zelle', 'p-a', { concept: 'B' })];
+    let s = { ...initialState, activeProjectId: 'p-a', currentBlockId: 1, blocks: [{ id: 1, title: 'Zelle' }], flashcards: clone(all) };
+    for (const concept of ['A', 'B']) s = appReducer(s, { type: 'RATE_CARD', round: 'r', concept, quality: 2, at: Date.now() });
+    s = appReducer(s, { type: 'APPLY_ROUND', round: 'r', now: Date.now() });
+    assert.deepEqual(s.flashcards.map((c) => [c.id, c.fsrs?.reps ?? 0]), [['fremd', 0], ['alt', 1], ['neu', 1]]);
+    assert.deepEqual(s.flashcards[0], all[0]);
   });
 });
 

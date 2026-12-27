@@ -89,8 +89,8 @@ describe('Quelltext', () => {
 
   it('SR-04 FSRS-Eingabe ist nur die Karten-Qualität', () => {
     assert.match(read('../src/utils/fsrs.js'), /export function calculateNextReview\(card, quality\)/);
-    const app = read('../src/App.jsx');
-    assert.ok(app.includes('calculateNextReview(card, quality)'));
-    assert.ok(!app.includes('selfRating'));
+    // Gerechnet wird seit Dezember 2026 im Reducer (ratingJournal.js), nicht mehr in App.jsx.
+    assert.ok(read('../src/utils/ratingJournal.js').includes('reviewAt(card, quality, when)'));
+    assert.ok(!read('../src/App.jsx').includes('selfRating'));
   });
 });

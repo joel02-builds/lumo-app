@@ -136,12 +136,21 @@ describe('Regression und Zufall', () => {
 });
 
 describe('Verdrahtung', () => {
-  it('App.jsx nutzt findRateTarget mit Fach und Block; Qualität, FSRS und Reducer unverändert', () => {
-    const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
-    assert.match(app, /findRateTarget\(state\.flashcards, concept, \{\n\s*blockId: currentBlock\?\.id, blockTitle: currentBlock\?\.title, projectId: state\.activeProjectId,/);
-    assert.doesNotMatch(app, /state\.flashcards\.find\(\n\s*\(c\) => \(c\.concept/);
-    assert.match(app, /calculateNextReview\(card, quality\)/);
-    assert.match(app, /dispatch\(\{ type: 'UPDATE_FLASHCARDS_BATCH', payload: updates \}\)/);
-    assert.match(app, /\}, \[state\.flashcards, state\.activeProjectId, currentBlock\?\.id, currentBlock\?\.title\]\);/);
+  // Bis Dezember 2026 stand die Rechnung in App.jsx und war nur als Quelltext prüfbar. Jetzt prüft dieser Test das Verhalten.
+  it('der Reducer nutzt findRateTarget mit Fach und Block; Qualität und FSRS unverändert', () => {
+    mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-22T10:00:00.000Z') });
+    try {
+      const cards = [card('fremdes-fach', { projectId: 'p-b' }), card('anderer-block', { blockId: 2, blockTitle: 'Zellkern' }), card('anwenden', { aspect: 'anwenden' }),
+        card('alt-anderer-titel', { projectId: undefined, blockTitle: 'Anderer' }), card('m', { status: 'mastered' }), card('ziel'), card('kern', { concept: 'Zellkern', status: 'new', fsrs: undefined })];
+      for (const q of [0, 1, 2, 3, 2.6]) {
+        let s = { ...initialState, activeProjectId: 'p-a', currentBlockId: 1, blocks: [{ id: 1, title: 'Zellmembran' }], flashcards: cards };
+        for (const concept of ['Lipiddoppelschicht', 'zellkern']) s = appReducer(s, { type: 'RATE_CARD', round: 'r', concept, quality: q, at: Date.now() });
+        s = appReducer(s, { type: 'APPLY_ROUND', round: 'r', now: Date.now() });
+        assert.equal(JSON.stringify(s.flashcards), rate(cards, { Lipiddoppelschicht: q, zellkern: q }, newPick), `Qualität ${q}`);
+        assert.deepEqual(s.flashcards.filter((c, i) => c !== cards[i]).map((c) => c.id), ['ziel', 'kern']);
+      }
+    } finally { mock.timers.reset(); }
+    const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+    assert.doesNotMatch(app, /findRateTarget|calculateNextReview|\.flashcards\.find\(/, 'keine zweite Zuordnung in App.jsx');
   });
 });
