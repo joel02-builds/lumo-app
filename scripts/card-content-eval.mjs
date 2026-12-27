@@ -11,8 +11,10 @@
  * Die Kriterien I1 bis I6 stehen im Protokoll unter docs/, festgelegt vor dem ersten Aufruf. Hier werden nur I1 (rohe Antwort, vor der
  * Prüfung auf dem Server) und I5 gerechnet; I2 bis I4 und I6 beurteilt jemand anderes.
  * Kostendeckel: Vor jedem Aufruf muss auch der teuerste Ausgang unter --limit bleiben. Jeder API-Fehler bricht sofort ab.
+ * Eine unlesbare Antwort gilt als misslungener Lauf (`failed`, mit Rohtext) und wird nicht wiederholt.
+ *   --resume <Ergebnisdatei>   nur die Aufrufe, die noch nie gestartet wurden; die Kosten von vorher zählen zum Deckel
  */
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as now from '../server/prompts.js';
@@ -61,27 +63,28 @@ export function judge(results) {
     mittel: { altMs: memory('alt', 'ms'), neuMs: memory('neu', 'ms'), altTokens: memory('alt', 'output'), neuTokens: memory('neu', 'output') } };
 }
 
-export async function run(client, old, { limit = 0.55, onResult } = {}) {
-  const results = []; let cost = 0;
-  for (const step of PLAN) {
+export async function run(client, old, { limit = 0.55, onResult, before = {} } = {}) {
+  const results = [...(before.results ?? [])]; const failed = [...(before.failed ?? [])]; let cost = before.cost ?? 0;
+  for (const step of PLAN.slice(results.length + failed.length)) {
     const r = requestFor(step, old); const name = step.kind === 'karten' ? `${step.block} ${step.variant}` : `Bewertung ${step.i + 1}`;
-    if (cost + usd(inputTokens(r), r.maxTokens) > limit) return { results, cost, aborted: `Kostengrenze vor ${name}` };
+    if (cost + usd(inputTokens(r), r.maxTokens) > limit) return { results, failed, cost, aborted: `Kostengrenze vor ${name}` };
     const startedAt = Date.now(); let msg;
     try {
       msg = await client.messages.stream({ model: MODEL, max_tokens: r.maxTokens, system: r.system, messages: [{ role: 'user', content: r.content }], output_config: { format: { type: 'json_schema', schema: r.schema } } }).finalMessage();
     } catch (err) {
       const { classifyAiError } = await import('../server/aiErrors.js');
-      return { results, cost, aborted: `Fehlerklasse ${classifyAiError(err)}${err?.status ? ` (HTTP ${err.status})` : ''} bei ${name}` };
+      return { results, failed, cost, aborted: `Fehlerklasse ${classifyAiError(err)}${err?.status ? ` (HTTP ${err.status})` : ''} bei ${name}` };
     }
     const ms = Date.now() - startedAt; const { input_tokens: input = 0, output_tokens: output = 0 } = msg.usage || {}; const callCost = usd(input, output); cost += callCost;
-    let raw = null; try { raw = JSON.parse(msg.content.filter((b) => b.type === 'text').map((b) => b.text).join('')); } catch { /* unten als Abbruch */ }
-    if (msg.stop_reason !== 'end_turn' || !raw) return { results, cost, aborted: `Antwort unvollständig (${msg.stop_reason}) bei ${name}` };
+    const text = msg.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
+    let raw = null; try { raw = JSON.parse(text); } catch { /* unten als misslungener Lauf */ }
+    if (msg.stop_reason !== 'end_turn' || !raw) { failed.push({ ...step, ms, input, output, cost: callCost, stop: msg.stop_reason, text }); onResult?.({ results, failed, cost, aborted: null }); continue; }
     const block = step.kind === 'karten' ? BLOCKS[step.block] : null;
     const checked = block ? keepToMaterial(raw, [block.title, block.content]) : { data: raw, log: null };
     results.push({ ...step, ms, input, output, cost: callCost, topic: topicHits(raw), guard: checked.log, raw, data: block ? enforceCardRules(checked.data, SETTING.mood).data : raw });
-    onResult?.({ results, cost, aborted: null });
+    onResult?.({ results, failed, cost, aborted: null });
   }
-  return { results, cost, aborted: null };
+  return { results, failed, cost, aborted: null };
 }
 
 async function main() {
@@ -91,22 +94,25 @@ async function main() {
   const old = await import(pathToFileURL(resolve(opt('--old-prompts'))).href);
   if (old.CARD_SYSTEM === now.CARD_SYSTEM) { console.log('Alter und neuer Prompt sind gleich: Abbruch.'); process.exitCode = 2; return; }
   const limit = Number(opt('--limit') ?? 0.55);
+  const before = opt('--resume') ? JSON.parse(readFileSync(opt('--resume'), 'utf8')) : {}; const done = (before.results?.length ?? 0) + (before.failed?.length ?? 0);
   await import('dotenv/config');
   const apiKey = process.env.ANTHROPIC_API_KEY || '';
-  const expected = PLAN.reduce((n, step) => n + usd(inputTokens(requestFor(step, old)), EST_OUTPUT[step.kind]), 0);
+  const expected = PLAN.slice(done).reduce((n, step) => n + usd(inputTokens(requestFor(step, old)), EST_OUTPUT[step.kind]), 0);
   const count = (test) => PLAN.filter(test).length;
   console.log(`Aufrufe: ${PLAN.length} (${MODEL}): Karten Gedächtnis alt ${count((s) => s.variant === 'alt')}, neu ${count((s) => s.variant === 'neu' && s.block === 'gedaechtnis')}, Geschichte neu ${count((s) => s.block === 'geschichte')}, Biologie neu ${count((s) => s.block === 'biologie')}, Bewertungen ${count((s) => s.kind === 'bewertung')}`);
-  console.log(`Kosten: erwartet höchstens etwa ${expected.toFixed(2)} $, Obergrenze ${limit.toFixed(2)} $`);
+  if (done) console.log(`Davon schon gelaufen: ${done} (${before.cost.toFixed(4)} $), es fehlen ${PLAN.length - done}`);
+  console.log(`Kosten: erwartet höchstens etwa ${(expected + (before.cost ?? 0)).toFixed(2)} $, Obergrenze ${limit.toFixed(2)} $`);
   console.log(`Schlüssel: ${apiKey ? '…' + apiKey.slice(-4) : 'keiner in .env'}`);
   if (!args.includes('--yes')) { console.log('Trockenlauf – nichts aufgerufen.'); return; }
   if (!apiKey || !opt('--key-tail') || !apiKey.endsWith(opt('--key-tail'))) { console.log('Der Schlüssel passt nicht zu --key-tail: Abbruch.'); process.exitCode = 2; return; }
   const { default: Anthropic } = await import('@anthropic-ai/sdk');
   const save = (o) => { if (opt('--out')) writeFileSync(opt('--out'), JSON.stringify({ stand: new Date().toISOString(), modell: MODEL, ...o, gerechnet: judge(o.results) }, null, 1)); };
-  const out = await run(new Anthropic({ apiKey, maxRetries: 0, baseURL: 'https://api.anthropic.com', timeout: 90_000 }), old, { limit, onResult: save });
+  const out = await run(new Anthropic({ apiKey, maxRetries: 0, baseURL: 'https://api.anthropic.com', timeout: 90_000 }), old, { limit, onResult: save, before });
   save(out);
   for (const r of out.results) console.log(`${r.kind === 'karten' ? `${r.block} ${r.variant}: ${r.data.cards.length} Karten` : `Bewertung ${r.i + 1}: ${r.data.verdict}`}, ${Math.round(r.ms / 100) / 10} s, ${r.input}/${r.output} Tokens, ${r.cost.toFixed(4)} $${r.topic.length ? `, ADHS erwähnt: ${r.topic.length}` : ''}`);
   console.log(`Gerechnet: ${JSON.stringify(judge(out.results))}`);
-  console.log(`Aufrufe ${out.results.length}, Kosten ${out.cost.toFixed(4)} $${out.aborted ? ` (abgebrochen: ${out.aborted})` : ''}`);
+  for (const r of out.failed) console.log(`Misslungen: ${r.block ?? 'Bewertung'} ${r.variant ?? r.i + 1}, ${r.stop}, ${r.output} Tokens, ${r.text?.length ?? 'unbekannt viele'} Zeichen`);
+  console.log(`Aufrufe ${out.results.length + out.failed.length}, davon misslungen ${out.failed.length}, Kosten ${out.cost.toFixed(4)} $${out.aborted ? ` (abgebrochen: ${out.aborted})` : ''}`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

@@ -135,6 +135,11 @@ describe('Routen (Attrappe)', () => {
     const limited = await run(client(() => ok), prompts, { limit: 0.1 }); assert.match(limited.aborted, /Kostengrenze/); assert.ok(limited.cost < 0.1); assert.equal(judge(limited.results).I1, false, 'gezählt wird vor der Prüfung auf dem Server');
     assert.deepEqual(limited.results[1].guard, { off_material_removed: 1, off_material_kept: 0 });
     const broken = await run(client(() => { throw Object.assign(new Error('x'), { status: 400 }); }), prompts); assert.equal(broken.results.length, 0); assert.match(broken.aborted, /HTTP 400/);
+    // Eine unlesbare Antwort: misslungener Lauf mit Rohtext, keine Wiederholung. Fortsetzen startet nur, was noch nie lief.
+    let calls = 0; const odd = await run(client(() => { calls += 1; return calls === 2 ? { ...ok, content: [{ type: 'text', text: '{"cards": [' }] } : ok; }), prompts, { limit: 9 });
+    assert.equal(calls, PLAN.length); assert.equal(odd.results.length, PLAN.length - 1); assert.deepEqual(odd.failed.map((f) => [f.stop, f.text]), [['end_turn', '{"cards": [']]);
+    calls = 0; const rest = await run(client(() => { calls += 1; return ok; }), prompts, { limit: 9, before: { results: odd.results.slice(0, 6), failed: odd.failed, cost: 1 } });
+    assert.equal(calls, PLAN.length - 7); assert.equal(rest.results.length, PLAN.length - 1); assert.ok(rest.cost > 1);
   });
   it('jede Route mit Lernstoff nennt ihren Stoff, nur die YouTube-Suche nicht', () => {
     const calls = read('server/index.js').split('await askLumo({').slice(1).map((s) => s.slice(0, s.indexOf('});')));
