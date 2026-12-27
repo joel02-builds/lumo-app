@@ -1,0 +1,63 @@
+# Stand des Datensicherheits-Sprints
+
+Auftrag: Prompt 48 vom 2026-12-23. Plan: `docs/PLAN-DATENSICHERHEIT.md`. Eine neue Sitzung macht beim Punkt „Nächster Schritt“ weiter.
+Regeln: nur Entwurfs-PRs, **kein Merge**, kein Deploy, keine echten KI-Aufrufe, keine Aufrufe gegen die Live-Seite.
+
+| Phase | Branch | Basis | Stand |
+|---|---|---|---|
+| 0 Plan | `test/zufallstester` | `main` | fertig |
+| 1 Zufallstester | `test/zufallstester` | `main` | fertig |
+| 2 Bewertungen sofort sichern | `fix/bewertungen-sofort-sichern` | PR 1 | offen |
+| 3 Löschen gilt | `fix/loeschen-gilt` | PR 2 | offen |
+| 4 Nur ein aktiver Tab | `fix/ein-aktiver-tab` | PR 3 | offen |
+| 5 Alles hängt am Fach | `fix/alles-am-fach` | PR 4 | offen |
+| 6 Gegenprüfung | – | alle | offen |
+
+**Nächster Schritt:** Phase 2. Zuerst in `tests/random/cases.js` die drei Fälle mit `part: 2` auf `open: false` stellen (sie schlagen dann fehl), danach bauen.
+
+## Zufallstester gegen den heutigen Stand (vorher)
+
+`node tests/random/run.js --runs 11000`, Startwerte 1 bis 11000, `src/` und `server/` unverändert wie auf `main` (`85429a0`).
+Gezählt ist die Zahl der Abläufe, in denen die Regel mindestens einmal verletzt war. Ein Ablauf kann mehrere Regeln verletzen.
+
+| Regel | Bedeutung | Abläufe mit Verstoß | Beispiele (Startwert) |
+|---|---|---|---|
+| `notiz-verloren` | Notiz ist weg oder wird nicht wieder angezeigt | 2902 | 6, 7, 8 |
+| `bewertung-verloren` | abgegebene Bewertung zählt nicht | 1104 | 52, 55, 67 |
+| `fach-weg` | Fach verschwindet ohne Löschen | 855 | 8, 13, 35 |
+| `termin` | Datum, Ziel oder Sprint-Modus gehört zum anderen Fach | 663 | 8, 29, 32 |
+| `fach-zurueck` | gelöschtes Fach kommt zurück | 181 | 6, 49, 86 |
+| `block-veraendert` | Ergebnis oder Stand eines unbeteiligten Blocks ändert sich | 110 | 57, 364, 415 |
+| `karte-zurueck` | gelöschte Karte kommt zurück | 91 | 168, 304, 431 |
+| `karte-des-fachs-zurueck` | Karten eines gelöschten Fachs kommen zurück | 82 | 6, 86, 228 |
+| `notiz-fremd` | Notiz erscheint im falschen Fach | 53 | 109, 272, 309 |
+| `zaehler` | Sitzungszähler fällt | 41 | 49, 245, 399 |
+| `server-nach-loeschen` | Server hat nach „Serverdaten löschen“ wieder einen Stand | 41 | 215, 611, 688 |
+| `karte-weg` | Karte verschwindet ohne Löschen | 18 | 1651, 2958, 4000 |
+| `block-offen` | erledigter Block ist wieder offen | 12 | 369, 3227, 3757 |
+| `fortschritt-fremd` | Block gilt als erledigt, obwohl er es nicht ist | 11 | 531, 1770, 2793 |
+| `karte-falsches-fach` | Karte gehört zum falschen Fach | 8 | 369, 531, 4126 |
+| `block-fremd` | Block steht im falschen Fach | 6 | 369, 3540, 3757 |
+| `bewertung-doppelt` | Bewertung zählt zweimal | 5 | 2491, 4076, 5230 |
+| `reihenfolge` | Reihenfolge ändert sich | 5 | 1696, 3449, 6608 |
+| `karte-veraendert` | unbeteiligte Karte ändert sich | 3 | 5599, 8239, 8972 |
+| `server-ungleich` | Gerät und Server stimmen am Ende nicht überein | 2 | 138, 3874 |
+
+Im Zufallslauf nie verletzt: `ergebnis` (Prüfungsergebnis ist weg; der gezielte Ablauf in `cases.js` findet den Fehler), `geraet-uneins` (die beiden Speicher auf dem Gerät stimmen nicht überein), `absturz` (App stürzt ab), `ausgesperrt` (Nutzer kommt nicht mehr weiter), `schleife` (App schreibt im Kreis), `ohne-einwilligung` (Anfrage ohne Einwilligung), `karte-doppelt` (zwei Karten mit derselben Nummer).
+Ausgeführte Schritte: pruefen 19512, fach 18751, neuladen 15342, einwilligung 11680, netz 6933, warten 6822, karte 6536, wechseln 5947, karteikarten 4597, tab 4380, karteLoeschen 4338, notiz 4261, fachLoeschen 3610, backup 2308, speicher 2266, fragen 1809, tage 1517, serverLeer 1291, pause 1007, lernen 921, importieren 906, ki 687, einstieg 541, tabZu 77, ergebnis 29. Antworten von `/api/state`: 200: 126882, 409: 43, 429: 1692. Dauer 193 s.
+
+Die Startwerte gelten nur für diesen Stand von `tests/random/steps.js`: Wer dort Schritte oder Gewichte ändert, bekommt andere Abläufe.
+Die gekürzten Abläufe in `tests/random/cases.js` bleiben gültig.
+
+## Prüfung, ob der Tester stark genug ist
+
+| Prüfung | Ergebnis |
+|---|---|
+| Jeder bekannte Fehler wird durch einen gezielten Ablauf gefunden (`cases.js`, 23 Fälle) | ja |
+| Fünf absichtlich eingebaute Fehler für Regeln, die heute nie anschlagen (Absturz, ausgesperrt, Versand ohne Einwilligung, Schleife, …) | werden gefunden |
+| Zufallslauf verletzt nur Regeln, zu denen es einen offenen Fall gibt | ja |
+
+## Regeln für die Zusammenarbeit der PRs
+
+- Eine Korrektur an einem unteren PR geht durch Mergen nach oben (Branch für Branch), nie durch Rebase.
+- Beim Mergen von unten nach oben: vor dem Merge des nächsten PRs seine Basis auf `main` umstellen.

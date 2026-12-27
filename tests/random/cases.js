@@ -1,0 +1,70 @@
+/**
+ * Gezielte Abläufe zu Fehlern, die der Zufallstester im Dezember 2026 auf main (85429a0) gefunden oder bestätigt hat.
+ * `open: true` heißt: Der Fehler ist noch da. random-tester.test.js prüft beides: Ein offener Fall muss seine Regel noch
+ * verletzen (sonst ist der Tester zu schwach geworden), ein behobener darf es nicht mehr. Der Zufallslauf darf nur Regeln
+ * verletzen, die bei einem offenen Fall stehen (`rule`, dazu `also`: gleiche Ursache, andere sichtbare Folge).
+ * `part` ist der Teil des Sprints, der den Fall behebt.
+ */
+const seeded = (seed, steps) => steps.map((s, i) => ({ seed: seed * 100 + i, ...s })); // Zeiten hängen am Startwert
+const consent = { op: 'einwilligung', an: true };
+const subject = (m, n = 1, extra = {}) => ({ op: 'fach', m, n, then: 'ansehen', ...extra });
+const finish = (b, extra = {}) => ({ op: 'pruefen', b, qs: [2, 2], unsicher: true, ...extra }); // Block abschließen, mit Lücken: gibt drei Karten
+const wait = (ms) => ({ op: 'warten', ms });
+const net = (mode) => ({ op: 'netz', mode });
+const reload = { op: 'neuladen' };
+const rate = (q, b = 0) => ({ op: 'karte', q, b });
+const withCards = [subject(1), finish(0), wait(20000)];
+
+export const CASES = [
+  // Teil 2: Bewertungen sofort sichern
+  { part: 2, rule: 'bewertung-verloren', name: 'Neuladen mitten in den Karten', steps: seeded(1, [...withCards, rate(1), reload]) },
+  { part: 2, rule: 'bewertung-verloren', name: '„frei nachfragen“ mitten in den Karten', steps: seeded(1, [...withCards, rate(1), { op: 'fragen', b: 0 }]) },
+  { part: 2, rule: 'bewertung-verloren', name: 'Pause mitten in den Karten', steps: seeded(1, [...withCards, rate(1), { op: 'pause' }]) },
+
+  // Teil 3: Löschen gilt, Abgleich
+  { part: 3, rule: 'fach-zurueck', also: ['karte-des-fachs-zurueck', 'server-ungleich'], name: 'Fach gelöscht, bevor der Server geantwortet hat', steps: seeded(1, [consent, subject(2), finish(0), wait(20000), net('langsam'), reload, { op: 'fachLoeschen', i: 0 }]) },
+  { part: 3, rule: 'karte-zurueck', name: 'Karte offline gelöscht', steps: seeded(1, [consent, ...withCards, net('offline'), reload, { op: 'karteLoeschen' }]) },
+  { part: 3, rule: 'karte-zurueck', name: 'Zwei Sicherungen überholen sich', steps: seeded(16, [consent, subject(1), finish(0), wait(30000), { op: 'karteikarten', n: 1, q: 0 }, net('langsam'), wait(2100), { op: 'karteLoeschen' }, wait(30000)]) },
+  { part: 3, rule: 'zaehler', name: 'Einziges Fach vor der Server-Antwort gelöscht: Sitzungszähler fällt', steps: seeded(1, [consent, subject(2), finish(0), net('langsam'), reload, { op: 'fachLoeschen', i: 0 }]) },
+  { part: 3, rule: 'ergebnis', name: 'Älterer Server-Stand löscht das Prüfungsergebnis', steps: seeded(1, [consent, subject(1, 1, { date: '2027-01-20', then: 'neu' }), finish(0, { unsicher: false }), wait(6000), net('langsam'), reload, { op: 'ergebnis', note: 'Gut' }, wait(30000)]) },
+  { part: 3, rule: 'block-veraendert', name: 'Älterer Server-Stand ersetzt das neue Ergebnis eines wiederholten Blocks', steps: seeded(2, [consent, subject(2, 2), finish(1, { unsicher: false }), finish(1), reload, reload]) },
+  { part: 3, rule: 'fach-weg', name: 'Gleiches Material in zwei Fächern', steps: seeded(1, [consent, subject(1, 2), subject(1, 1, { then: 'nichts' }), reload]) },
+  { part: 3, rule: 'block-offen', also: ['karte-weg'], name: 'IndexedDB nicht lesbar, aber beschreibbar', steps: seeded(1, [subject(1, 2), { op: 'speicher', mode: 'voll' }, finish(0), wait(20000), { op: 'speicher', mode: 'lesefehler' }, reload]) },
+  { part: 3, rule: 'karte-zurueck', also: ['reihenfolge'], name: 'Karte gelöscht, während localStorage voll ist', steps: seeded(1, [...withCards, { op: 'speicher', mode: 'voll' }, { op: 'karteLoeschen' }]) },
+  { part: 3, rule: 'server-nach-loeschen', name: '„Serverdaten löschen“ und eine Sicherung unterwegs', steps: seeded(2, [consent, subject(1, 2), net('langsam'), { op: 'einwilligung', an: false }]) },
+  { part: 3, rule: 'fortschritt-fremd', also: ['bewertung-doppelt', 'karte-weg'], name: 'Späte KI-Antwort überschreibt ein eingespieltes Backup', steps: seeded(3, [subject(1), { op: 'backup' }, finish(0, { qs: [2, 0] }), { op: 'importieren', form: 'neu' }]) },
+  { part: 3, rule: 'block-offen', name: 'Backup bei vollem localStorage enthält einen alten Stand', steps: seeded(1, [{ op: 'speicher', mode: 'voll' }, subject(1), finish(0), wait(20000), { op: 'backup' }, { op: 'importieren', form: 'neu' }]) },
+
+  // Teil 4: nur ein aktiver Tab
+  { part: 4, rule: 'karte-zurueck', also: ['fach-zurueck', 'karte-des-fachs-zurueck', 'zaehler', 'reihenfolge'], name: 'Karte in einem Tab gelöscht, der andere bringt sie zurück', steps: seeded(1, [...withCards, rate(2), { op: 'tab' }, { op: 'karteLoeschen' }, { op: 'tab', i: 0 }, finish(0)]) },
+  { part: 4, rule: 'fortschritt-fremd', also: ['block-fremd', 'block-offen', 'karte-falsches-fach', 'karte-weg', 'fach-weg', 'termin'], name: 'Lerneinheit landet im Fach des anderen Tabs', steps: seeded(1, [subject(3, 1, { then: 'starten' }), { op: 'tab' }, subject(2), { op: 'tab', i: 0 }, finish(0)]) },
+  { part: 4, rule: 'block-veraendert', also: ['karte-veraendert', 'bewertung-doppelt', 'bewertung-verloren'], name: 'Pausen-Merker geht im anderen Tab verloren', steps: seeded(1, [subject(1, 2), finish(0), wait(9000), { op: 'lernen', b: 1 }, { op: 'tab' }, rate(2, 1), rate(2, 1), { op: 'pause' }, { op: 'tab', i: 0 }, { op: 'karteikarten', n: 1, q: 2 }, wait(6000)]) },
+
+  // Teil 5: alles hängt am Fach
+  { part: 5, rule: 'notiz-verloren', name: '„Neues Fach“ löscht die Notizen', steps: seeded(1, [subject(1), { op: 'notiz', b: 0, text: 'Meine Notiz', chat: true }, subject(2, 1, { then: 'nichts' })]) },
+  { part: 5, rule: 'notiz-fremd', name: 'Notiz erscheint im anderen Fach unter derselben Blocknummer', steps: seeded(1, [subject(2, 2, { then: 'nichts' }), subject(3, 2), { op: 'notiz', b: 1, text: 'Meine Notiz', chat: true }, { op: 'wechseln', i: 0 }, { op: 'notiz', b: 1, text: 'Andere Notiz', chat: true }]) },
+  { part: 5, rule: 'notiz-verloren', name: 'Notiz der ersten Karte wird nicht wieder angezeigt', steps: seeded(1, [subject(1), { op: 'notiz', b: 0, text: 'Meine Notiz' }, reload, { op: 'notiz', b: 0, text: 'Andere Notiz' }]) },
+  { part: 5, rule: 'termin', name: 'Fachwechsel übernimmt den Termin des anderen Fachs', steps: seeded(1, [subject(1), subject(2, 1, { date: '2027-05-01' }), { op: 'wechseln', i: 0 }]) },
+  { part: 5, rule: 'fach-weg', name: 'Alter Stand: Nummer zeigt auf ein anderes Fach ohne erledigten Block', steps: seeded(1, [{ op: 'alt', form: 'luecke' }, { op: 'wechseln', i: 1 }]) },
+].map((c) => ({ open: true, ...c }));
+
+/**
+ * Absichtlich eingebaute Fehler: Regeln, die auf main nie anschlagen, müssen es hier tun. Sonst prüften sie nichts.
+ * Je Eintrag: Regeln, die anschlagen müssen, die eingebauten Fehler und der Ablauf dazu.
+ */
+const consentToo = seeded(1, [consent, ...withCards, { op: 'karteLoeschen' }, wait(6000)]);
+export const FAULTS = [
+  { rules: ['absturz'], steps: seeded(1, [...withCards, { op: 'karteLoeschen' }]),
+    patch: [['src/state/appReducer.js', "case 'REMOVE_FLASHCARD': {", "case 'REMOVE_FLASHCARD': { throw new Error('eingebaut');"]] },
+  { rules: ['ausgesperrt'], steps: seeded(1, [subject(1)]),
+    patch: [['src/screens/WelcomeBackScreen.jsx', "export default function WelcomeBackScreen(", "export default function WelcomeBackScreen() { return null; }\nfunction Unused("], ['src/components/LumoWordmark.jsx', 'export default function LumoWordmark(', "export default function LumoWordmark() { return null; }\nfunction Unused("]] },
+  { rules: ['ohne-einwilligung', 'geraet-uneins'], steps: seeded(1, withCards),
+    patch: [['src/App.jsx', 'allowed: () => {', 'allowed: () => { return true;'], ['src/App.jsx', "localLoaded && consent === 'accepted'", 'localLoaded'], ['src/utils/storage.js', 'export async function saveProjectAsync(data) {', 'export async function saveProjectAsync(data) { return true;']] },
+  { rules: ['karte-veraendert', 'karte-doppelt', 'reihenfolge', 'schleife', 'bewertung-doppelt'], steps: seeded(1, [consent, ...withCards, rate(2), rate(2), { op: 'karteLoeschen' }, wait(6000)]),
+    patch: [['src/state/appReducer.js', 'flashcards: state.flashcards.filter(card => card.id !== action.payload),', "flashcards: state.flashcards.filter(card => card.id !== action.payload).map((c) => ({ ...c, hint: `${c.hint}!` })).reverse(),"],
+      ['src/state/appReducer.js', '...stamped] };', '...stamped, stamped[0]] };'],
+      ['src/utils/syncController.js', 'if (replace && latest === snapshot) setFlag(false);', 'if (replace && latest === snapshot) setFlag(false); schedule(snapshot);'],
+      ['src/App.jsx', 'const updated = calculateNextReview(card, quality);', 'const updated = calculateNextReview({ ...card, ...calculateNextReview(card, quality) }, quality);']] },
+  { rules: ['server-ungleich'], steps: consentToo,
+    patch: [['src/utils/syncController.js', 'timer = setTimeout(flush, debounceMs);', '']] },
+];

@@ -1,0 +1,376 @@
+/**
+ * Die Schritte des Zufallstesters und sein „Merkbuch“. Jeder Schritt bedient die App über sichtbare Knöpfe wie ein
+ * Mensch und schreibt mit, was der Nutzer getan hat. rules.js vergleicht danach Merkbuch und gespeicherten Stand.
+ * Ein Schritt, der gerade nicht geht, tut nichts. So bleibt ein gekürzter Ablauf immer ausführbar.
+ */
+import { screenOf, prng, CONSENT } from './browser.js';
+import { materialText } from './server.js';
+import { oldState, OLD_FORMS } from './old-data.js';
+
+const RATINGS = ['Nochmal', 'Schwer', 'Gut', 'Leicht'];               // Lernkarten der Sitzung
+const REVIEWS = ['Keine Ahnung', 'Schwer', 'Mittel', 'Leicht'];         // Karteikarten, dahinter steht der Abstand
+const GRADED = /^(Notiert, weiter|Weiter) →$/;                          // nach der Abschlussfrage, je nach Ergebnis
+const CLICKED = /klick gemacht/;
+const NEXT = /^(Weiter →|Fertig ✓)$/;
+const SEND = /^(Abschicken|Antworten)$/; // „Antworten“ heißt der Knopf in der Schlussrunde
+const DOUBLE_TAP_MS = 60;
+const norm = (s) => String(s ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
+/** Fächer heißen „Fach M<Material> #<Nummer>.“, daran erkennt der Tester sie überall wieder. */
+export const numberOf = (text) => { const m = /#(\d+)\./.exec(text ?? ''); return m ? Number(m[1]) : null; };
+export const repsOf = (c) => c?.fsrs?.reps ?? c?.repetitions ?? 0;
+export const clone = (v) => structuredClone(v);
+
+/** Leeres Merkbuch. `seen` ist der zuletzt gesehene Stand (für „Unbeteiligtes bleibt gleich“). */
+export const newBook = () => ({ subjects: {}, cards: {}, notes: {}, oldNotes: [], seen: { cards: {}, blocks: {}, order: {}, sessions: 0 } });
+
+export function createUser(world, server) {
+  const u = { world, server, book: newBook(), planned: {}, front: null, nextSubject: 1, backup: null, serverDeleted: false, touched: {}, did: {} };
+  let left = Infinity; // „cut“: So viele Tipps macht der Schritt noch, dann bricht er ab (irgendwann in der Pause danach)
+  let double = false;  // „doppelt“: Jeder Tipp kommt zweimal, der zweite an derselben Stelle
+  class Cut extends Error {}
+  const s = () => u.front.screen;
+  const page = () => u.front.page;
+  const state = () => world.local();
+  const wait = (ms) => world.advance(ms);
+  const until = async (test, ms = 30000) => { for (let t = 0; t < ms && !test(); t += 250) await wait(250); return test(); };
+  const press = async (button, ms) => {
+    if (left <= 0) throw new Cut();
+    const spot = s().spot(button); const { label } = button;
+    s().press(button); left -= 1; u.taps += 1;
+    if (double) { await wait(DOUBLE_TAP_MS); s().pressAt(label, spot); }
+    await wait(left <= 0 ? ms * world.rand() : ms);
+    if (left <= 0) throw new Cut();
+    return true;
+  };
+  const tap = async (want, ms = 400) => { const button = s().find(want).at(-1); return button ? press(button, ms) : false; };
+  const write = async (value, test = (f) => f.localName === 'textarea') => { const ok = s().type(s().fields().filter(test).at(-1), value); await wait(30); return ok; };
+  const nth = (list, i) => list[(i || 0) % list.length];
+
+  // ── Wo bin ich? ───────────────────────────────────────────────────────────────────────────────────────────────
+  const has = (want) => s().has(want);
+  const shown = (want) => s().buttons().some((b) => (want instanceof RegExp ? want.test(b.label) : b.label === want)); // auch ausgegraut
+  const at = {
+    form: () => shown('Jetzt analysieren →'),
+    home: () => has('Einstellungen öffnen'),
+    check: () => has('Pause machen') && shown('Abschicken'),
+    cards: () => !at.check() && (has(CLICKED) || has('Ja, verstanden') || has(/^(Okay, kurz nochmal →|Lieber überspringen)$/) || RATINGS.every(has) || (has(/^Pause/) && shown(SEND)) || has('Fertig ✓')),
+    flash: () => /Karteikarten↓ Export/.test(s().text()),
+  };
+  const home = async () => { if (!at.home()) await tap('lumo'); if (!at.home()) await tap('Alle Blöcke'); return at.home(); };
+  const subjects = async () => { if (has('+ Neues Fach') || has('Erstes Fach starten →')) return true; return await home() && tap('Andere Fächer'); };
+  const settings = async () => await home() && tap('Einstellungen öffnen');
+  const flashcards = async () => at.flash() || (await home() && await tap(/Karten? .*(fällig|warte)/) && at.flash());
+  /** Nummer des Fachs, das diese Seite gerade zeigt. */
+  const shownSubject = () => (at.home() && numberOf(s().text())) || page().k || numberOf(state()?.projectName);
+  const idOf = (k) => { const p = state(); return numberOf(p?.projectName) === k ? p.activeProjectId : p?.projects?.find((x) => numberOf(x?.topic) === k)?.id ?? null; };
+  const blocksOf = (k) => { const p = state(); return (numberOf(p?.projectName) === k ? p.blocks : p?.projects?.find((x) => numberOf(x?.topic) === k)?.blocks) ?? []; };
+
+  // ── Merkbuch: Bewertungen ─────────────────────────────────────────────────────────────────────────────────────
+  /** Welche Karteikarte müsste die Bewertung eines Begriffs treffen? Eigene Fassung der Regel aus rateTarget.js. */
+  const targetOf = (concept, { blockId, projectId, title }) => {
+    const hits = (state()?.flashcards ?? []).filter((c) => norm(c?.concept) === norm(concept) && c.blockId === blockId && (c.aspect ?? 'verstehen') === 'verstehen'
+      && c.status !== 'mastered' && (c.projectId ? c.projectId === projectId : c.blockTitle === title));
+    return hits.length === 1 ? hits[0].id : null;
+  };
+  const openRound = () => {
+    const { k, title } = page().session; const block = blocksOf(k).find((b) => b.title === title);
+    // „Karten nochmal ansehen“ nach einem Wiedereinstieg zählt nicht (cardsDone steht schon am Block).
+    page().round ??= { blockId: block?.id, projectId: idOf(k), title, targets: {}, counts: !block?.cardsDone };
+    return page().round;
+  };
+  /** Je Runde und Begriff zählt eine Bewertung. Ändert sich das Ziel bis zum Ende der Runde, ist beides erlaubt. */
+  const noteRating = (concept) => {
+    noteNew(); const round = openRound(); if (!round.counts || concept in round.targets) return;
+    const id = targetOf(concept, round); round.targets[concept] = id;
+    if (u.book.cards[id]) u.book.cards[id].reps += 1;
+  };
+  const endRound = (p) => {
+    noteNew();
+    for (const [concept, id] of Object.entries(p.round?.targets ?? {})) {
+      const now = targetOf(concept, p.round); if (now === id) continue;
+      if (u.book.cards[id]) { u.book.cards[id].reps -= 1; u.book.cards[id].maybe += 1; }
+      if (u.book.cards[now]) u.book.cards[now].maybe += 1;
+    }
+    p.round = null;
+  };
+  /** Neue Fächer und Karten im Stand ins Merkbuch übernehmen. Eine Karte gehört dem Fach, in dem sie bestellt wurde. */
+  function noteNew() {
+    const p = state(); const k = numberOf(p?.projectName);
+    if (k && !u.book.subjects[k] && u.planned[k] && p.blocks?.length) u.book.subjects[k] = u.planned[k];
+    for (const c of p?.flashcards ?? []) {
+      if (!c?.id || u.book.cards[c.id]) continue;
+      const call = Number(/\(n(\d+)-/.exec(c.question)?.[1]);
+      u.book.cards[c.id] = { k: world.requests.find((r) => r.call === call)?.session?.k ?? null, reps: repsOf(c), maybe: 0, question: c.question };
+    }
+  }
+  const cardOnScreen = () => { const mark = /\((n\d+-\d+)\)/.exec(s().text())?.[1]; return mark && Object.values(u.book.cards).findLast((c) => c.question?.includes(`(${mark})`)); };
+
+  // ── Bausteine ─────────────────────────────────────────────────────────────────────────────────────────────────
+  const enter = (k, title) => { page().session = { k, title }; u.touched[`${k}|${title}`] = Infinity; };
+  const startBlock = async (index) => {
+    if (at.cards() || at.check()) { if (page().session) enter(page().session.k, page().session.title); return true; }
+    if (has(/^Jetzt starten/) && has('Alle Blöcke ansehen →')) { enter(page().k, `M${u.planned[page().k]?.m} Block 1`); await tap(/^Jetzt starten/); }
+    else {
+      if (!await home()) return false;
+      const list = s().find(/^M\d+ Block \d+/); if (!list.length) return false;
+      const button = nth(list, index); const title = /^M\d+ Block \d+/.exec(button.label)[0]; const k = shownSubject();
+      await press(button, 150);
+      if (!has(/^(Jetzt starten →|Nochmal lernen|Block starten)$/)) return false;
+      enter(k, title); await tap(/^(Jetzt starten →|Nochmal lernen|Block starten)$/);
+    }
+    for (let i = 0; i < 10 && !at.cards() && !at.check(); i++) {
+      if (!await tap(has('Überspringen – einfach starten') ? 'Überspringen – einfach starten' : has("Los geht's") ? "Los geht's" : has('Direkt rein →') ? 'Direkt rein →' : /^Überspringen$/)) await until(() => at.cards() || at.check(), 8000);
+    }
+    return at.cards() || at.check();
+  };
+  const noteField = () => s().fields().filter((f) => f.localName === 'textarea' && /Notiz|Schreib dir/.test(f.label)).at(-1);
+  const noteKey = (concept) => `${page().session?.k}|${page().session?.title}|${concept}`;
+  /** Steht im Notizfeld genau das, was der Nutzer hier zuletzt geschrieben hat? */
+  const checkNote = (concept, open) => {
+    const field = noteField(); const key = noteKey(concept); const known = u.book.notes[key];
+    if (field?.value && field.value !== known) world.problems.push({ rule: 'notiz-fremd', detail: `${key}: „${field.value}“ statt „${known ?? ''}“` });
+    else if (known && !field?.value && open) world.problems.push({ rule: 'notiz-verloren', detail: `${key}: „${known}“ fehlt im Notizfeld` });
+  };
+  /** Eine Lernkarte bis zur Bewertung führen. Gibt den Begriff zurück oder null. */
+  const oneCard = async (q) => {
+    openRound();
+    if (has('Okay, kurz nochmal →')) await tap(q === 0 ? 'Lieber überspringen' : 'Okay, kurz nochmal →', 600);
+    if (has(CLICKED)) { checkNote(/M\d+\.\d+[ab]/.exec(s().text())?.[0], true); await tap(CLICKED); }
+    if (has('Ja, verstanden')) await tap('Ja, verstanden');
+    if (shown(SEND) && !at.check()) {
+      await write('Meine Antwort.'); if (!await tap(SEND, 100)) return null;
+      await until(() => has('Gut') || has(SEND) || has(NEXT));
+    }
+    if (!has(RATINGS[q])) { if (has(NEXT)) { await tap(NEXT, 600); return 'weiter'; } return null; }
+    const concept = /M\d+\.\d+[ab]/.exec(s().text())?.[0];
+    if (left > 0) noteRating(concept);
+    await tap(RATINGS[q], 600);
+    return concept;
+  };
+  const finishCards = async (qs) => {
+    for (let i = 0; i < 14 && at.cards(); i++) if (await oneCard(nth(qs, i)) === null) await wait(600);
+    return at.check();
+  };
+
+  // ── Schritte ──────────────────────────────────────────────────────────────────────────────────────────────────
+  const steps = {
+    /** Nur als erster Schritt sinnvoll: Auf dem Gerät liegt schon ein Stand aus einer alten App-Version. */
+    async alt({ form }) {
+      if (u.nextSubject > 1) return;
+      const old = oldState(form); const text = JSON.stringify(old.state);
+      page().dead = true; world.store.set('lumo_project', text); world.idb.set('lumo_v2', text);
+      for (const [key, value] of Object.entries(old.notes)) world.store.set(key, value);
+      Object.assign(u.book.subjects, old.subjects); Object.assign(u.book.cards, old.cards); u.book.oldNotes = old.noteTexts; u.book.seen.sessions = old.state.sessionsTotal;
+      u.nextSubject = Object.keys(old.subjects).length + 1;
+      load(); await wait(2500);
+    },
+    /** Fach anlegen: Material m, n Blöcke, optional Termin; danach starten, ansehen, nochmal analysieren oder abbrechen. */
+    async fach({ m, n, date = '', abgabe = false, sprint = false, then }) {
+      if (!at.form()) { await subjects(); await tap(/^(\+ Neues Fach|Erstes Fach starten →|Projekt starten)$/); }
+      if (!at.form()) return;
+      const k = u.nextSubject; u.nextSubject += 1;
+      const plan = u.planned[k] = { m, n, date, goal: date ? (abgabe ? 'homework' : 'exam') : 'understand', sprint: false, done: [], deleted: false };
+      await write(`Fach M${m} #${k}.`, (f) => f.localName === 'input' && f.type === 'text');
+      await write(materialText(m, n));
+      await tap('Jetzt analysieren →');
+      page().k = k;
+      if (date) {
+        await tap(/Prüfungs- oder Abgabetermin/); await tap(abgabe ? /Abgabe$/ : /Prüfung$/);
+        await write(date, (f) => f.type === 'date'); await tap("Los geht's →");
+        if (has('Sprint starten')) { plan.sprint = sprint; await tap(sprint ? 'Sprint starten' : 'Nein, normal lernen', 100); }
+      } else await tap('Jetzt loslegen →', 100);
+      if (then === 'abbrechen') { await tap(/^Zurück( zur Übersicht)?$/); return; }
+      const ready = () => has('Alle Blöcke ansehen →') || has(/Nochmal versuchen/);
+      await until(ready);
+      if (then === 'neu' && await tap('Neu analysieren', 100)) await until(ready);
+      if (!has('Alle Blöcke ansehen →')) return;
+      if (then === 'starten') await startBlock(0); else if (then !== 'nichts') await tap('Alle Blöcke ansehen →');
+    },
+    async wechseln({ i }) {
+      if (!await subjects()) return;
+      const button = nth(s().find('Weiter lernen →'), i); if (!button) return;
+      page().k = rowNumber(button); await press(button, 500);
+    },
+    async fachLoeschen({ i }) {
+      if (!await subjects()) return;
+      const button = nth(s().find('Projekt löschen'), i); if (!button) return;
+      const k = rowNumber(button);
+      await press(button, 100);
+      if (has('Löschen')) { const sub = u.book.subjects[k] ?? u.planned[k]; if (sub) sub.deleted = true; await tap('Löschen', 100); }
+    },
+    async lernen({ b }) { await startBlock(b); },
+    async karte({ q, b, nochmal }) {
+      if (!await startBlock(b)) return;
+      if (nochmal && at.check()) { openRound(); await tap('Karten nochmal ansehen'); }
+      if (at.cards()) await oneCard(q);
+    },
+    async fragen({ b, weiter }) {
+      if (!await startBlock(b) || !at.cards() || !await tap('Ich möchte lieber frei nachfragen')) return;
+      await tap('Einfach erklären →', 3000);
+      if (weiter) await until(() => has('Notizen öffnen'), 8000);
+    },
+    async pause() { await tap(/^Pause/); },
+    async pruefen({ b, qs, unsicher }) {
+      if (!await startBlock(b)) return;
+      if (!at.check() && !await finishCards(qs)) return;
+      const { k, title } = page().session ?? {}; const sub = u.book.subjects[k] ?? u.planned[k];
+      await write(`${unsicher ? '[[unsicher]] ' : ''}Meine Erklärung.`); await tap('Abschicken', 100);
+      await until(() => has(GRADED) || has('Abschicken'));
+      if (!has(GRADED)) return;
+      if (left > 0 && sub && !sub.done.includes(title)) sub.done.push(title);
+      await tap(GRADED, 300);
+      await tap('Karteikarten für diese Lücken erstellen', 300);
+    },
+    async karteikarten({ n, q }) {
+      if (!await flashcards()) return;
+      for (let i = 0; i < n && at.flash(); i++) {
+        const card = cardOnScreen(); const face = page().document.body.find((e) => /Tippe zum Aufdecken/.test(e.textContent)).at(-1);
+        if (!card || !face) return;
+        s().press(face); await wait(400);
+        const button = s().find(new RegExp(`^${REVIEWS[q]}`)).at(-1); if (!button) return;
+        if (left > 0) card.reps += 1;
+        await press(button, 500);
+      }
+    },
+    async karteLoeschen() {
+      if (!await flashcards()) return;
+      const card = cardOnScreen(); if (!card || !await tap('Karte löschen', 100) || !has('Löschen')) return;
+      if (left > 0) card.deleted = true;
+      await tap('Löschen', 100);
+    },
+    async notiz({ b, text, chat }) {
+      if (chat) { if (!has('Notizen öffnen')) await steps.fragen({ b, weiter: true }); if (!await tap('Notizen öffnen')) return; }
+      else { if (!await startBlock(b) || !has(CLICKED)) return; if (!noteField()) { await tap('Mehr Optionen'); await tap(/^Notiz hinzufügen/); } }
+      const field = noteField(); if (!field) return;
+      const concept = chat ? '*' : /M\d+\.\d+[ab]/.exec(s().text())?.[0];
+      checkNote(concept, true);
+      s().type(field, text); u.taps += 1; u.book.notes[noteKey(concept)] = text; await wait(600);
+    },
+    async ergebnis({ note }) {
+      const k = page().k; const sub = u.book.subjects[k];
+      if (!await tap(/Wie lief die Prüfung/) || !await tap(new RegExp(`${note}$`)) || !await tap('Abschicken')) return;
+      if (left > 0 && sub) sub.result = { Gut: 'gut', Ausreichend: 'ausreichend' }[note];
+      await tap('Weiter lernen');
+    },
+    /** Seite neu laden. `crash`: ohne dass die Seite sich verabschieden kann (Absturz, vom System beendet). */
+    async neuladen({ crash }) { load({ crash }); u.taps += 1; await wait(world.rand() < 0.5 ? 60 : 2500); },
+    async tab({ i }) {
+      u.taps += 1;
+      if (world.tabs.length < 2) { openTab(); await wait(2500); return; }
+      u.front = nth(world.tabs, i); if (page().dead) load(); u.front.focus(); await wait(50);
+    },
+    async tabZu() { if (world.tabs.length < 2) return; u.taps += 1; u.front.close(); u.front = world.tabs[0]; u.front.focus(); await wait(50); },
+    async einwilligung({ an }) {
+      if (has('Ja, gerne')) { if (an) u.serverDeleted = false; await tap(an ? 'Ja, gerne' : 'Nur lokal'); return; }
+      if (an || world.store.get(CONSENT) !== 'accepted' || !await settings() || !await tap(/^Serverdaten löschen/) || !await tap('Ja, löschen', 100)) return;
+      await until(() => world.store.get(CONSENT) !== 'accepted' || has('Nochmal versuchen'));
+      u.serverDeleted = world.store.get(CONSENT) !== 'accepted'; await tap('← Zurück');
+    },
+    async netz({ mode }) { world.net.mode = mode; u.taps += 1; },
+    async ki({ mode }) { server.ai.mode = mode; u.taps += 1; },
+    async serverLeer() { server.wipe(); u.taps += 1; },
+    async speicher({ mode }) {
+      if (world.locked) return;
+      if (mode === 'gesperrt') { if (u.nextSubject > 1 || world.store.size) return; world.locked = true; world.net.idb = 'gesperrt'; world.net.local = 'gesperrt'; load(); await wait(2500); return; }
+      world.net.idb = mode === 'lesefehler' ? mode : 'ok'; world.net.local = mode === 'voll' ? mode : 'ok'; if (mode === 'voll') world.localFailed = true; u.taps += 1;
+    },
+    async einstieg() { if (await settings() && await tap(/^Onboarding neu starten/)) await tap('Ja, zurücksetzen'); },
+    async backup() {
+      if (!await settings()) return;
+      const before = world.downloads.length;
+      if (await tap(/^Backup exportieren/) && world.downloads.length > before) u.backup = { text: world.downloads.at(-1), book: clone(u.book) };
+      await tap('← Zurück');
+    },
+    /** Backup einspielen: wie es ist, im zweiten Format (v2, ohne Notizen) oder ohne die Felder neuerer Versionen. */
+    async importieren({ form }) {
+      if (!u.backup || !await settings() || !await tap(/^Backup importieren/) || !await tap('Ja, Datei wählen', 50)) return;
+      const field = s().fields().find((f) => f.type === 'file'); if (!field) return;
+      const text = backupAs(form, u.backup.text); const old = u.book; const next = clone(u.backup.book);
+      s().change(field, { files: [{ name: 'backup.json', text, size: text.length }] });
+      // Ab jetzt gilt das Backup. Was es nicht enthält, ist weg; Notizen kommen dazu, vorhandene bleiben.
+      for (const [k, sub] of Object.entries({ ...u.planned, ...old.subjects })) next.subjects[k] ??= { ...sub, deleted: true };
+      for (const [id, card] of Object.entries(old.cards)) next.cards[id] ??= { ...card, deleted: true };
+      next.notes = form === 'neu' ? { ...old.notes, ...next.notes } : { ...old.notes };
+      if (form === 'alt') for (const sub of Object.values(next.subjects)) sub.unknown = true; // Termine je Fach kennt es nicht
+      next.oldNotes = old.oldNotes; next.seen = newBook().seen; u.book = next; u.planned = next.subjects; page().round = null;
+      await wait(2500);
+    },
+    async warten({ ms }) { u.taps += 1; await wait(ms); },
+    async tage({ n }) { u.taps += 1; if (world.rand() < 0.5) await home(); await world.sleep(n * 864e5); },
+  };
+  const rowNumber = (button) => { let row = button; while (row.parentNode && !numberOf(row.textContent)) row = row.parentNode; return numberOf(row.textContent); };
+  const load = (options) => { u.front.load(options); page().k = numberOf(state()?.projectName); };
+  const openTab = (options) => { const tab = world.openTab(options); tab.screen = screenOf(tab); u.front = tab; page().k = numberOf(state()?.projectName); return tab; };
+  u.openTab = openTab;
+  /** Einen Schritt ausführen. Aller Zufall darin hängt nur an step.seed. */
+  u.run = async (step) => {
+    world.rand = prng(step.seed ?? 1); left = step.cut ?? Infinity; double = Boolean(step.doppelt); u.taps = 0; world.writes = 0;
+    for (const key of Object.keys(u.touched)) if (u.touched[key] === Infinity) u.touched[key] = u.lastEnd; // „berührt“ zählt ab dem Ende des Schritts
+    try { await steps[step.op](step); } catch (err) { if (!(err instanceof Cut)) throw err; }
+    if (u.taps) u.did[step.op] = (u.did[step.op] ?? 0) + 1;
+    await world.settle();
+    if (world.localFailed) await wait(1000); // ohne localStorage sichert nur IndexedDB, 300 ms verzögert
+    for (const tab of world.tabs) if (tab.page.round && (tab.page.dead || (tab === u.front && !at.cards()))) endRound(tab.page);
+    noteNew();
+    u.lastEnd = world.now;
+  };
+  u.sync = noteNew;
+  /** Kommt der Nutzer noch zu seinen Fächern oder zum Einstieg? Erst am Ende aufrufen, tippt sich durch. */
+  u.reach = async () => { left = Infinity; double = false; await tap('Hier weitermachen', 3000); return at.form() || await home() || has(/^(Erstes Fach starten →|Projekt starten)$/); };
+  return u;
+}
+
+/** Ein Backup in älterer Form: v2 aus der Speicher-Warnung (ohne Notizen) oder v1 ohne Felder neuerer Versionen. */
+function backupAs(form, text) {
+  const data = JSON.parse(text);
+  if (form === 'v2') return JSON.stringify({ _lumoExport: true, _version: 2, _exportedAt: data.exportedAt, _appVersion: '1.0', projectData: data.project, streak: data.streak });
+  if (form !== 'alt' || !data.project) return text;
+  const { pendingRounds, deletions, restoredAt, settingsAt, ...project } = data.project;
+  project.projects = (project.projects ?? []).map(({ goalDate, sprintMode, learningStyle, materialName, ...p }) => p);
+  return JSON.stringify({ version: '1.0', exportedAt: data.exportedAt, project, streak: data.streak, notes: {} });
+}
+
+// ── Zufällige Abläufe ───────────────────────────────────────────────────────────────────────────────────────────────
+const pick = (r, list) => list[Math.floor(r() * list.length)];
+const WEIGHTS = {
+  fach: 9, wechseln: 8, fachLoeschen: 5, lernen: 3, karte: 14, fragen: 4, pause: 4, pruefen: 14, karteikarten: 7, karteLoeschen: 5, notiz: 5, ergebnis: 2, einstieg: 1,
+  neuladen: 12, tab: 5, tabZu: 2, einwilligung: 3, netz: 7, ki: 3, serverLeer: 1, speicher: 1, backup: 2, importieren: 2, warten: 8, tage: 3,
+};
+/** Themen verdichten Abläufe auf Stellen, an denen es bisher Fehler gab. Ohne Thema gelten die Gewichte oben. */
+const THEMES = [
+  WEIGHTS, WEIGHTS, WEIGHTS,
+  { karteLoeschen: 20, fachLoeschen: 10, karteikarten: 15, neuladen: 20, netz: 15, warten: 15, fach: 5, wechseln: 5 }, // Löschen bei schlechtem Netz
+  { karte: 25, fragen: 10, pause: 10, neuladen: 20, pruefen: 15, lernen: 5, warten: 5, tab: 5 },                       // Bewertungen
+  { notiz: 25, fach: 15, wechseln: 20, neuladen: 10, fachLoeschen: 3, backup: 5, importieren: 5, einstieg: 3 },        // Notizen und Fächer
+  { tab: 25, fachLoeschen: 8, karteLoeschen: 8, pruefen: 15, karte: 10, karteikarten: 10, neuladen: 5, fach: 8, wechseln: 8, warten: 5, notiz: 5 }, // zwei Tabs
+  { backup: 15, importieren: 20, fachLoeschen: 10, karteLoeschen: 10, pruefen: 15, neuladen: 10, netz: 10, fach: 8, tab: 4 }, // Backup
+  { speicher: 20, neuladen: 25, pruefen: 15, karteikarten: 10, karteLoeschen: 10, warten: 10, fach: 5 },               // Speicherfehler
+  { einwilligung: 20, netz: 20, neuladen: 15, pruefen: 10, warten: 15, karteikarten: 10, serverLeer: 10 },             // Server
+  { fach: 20, pruefen: 25, ergebnis: 20, neuladen: 20, wechseln: 15, netz: 10, tage: 10 },                             // Termine und Prüfungsergebnis
+];
+const DATES = ['2027-01-13', '2027-01-20', '2027-02-20', '2027-03-15', '2027-05-01'];
+export function randomSteps(seed, { without = [] } = {}) {
+  const r = prng(seed); const step = (op, params = {}) => ({ op, seed: Math.floor(r() * 1e9), ...params });
+  const int = (n) => Math.floor(r() * n); const chance = (p) => r() < p;
+  const make = {
+    alt: () => ({ form: pick(r, OLD_FORMS) }),
+    fach: () => ({ m: 1 + int(3), n: 1 + int(2), ...(chance(0.45) ? { date: pick(r, DATES), abgabe: chance(0.3), sprint: chance(0.5) } : {}), then: pick(r, ['starten', 'starten', 'ansehen', 'ansehen', 'nichts', 'neu', 'abbrechen']) }),
+    wechseln: () => ({ i: int(4) }), fachLoeschen: () => ({ i: int(4) }), lernen: () => ({ b: int(2) }), karte: () => ({ q: int(4), b: int(2), nochmal: chance(0.3) }),
+    fragen: () => ({ b: int(2), weiter: chance(0.5) }), pruefen: () => ({ b: int(2), qs: [2, int(4)], unsicher: chance(0.75) }), karteikarten: () => ({ n: 1 + int(3), q: int(4) }),
+    notiz: () => ({ b: int(2), text: `Notiz ${int(1e6)}`, chat: chance(0.5) }), ergebnis: () => ({ note: pick(r, ['Gut', 'Ausreichend']) }), neuladen: () => ({ crash: chance(0.4) }), tab: () => ({ i: int(2) }),
+    einwilligung: () => ({ an: chance(0.7) }), netz: () => ({ mode: pick(r, ['ok', 'ok', 'langsam', 'langsam', 'offline', '429']) }), ki: () => ({ mode: pick(r, ['ok', 'ok', 'fehler', 'pause']) }),
+    speicher: () => ({ mode: pick(r, ['ok', 'lesefehler', 'voll']) }), importieren: () => ({ form: pick(r, ['neu', 'neu', 'v2', 'alt']) }),
+    warten: () => ({ ms: pick(r, [50, 150, 280, 350, 900, 2100, 6000, 30000]) }), tage: () => ({ n: pick(r, [1, 3, 10]) }),
+  };
+  const list = [];
+  if (chance(0.25)) list.push(step('alt', make.alt())); else if (chance(0.04)) list.push(step('speicher', { mode: 'gesperrt' }));
+  list.push(step('einwilligung', { an: chance(0.8) }), step('fach', { ...make.fach(), then: pick(r, ['starten', 'ansehen']) }));
+  if (chance(0.7)) list.push(step('pruefen', { ...make.pruefen(), unsicher: true })); // sonst gäbe es oft gar keine Karten
+  const weights = pick(r, THEMES); const total = Object.values(weights).reduce((a, b) => a + b, 0);
+  const count = list.length + 4 + int(13);
+  while (list.length < count) {
+    let x = r() * total; const op = Object.keys(weights).find((name) => (x -= weights[name]) < 0);
+    list.push(step(op, { ...make[op]?.(), ...(chance(0.12) ? { cut: 1 + int(12) } : {}), ...(chance(0.06) ? { doppelt: true } : {}) }));
+  }
+  return list.filter((x) => !without.includes(x.op));
+}

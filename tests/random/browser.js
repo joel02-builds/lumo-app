@@ -1,0 +1,255 @@
+/**
+ * Ein nachgestellter Browser für den Zufallstester: die echte App (src/main.jsx, einmal gebaut, echtes React) läuft
+ * je Seitenaufruf in einer eigenen Instanz mit eigenem Modulzustand. Tabs teilen sich localStorage, IndexedDB und Cookies.
+ * Die Zeit ist virtuell, der Server ist der echte (tests/random/server.js). Aller Zufall kommt aus `world.rand`.
+ */
+import { fileURLToPath } from 'node:url';
+import { build } from 'vite';
+import { createDocument, createEventTarget, Element } from './dom.js';
+
+const ROOT = fileURLToPath(new URL('../..', import.meta.url));
+const STUBS = {
+  'virtual:pwa-register/react': 'export const useRegisterSW = () => ({ needRefresh: [false, () => {}], offlineReady: [false, () => {}], updateServiceWorker: () => {} });',
+  'canvas-confetti': 'export default () => null;',
+};
+// Alles, was der App-Code als globalen Namen benutzt, kommt als Parameter. So bleibt jede Seite für sich.
+const GLOBALS = ['window', 'self', 'globalThis', 'document', 'navigator', 'location', 'localStorage', 'sessionStorage', 'indexedDB', 'fetch', 'setTimeout',
+  'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'MessageChannel', 'Date', 'Math', 'crypto', 'performance', 'BroadcastChannel', 'FileReader',
+  'Blob', 'URL', 'console', 'alert', 'requestAnimationFrame', 'cancelAnimationFrame', 'ResizeObserver', 'speechSynthesis', 'process'];
+
+/**
+ * Baut die App einmal zu einem Skript. `root` erlaubt einen anderen Stand des Projekts (alte App-Version), `patch` baut
+ * absichtlich Fehler ein: [[Datei, alter Text, neuer Text], …]. Damit prüft der Selbsttest, dass jede Regel anschlägt.
+ */
+export async function buildApp(root = ROOT, patch = []) {
+  const open = new Set(patch);
+  // Vite richtet sich beim Übersetzen auch nach NODE_ENV; der Server-Teil des Testers stellt es auf „test“.
+  const env = process.env.NODE_ENV; process.env.NODE_ENV = 'production';
+  const result = await build({
+    configFile: false, envFile: false, root, logLevel: 'silent', mode: 'production', publicDir: false,
+    define: { 'process.env.NODE_ENV': '"production"' },
+    plugins: [{
+      name: 'zufallstester', enforce: 'pre',
+      resolveId: (id) => (STUBS[id] !== undefined ? `\0stub:${id}` : /\.css$/.test(id) ? '\0leer' : null),
+      load: (id) => (id.startsWith('\0stub:') ? STUBS[id.slice(6)] : id === '\0leer' ? '' : null),
+      transform(code, id) {
+        let text = code;
+        for (const change of patch) { const [file, from, to] = change; if (id.replaceAll('\\', '/').endsWith(file) && text.includes(from)) { text = text.replace(from, to); open.delete(change); } }
+        return text === code ? null : { code: text, map: null };
+      },
+    }],
+    build: { write: false, minify: false, modulePreload: false, rollupOptions: { input: `${root.replace(/[\\/]$/, '')}/src/main.jsx`, output: { format: 'iife', codeSplitting: false } } },
+  });
+  if (env === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = env;
+  if (open.size) throw new Error(`Eingebauter Fehler passt nicht mehr zum Quelltext: ${[...open].map((c) => c.slice(0, 2).join(': ')).join(' | ')}`);
+  const { output } = Array.isArray(result) ? result[0] : result;
+  const { code } = output.find((o) => o.type === 'chunk');
+  return new Function(...GLOBALS, code);
+}
+
+/** Wiederholbarer Zufall (mulberry32). */
+export function prng(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+export const CONSENT = 'lumo_cookie_consent';
+const isState = (path) => path.startsWith('/api/state');
+
+export function createWorld({ app, server, startAt }) {
+  const world = {
+    now: startAt, rand: prng(1), problems: [], requests: [],
+    net: { mode: 'ok', idb: 'ok', local: 'ok' }, // ok | langsam | offline | 429 ; ok | lesefehler | gesperrt ; localStorage ok | voll | gesperrt
+    tabs: [], store: new Map(), idb: new Map(), cookie: null, downloads: [], writes: 0, localFailed: false, locked: false, answers: {},
+  };
+  let timers = []; let nextTimer = 1; const io = new Set();
+  const between = (a, b) => a + world.rand() * (b - a);
+  const report = (rule, detail) => world.problems.push({ rule, detail });
+
+  // ── Zeit ──────────────────────────────────────────────────────────────────────────────────────────────────────
+  const later = (page, fn, ms = 0, every = null) => { const t = { id: nextTimer++, at: world.now + Math.max(0, Number(ms) || 0), page, fn, every }; timers.push(t); return t.id; };
+  const settle = async () => {
+    do { await new Promise((r) => setImmediate(r)); if (io.size) await Promise.race(io); } while (io.size);
+    for (const tab of world.tabs) if (tab.wantsReload) { tab.wantsReload = false; tab.load(); await settle(); }
+  };
+  const due = (until) => { let best = null; for (const t of timers) if (t.at <= until && (!best || t.at < best.at || (t.at === best.at && t.id < best.id))) best = t; return best; };
+  const fire = (t) => {
+    if (t.every !== null) t.at = world.now + Math.max(1, t.every); else timers.splice(timers.indexOf(t), 1);
+    if (t.page?.dead) { if (t.every !== null) timers.splice(timers.indexOf(t), 1); return; }
+    try { t.fn(); } catch (err) { if (t.page) t.page.window.reportError(err); else throw err; }
+  };
+  /** Zeit vergehen lassen; alle Zeitgeber laufen in der richtigen Reihenfolge. */
+  world.advance = async (ms) => {
+    const until = world.now + ms;
+    await settle();
+    for (let t = due(until); t; t = due(until)) { world.now = Math.max(world.now, t.at); fire(t); await settle(); }
+    world.now = until;
+  };
+  /** Gerät im Ruhezustand: Die Zeit springt, fällige Zeitgeber laufen danach je einmal. */
+  world.sleep = async (ms) => { await settle(); world.now += ms; await world.advance(0); };
+  const VirtualDate = class extends Date {
+    constructor(...a) { if (a.length) super(...a); else super(world.now); }
+    static now() { return Math.floor(world.now); }
+  };
+
+  // ── Gemeinsamer Speicher ──────────────────────────────────────────────────────────────────────────────────────
+  const storageFor = (page, map, shared) => {
+    const tell = (key, oldValue, newValue) => {
+      if (!shared || oldValue === newValue) return;
+      for (const tab of world.tabs) if (tab.page && tab.page !== page && !tab.page.dead) { const to = tab.page; later(to, () => to.window.dispatchEvent({ type: 'storage', key, oldValue, newValue, bubbles: false }), 1); }
+    };
+    const api = {
+      getItem: (k) => map.get(String(k)) ?? null,
+      setItem: (k, v) => {
+        if (page.dead) return;
+        if (shared && world.net.local === 'voll' && String(v).length > 800) throw Object.assign(new Error('Speicher voll'), { name: 'QuotaExceededError' });
+        if (k === 'lumo_project') world.writes += 1;
+        const old = map.get(String(k)) ?? null; map.set(String(k), String(v)); tell(String(k), old, String(v));
+      },
+      removeItem: (k) => { if (page.dead) return; const old = map.get(String(k)) ?? null; if (map.delete(String(k))) tell(String(k), old, null); },
+      clear: () => { for (const k of [...map.keys()]) api.removeItem(k); }, key: (i) => [...map.keys()][i] ?? null,
+    };
+    const locked = () => { if (shared && world.net.local === 'gesperrt') throw Object.assign(new Error('Speicher gesperrt'), { name: 'SecurityError' }); };
+    return new Proxy(api, {
+      get: (o, k) => (locked(), k === 'length' ? map.size : k in o ? o[k] : typeof k === 'string' ? map.get(k) : undefined),
+      ownKeys: () => (locked(), [...map.keys()]), getOwnPropertyDescriptor: (o, k) => (map.has(k) ? { enumerable: true, configurable: true, value: map.get(k) } : undefined),
+    });
+  };
+  const idbFor = (page) => {
+    // Ein schon abgeschicktes Schreiben kann das Schließen der Seite überleben oder nicht.
+    const request = (work, { write = false } = {}) => {
+      const req = {}; const survives = write && world.rand() < 0.5;
+      later(null, () => {
+        if (page.dead && !survives) return;
+        let ok = true; let result;
+        try { result = work(); } catch (error) { ok = false; req.error = error; }
+        if (page.dead) return;
+        req.result = result;
+        try { (ok ? req.onsuccess : req.onerror)?.({ target: req }); } catch (err) { page.window.reportError(err); }
+      }, between(1, 6));
+      return req;
+    };
+    const store = {
+      get: (k) => request(() => { if (world.net.idb === 'lesefehler') throw new Error('IDB: UnknownError'); const v = world.idb.get(k); return v === undefined ? undefined : JSON.parse(v); }),
+      put: (v, k) => { const text = JSON.stringify(v); return request(() => { world.idb.set(k, text); }, { write: true }); },
+      delete: (k) => request(() => { world.idb.delete(k); }, { write: true }),
+    };
+    const db = { objectStoreNames: { contains: () => true }, createObjectStore() {}, close() {}, transaction: () => ({ objectStore: () => store }) };
+    return { open: () => request(() => { if (world.net.idb === 'gesperrt') throw new Error('IDB: SecurityError'); return db; }), deleteDatabase: () => request(() => { world.idb.clear(); }, { write: true }) };
+  };
+
+  // ── Netz: Der Weg hin und zurück dauert getrennt, damit sich Anfragen überholen können ───────────────────────────
+  const send = async (page, path, options, record) => {
+    const headers = { 'Content-Type': 'application/json', ...(world.cookie ? { cookie: world.cookie } : {}) };
+    record.sent = true;
+    const work = server.request(path, { method: options.method || 'GET', headers, body: options.body });
+    io.add(work);
+    try {
+      const { status, text, cookie } = await work;
+      record.call = server.ai.calls; // Anfragen laufen nacheinander: Das ist die Nummer ihres KI-Aufrufs
+      if (isState(path)) world.answers[status] = (world.answers[status] ?? 0) + 1;
+      if (cookie !== undefined) world.cookie = cookie;
+      return { status, text };
+    } finally { io.delete(work); }
+  };
+  const fetchFor = (page) => (url, options = {}) => new Promise((resolve, reject) => {
+    const path = String(url); const { mode } = world.net; const state = isState(path);
+    const record = { path, method: options.method || 'GET', at: world.now, session: page.session && { ...page.session } };
+    world.requests.push(record);
+    if (state && world.store.get(CONSENT) !== 'accepted') report('ohne-einwilligung', `${record.method} ${path}`);
+    const slow = mode === 'langsam';
+    const there = state ? between(slow ? 200 : 20, slow ? 6000 : 200) : between(100, 500);
+    const back = state ? between(slow ? 200 : 20, slow ? 6000 : 200) : between(500, slow ? 20000 : 6000);
+    const survives = world.rand() < 0.5; // abgeschickt, obwohl die Seite inzwischen zu ist
+    let over = false;
+    const done = (fn, value) => { if (!over) { over = true; if (!page.dead) fn(value); } };
+    options.signal?.addEventListener('abort', () => done(reject, Object.assign(new Error('aborted'), { name: 'AbortError' })));
+    const answer = ({ status, text }) => done(resolve, { ok: status >= 200 && status < 300, status, headers: { get: () => null }, text: async () => text, json: async () => JSON.parse(text) });
+    later(null, async () => {
+      if ((page.dead && !survives) || (over && !state)) return;
+      if (world.net.mode === 'offline') { later(null, () => done(reject, new TypeError('Failed to fetch')), 5); return; }
+      if (state && world.net.mode === '429') { world.answers[429] = (world.answers[429] ?? 0) + 1; later(null, () => answer({ status: 429, text: JSON.stringify({ error: 'Kurz warten.', retryAfter: 60 }) }), back); return; }
+      const reply = await send(page, path, options, record);
+      later(null, () => answer(reply), back);
+    }, there);
+  });
+
+  // ── Seite und Tab ─────────────────────────────────────────────────────────────────────────────────────────────
+  const channels = new Set();
+  function loadPage(tab) {
+    const page = { tab, dead: false };
+    const session = tab.session;
+    const base = {
+      navigator: { onLine: true, userAgent: 'Zufallstester', platform: 'Win32', maxTouchPoints: 0, language: 'de', storage: { persist: async () => true, persisted: async () => true, estimate: async () => ({ usage: 0, quota: 1e9 }) } },
+      location: { href: 'http://localhost/', origin: 'http://localhost', hostname: 'localhost', pathname: '/', search: '', hash: '', reload: () => { tab.wantsReload = true; } },
+      localStorage: storageFor(page, world.store, true), sessionStorage: storageFor(page, session, false), indexedDB: idbFor(page), fetch: fetchFor(page),
+      setTimeout: (fn, ms, ...a) => later(page, () => fn(...a), ms), clearTimeout: (id) => { timers = timers.filter((t) => t.id !== id); },
+      setInterval: (fn, ms, ...a) => later(page, () => fn(...a), ms, ms), clearInterval: (id) => { timers = timers.filter((t) => t.id !== id); },
+      setImmediate: undefined, MessageChannel: undefined, Date: VirtualDate, performance: { now: () => world.now - page.born }, process: undefined,
+      Math: Object.create(Math, { random: { value: () => world.rand() } }),
+      crypto: { randomUUID: () => 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(world.rand() * 16).toString(16)), getRandomValues: (a) => a.map((_, i) => { a[i] = Math.floor(world.rand() * 256); return a[i]; }) },
+      BroadcastChannel: class { constructor(name) { Object.assign(this, { name, page, onmessage: null }); this.listeners = []; channels.add(this); }
+        postMessage(data) { for (const c of channels) if (c !== this && c.name === this.name && !c.page.dead) later(c.page, () => { const e = { data }; c.onmessage?.(e); c.listeners.forEach((l) => l(e)); }, 1); }
+        addEventListener(_, fn) { this.listeners.push(fn); } removeEventListener(_, fn) { this.listeners = this.listeners.filter((l) => l !== fn); } close() { channels.delete(this); } },
+      FileReader: class { readAsText(file) { later(page, () => { this.result = file.text; this.onload?.({ target: this }); }, 2); } },
+      Blob: class { constructor(parts) { this.text = parts.join(''); } },
+      URL: { createObjectURL: (blob) => { world.downloads.push(blob.text); return 'blob:x'; }, revokeObjectURL() {} },
+      console: { log() {}, info() {}, debug() {}, warn() {}, error: (...a) => { page.errors.push(a.map(String).join(' ')); } },
+      alert() {}, requestAnimationFrame: (fn) => later(page, () => fn(world.now), 16), cancelAnimationFrame: (id) => { timers = timers.filter((t) => t.id !== id); },
+      ResizeObserver: undefined, speechSynthesis: { cancel() {}, speak() {}, getVoices: () => [] },
+      matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), open() {}, scrollTo() {}, innerHeight: 800, innerWidth: 375,
+      HTMLIFrameElement: class {}, HTMLElement: Element, getSelection: () => null, parentNode: undefined,
+    };
+    page.errors = []; page.born = world.now;
+    const window = createEventTarget(base);
+    window.window = window.self = window.globalThis = window;
+    window.document = createDocument(window);
+    window.reportError = (err) => { page.errors.push(String(err?.stack || err)); report('absturz', String(err?.message || err)); window.onerror?.(String(err?.message), '', 0, 0, err); };
+    page.window = window; page.document = window.document;
+    tab.page = page;
+    try { (tab.app ?? app)(...GLOBALS.map((name) => window[name])); } catch (err) { window.reportError(err); }
+    return page;
+  }
+
+  world.openTab = (options = {}) => {
+    const tab = { id: world.tabs.length + 1, session: new Map(), page: null, wantsReload: false, ...options };
+    tab.load = ({ crash = false } = {}) => { tab.unload({ crash }); loadPage(tab); };
+    tab.unload = ({ crash = false } = {}) => {
+      const { page } = tab;
+      if (!page || page.dead) return;
+      if (!crash) { page.document.visibilityState = 'hidden'; page.document.dispatchEvent({ type: 'visibilitychange' }); page.window.dispatchEvent({ type: 'pagehide', persisted: false, bubbles: false }); }
+      page.dead = true; timers = timers.filter((t) => t.page !== page);
+    };
+    tab.close = (o) => { tab.unload(o); world.tabs.splice(world.tabs.indexOf(tab), 1); };
+    /** Tab in den Vordergrund holen. */
+    tab.focus = () => { tab.page.document.visibilityState = 'visible'; tab.page.window.dispatchEvent({ type: 'focus', bubbles: false }); tab.page.document.dispatchEvent({ type: 'visibilitychange' }); };
+    world.tabs.push(tab); tab.load();
+    return tab;
+  };
+  /** Der gespeicherte Stand auf dem Gerät. War localStorage in diesem Lauf voll, steht der neueste nur in IndexedDB. */
+  world.local = () => { try { return JSON.parse((world.localFailed ? world.idb.get('lumo_v2') : null) ?? world.store.get('lumo_project') ?? 'null'); } catch { return null; } };
+  world.settle = settle;
+  world.destroy = () => { world.tabs.forEach((t) => { if (t.page) t.page.dead = true; }); world.tabs = []; timers = []; channels.clear(); };
+  return world;
+}
+
+// ── Bedienen wie ein Mensch: sichtbare Knöpfe und Felder ────────────────────────────────────────────────────────────
+const matches = (label, want) => (want instanceof RegExp ? want.test(label) : label === want);
+export function screenOf(tab) {
+  const body = () => tab.page.document.body; // nach dem Neuladen ist es ein neues Dokument
+  const buttons = () => body().find((e) => e.localName === 'button' || e.attrs.role === 'button');
+  // Ohne Layout bekommt jeder Knopf eine eigene Stelle, sonst hielte der Doppeltipp-Schutz jeden Tipp für den zweiten.
+  const spot = (el) => ({ clientX: 100, clientY: 50 * (buttons().indexOf(el) + 1) });
+  const press = (el, at = {}) => { tab.page.document.activeElement = el; el.dispatchEvent({ type: 'click', button: 0, detail: 1, ...spot(el), timeStamp: tab.page.window.performance.now(), ...at }); };
+  const find = (want) => buttons().filter((b) => matches(b.label, want) && !b.disabled);
+  return {
+    text: () => body().textContent.replace(/\s+/g, ' '),
+    buttons, press, find, spot,
+    has: (want) => find(want).length > 0,
+    /** Zweiter Tipp eines Doppeltipps: derselbe Knopf, sonst der, der jetzt an seiner Stelle liegt. */
+    pressAt(label, at) { const b = find(label).at(-1) ?? buttons()[Math.round(at.clientY / 50) - 1]; if (b && !b.disabled) press(b, at); },
+    fields: () => body().find((e) => (e.localName === 'textarea' || e.localName === 'input') && !e.disabled),
+    type(field, value) { if (!field) return false; field.value = value; field.dispatchEvent({ type: 'input' }); return true; },
+    change(field, extra) { Object.assign(field, extra); field.dispatchEvent({ type: 'change' }); },
+  };
+}

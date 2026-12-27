@@ -117,10 +117,13 @@ npm ci                 # install exactly what package-lock.json says (needs Node
 npm run dev            # frontend http://localhost:5173 + backend http://localhost:3001
 npm run build          # production build into dist/
 npm start              # run the server only (production mode needs NODE_ENV, DB_PATH, FRONTEND_URL)
-npm test               # 1360 tests in 118 files, no network, no API cost (Anthropic client is mocked)
+npm test               # 1389 tests in 119 files, no network, no API cost (Anthropic client is mocked)
+npm run test:random    # long random run (4000 sequences, about 2 minutes, no API cost); see "Random tester" below
 node --test tests/input-validation.test.js    # run one test file
 node scripts/golden-set-eval.mjs --quick --yes   # 10 REAL Claude calls (~5 cents) against the running dev server; without --yes it is a dry run. Measures F024 (misconceptions found / invented).
 ```
+
+**Random tester** (`tests/random/`, short part in `tests/random-tester.test.js`): the real app (`src/main.jsx`, real React) runs in a simulated browser with virtual time against the real Express server with a throwaway database; only the AI is mocked. It taps visible buttons, keeps a "book" of what the user did (`steps.js`) and compares it with the stored state (`rules.js`: nothing disappears, nothing deleted comes back, every rating counts once, everything stays in its subject, device and server agree, nothing is sent without consent). Every run is repeatable from its start value: `node tests/random/run.js --seed 17 --shrink`. `cases.js` holds one directed sequence per known bug: `open: true` = still there, `open: false` = fixed and must stay fixed. After a change to state, storage, sync, sessions, notes or cards run `npm run test:random`; a new button text must be added in `steps.js`, a new saved field usually needs a rule.
 
 - Required Node version is **22** (`engines`, `.node-version`).
 - `.env` needs `ANTHROPIC_API_KEY`. See `.env.example` for the rest.
