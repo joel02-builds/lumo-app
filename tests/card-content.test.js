@@ -8,6 +8,7 @@
  *   KI-05  Bewertung: Musterantwort geht nur mit, wenn es sie gibt; ohne sie ist die Anfrage zeichengleich wie bisher
  *   KI-06  Prompts: Regeln in jedem Aufruf mit Lernstoff, Beispiele fehlerfrei
  *   KI-07  Speichern: alte Karten zeichengleich, neues Feld überlebt das Neuladen, Karteikarten und FSRS unberührt
+ *   KI-09  Messskript: dieselben Anfragen wie die Routen, Kostengrenze und Abbruch
  *   KI-08  Formular: „Mindestens 100 Wörter nötig“ geht weg, sobald genug Text oder eine Datei da ist
  *
  * Keine API-Aufrufe, keine Kosten: echtes SDK, nur das Netz ist nachgestellt.
@@ -119,6 +120,21 @@ describe('Routen (Attrappe)', () => {
     const old = await post('evaluate-card-answer', cardEvaluationPayload(card, 'Reize.')); const { content } = await post('evaluate-card-answer', cardEvaluationPayload({ ...card, model_answer: 'Weil sie **Platz** belegen.' }, 'Reize.'));
     assert.doesNotMatch(old.content, /Musterantwort/); assert.match(content, /Frage: Warum stören Reize\?\\nMusterantwort: Weil sie Platz belegen\.\\nAntwort des Nutzers: Reize\./);
     assert.equal(content.replace('\\nMusterantwort: Weil sie Platz belegen.', ''), old.content);
+  });
+  it('KI-09 Das Messskript schickt dasselbe wie die Routen und ruft ohne --yes nichts auf', async () => {
+    const { PLAN, SETTING, requestFor, judge, run } = await import('../scripts/card-content-eval.mjs'); const { ANSWERS, BLOCKS } = await import('../scripts/card-content-texts.mjs');
+    assert.deepEqual([PLAN.length, PLAN.filter((s) => s.variant === 'alt').length, PLAN.filter((s) => s.kind === 'bewertung').length, ANSWERS.length], [20, 3, 8, 8]);
+    for (const { title, content } of Object.values(BLOCKS)) assert.equal(mentionsTopic(title + content), false);
+    const same = (r) => { const s = sent.at(-1); assert.equal(s.system, r.system); assert.equal(s.messages[0].content, r.content); assert.equal(s.max_tokens, r.maxTokens); assert.deepEqual(s.output_config.format.schema, r.schema); };
+    answer = { cards: [{ ...card, model_answer: 'M', visual_type: 'none', keywords: [] }] };
+    for (const [key, b] of Object.entries(BLOCKS)) { await post('generate-cards', { ...SETTING, blockTitle: b.title, blockContent: b.content, difficulty: b.difficulty }); same(requestFor({ kind: 'karten', block: key, variant: 'neu' }, null)); }
+    answer = { unknownTerms: [], verdict: 'teilweise', isGood: false, feedback: 'Fast.', misconception: '' };
+    for (const [i, a] of ANSWERS.entries()) { assert.equal((await post('evaluate-card-answer', cardEvaluationPayload(a, a.answer))).status, 200); same(requestFor({ kind: 'bewertung', i }, null)); assert.ok(!sent.at(-1).messages[0].content.includes(a.missing)); }
+    // Ablauf mit Attrappe: Kostengrenze hält vor dem Aufruf an, ein Fehler bricht sofort ab
+    const client = (reply) => ({ messages: { stream: () => ({ finalMessage: async () => reply() }) } }); const ok = { stop_reason: 'end_turn', usage: { input_tokens: 4000, output_tokens: 1000 }, content: [{ type: 'text', text: JSON.stringify({ cards: [{ ...card, explanation: LIVE }] }) }] };
+    const limited = await run(client(() => ok), prompts, { limit: 0.1 }); assert.match(limited.aborted, /Kostengrenze/); assert.ok(limited.cost < 0.1); assert.equal(judge(limited.results).I1, false, 'gezählt wird vor der Prüfung auf dem Server');
+    assert.deepEqual(limited.results[1].guard, { off_material_removed: 1, off_material_kept: 0 });
+    const broken = await run(client(() => { throw Object.assign(new Error('x'), { status: 400 }); }), prompts); assert.equal(broken.results.length, 0); assert.match(broken.aborted, /HTTP 400/);
   });
   it('jede Route mit Lernstoff nennt ihren Stoff, nur die YouTube-Suche nicht', () => {
     const calls = read('server/index.js').split('await askLumo({').slice(1).map((s) => s.slice(0, s.indexOf('});')));
