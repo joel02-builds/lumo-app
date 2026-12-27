@@ -25,7 +25,7 @@ Auftrag: Prompt 48 vom 2026-12-23 (Phasen 0 bis 6), Prompt 49 vom 2026-12-24 (Ph
 
 | Punkt | Worum es geht |
 |---|---|
-| Deploy | `main` als Ganzes, nicht einzelne Commits dazwischen (siehe „Mergen“). Alle sieben Merge-Commits tragen `[skip render]`. Ist Auto-Deploy doch an, bringt der nächste Push auf `main` ohne diesen Zusatz alles auf einmal live |
+| Deploy | `main` als Ganzes, nicht einzelne Commits dazwischen (siehe „Mergen“). Alle sieben Merge-Commits tragen `[skip render]`. Ist Auto-Deploy an (README, Zeile 33), bringt der nächste Push auf `main` ohne diesen Zusatz alles auf einmal live |
 | Phase 8 | Die Karten fügen noch zu viel hinzu, was nicht im Material steht: 29 Stellen auf 31 Karten, erlaubt waren 3. Vor allem Geschichte: „Warum“-Fragen zu einem Text, der nur Daten aufzählt. Neue Messung nur mit neuer Freigabe |
 
 | Geprüft auf `main` (`76bab4a`) | |
@@ -46,10 +46,11 @@ Benutzte Startwerte (nicht mehr neu): 1 bis 33000, 100001 bis 115000, 200001 bis
 |---|---|
 | Nur Stoff aus dem Material | Regel in allen Prompts, die Lernstoff erzeugen oder bewerten (`CONTENT_RULES`, `server/prompts.js`). Dazu `server/materialGuard.js`: Ein Satz über ADHS ohne Gegenstück im Material entfällt, wenn danach noch einer übrig bleibt; im Log stehen nur Zahlen |
 | Musterantwort | neues Feld `model_answer`. „Hier die Antwort“ zeigt es, alte Karten zeigen wie bisher den Kartentext. Die Bewertung bekommt es und nennt den fehlenden Punkt |
-| „Du hast drangeblieben“ | stand seit `a65e5a4` als Beispiel im Prompt, behoben mit `1e713c0` (#129), das noch nicht deployt ist |
+| „Du hast drangeblieben“ | stand seit `a65e5a4` als Beispiel im Prompt, behoben mit `1e713c0` (#129) |
 | „Mindestens 100 Wörter nötig“ | verschwindet jetzt, sobald genug Text da ist |
 | Tests | `tests/card-content.test.js`, zusammen 1775 von 1775 |
-| Messung | 20 Aufrufe, 0,4743 $: I1, I3, I4, I5 und I6 erfüllt, **I2 verfehlt**. Eine Antwort war kein lesbares JSON und zählt als misslungener Lauf |
+| Messung | 20 Aufrufe, 0,4743 $: I1, I3, I4, I5 und I6 erfüllt (I3 nur, wenn eine ganz leere Karte nicht mitzählt), **I2 verfehlt**. Eine Antwort war kein lesbares JSON und zählt als misslungener Lauf |
+| Vor einem Merge zu klären | Tabelle in `docs/MESSUNG-2026-12-27.md`: Vergleich mit den alten Karten, die unlesbare Antwort, die übrigen Aufrufe und Bewertungen ganz richtiger und falscher Antworten |
 | Abweichungen vom Auftrag | Im Schema der KI ist `model_answer` Pflicht, damit es nicht fehlt; an gespeicherten Karten ist es optional. Die Prüfung lässt einen ADHS-Satz auch dann stehen, wenn sonst die Frage im Text fehlen würde. Nach der unlesbaren Antwort lief die Messung mit den Aufrufen weiter, die noch nie gestartet waren |
 
 ## Phase 7: Ergebnis
