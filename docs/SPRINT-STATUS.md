@@ -22,7 +22,7 @@ Auftrag: Prompt 48 vom 2026-12-23 (Phasen 0 bis 6), Prompt 49 vom 2026-12-24 (Ph
 | 8 Inhalte der Lernkarten | `fix/lernkarten-inhalte` | `main` (`76bab4a`) | **Entwurf, nicht mergen.** Gebaut und gemessen, Kriterium I2 verfehlt (`docs/MESSUNG-2026-12-27.md`) |
 | 9 Quelle der Lernkarten (Prompt 50) | `fix/lernkarten-quelle` | PR 8 (#141) | **Entwurf (#142), nicht mergen.** Teil 1 geklärt, unlesbare Antwort behoben. Teile 2 bis 4 nicht gebaut: Die Vermutung stützt sich nicht. Der Eigentümer hat danach Schritt A freigegeben (Phase 10), Schritt B zurückgestellt |
 | 10 Fragen nach dem Text (Schritt A) | `fix/lernkarten-fragearten` | PR 9 (#142) | **Entwurf (#143), nicht mergen.** Gebaut und gemessen: M4 und M5 erfüllt, M1, M2, M3 und M6 verfehlt (`docs/MESSUNG-2026-12-27-2.md`). Der Eigentümer liest die Karten selbst |
-| 11 Kleine Funde aus dem Live-Test | `fix/live-funde` | `main` (`76bab4a`) | darf bei grüner CI gemergt werden, offen |
+| 11 Kleine Funde aus dem Live-Test | `fix/live-funde` | `main` (`76bab4a`) | **gemergt (#144, `72cbb0f`)**, nicht deployt |
 
 **Stand 27.12.2026: #134 bis #140 sind in `main` (`76bab4a`), dieser Auftrag hat nichts deployt. Phase 8 steht als Entwurf.** Der Auftrag ist damit abgearbeitet. Was jetzt der Eigentümer entscheidet:
 
@@ -57,11 +57,12 @@ Benutzte Startwerte (nicht mehr neu): 1 bis 33000, 100001 bis 115000, 200001 bis
 | Fragearten, Zwänge, Belegstellen, Bewertung am Blockende, übrige Prompts | gebaut, Tests in `tests/card-sources.test.js` |
 | Zufallstester mit dem neuen Feld | 5.000 neue Abläufe (937001 bis 939000, 1473001 bis 1474000, 2780001 bis 2780500, 4230001 bis 4231000, 5125001 bis 5125500). Ein Treffer: 4230105, Regel `stumm`. Er kommt auf `main` (`76bab4a`) genauso, gehört also nicht zu dieser Änderung und ist offen |
 | Messung | 14 Aufrufe, 0,3822 $, beurteilt. Protokoll mit allen Karten: `docs/MESSUNG-2026-12-27-2.md` |
-| Kleine Funde | folgen |
+| Kleine Funde | #144 gemergt (`72cbb0f`): „Auch fällig“ mit neuen Karteikarten, Zusagen im Onboarding, Notiz-Knopf im Chat, Kartennummer am Blockende, Cookie-Hinweis. Tests: `tests/live-findings.test.js` und ein Fall in `tests/session-flow.test.js`. Langer Zufallslauf ohne Verstoß (11.500 Abläufe, die festen Startwerte aus `npm run test:random`) |
+| Folge für die Entwürfe | #141, #142 und #143 haben jetzt Konflikte mit `main`, nur in `CLAUDE.md` (Zahl der Tests) und `package.json` (Liste der Tests). Noch nicht aufgelöst |
 
 Messung: 14 Aufrufe, 0,3822 $, abgeschlossen und beurteilt. Wird nicht wiederholt und nicht nachgebessert.
 
-**Nächster Schritt:** Phase 11 (Branch `fix/live-funde`, eigener PR gegen `main`). Danach entscheidet der Eigentümer über #141, #142 und #143.
+**Nächster Schritt:** Der Eigentümer liest die Karten im Protokoll und entscheidet über #141, #142 und #143. Vor einem Merge die beiden Konflikte auflösen (beide Testlisten zusammenführen) und alles neu laufen lassen.
 
 ## Phase 9: Stand (Prompt 50, 27.12.2026)
 
