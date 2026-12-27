@@ -1,6 +1,6 @@
 # Stand des Datensicherheits-Sprints
 
-Auftrag: Prompt 48 vom 2026-12-23 (Phasen 0 bis 6), Prompt 49 vom 2026-12-24 (Phasen 7 und 8). Plan: `docs/PLAN-DATENSICHERHEIT.md`. Eine neue Sitzung macht beim Punkt „Nächster Schritt“ weiter.
+Auftrag: Prompt 48 vom 2026-12-23 (Phasen 0 bis 6), Prompt 49 vom 2026-12-24 (Phasen 7 und 8), Prompt 50 vom 2026-12-27 (Phase 9). Plan: `docs/PLAN-DATENSICHERHEIT.md`. Eine neue Sitzung macht beim Punkt „Nächster Schritt“ weiter.
 
 | Freigabe des Eigentümers (Prompt 49) | |
 |---|---|
@@ -20,6 +20,7 @@ Auftrag: Prompt 48 vom 2026-12-23 (Phasen 0 bis 6), Prompt 49 vom 2026-12-24 (Ph
 | 6 Gegenprüfung | `fix/gegenpruefung` | PR 5 | gemergt am 27.12.2026 (#139) |
 | 7 Zweite Gegenprüfung, dazu Vorlesen und „Serverdaten löschen“ | `fix/gegenpruefung-2` | PR 6 | gemergt am 27.12.2026 (#140) |
 | 8 Inhalte der Lernkarten | `fix/lernkarten-inhalte` | `main` (`76bab4a`) | **Entwurf, nicht mergen.** Gebaut und gemessen, Kriterium I2 verfehlt (`docs/MESSUNG-2026-12-27.md`) |
+| 9 Quelle der Lernkarten (Prompt 50) | `fix/lernkarten-quelle` | PR 8 (#141) | **Entwurf, nicht mergen.** Teil 1 geklärt, unlesbare Antwort behoben. Teile 2 bis 4 nicht gebaut: Die Vermutung stützt sich nicht, der Eigentümer entscheidet zuerst über den Vorschlag |
 
 **Stand 27.12.2026: #134 bis #140 sind in `main` (`76bab4a`), dieser Auftrag hat nichts deployt. Phase 8 steht als Entwurf.** Der Auftrag ist damit abgearbeitet. Was jetzt der Eigentümer entscheidet:
 
@@ -40,6 +41,24 @@ Benutzte Startwerte (nicht mehr neu): 1 bis 33000, 100001 bis 115000, 200001 bis
 
 **In einem Zug mergen und erst danach deployen.** PR 3 und PR 4 bringen Fehler mit, die erst PR 6 und PR 7 beheben (F2, F4, F5, F14, F20), und machen einen alten schlimmer: F1 ist mit PR 4 leichter auszulösen und mit PR 3 kann es danach auch vom Server verschwinden (Fächer ohne erledigten Block, wenn der Server beim nächsten Öffnen nicht erreichbar ist und dann ein neues Fach entsteht).
 
+## Phase 9: Stand (Prompt 50, 27.12.2026)
+
+Der Auftrag verlangt: Ist die Vermutung falsch, das sagen und **vor dem Bauen** die Ursache vorschlagen. So ist es gekommen. Alles Weitere steht in `docs/KLAERUNG-2026-12-27.md`.
+
+| Teil | Stand |
+|---|---|
+| 1.1 Welcher Text | In der App die Kurzfassung der Analyse, in der Messung das volle Original (155, 185, 162 Wörter). Vermutung „kurzer Block, mehr Erfundenes“ **nicht gestützt** |
+| Live-Befund des Eigentümers, 27.12. | 41 Wörter Kurzfassung für 4 Karten, Material 124 Wörter in 3 Blöcken. Bestätigt, welcher Text ankommt. Ob so kurze Blöcke mehr Erfundenes bringen, ist weiter nicht gemessen. `learningStyle` ist immer `null` (Klärung, Nebenbefund); das Onboarding wird in diesem PR **nicht** geändert |
+| Vermutete Ursache | Der Prompt verlangt „Warum“- und „Was würde passieren, wenn“-Fragen, auch wenn der Text keinen Grund nennt |
+| 1.2 Unlesbare Antwort | nicht `max_tokens`, Rohtext nicht erhalten. Der Server fragt jetzt einmal neu an (`server/secondTry.js`) |
+| 1.3 Alt gegen neu | #141 ist beim Gedächtnis-Text klar besser als `main`. Für Geschichte und Biologie fehlen alte Karten |
+| 2 Originalabsätze | **nicht gebaut**, die Bedingung ist nicht erfüllt. Vorarbeit in der Klärung, Abschnitt 6 |
+| 3 Inhaltsregeln | **nicht gebaut**, gehört zum Vorschlag (Schritt A) |
+| 4 Messung | **nicht gelaufen, 0 $ ausgegeben.** K4 setzt Teil 2 voraus |
+| Freigabe aus Prompt 50 | Entwurf-PR auf Basis von #141. Echte KI nur für Teil 4, höchstens 10 Aufrufe und 0,45 $, unbenutzt. Kein Merge, kein Deploy, keine Live-Seite |
+
+**Nächster Schritt:** auf die Antwort des Eigentümers warten. Vorschlag: zuerst Schritt A (Fragearten nach dem Text, Belegstelle je Frage, Kartenzahl nach dem Stoff, Teil 3), dann mit denselben drei Texten messen. Schritt B (Originalabsätze) danach als eigener Schritt.
+
 ## Phase 8: Ergebnis
 
 | Punkt | Stand |
@@ -50,7 +69,7 @@ Benutzte Startwerte (nicht mehr neu): 1 bis 33000, 100001 bis 115000, 200001 bis
 | „Mindestens 100 Wörter nötig“ | verschwindet jetzt, sobald genug Text da ist |
 | Tests | `tests/card-content.test.js`, zusammen 1775 von 1775 |
 | Messung | 20 Aufrufe, 0,4743 $: I1, I3, I4, I5 und I6 erfüllt (I3 nur, wenn eine ganz leere Karte nicht mitzählt), **I2 verfehlt**. Eine Antwort war kein lesbares JSON und zählt als misslungener Lauf |
-| Vor einem Merge zu klären | Tabelle in `docs/MESSUNG-2026-12-27.md`: Vergleich mit den alten Karten, die unlesbare Antwort, die übrigen Aufrufe und Bewertungen ganz richtiger und falscher Antworten |
+| Vor einem Merge zu klären | Tabelle in `docs/MESSUNG-2026-12-27.md`: die übrigen Aufrufe und Bewertungen ganz richtiger und falscher Antworten. Der Vergleich mit den alten Karten und die unlesbare Antwort sind mit Phase 9 geklärt |
 | Abweichungen vom Auftrag | Im Schema der KI ist `model_answer` Pflicht, damit es nicht fehlt; an gespeicherten Karten ist es optional. Die Prüfung lässt einen ADHS-Satz auch dann stehen, wenn sonst die Frage im Text fehlen würde. Nach der unlesbaren Antwort lief die Messung mit den Aufrufen weiter, die noch nie gestartet waren |
 
 ## Phase 7: Ergebnis
