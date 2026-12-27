@@ -19,9 +19,9 @@ Auftrag: Prompt 48 vom 2026-12-23 (Phasen 0 bis 6), Prompt 49 vom 2026-12-24 (Ph
 | 5 Alles hängt am Fach | `fix/alles-am-fach` | PR 4 | gemergt am 27.12.2026 (#138) |
 | 6 Gegenprüfung | `fix/gegenpruefung` | PR 5 | gemergt am 27.12.2026 (#139) |
 | 7 Zweite Gegenprüfung, dazu Vorlesen und „Serverdaten löschen“ | `fix/gegenpruefung-2` | PR 6 | gemergt am 27.12.2026 (#140) |
-| 8 Inhalte der Lernkarten | `fix/lernkarten-inhalte` | `main` (`76bab4a`) | **Entwurf, nicht mergen.** Gebaut und gemessen, Kriterium I2 verfehlt (`docs/MESSUNG-2026-12-27.md`) |
-| 9 Quelle der Lernkarten (Prompt 50) | `fix/lernkarten-quelle` | PR 8 (#141) | **Entwurf (#142), nicht mergen.** Teil 1 geklärt, unlesbare Antwort behoben. Teile 2 bis 4 nicht gebaut: Die Vermutung stützt sich nicht. Der Eigentümer hat danach Schritt A freigegeben (Phase 10), Schritt B zurückgestellt |
-| 10 Fragen nach dem Text (Schritt A) | `fix/lernkarten-fragearten` | PR 9 (#142) | **Entwurf (#143), nicht mergen.** Gebaut und gemessen: M4 und M5 erfüllt, M1, M2, M3 und M6 verfehlt (`docs/MESSUNG-2026-12-27-2.md`). Der Eigentümer liest die Karten selbst |
+| 8 Inhalte der Lernkarten | `fix/lernkarten-inhalte` | `main` (`76bab4a`) | **mit #143 nach `main`** (Phase 12). Gebaut und gemessen, Kriterium I2 verfehlt (`docs/MESSUNG-2026-12-27.md`) |
+| 9 Quelle der Lernkarten (Prompt 50) | `fix/lernkarten-quelle` | PR 8 (#141) | **mit #143 nach `main`** (Phase 12). #142: Teil 1 geklärt, unlesbare Antwort behoben. Teile 2 bis 4 nicht gebaut: Die Vermutung stützt sich nicht. Der Eigentümer hat danach Schritt A freigegeben (Phase 10), Schritt B zurückgestellt |
+| 10 Fragen nach dem Text (Schritt A) | `fix/lernkarten-fragearten` | PR 9 (#142) | **#143 nach `main`** (Phase 12). Gebaut und gemessen: M4 und M5 erfüllt, M1, M2, M3 und M6 verfehlt (`docs/MESSUNG-2026-12-27-2.md`). Der Eigentümer liest die Karten selbst |
 | 11 Kleine Funde aus dem Live-Test | `fix/live-funde` | `main` (`76bab4a`) | **gemergt (#144, `72cbb0f`)**, nicht deployt |
 
 **Stand 27.12.2026: #134 bis #140 sind in `main` (`76bab4a`), dieser Auftrag hat nichts deployt. Phase 8 steht als Entwurf.** Der Auftrag ist damit abgearbeitet. Was jetzt der Eigentümer entscheidet:
@@ -51,8 +51,10 @@ Freigabe des Eigentümers: #143 (enthält #141 und #142) gegen `main` mergen, we
 |---|---|
 | 1 `main` geholt, Konflikte gelöst | erledigt: Testliste aus beiden Seiten, 130 Dateien, keine fehlt |
 | 2 Lernrunde im Browser, 375 px, nachgestellte KI | erledigt: neue Karten, Ersatzfrage mit der Erklärung als Antwort, Karte ohne Warum-Frage, alte Karten (danach byte-gleich, FSRS-Daten auch, kein neuer KI-Aufruf), Pause am Blockende, Neuladen am Blockende und mitten in der Runde. Keine Satznummern im Gerätespeicher. Einzige Konsolenmeldung: „An unknown error occurred when fetching the script“ (Service Worker im eingebauten Browser), auf `main` (`72cbb0f`) genauso |
-| 3 Tests, Build, Zufallstester, CI auf dem letzten Commit | Tests 1802 von 1802 und Build grün; Zufallstester und CI laufen |
-| 4 PR #143 auf `main` umstellen, mergen, #141 und #142 prüfen und schließen | offen |
+| 3 Tests, Build, Zufallstester, CI auf dem letzten Commit | Tests 1802 von 1802, Build grün, Zufallstester 11.500 Abläufe ohne Verstoß (feste Startwerte aus `npm run test:random`). CI: am PR #143 nachsehen, gemergt wird nur bei Grün |
+| 4 Merge | #143 zeigt auf `main` und ist kein Entwurf mehr. **Steht diese Zeile auf `main`, ist er gemergt** (Commit: `git log --merges main`). Danach prüfen: Commits von #141 (`824890b`) und #142 (`f3ad904`) in `main`, beide PRs geschlossen |
+
+**Nächster Schritt:** eine neue Sitzung mit Teil 2 (vollständige Kurzfassung) und Teil 3 (Messung), neuer Entwurf-PR gegen `main`, kein Merge. Den genauen Auftrag und die Freigabe für echte KI gibt der Eigentümer dort. Bekannt und gewollt mitgemergt: Die Messung vom 27.12. verfehlt M1, M2, M3 und M6 (`docs/MESSUNG-2026-12-27-2.md`), genau daran arbeitet Teil 2. Deploy von `main` nur als Ganzes und nur durch den Eigentümer.
 
 ## Phasen 10 und 11: Stand (27.12.2026)
 
@@ -69,11 +71,11 @@ Freigabe des Eigentümers: #143 (enthält #141 und #142) gegen `main` mergen, we
 | Zufallstester mit dem neuen Feld | 5.000 neue Abläufe (937001 bis 939000, 1473001 bis 1474000, 2780001 bis 2780500, 4230001 bis 4231000, 5125001 bis 5125500). Ein Treffer: 4230105, Regel `stumm`. Er kommt auf `main` (`76bab4a`) genauso, gehört also nicht zu dieser Änderung und ist offen |
 | Messung | 14 Aufrufe, 0,3822 $, beurteilt. Protokoll mit allen Karten: `docs/MESSUNG-2026-12-27-2.md` |
 | Kleine Funde | #144 gemergt (`72cbb0f`): „Auch fällig“ mit neuen Karteikarten, Zusagen im Onboarding, Notiz-Knopf im Chat, Kartennummer am Blockende, Cookie-Hinweis. Tests: `tests/live-findings.test.js` und ein Fall in `tests/session-flow.test.js`. Langer Zufallslauf ohne Verstoß (11.500 Abläufe, die festen Startwerte aus `npm run test:random`) |
-| Folge für die Entwürfe | #141, #142 und #143 haben jetzt Konflikte mit `main`, nur in `CLAUDE.md` (Zahl der Tests) und `package.json` (Liste der Tests). Noch nicht aufgelöst |
+| Folge für die Entwürfe | Konflikte mit `main` in `CLAUDE.md` und `package.json`, in Phase 12 gelöst |
 
 Messung: 14 Aufrufe, 0,3822 $, abgeschlossen und beurteilt. Wird nicht wiederholt und nicht nachgebessert.
 
-**Nächster Schritt:** Der Eigentümer liest die Karten im Protokoll und entscheidet über #141, #142 und #143. Vor einem Merge die beiden Konflikte auflösen (beide Testlisten zusammenführen) und alles neu laufen lassen.
+Erledigt: Der Eigentümer hat den Merge freigegeben, siehe Phase 12.
 
 ## Phase 9: Stand (Prompt 50, 27.12.2026)
 
