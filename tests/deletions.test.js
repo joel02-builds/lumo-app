@@ -631,6 +631,14 @@ describe('LM-13 Fächer aus der Zeit ohne Nummer', () => {
     for (const merged of [mergeStates(mine, old()), mergeStates(old(), mine)]) assert.deepEqual([merged.blocks, merged.projectName], [[], '']);
     assert.deepEqual(applyMarks(old({ activeProjectId: 'x' }), joinMarks(mine)).blocks.length, 2, 'ein Fach mit eigener Nummer ist ein anderes');
   });
+  it('bei vorgehender Uhr erledigt, dann gelöscht: Die Markierung liegt nie vor dem Block, ein Backup danach gilt trotzdem', () => {
+    const future = new Date(Date.now() + 400 * 86400_000).toISOString(); const ahead = old({ blocks: [block(1, 'M1', { status: 'completed', completedAt: future }), block(2, 'M2')] });
+    let state = appReducer(createInitialState(ahead), { type: 'SAVE_CURRENT_PROJECT' }); state = appReducer(state, { type: 'DELETE_PROJECT', payload: id });
+    assert.equal(state.deletions.subjects[id], Date.parse(future)); assert.deepEqual(applyMarks(ahead, joinMarks(state)).blocks, []);
+    assert.deepEqual(addMark(state, 'subjects', id), state.deletions, 'zweimal: dieselbe'); assert.deepEqual(appReducer(state, { type: 'DELETE_PROJECT', payload: id }).deletions, state.deletions);
+    const restored = asRestored(ahead, state); assert.equal(applyMarks(restored, joinMarks(state, restored)).blocks.length, 2);
+    assert.equal(planSave({ ...ahead, blocks: [], deletions: state.deletions }, restored, { replace: true }).state.blocks.length, 2);
+  });
   it('eine alte App-Version ersetzt den Stand auf dem Server bewusst durch dieses Fach: Dann soll es das geben', () => {
     const before = { blocks: [], projects: [], flashcards: [], deletions: { subjects: { [id]: Date.now(), y: 5 } } };
     const plan = planSave(before, old(), { replace: true }); const { state } = plan;

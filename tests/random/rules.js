@@ -62,7 +62,7 @@ export function check(u, { final = false } = {}) {
 
   for (const [k, sub] of Object.entries(book.subjects)) {
     const real = found[k];
-    if (sub.deleted) { if (real && !sub.mayReturn) add('fach-zurueck', `Fach #${k}`); continue; }
+    if (sub.deleted) { if (real) add('fach-zurueck', `Fach #${k}`); continue; }
     if (!real) { add('fach-weg', `Fach #${k}`); continue; }
     for (const b of real.blocks) {
       const key = `${k}|${b.title}`; const now = progressOf(b); const before = seen.blocks[key]; seen.blocks[key] = now;

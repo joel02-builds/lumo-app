@@ -225,14 +225,12 @@ export function createUser(world, server) {
       const button = nth(s().find('Weiter lernen →'), i); if (!button) return;
       page().k = rowNumber(button); await press(button, 500);
     },
-    // Ein Fach aus alter Zeit hat im Stand, der gerade nicht lesbar ist, noch keine Nummer. Dort trifft es keine Löschmarkierung: Es darf
-    // einmal zurückkommen (bekannte Grenze, docs/PLAN-DATENSICHERHEIT.md).
     async fachLoeschen({ i }) {
       if (!await subjects()) return;
       const button = nth(s().find('Projekt löschen'), i); if (!button) return;
       const k = rowNumber(button);
       await press(button, 100);
-      if (has('Löschen')) { const sub = u.book.subjects[k] ?? u.planned[k]; if (sub) { const unread = world.store.has('lumo_idb_unread') && JSON.parse(world.idb.get('lumo_v2') ?? 'null'); sub.mayReturn = Boolean(unread) && numberOf(unread.projectName) === k && unread.activeProjectId !== idOf(k); sub.deleted = true; } await tap('Löschen', 100); }
+      if (has('Löschen')) { const sub = u.book.subjects[k] ?? u.planned[k]; if (sub) sub.deleted = true; await tap('Löschen', 100); }
     },
     async lernen({ b }) { await startBlock(b); },
     async karte({ q, b, nochmal }) {

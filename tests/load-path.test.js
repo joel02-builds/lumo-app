@@ -468,6 +468,16 @@ describe('LP-14 ein altes Fach ohne Nummer wird gelöscht, während IndexedDB ni
     seed(old()); idb.broken = 'open'; const page = await open(); remove(page)(); await page.saveIdb(); idb.broken = null;
     assert.deepEqual(topics(await open()).filter(Boolean), []);
   });
+  for (const isNew of [false, true]) {
+    it(`der Block wurde bei vorgehender Uhr erledigt, er liegt also in der Zukunft: gelöscht ist gelöscht${isNew ? ', auch neben einem neuen Fach aus demselben Material' : ''}`, async () => {
+      const ahead = old(); ahead.blocks[0].completedAt = new Date(Date.now() + 3 * 86400_000).toISOString();
+      seed(ahead); idb.broken = 'open'; const page = await open(); const gone = remove(page); if (isNew) make(page, 'Neu'); gone(); await page.saveIdb(); idb.broken = null;
+      for (let i = 0; i < 2; i += 1) {
+        const later = await open(); assert.deepEqual([...new Set(topics(later))].filter(Boolean), isNew ? ['Neu'] : [], `Start ${i + 1}`);
+        assert.equal(later.state.blocks.filter((b) => b.status === 'completed').length, 0); await later.saveIdb();
+      }
+    });
+  }
   it('dort wurde danach noch gelernt (alte App-Version): Dann bleibt es', async () => {
     seed(old()); idb.broken = 'open'; const page = await open(); remove(page)(); await page.saveIdb(); idb.broken = null;
     idb.get('lumo_v2').blocks[1] = { ...block(2, 'M2', 'completed'), completedAt: new Date(Date.now() + 60_000).toISOString() };

@@ -95,15 +95,17 @@ export function applyMarks(state, marks, emptyName = { projectName: '' }) {
 
 /**
  * Etwas als gelöscht merken. Schon markiert: unverändert, damit der Reducer zweimal laufen darf. Die Zeit liegt immer nach
- * dem letzten eingespielten Backup und nie vor der Karte selbst, auch wenn die Uhr inzwischen zurückgestellt wurde. Sonst
- * sähe die gelöschte Karte wie eine jüngere aus (isNewer) und käme zurück.
+ * dem letzten eingespielten Backup und nie vor der Karte selbst oder dem letzten erledigten Block des Fachs, auch wenn die Uhr
+ * inzwischen zurückgestellt wurde. Sonst sähe das Gelöschte wie etwas Jüngeres aus (isNewer, isWorkGone) und käme zurück.
  * @returns {object|null} die neuen `deletions`
  */
 export function addMark(state, kind, id) {
   const marks = joinMarks(state);
   if (id == null || id === '') return marks.deletions;
-  const cards = kind === 'cards' && Array.isArray(state.flashcards) ? state.flashcards.filter((c) => c?.id === id) : [];
-  const born = Math.max(0, ...cards.map((c) => validTime(Date.parse(c.createdAt))));
+  const list = (v) => (Array.isArray(v) ? v.filter(Boolean) : []);
+  const times = kind === 'cards' ? list(state.flashcards).filter((c) => c.id === id).map((c) => c.createdAt)
+    : [...list(state.projects).filter((p) => p.id === id), ...(state.activeProjectId === id ? [state] : [])].flatMap((p) => list(p.blocks).map((b) => b.completedAt));
+  const born = Math.max(0, ...times.map((time) => validTime(Date.parse(time))));
   if (marked(marks, kind, id) && marks.deletions[kind][id] >= born) return marks.deletions;
   const added = { [kind]: { [id]: Math.max(Date.now(), marks.restoredAt + 1, born) } };
   return joinMarks(marks, { deletions: added }).deletions;
