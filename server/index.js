@@ -296,7 +296,9 @@ app.use('/api/', (req, res, next) => {
     // Einwilligung aufruft. Alle anderen Routen (auch /api/health und die
     // KI-Routen) lesen ein vorhandenes Cookie, setzen aber nie eines.
     // Folge: wer "Nur lokal" wählt, hat serverseitig keine Identität.
-    const maySetCookie = req.path === '/state' || req.path.startsWith('/state/');
+    // „Serverdaten löschen“ (DELETE) geht auch ohne Einwilligung: Nach dem Leeren des Geräts kann hier noch
+    // etwas liegen. Löschen legt aber nie etwas an und setzt nie ein Cookie.
+    const maySetCookie = req.method !== 'DELETE' && (req.path === '/state' || req.path.startsWith('/state/'));
     const startAnonymousSession = () => {
       if (!maySetCookie) return;
       userId = createNewUser();
@@ -330,7 +332,7 @@ app.use('/api/', (req, res, next) => {
       startAnonymousSession();
     }
 
-    if (newToken) {
+    if (newToken && req.method !== 'DELETE') {
       res.cookie(COOKIE_NAME, newToken, {
         maxAge: COOKIE_MAX_AGE,
         httpOnly: true,
@@ -1278,13 +1280,15 @@ app.post('/api/state', express.json({ limit: '1mb' }), saveStateRoute({ replace:
 app.post('/api/state/replace', express.json({ limit: '1mb' }), saveStateRoute({ replace: true }));
 
 /**
- * DELETE /api/state — Löscht den State (Nutzer-Reset).
+ * DELETE /api/state — Löscht den State (Nutzer-Reset). Ohne Sitzung gibt es nichts zu löschen: auch das ist „gelöscht“.
  */
 app.delete('/api/state', (req, res) => {
   try {
-    deleteUserState(req.userId);
-    revokeSession(req.userId); // Session serverseitig ungültig machen (S-00/S-01)
-    res.clearCookie(COOKIE_NAME);
+    if (req.userId) {
+      if (!deleteUserState(req.userId)) return res.json({ ok: false }); // Datenbankfehler: nicht „gelöscht“ sagen
+      revokeSession(req.userId); // Session serverseitig ungültig machen (S-00/S-01)
+    }
+    if (req.cookies?.[COOKIE_NAME]) res.clearCookie(COOKIE_NAME);
     res.json({ ok: true });
   } catch {
     res.json({ ok: false });

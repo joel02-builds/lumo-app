@@ -14,11 +14,13 @@ const CLICKED = /klick gemacht/;
 const NEXT = /^(Weiter →|Fertig ✓)$/;
 const SEND = /^(Abschicken|Antworten)$/; // „Antworten“ heißt der Knopf in der Schlussrunde
 const DOUBLE_TAP_MS = 60;
+const HALF_BACKUP = /konnte gerade nicht alles auf diesem Gerät lesen/; // backupText in projectExport.js
 export const TAKE_OVER = 'Hier weitermachen'; // der Hinweis im Tab, den ein anderer abgelöst hat
 /** Knöpfe, die am Gelernten nichts ändern: für den Schritt „stoebern“. */
 const HARMLESS = /^(← ?)?Zurück( zur Übersicht)?$|^\+ Neues Fach$|^Neues Fach( starten)?$|^lumo$|^Andere Fächer$|^Alle Blöcke( ansehen →)?$|Mein Lernstand|^Einstellungen öffnen$|^Blöcke anpassen$|^Fachfarbe ändern$|^Neu analysieren$|^Nochmal versuchen$|^Abbrechen$|^Schließen$|^Fertig$|^Karteikarten ansehen/;
 const norm = (s) => String(s ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
 /** Fächer heißen „Fach M<Material> #<Nummer>.“, daran erkennt der Tester sie überall wieder. */
+const FULL = 'x'.repeat(5e6);
 export const numberOf = (text) => { const m = /#(\d+)\./.exec(text ?? ''); return m ? Number(m[1]) : null; };
 export const repsOf = (c) => c?.fsrs?.reps ?? c?.repetitions ?? 0;
 export const clone = (v) => structuredClone(v);
@@ -26,21 +28,28 @@ export const clone = (v) => structuredClone(v);
 /** Leeres Merkbuch. `seen` ist der zuletzt gesehene Stand (für „Unbeteiligtes bleibt gleich“). */
 export const newBook = () => ({ subjects: {}, cards: {}, notes: {}, oldNotes: [], seen: { cards: {}, blocks: {}, order: {}, sessions: 0 } });
 
+/** Der bestätigende Knopf in „Serverdaten wirklich löschen?“. „Ja, löschen“ heißt auch der für die Daten auf dem Gerät: Der sendet ohne Einwilligung nichts. */
+const confirmsServerDelete = (button) => /^(Ja, löschen|Nochmal versuchen)$/.test(button.label) && /^Serverdaten wirklich löschen\?/.test(button.parentNode?.parentNode?.textContent ?? '');
+
 export function createUser(world, server) {
-  const u = { world, server, book: newBook(), planned: {}, front: null, nextSubject: 1, backup: null, serverDeleted: false, onServer: null, touched: {}, did: {} };
+  const u = { world, server, book: newBook(), planned: {}, front: null, nextSubject: 1, backup: null, serverDeleted: false, onServer: null, touched: {}, results: {}, blind: new Set(), did: {} };
   let left = Infinity; // „cut“: So viele Tipps macht der Schritt noch, dann bricht er ab (irgendwann in der Pause danach)
   let double = false;  // „doppelt“: Jeder Tipp kommt zweimal, der zweite an derselben Stelle
   class Cut extends Error {}
   const s = () => u.front.screen;
   const page = () => u.front.page;
-  const state = () => world.local();
+  /**
+   * Der Stand dieser Seite: was sie zuletzt sichern wollte, auch wenn es nicht ging. Sonst fiele nicht auf, was nie gespeichert wurde.
+   * In einem abgelösten Tab gilt der gespeicherte Stand: Sein eigener liegt überholt unter dem Hinweis.
+   */
+  const state = () => (page().mine && (!world.owner || world.owner === page()) ? JSON.parse(page().mine) : world.local());
   const wait = (ms) => world.advance(ms);
   const until = async (test, ms = 30000) => { for (let t = 0; t < ms && !test(); t += 250) await wait(250); return test(); };
   const press = async (button, ms) => {
     if (left <= 0) throw new Cut();
     noteReturn();
     const spot = s().spot(button); const { label } = button;
-    if (label === 'Ja, löschen') page().deletesAsked += 1;
+    if (confirmsServerDelete(button)) page().deletesAsked += 1;
     s().press(button); left -= 1; u.taps += 1;
     if (double) { await wait(DOUBLE_TAP_MS); s().pressAt(label, spot); }
     await wait(left <= 0 ? ms * world.rand() : ms);
@@ -77,16 +86,16 @@ export function createUser(world, server) {
       && c.status !== 'mastered' && (c.projectId ? c.projectId === projectId : c.blockTitle === title));
     return hits.length === 1 ? hits[0].id : null;
   };
-  const openRound = () => {
+  /** `again`: „Karten nochmal ansehen“ nach einem Wiedereinstieg, das zählt nicht. */
+  const openRound = (again = false) => {
     const { k, title } = page().session; const block = blocksOf(k).find((b) => b.title === title);
-    // „Karten nochmal ansehen“ nach einem Wiedereinstieg zählt nicht (cardsDone steht schon am Block).
-    page().round ??= { blockId: block?.id, projectId: idOf(k), title, targets: {}, counts: !block?.cardsDone };
+    page().round ??= { blockId: block?.id, projectId: idOf(k), title, targets: {}, rated: new Set(), counts: !again };
     return page().round;
   };
   /** Je Runde und Begriff zählt eine Bewertung. Ändert sich das Ziel bis zum Ende der Runde, ist beides erlaubt. */
   const noteRating = (concept) => {
     noteNew(); const round = openRound(); if (!round.counts || concept in round.targets) return;
-    const id = targetOf(concept, round); round.targets[concept] = id;
+    const id = targetOf(concept, round); round.targets[concept] = id; round.rated.add(id);
     if (u.book.cards[id]) u.book.cards[id].reps += 1;
   };
   const compareTargets = (p) => {
@@ -140,7 +149,8 @@ export function createUser(world, server) {
       const list = s().find(/^M\d+ Block \d+/); if (!list.length) return false;
       const button = nth(list, index); const title = /^M\d+ Block \d+/.exec(button.label)[0]; const k = shownSubject();
       await press(button, 150);
-      if (!has(/^(Jetzt starten →|Nochmal lernen|Block starten)$/)) return false;
+      // Antwortet ein langsamer Speicher genau jetzt, steht statt des Plans „Willkommen zurück“ da, und „Jetzt starten“ meint einen anderen Block.
+      if (/Lumo hat gewählt/.test(s().text()) || !has(/^(Jetzt starten →|Nochmal lernen|Block starten)$/)) return false;
       enter(k, title); await tap(/^(Jetzt starten →|Nochmal lernen|Block starten)$/);
     }
     for (let i = 0; i < 10 && !at.cards() && !at.check(); i++) {
@@ -212,7 +222,7 @@ export function createUser(world, server) {
       if (then === 'starten') await startBlock(0); else if (then !== 'nichts') await tap('Alle Blöcke ansehen →');
     },
     async wechseln({ i }) {
-      if (!await subjects()) return;
+      if (!await subjects() || !has('+ Neues Fach')) return; // antwortet ein langsamer Speicher genau jetzt, steht dort „Willkommen zurück“
       const button = nth(s().find('Weiter lernen →'), i); if (!button) return;
       page().k = rowNumber(button); await press(button, 500);
     },
@@ -226,7 +236,7 @@ export function createUser(world, server) {
     async lernen({ b }) { await startBlock(b); },
     async karte({ q, b, nochmal }) {
       if (!await startBlock(b)) return;
-      if (nochmal && at.check()) { openRound(); await tap('Karten nochmal ansehen'); }
+      if (nochmal && at.check() && has('Karten nochmal ansehen')) { openRound(true); await tap('Karten nochmal ansehen'); }
       if (at.cards()) await oneCard(q);
     },
     async fragen({ b, weiter }) {
@@ -277,8 +287,8 @@ export function createUser(world, server) {
       if (left > 0 && sub) sub.result = { Gut: 'gut', Ausreichend: 'ausreichend' }[note];
       await tap('Weiter lernen');
     },
-    /** Seite neu laden. `crash`: ohne dass die Seite sich verabschieden kann (Absturz, vom System beendet). */
-    async neuladen({ crash }) { load({ crash }); u.taps += 1; await wait(world.rand() < 0.5 ? 60 : 2500); },
+    /** Seite neu laden. `crash`: ohne dass die Seite sich verabschieden kann (Absturz, vom System beendet). `kurz`: gleich weitertippen. */
+    async neuladen({ crash, kurz }) { load({ crash }); u.taps += 1; await wait(kurz || world.rand() < 0.5 ? 60 : 2500); },
     /** Zweiten Tab öffnen (`hinten`: im Hintergrund) oder zwischen beiden wechseln. */
     async tab({ i, hinten = world.rand() < 0.2 }) {
       u.taps += 1;
@@ -290,7 +300,7 @@ export function createUser(world, server) {
       if (has('Ja, gerne')) { if (an) u.serverDeleted = false; await tap(an ? 'Ja, gerne' : 'Nur lokal'); return; }
       if (an || world.store.get(CONSENT) !== 'accepted' || !await settings() || !await tap(/^Serverdaten löschen/) || !await tap('Ja, löschen', 100)) return;
       await until(() => world.store.get(CONSENT) !== 'accepted' || has('Nochmal versuchen'));
-      u.serverDeleted = world.store.get(CONSENT) !== 'accepted'; if (u.serverDeleted) u.onServer = null; await tap('← Zurück');
+      u.serverDeleted = world.store.get(CONSENT) !== 'accepted'; if (u.serverDeleted) { noteReturn(); u.onServer = null; } await tap('← Zurück'); // seine Antwort kann gerade noch angekommen sein
     },
     async netz({ mode }) { world.net.mode = mode; u.taps += 1; },
     async ki({ mode }) { server.ai.mode = mode; u.taps += 1; },
@@ -312,37 +322,47 @@ export function createUser(world, server) {
         subjects: Object.fromEntries(all.map((x) => [numberOf(x.topic), x]).filter(([k]) => k).map(([k, x]) => [k, { ...(old.subjects[k] ?? u.planned[k] ?? earlier?.subjects[k]), deleted: false, done: x.blocks.filter((b) => b.status === 'completed').map((b) => b.title), result: x.examResult || undefined }])),
         cards: Object.fromEntries((kept.flashcards ?? []).map((c) => [c.id, { ...(old.cards[c.id] ?? earlier?.cards[c.id]), deleted: false, reps: repsOf(c), maybe: 0, question: c.question }])),
       } : null;
-      u.book = newBook(); u.planned = {}; u.touched = {}; u.taps += 1;
+      u.book = newBook(); u.planned = {}; u.touched = {}; u.results = {}; u.blind.clear(); u.taps += 1; // der Server kann ein früheres Ergebnis haben
       if (!knopf) { world.store.clear(); world.idb.clear(); world.owner = null; openTab(); await wait(2500); }
     },
-    async speicher({ mode }) {
+    /**
+     * `neu`: Der Speicher ändert sich zwischen zwei Seitenaufrufen, nicht mitten in einem. `kurz`: Dort geht es weiter, bevor feststeht, was mit
+     * IndexedDB ist. `idb`: Auch IndexedDB geht nicht, während localStorage voll ist.
+     */
+    async speicher({ mode, neu, kurz, idb }) {
       if (world.locked) return;
       if (mode === 'gesperrt') { if (u.nextSubject > 1 || world.store.size) return; world.locked = true; world.net.idb = 'gesperrt'; world.net.local = 'gesperrt'; load(); await wait(2500); return; }
-      world.net.idb = mode === 'lesefehler' ? mode : 'ok'; world.net.local = mode === 'voll' ? mode : 'ok'; u.taps += 1;
-      if (mode === 'voll') world.localFailed = true;
-      if (mode === 'voll' && world.store.has('lumo_idb_unread')) world.locked = true; // beide Speicher fallen aus: Nichts kann bleiben, die App sagt es
+      if (neu) u.front.unload();
+      world.net.idb = idb ?? (['lesefehler', 'haengt', 'traege'].includes(mode) ? mode : 'ok'); world.net.local = mode === 'voll' ? mode : 'ok'; u.taps += 1;
+      if (mode === 'voll') { world.localFailed = true; world.store.set('voll', FULL); } // so voll, wie er sagt: Die App rechnet nach (fitsHere)
+      if (neu) { load(); await wait(kurz ? 60 : mode === 'haengt' || mode === 'traege' ? 6000 : 2500); }
     },
     async einstieg() { if (await settings() && await tap(/^Onboarding neu starten/)) await tap('Ja, zurücksetzen'); },
     async backup() {
-      if (!await settings()) return;
+      const notice = has('Backup sichern'); if (!notice && !await settings()) return; // im Hinweis „kann nichts speichern“ oder in den Einstellungen
       if (world.localFailed) await wait(1000);
+      if (page().round && !notice) endRound(page()); // in den Einstellungen ist sie abgerechnet, auch auf Karten, die erst während der Runde ankamen
       noteNew(); // auch Karten, die erst auf dem Weg hierher angekommen sind, stehen im Backup
       const before = world.downloads.length; const book = clone(u.book);
-      if (await tap(/^Backup exportieren/) && world.downloads.length > before) {
+      if (await tap(notice ? 'Backup sichern' : /^Backup exportieren/) && await until(() => world.downloads.length > before, 5000)) { // sie fragt IndexedDB noch einmal
         const text = world.downloads.at(-1); noteNew(); // … und was im letzten Augenblick noch in die Datei kam
+        // Eine Hälfte war nicht lesbar, und die App hat es gesagt: Auf so ein Backup verlässt sich niemand. Sagt sie es nicht, zählt es als vollständig.
+        if (HALF_BACKUP.test(s().text())) { if (!notice) await tap('← Zurück'); return; }
         for (const c of JSON.parse(text).project?.flashcards ?? []) if (u.book.cards[c?.id]) book.cards[c.id] ??= clone(u.book.cards[c.id]);
         u.backup = { text, book };
       }
-      await tap('← Zurück');
+      if (!notice) await tap('← Zurück');
     },
     /** Backup einspielen: wie es ist, im zweiten Format (v2, ohne Notizen) oder ohne die Felder neuerer Versionen. */
     async importieren({ form }) {
       if (!u.backup || !await settings() || !await tap(/^Backup importieren/) || !await tap('Ja, Datei wählen', 50)) return;
       const field = s().fields().find((f) => f.type === 'file'); if (!field) return;
-      const text = backupAs(form, u.backup.text); const old = u.book; const next = clone(u.backup.book);
+      const text = backupAs(form, u.backup.text); const old = u.book; const next = clone(u.backup.book); const { unsaved, mine } = page();
+      // Gibt die App eine hängende IndexedDB auf, während der Import läuft, zeigt sie schon das Backup, aber keine Meldung mehr.
+      const mark = () => world.store.get('lumo_import_pending'); const before = mark();
       s().change(field, { files: [{ name: 'backup.json', text, size: text.length }] });
-      await wait(100);
-      if (!/Import erfolgreich/.test(s().text())) return; // voller Speicher: Die App sagt es und lässt alles, wie es war
+      await wait(100); if (world.net.idb === 'haengt') await until(() => /Import erfolgreich/.test(s().text()), 5000); // die App wartet kurz auf den Speicher
+      if (!/Import erfolgreich/.test(s().text()) && mark() === before) { Object.assign(page(), { unsaved, mine }); return; } // voller Speicher: Die App sagt es und lässt alles, wie es war
       // Ab jetzt gilt das Backup. Was es nicht enthält, ist weg; Notizen kommen dazu, vorhandene bleiben.
       for (const [k, sub] of Object.entries({ ...u.planned, ...old.subjects })) next.subjects[k] ??= { ...sub, deleted: true };
       for (const [id, card] of Object.entries(old.cards)) next.cards[id] ??= { ...card, deleted: true };
@@ -350,7 +370,7 @@ export function createUser(world, server) {
       const kept = Object.fromEntries(Object.entries(old.notes).filter(([key]) => !old.subjects[key.split('|')[0]]?.deleted)); // mit dem Fach gelöscht
       next.notes = form === 'neu' ? { ...kept, ...next.notes } : kept;
       if (form === 'alt') for (const sub of Object.values(next.subjects)) sub.unknown = true; // Termine je Fach kennt es nicht
-      next.oldNotes = old.oldNotes; next.seen = newBook().seen; u.book = next; u.planned = { ...next.subjects }; page().round = null;
+      next.oldNotes = old.oldNotes; next.seen = newBook().seen; u.blind.clear(); u.book = next; u.planned = { ...next.subjects }; page().round = null;
       await wait(2500);
     },
     /** Herumtippen wie jemand, der etwas sucht. `knoepfe` nennt sie fest (Zahl = so lange warten), sonst n-mal irgendeiner. */
@@ -362,6 +382,8 @@ export function createUser(world, server) {
       }
     },
     async warten({ ms }) { u.taps += 1; await wait(ms); },
+    /** Die Uhr des Geräts wird verstellt (von Hand, nach leerem Akku) oder wieder richtig gestellt (0). */
+    async uhr({ ms }) { world.skew = ms; world.skewed = true; u.taps += 1; },
     async tage({ n }) {
       u.taps += 1; if (world.rand() < 0.5) await home();
       for (const key of Object.keys(u.touched)) u.touched[key] += n * 864e5; // im Ruhezustand vergeht für die App keine Zeit
@@ -378,15 +400,19 @@ export function createUser(world, server) {
     if (has(TAKE_OVER)) {
       await tap(TAKE_OVER, world.rand() < 0.5 ? 60 : 2500); // wer hier weitermacht, tippt zuerst darauf
       // Ohne Neuladen läuft die Runde hier weiter: Der andere Tab hatte sie mit der Uhrzeit des Tipps nachgeholt, jetzt zählt wieder ihr Ende.
-      for (const id of Object.values(page().round?.targets ?? {})) delete u.book.seen.cards[id];
+      // Nicht `targets` nehmen: Gilt eine Karte nach dem Nachholen als gemeistert, ist sie dort schon kein Ziel mehr.
+      for (const id of page().round?.rated ?? []) delete u.book.seen.cards[id];
     }
     left = step.cut ?? Infinity; double = Boolean(step.doppelt); u.taps = 0; world.writes = 0;
     for (const key of Object.keys(u.touched)) if (u.touched[key] === Infinity) u.touched[key] = u.lastEnd; // „berührt“ zählt ab dem Ende des Schritts
     try { await steps[step.op](step); } catch (err) { if (!(err instanceof Cut)) throw err; }
     if (u.taps) u.did[step.op] = (u.did[step.op] ?? 0) + 1;
     await world.settle();
-    if (world.localFailed) await wait(1000); // ohne localStorage sichert nur IndexedDB, 300 ms verzögert
-    for (const tab of world.tabs) if (tab.page.round && (tab.page.dead || (tab === u.front && !has(TAKE_OVER) && !at.cards()))) endRound(tab.page);
+    // Ohne localStorage sichert nur IndexedDB, und zwar sofort: Bis zu vier Zugriffe mit je höchstens 6 ms müssen reichen. Nur eine gestörte bekommt mehr Zeit.
+    if (world.localFailed) { await wait(30); if (world.net.idb !== 'ok') { await wait(1000); await until(() => !page().unsaved, 1500); } }
+    // Zwischen zwei Karten ist kurz kein Knopf zu sehen. Die Runde läuft trotzdem noch: Sie steht offen im Stand.
+    const isOver = () => !has(TAKE_OVER) && !at.cards() && !state()?.pendingRounds;
+    for (const tab of world.tabs) if (tab.page.round && (tab.page.dead || (tab === u.front && isOver()))) endRound(tab.page);
     changeOwner(); noteNew();
     u.lastEnd = world.now;
   };
@@ -441,7 +467,66 @@ const THEMES = [
 export const AIMED_FROM = 1e6;
 const AIMED = { fach: 14, fachLoeschen: 14, wechseln: 14, stoebern: 12, einwilligung: 16, warten: 10, pruefen: 9, neuladen: 8, netz: 7, karteLoeschen: 6, karteikarten: 5, karte: 4, notiz: 3, geraetLeer: 3, ergebnis: 2, tab: 2 };
 const DATES = ['2027-01-13', '2027-01-20', '2027-02-20', '2027-03-15', '2027-05-01'];
+/**
+ * Startwerte ab hier sind die Abläufe der beiden Reihen oben (Startwert minus CLOCK_FROM), nur geht die Uhr des Geräts zwischendurch
+ * falsch: um eine Stunde, drei Tage oder 400 Tage, vor oder nach. Manchmal antwortet dazu IndexedDB eine Weile nicht.
+ */
+export const CLOCK_FROM = 2e6;
+const CLOCKS = [-400, -400, -3, -1 / 24, 1 / 24, 3, 400, 400].map((days) => days * 864e5);
+function withWrongClock(seed, options) {
+  const list = randomSteps(seed - CLOCK_FROM, options); const r = prng(seed);
+  const put = (at, op, params) => list.splice(at, 0, { op, seed: Math.floor(r() * 1e9), ...params });
+  const places = Array.from({ length: 1 + Math.floor(r() * 3) }, () => Math.floor(r() * (list.length + 1))).sort((a, b) => b - a);
+  for (const at of places) put(at, 'uhr', { ms: r() < 0.3 ? 0 : pick(r, CLOCKS) });
+  if (r() < 0.15) { const at = Math.floor(r() * (list.length + 1)); put(at, 'neuladen', {}); put(at, 'speicher', { mode: 'haengt' }); }
+  return list;
+}
+/**
+ * Startwerte ab hier: Die beiden Speicher des Geräts fallen nacheinander aus, und dazwischen lernt jemand weiter. Ist localStorage voll,
+ * steht der neueste Stand nur in IndexedDB; ist die danach nicht lesbar oder träge, geht es mit dem älteren weiter. Manchmal geht
+ * dazu die Uhr falsch.
+ */
+export const STORAGE_FROM = 4e6;
+function withStorageLoss(seed, { without = [] } = {}) {
+  const r = prng(seed); const chance = (p) => r() < p; const int = (n) => Math.floor(r() * n);
+  const list = []; const add = (op, params = {}) => list.push({ op, seed: Math.floor(r() * 1e9), ...params, ...(chance(0.05) ? { cut: 1 + int(9) } : {}) });
+  add('einwilligung', { an: chance(0.5) }); add('fach', { m: 1, n: 1 + int(2), then: 'ansehen' }); add('pruefen', { b: 0, qs: [2, int(4)], unsicher: true });
+  if (chance(0.3)) { add('fach', { m: 1 + int(2), n: 1, then: 'ansehen' }); add('pruefen', { b: 0, qs: [2], unsicher: true }); }
+  add('warten', { ms: 20000 });
+  const actions = {
+    karteikarten: () => ({ n: 1 + int(4), q: int(4) }), karte: () => ({ q: int(4), b: 0 }), pruefen: () => ({ b: int(2), qs: [2, int(4)], unsicher: chance(0.6) }), pause: () => ({}), fragen: () => ({ b: 0, weiter: false }),
+    neuladen: () => ({ crash: chance(0.5), ...(chance(0.5) ? { kurz: true } : {}) }), tab: () => ({ i: int(2), hinten: chance(0.2) }), karteLoeschen: () => ({}), wechseln: () => ({ i: int(3) }), fachLoeschen: () => ({ i: int(3) }),
+    warten: () => ({ ms: pick(r, [50, 350, 900, 2100, 6000]) }), uhr: () => ({ ms: chance(0.3) ? 0 : pick(r, CLOCKS) }), netz: () => ({ mode: pick(r, ['ok', 'langsam', 'offline']) }), backup: () => ({}), importieren: () => ({ form: 'neu' }),
+  };
+  const weights = { karteikarten: 26, karte: 22, pruefen: 8, pause: 8, fragen: 4, neuladen: 10, tab: 14, karteLoeschen: 3, wechseln: 2, fachLoeschen: 1, warten: 4, uhr: 2, netz: 2, backup: 1, importieren: 1 };
+  const total = Object.values(weights).reduce((a, b) => a + b, 0);
+  const parts = 2 + int(4); let mode = 'ok';
+  for (let i = 0; i < parts; i += 1) {
+    mode = pick(r, { ok: ['voll', 'voll', 'voll', 'lesefehler', 'traege'], voll: ['lesefehler', 'lesefehler', 'haengt', 'traege', 'voll'] }[mode] ?? ['voll', 'ok', 'lesefehler', 'traege', 'haengt']);
+    add('speicher', { mode, ...(chance(i > 0 ? 0.7 : 0.3) ? { neu: true, ...(chance(0.4) ? { kurz: true } : {}) } : {}) });
+    for (let n = 1 + int(3); n > 0; n -= 1) { let x = r() * total; const op = Object.keys(weights).find((name) => (x -= weights[name]) < 0); add(op, actions[op]()); }
+  }
+  return list.filter((x) => !without.includes(x.op));
+}
+/**
+ * Startwerte ab hier: dieselbe Reihe, nur geht IndexedDB zwischendurch auch dann nicht, wenn localStorage voll ist. Der neueste Stand steht so
+ * lange nirgends: Die App muss es sagen und ihn sichern, sobald IndexedDB wieder geht und sich etwas ändert.
+ */
+export const BOTH_FROM = 5e6;
+function withBothLost(seed, options) {
+  const r = prng(seed); const list = []; let back = 0;
+  for (const step of withStorageLoss(seed - BOTH_FROM + STORAGE_FROM, options)) {
+    const isFull = step.op === 'speicher' && step.mode === 'voll'; const both = isFull && r() < 0.6;
+    list.push(both ? { ...step, idb: pick(r, ['haengt', 'gesperrt']) } : step);
+    if (step.op === 'speicher') back = both ? 1 + Math.floor(r() * 3) : 0;
+    else if (back > 0 && (back -= 1) === 0) list.push({ op: 'speicher', seed: Math.floor(r() * 1e9), mode: 'voll' });
+  }
+  return list;
+}
 export function randomSteps(seed, { without = [] } = {}) {
+  if (seed >= BOTH_FROM) return withBothLost(seed, { without });
+  if (seed >= STORAGE_FROM) return withStorageLoss(seed, { without });
+  if (seed >= CLOCK_FROM) return withWrongClock(seed, { without });
   const r = prng(seed); const step = (op, params = {}) => ({ op, seed: Math.floor(r() * 1e9), ...params });
   const int = (n) => Math.floor(r() * n); const chance = (p) => r() < p;
   const make = {

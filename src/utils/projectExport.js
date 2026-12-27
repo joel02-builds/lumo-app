@@ -15,7 +15,7 @@
  * – Generierungsdatum
  */
 
-import { blockStorageWrites, replaceProject, unblockStorageWrites, unsavedProject, IMPORT_PENDING_KEY } from './storage.js';
+import { blockStorageWrites, readOtherHalf, replaceProject, unblockStorageWrites, unsavedProject, IMPORT_PENDING_KEY } from './storage.js';
 import { parseBackup } from './backupFormat.js';
 import { asRestored } from './deletions.js';
 import { announceNewState } from './tabSync.js';
@@ -171,6 +171,22 @@ export function downloadBackup(project) {
   } catch {
     return false;
   }
+}
+
+/**
+ * Was nach dem Sichern dasteht. Fehlt in der Datei vielleicht etwas, muss man das wissen, bevor man alles löscht oder ersetzt.
+ * „Neu laden“ rät Lumo nur, wenn der Stand dieser Seite gespeichert ist. Sonst wäre er danach weg.
+ */
+export function backupText(complete) {
+  if (complete) return 'Backup gespeichert.';
+  const half = 'Backup gespeichert. Lumo konnte gerade nicht alles auf diesem Gerät lesen.';
+  return unsavedProject() ? half : `${half} Fehlt dir etwas, lade Lumo neu und sichere noch einmal.`;
+}
+
+/** Backup über einen Knopf: erst zusammenholen, was auf diesem Gerät steht, dann sichern. Gibt den Text für die Anzeige zurück. */
+export async function saveBackup(save = exportProject) {
+  const complete = await readOtherHalf();
+  return save() ? backupText(complete) : 'Das Backup ließ sich gerade nicht speichern. Versuch es gleich nochmal.';
 }
 
 /**

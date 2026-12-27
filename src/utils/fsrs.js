@@ -135,7 +135,10 @@ export function reviewAt(card, quality, now) {
   let workCard = needsMigration(card) ? migrateSM2ToFSRS(card, now) : card;
 
   // FSRS Card initialisieren oder aus bestehenden Daten laden
-  const fsrsCard = workCard.fsrs || createEmptyCard(now);
+  let fsrsCard = workCard.fsrs || createEmptyCard(now);
+  // Die letzte Wiederholung liegt „in der Zukunft“: Die Uhr ging damals vor oder geht jetzt nach. FSRS rechnet nicht rückwärts,
+  // schon ein Tag davor bricht ab, und die Karte begänne wieder bei null. Es gilt: gerade eben wiederholt.
+  if (new Date(fsrsCard.last_review) > now) fsrsCard = { ...fsrsCard, last_review: now };
   const rating = qualityToRating(quality);
 
   try {

@@ -115,9 +115,9 @@ it('PT-10 lokal, Server und KI widerspruchsfrei', () => {
   // Beleg: Der gespeicherte Stand (lokal wie Server) enthält weder Materialtext noch Datei.
   const snap = app.slice(app.indexOf('function buildSnapshot'), app.indexOf('export default function App'));
   assert.doesNotMatch(snap, /materialText|fileBase64|files:/);
-  // … und kein Schreibweg umgeht ihn: Projekt-Speichern nur mit dem Snapshot,
+  // … und kein Schreibweg umgeht ihn: Projekt-Speichern nur mit dem Snapshot (sofort, 300 ms später, neuer Versuch nach einem Ausfall),
   const saves = [...app.matchAll(/\bsaveProject(?:Async)?\(([^)]*)\)/g)].map((m) => m[1]);
-  assert.deepEqual(saves, ['snapshot', 'snapshot']);
+  assert.deepEqual(saves, ['snapshot', 'snapshot', 'snapshot']);
   // gespeicherte Fächer ohne Rohmaterial,
   const reducer = read('src/state/appReducer.js');
   const project = reducer.slice(reducer.indexOf("case 'SAVE_CURRENT_PROJECT'"), reducer.indexOf("case 'LOAD_PROJECT'"));

@@ -64,20 +64,22 @@ export async function startServer() {
   return {
     ai, lines, db,
     say: (...a) => real.log(...a),
-    /** Eine echte HTTP-Anfrage. `cookie` ist nur gesetzt, wenn der Server das Cookie ändert (null = gelöscht). */
+    /** Eine echte HTTP-Anfrage. `cookie` ist nur gesetzt, wenn der Server das Cookie ändert (null = gelöscht), `gives`: Er hat einen Wert dafür geschickt. */
     request: (path, { method, headers, body }) => new Promise((resolve, reject) => {
       const req = http.request({ host: '127.0.0.1', port, path, method, headers, agent }, (res) => {
         let text = ''; res.setEncoding('utf8'); res.on('data', (d) => { text += d; });
         res.on('end', () => {
-          const set = (res.headers['set-cookie'] ?? []).findLast((c) => c.startsWith('lumo_uid=')); // wie im Browser: Das letzte gilt
-          const value = set?.split(';')[0];
-          resolve({ status: res.statusCode, text, cookie: set === undefined ? undefined : value === 'lumo_uid=' ? null : value });
+          const values = (res.headers['set-cookie'] ?? []).filter((c) => c.startsWith('lumo_uid=')).map((c) => c.split(';')[0]);
+          const value = values.at(-1); // wie im Browser: Das letzte gilt
+          resolve({ status: res.statusCode, text, cookie: value === 'lumo_uid=' ? null : value, gives: values.some((v) => v !== 'lumo_uid=') });
         });
       });
       req.on('error', reject);
       if (body !== undefined) req.write(body);
       req.end();
     }),
+    /** So viele Nutzer kennt der Server. */
+    users: () => db.prepare('SELECT COUNT(*) AS n FROM users').get().n,
     /** Alle gespeicherten Stände (je Lauf gibt es nur einen Nutzer). */
     states: () => db.prepare('SELECT state_json FROM user_state').all().map((r) => JSON.parse(r.state_json)),
     wipe: () => { db.exec('PRAGMA foreign_keys = OFF'); for (const { name } of db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all()) if (/user|session|state/i.test(name)) db.exec(`DELETE FROM ${name}`); db.exec('PRAGMA foreign_keys = ON'); },

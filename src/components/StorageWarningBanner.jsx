@@ -16,6 +16,7 @@
 
 import { useState } from 'react';
 import { exportAllData } from '../utils/storage.js';
+import { backupText } from '../utils/projectExport.js';
 
 export default function StorageWarningBanner() {
   const [dismissed, setDismissed] = useState(() => {
@@ -23,6 +24,7 @@ export default function StorageWarningBanner() {
   });
   const [exporting, setExporting] = useState(false);
   const [exported, setExported] = useState(false);
+  const [note, setNote] = useState(''); // nur, wenn im Backup vielleicht etwas fehlt
 
   if (dismissed) return null;
 
@@ -35,8 +37,9 @@ export default function StorageWarningBanner() {
     if (exporting) return;
     setExporting(true);
     try {
-      await exportAllData();
+      const complete = await exportAllData();
       setExported(true);
+      setNote(complete ? '' : backupText(complete));
     } catch (err) {
       alert('Export fehlgeschlagen: ' + err.message);
     } finally {
@@ -71,8 +74,12 @@ export default function StorageWarningBanner() {
       <span style={{ fontSize: '16px', flexShrink: 0 }}>⚠️</span>
 
       <span style={{ flex: 1, minWidth: '200px' }}>
-        <strong>Deine Daten werden nur temporär gespeichert.</strong>{' '}
-        Safari löscht sie nach 7 Tagen automatisch. Sichere dein Backup regelmäßig.
+        {note || (
+          <>
+            <strong>Deine Daten werden nur temporär gespeichert.</strong>{' '}
+            Safari löscht sie nach 7 Tagen automatisch. Sichere dein Backup regelmäßig.
+          </>
+        )}
       </span>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>

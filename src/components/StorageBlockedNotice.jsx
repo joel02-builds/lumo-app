@@ -7,11 +7,15 @@
  * Ruhig statt Alarm: kein Rot, kein Warnsymbol, einmal pro Sitzung. Ausweg: den aktuellen Stand aus dem
  * Arbeitsspeicher als Backup-Datei sichern (nicht aus localStorage – dort steht ja der alte Stand).
  */
-import { downloadBackup } from '../utils/projectExport.js';
+import { useState } from 'react';
+import { downloadBackup, saveBackup } from '../utils/projectExport.js';
+import { unsavedProject } from '../utils/storage.js';
 
 export default function StorageBlockedNotice({ getSnapshot, onClose }) {
-  function handleBackup() {
-    try { downloadBackup(getSnapshot()); } catch { /* Download blockiert: Hinweis bleibt stehen */ }
+  const [note, setNote] = useState('');
+  async function handleBackup() {
+    // Kennt diese Seite nur die Hälfte dessen, was auf dem Gerät steht, gehört beides ins Backup (storage.js)
+    setNote(await saveBackup(() => { try { return downloadBackup(unsavedProject() ?? getSnapshot()); } catch { return false; } }));
   }
   return (
     <div
@@ -27,6 +31,7 @@ export default function StorageBlockedNotice({ getSnapshot, onClose }) {
     >
       <span style={{ flex: '1 1 220px' }}>
         Lumo kann gerade nichts auf diesem Gerät speichern. Dein Stand geht beim Schließen verloren.
+        {note && <> {note}</>}
       </span>
       <span style={{ display: 'flex', gap: '8px' }}>
         <button

@@ -40,9 +40,9 @@ describe('CR-01 HYDRATE_FROM_STORAGE: wann wird übernommen?', () => {
   });
 
   it('nur Projekte, keine Blöcke: Bildschirm „projects"', () => {
-    const s = appReducer(initialState, { type: 'HYDRATE_FROM_STORAGE', payload: { projects: [{ id: 'p' }] } });
+    const s = appReducer(initialState, { type: 'HYDRATE_FROM_STORAGE', payload: { projects: [{ id: 'p', blocks: [] }] } });
     assert.equal(s.screen, 'projects');
-    assert.deepEqual(s.projects, [{ id: 'p' }]);
+    assert.deepEqual(s.projects, [{ id: 'p', blocks: [] }]);
   });
 
   it('weder Blöcke noch Projekte: nichts passiert (gleiches Objekt)', () => {
@@ -93,11 +93,11 @@ describe('CR-01 HYDRATE_FROM_STORAGE: wann wird übernommen?', () => {
     assert.equal(s, s0);
   });
 
-  it('Onboarding Schritt 2 (nicht 1): zählt als „außerhalb", entscheidet aber nur die Blockzahl – 0 lokale Blöcke → übernimmt trotzdem mitten im Onboarding', () => {
-    const s0 = { ...initialState, onboardingStep: 2 };
+  it('das Material ist schon abgeschickt (Schritt 3): Es bleibt stehen, das Fach aus dem Speicher kommt in die Übersicht (vorher BEFUND: mitten herausgeholt, die Analyse landete auf dem alten Fach)', () => {
+    const s0 = { ...initialState, onboardingStep: 3, topic: 'Neu' };
     const s = appReducer(s0, { type: 'HYDRATE_FROM_STORAGE', payload: payload([block(1)]) });
-    assert.equal(s.screen, 'welcome-back');
-    assert.equal(s.onboardingStep, 2, 'Schritt bleibt stehen');
+    assert.deepEqual([s.screen, s.onboardingStep, s.topic, s.blocks, s.activeProjectId], ['onboarding', 3, 'Neu', [], null]);
+    assert.deepEqual(s.projects.map((p) => p.blocks), [[block(1)]]);
   });
 
   it('zweimal hintereinander: zweites Mal ohne Wirkung (gleiche Blockzahl)', () => {

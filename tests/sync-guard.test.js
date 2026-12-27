@@ -4,11 +4,11 @@
  *   SG-01  progressGuard: was als Verlust gilt und was nicht
  *   SG-02  Controller: nichts senden vor connect() und vor der ausgewerteten Antwort; ohne Einwilligung nie
  *   SG-03  S3, S5b, S5c, S6, S7, S8 und S4 (späte Antwort während der Wiederholung)
- *   SG-04  Fehler: onError genau einmal, Entprellen, Wiederholen nach Ladefehler, stale → neu abgleichen
+ *   SG-04  Fehler: onError genau einmal, Entprellen, Wiederholen nach Ladefehler, stale → neu abgleichen, Server antwortet nie
  *   SG-05  Echte Routen mit eigener Datenbank: 409 bei weniger Fortschritt, /replace erlaubt
  *   SG-06  FSRS: Der Abgleich und der Schutz ändern keine Karte
  */
-import { describe, it, before, after } from 'node:test';
+import { describe, it, before, after, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -288,6 +288,18 @@ describe('SG-04 Fehlerwege', () => {
     w.change(snap([B(1), B(2, 'completed')])); await wait(60);
     assert.deepEqual(doneOf(w.server), [1, 2]);
     assert.equal(w.errors, 0);
+  });
+  it('Server antwortet nie: Laden, Löschen und Senden geben nach 60 Sekunden auf, statt für immer zu warten', async () => {
+    const realFetch = globalThis.fetch; mock.timers.enable({ apis: ['setTimeout'] });
+    const settle = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
+    globalThis.fetch = (url, { signal } = {}) => new Promise((_, fail) => signal?.addEventListener('abort', () => fail(new Error('abgebrochen'))));
+    try {
+      for (const [name, call, gaveUp] of [['Laden', () => sync.loadServerState(), null], ['Senden', () => sync.sendServerState({}), 'fail'], ['Löschen', () => sync.deleteServerState(), null]]) {
+        let result = 'wartet'; call().then((r) => { result = r; });
+        await settle(); mock.timers.tick(59_999); await settle(); assert.equal(result, 'wartet', name);
+        mock.timers.tick(1); await settle(); assert.equal(result, gaveUp, name);
+      }
+    } finally { globalThis.fetch = realFetch; mock.timers.reset(); }
   });
 });
 

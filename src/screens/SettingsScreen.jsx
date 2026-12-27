@@ -1,4 +1,4 @@
-import { exportProject, importProject, exportProgressReport } from '../utils/projectExport.js';
+import { saveBackup, importProject, exportProgressReport } from '../utils/projectExport.js';
 import { deleteServerState, loadServerState } from '../utils/serverSync.js';
 import { looseNotes } from '../utils/notesStorage.js';
 import { useEffect, useRef, useState } from 'react';
@@ -47,6 +47,11 @@ export default function SettingsScreen({ onBack, blocksAnalyzedTotal, subjectIds
     }
     setConfirmResetOnboarding(false);
     onResetOnboarding?.();
+  }
+
+  async function handleBackup() {
+    setMessage('Einen Moment …'); // zu sehen nur, wenn der Gerätespeicher nicht gleich antwortet
+    setMessage(await saveBackup());
   }
 
   async function handleImport(e) {
@@ -109,7 +114,7 @@ export default function SettingsScreen({ onBack, blocksAnalyzedTotal, subjectIds
     {
       label: 'Backup exportieren',
       sub: 'Speichere alle Daten als Sicherungsdatei (JSON).',
-      action: () => { exportProject(); setMessage('Backup gespeichert.'); },
+      action: handleBackup,
       icon: 'download',
     },
     {
@@ -181,7 +186,7 @@ export default function SettingsScreen({ onBack, blocksAnalyzedTotal, subjectIds
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               <button
                 type="button"
-                onClick={() => { exportProject(); setMessage('Backup gespeichert.'); }}
+                onClick={handleBackup}
                 style={{ flex: '1 1 140px', minHeight: '44px', background: 'var(--bg-card-bright)', color: 'var(--text-primary)', border: '1px solid var(--border)', borderRadius: '10px', fontSize: '14px', cursor: 'pointer' }}
               >
                 Erst Backup sichern

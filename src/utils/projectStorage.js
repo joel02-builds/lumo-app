@@ -8,6 +8,7 @@
  * NEU verfügbare Exporte für schrittweise Migration:
  *   loadProjectAsync  — IDB-first, Promise
  *   saveProjectAsync  — speichert in IDB + localStorage
+ *   noteRatings       — Bewertungen dieser Seite, vor jedem Speichern
  *   clearProjectAsync — löscht beide Layer
  *   exportAllData     — JSON-Backup-Download
  *   importFromFile    — JSON-Backup importieren
@@ -20,6 +21,7 @@ export {
   saveProjectSync    as saveProject,
   loadProjectAsync,
   saveProjectAsync,
+  noteRatings,
   clearProjectAsync,
   exportAllData,
   importFromFile,

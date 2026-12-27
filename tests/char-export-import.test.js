@@ -345,10 +345,11 @@ describe('CE-06 Laden mit Altdaten', () => {
     assert.deepEqual(loadProjectSync(), onlyCards);
   });
 
-  it('loadProjectAsync ohne IndexedDB: nimmt localStorage (Migration scheitert still an IDB), gleiche Regeln', async () => {
+  it('loadProjectAsync ohne IndexedDB: nichts zu übernehmen, mit localStorage hat die Seite schon angefangen (tests/load-path.test.js LP-13)', async () => {
     const { loadProjectAsync } = await loadStorage();
     ls.setItem('lumo_project', JSON.stringify(ALT));
-    assert.deepEqual(await loadProjectAsync(), ALT);
+    assert.equal(await loadProjectAsync(), null);
+    assert.deepEqual(JSON.parse(ls.getItem('lumo_project')), ALT);
     ls.setItem('lumo_project', JSON.stringify({ blocks: [] }));
     assert.equal(await loadProjectAsync(), null);
   });

@@ -13,6 +13,7 @@ import {
 import { displayDifficulty, difficultyRank } from '../utils/cardDifficulty.js';
 import { formatUntil } from '../utils/reviewPreview.js';
 import { dueTodayText, dueTomorrowText } from '../utils/countTexts.js';
+import { canSpeak, stopSpeaking } from '../utils/speechOutput.js';
 
 const DIFFICULTY_COLORS = {
   leicht: '#3D9E6E',
@@ -57,25 +58,25 @@ function useTTS() {
   const utteranceRef = useRef(null);
 
   const speak = useCallback((text) => {
-    if (!('speechSynthesis' in window)) return;
+    if (!canSpeak()) return;
 
     // Laufende Ausgabe stoppen
-    window.speechSynthesis.cancel();
+    stopSpeaking();
 
     if (speaking) {
       setSpeaking(false);
       return;
     }
 
-    const utterance = new SpeechSynthesisUtterance(text);
+    const utterance = new window.SpeechSynthesisUtterance(text);
     utterance.lang = 'de-DE';
     utterance.rate = 0.95;
     utterance.pitch = 1.0;
     utterance.volume = 1.0;
 
     // Bevorzugt deutsche Stimme wenn verfügbar
-    const voices = window.speechSynthesis.getVoices();
-    const germanVoice = voices.find(v => v.lang.startsWith('de'));
+    const voices = window.speechSynthesis.getVoices() || [];
+    const germanVoice = voices.find(v => v?.lang?.startsWith('de'));
     if (germanVoice) utterance.voice = germanVoice;
 
     utterance.onstart = () => setSpeaking(true);
@@ -87,14 +88,14 @@ function useTTS() {
   }, [speaking]);
 
   const stop = useCallback(() => {
-    window.speechSynthesis.cancel();
+    stopSpeaking();
     setSpeaking(false);
   }, []);
 
   // Cleanup bei Unmount
-  useEffect(() => () => { window.speechSynthesis.cancel(); }, []);
+  useEffect(() => stopSpeaking, []);
 
-  const isSupported = 'speechSynthesis' in window;
+  const isSupported = canSpeak();
 
   return { speak, stop, speaking, isSupported };
 }
@@ -317,7 +318,7 @@ function FlashCard({ card, onRate, onRemove, subjectColor }) {
                 key={opt.value}
                 onClick={() => {
                   const updates = calculateNextReview(card, opt.value);
-                  onRate(card.id, updates);
+                  onRate(card.id, updates, opt.value);
                 }}
                 style={{
                   background: opt.bg,
@@ -521,8 +522,8 @@ export default function FlashcardScreen({ flashcards, onUpdateFlashcard, onRemov
   const currentCard = activeQueue[currentIndex];
   const total = activeQueue.length;
 
-  function handleRate(id, updates) {
-    onUpdateFlashcard(id, updates);
+  function handleRate(id, updates, quality) {
+    onUpdateFlashcard(id, updates, quality);
     setRatedCount(r => r + 1);
     if (currentIndex >= activeQueue.length - 1) {
       setSessionDone(true);

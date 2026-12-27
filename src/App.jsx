@@ -6,6 +6,7 @@ import {
   saveProject,
   loadProjectAsync,
   saveProjectAsync,
+  noteRatings,
   requestPersistentStorage,
   getStorageStatus,
 } from './utils/projectStorage.js';
@@ -93,6 +94,7 @@ import { createTabSync } from './utils/tabSync.js';
 import { isOwnRound } from './utils/ratingJournal.js';
 
 const OFFLINE_CONFIRM_DELAY_MS = 2000;
+const SAVE_RETRY_MS = 5000; // beide Gerätespeicher gescheitert: so lange bis zum nächsten Versuch
 const PREFETCH_SESSION_TIMEOUT_MS = 2000; // spätestens nach 2 s vorladen, auch wenn der Browser nie „leer“ ist
 // F017: <main> verhält sich im Layout wie vorher #root direkt über den Screens
 // (Höhe 100 %, kein eigener Rahmen). outline: none, weil nur der Skip-Link darauf fokussiert.
@@ -396,6 +398,7 @@ export default function App() {
     if (guard.adopt) dispatch({ type: 'ADOPT_SNAPSHOT', payload: guard.snapshot });
     if (guard.action !== 'write') return;
 
+    noteRatings(state.ratingLog); // nur von Belang, solange IndexedDB nicht gelesen ist (storage.js)
     // Sync: sofortiger localStorage-Write (Sicherheitsnetz, kein IDB-Overhead)
     lastLocalSaveOkRef.current = saveProject(snapshot) !== false;
     // Schon ein nur geöffneter Tab ändert etwas: Er holt den Blöcke-Zähler vom Server und eine offene Kartenrunde nach.
@@ -414,21 +417,35 @@ export default function App() {
 
     // Async: IDB-Write debounced — P-FE-01: bei schnellen State-Updates (z. B.
     // Karteikarten-Flipping) wird nur der letzte Stand innerhalb von 300 ms
-    // in IDB geschrieben. localStorage hält jeden Zwischenstand als Fallback.
+    // in IDB geschrieben. localStorage hält jeden Zwischenstand als Fallback. Ist es voll, gibt es diesen
+    // Fallback nicht: Dann geht jeder Stand sofort nach IDB, sonst wäre er weg, wenn die Seite gleich zugeht.
     clearTimeout(idbDebounceRef.current);
-    idbDebounceRef.current = setTimeout(() => {
+    const saveAsync = () => {
       saveProjectAsync(snapshot)
         .then((idbOk) => {
-          // Beide Speicher gescheitert → ruhiger Hinweis, einmal je Sitzung (Nr. 9)
+          // Beide Speicher gescheitert → ruhiger Hinweis, einmal je Ausfall (Nr. 9)
           if (!idbOk && !lastLocalSaveOkRef.current && !storageBlockedShownRef.current) {
             storageBlockedShownRef.current = true;
             setStorageBlocked(true);
           }
+          if (lastSavedRef.current !== snapshot) return; // inzwischen gibt es einen neueren Stand, der sichert sich selbst
+          if (idbOk || lastLocalSaveOkRef.current) {
+            storageBlockedShownRef.current = false;
+            setStorageBlocked(false);
+            return;
+          }
+          // Oft ist es nur eine Störung. Ohne neuen Versuch ginge dieser Stand beim Schließen verloren, obwohl längst wieder Platz ist.
+          idbDebounceRef.current = setTimeout(() => {
+            lastLocalSaveOkRef.current = saveProject(snapshot) !== false;
+            saveAsync();
+          }, SAVE_RETRY_MS);
         })
         .catch(() => {
           // IDB-Fehler allein sind nicht kritisch – localStorage ist der Fallback
         });
-    }, 300);
+    };
+    if (lastLocalSaveOkRef.current) idbDebounceRef.current = setTimeout(saveAsync, 300);
+    else saveAsync();
 
     // Server-Sync — der Controller prüft die Einwilligung und ob schon abgeglichen ist.
     syncRef.current.save(snapshot);
@@ -801,7 +818,7 @@ export default function App() {
       {state.screen === SCREENS.FLASHCARDS && (
         <FlashcardScreen
           flashcards={subjectCards}
-          onUpdateFlashcard={(id, updates) => dispatch({ type: 'UPDATE_FLASHCARD', payload: { id, updates } })}
+          onUpdateFlashcard={(id, updates, quality) => dispatch({ type: 'UPDATE_FLASHCARD', payload: { id, updates, quality } })}
           onUpdateFlashcardsBatch={(updates) => dispatch({ type: 'UPDATE_FLASHCARDS_BATCH', payload: updates })}
           onRemoveFlashcard={(id) => { syncRef.current.markReplace(); dispatch({ type: 'REMOVE_FLASHCARD', payload: id }); }}
           onBack={() => dispatch({ type: 'RETURN_TO_DASHBOARD' })}

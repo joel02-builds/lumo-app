@@ -16,7 +16,7 @@ import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { appReducer, createInitialState, initialState, SCREENS } from '../src/state/appReducer.js';
-import { MAX_MARKS, addMark, applyMarks, asRestored, joinMarks } from '../src/utils/deletions.js';
+import { MAX_MARKS, addMark, applyMarks, asRestored, joinMarks, legacyId } from '../src/utils/deletions.js';
 import { mergeStates } from '../src/utils/stateMerge.js';
 import { resolveSnapshots } from '../src/utils/tabSync.js';
 import { createSyncController, REPLACE_KEY, SENT_KEY } from '../src/utils/syncController.js';
@@ -224,6 +224,18 @@ describe('LM-02 Abgleich', () => {
     const next = analysed(appReducer(createInitialState(base()), { type: 'START_NEW_PROJECT' }));
     assert.ok(next.activeProjectId && !['A', 'B', 'C'].includes(next.activeProjectId));
   });
+});
+
+describe('LM-02b Zweitfach („-sync“) gelöscht', () => {
+  it('passt Erledigtes der anderen Seite nicht ins Fach, bekommt es eine freie Nummer, nie die eines gelöschten Fachs', () => quiet(() => {
+    const state = (title, extra) => ({ ...base(), blocks: [], activeProjectId: null, flashcards: [], projects: [subject('A', [block(1, 'A1', 'completed'), block(2, title, 'completed')])], ...extra });
+    // Beide haben Fach A, die Seiten kennen aber verschiedene Blöcke 2 (nach „Neu analysieren“). Ein früheres Zweitfach ist gelöscht.
+    const local = state('Neu', { deletions: { subjects: { 'A-sync': 5, 'A-sync-sync': 6 } } }); const server = state('Alt');
+    const merged = mergeStates(clone(local), clone(server));
+    assert.equal(lostProgress(server, merged), null, 'nichts Erledigtes fehlt');
+    assert.ok(planSave(server, wire(merged), { sync: { by: 'x', seq: 1 } }).state, 'der Server nimmt es an, sonst lehnte er jede Sicherung ab');
+    assert.equal(subjectIds(merged).length, 2); assert.ok(subjectIds(merged).every((id) => !merged.deletions.subjects[id]));
+  }));
 });
 
 describe('LM-03 Backup', () => {
@@ -594,4 +606,42 @@ describe('LM-07 „Serverdaten löschen“ und eine Sicherung unterwegs', () => 
     globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ ok: true }) });
     assert.equal(await sync.sendServerState({ a: 2 }), 'ok');
   }));
+});
+
+describe('LM-13 Fächer aus der Zeit ohne Nummer', () => {
+  const block = (id, title, extra = {}) => ({ id, title, status: 'not-started', ...extra });
+  const old = (extra = {}) => ({ projectName: 'Alt', blocks: [block(1, 'M1', { status: 'completed', completedAt: '2026-11-20T10:00:00.000Z' }), block(2, 'M2')], projects: [], flashcards: [], sessionsTotal: 1, ...extra });
+  const id = legacyId(old());
+
+  it('die Nummer hängt nur an Name und Blöcken, nicht am Fortschritt, und ist im Stand und im Reducer dieselbe', () => {
+    assert.match(id, /^alt-[0-9a-z]{6,12}$/);
+    const { projectName, ...work } = old({ blocks: [block(1, 'M1'), block(2, 'M2', { status: 'completed' })] });
+    assert.equal(legacyId({ ...work, topic: projectName }), id);
+    for (const other of [old({ projectName: 'Anders' }), old({ blocks: [block(1, 'M1'), block(2, 'M3')] }), old({ blocks: [block(1, 'M1')] })]) assert.notEqual(legacyId(other), id);
+    for (const none of [null, {}, { blocks: null }, { blocks: [null] }]) assert.equal(legacyId(none), null);
+  });
+  it('der Reducer vergibt sie genau einmal; ein Fach mit Nummer behält seine', () => {
+    const state = createInitialState(old()); const once = appReducer(state, { type: 'SAVE_CURRENT_PROJECT' });
+    assert.deepEqual([once.activeProjectId, once.projects.map((p) => p.id)], [id, [id]]);
+    assert.deepEqual(appReducer(once, { type: 'SAVE_CURRENT_PROJECT' }).projects.map((p) => p.id), [id]);
+    assert.equal(appReducer(createInitialState(old({ activeProjectId: '1764000000000' })), { type: 'SAVE_CURRENT_PROJECT' }).activeProjectId, '1764000000000');
+  });
+  it('auf dem Server liegt es noch ohne Nummer: Nach dem Löschen bleibt es auch dort weg', () => {
+    const deletions = { subjects: { [id]: Date.parse('2026-12-27T10:00:00Z') } }; const mine = { projectName: '', blocks: [], projects: [], flashcards: [], sessionsTotal: 1, deletions };
+    for (const merged of [mergeStates(mine, old()), mergeStates(old(), mine)]) assert.deepEqual([merged.blocks, merged.projectName], [[], '']);
+    assert.deepEqual(applyMarks(old({ activeProjectId: 'x' }), joinMarks(mine)).blocks.length, 2, 'ein Fach mit eigener Nummer ist ein anderes');
+  });
+  it('bei vorgehender Uhr erledigt, dann gelöscht: Die Markierung liegt nie vor dem Block, ein Backup danach gilt trotzdem', () => {
+    const future = new Date(Date.now() + 400 * 86400_000).toISOString(); const ahead = old({ blocks: [block(1, 'M1', { status: 'completed', completedAt: future }), block(2, 'M2')] });
+    let state = appReducer(createInitialState(ahead), { type: 'SAVE_CURRENT_PROJECT' }); state = appReducer(state, { type: 'DELETE_PROJECT', payload: id });
+    assert.equal(state.deletions.subjects[id], Date.parse(future)); assert.deepEqual(applyMarks(ahead, joinMarks(state)).blocks, []);
+    assert.deepEqual(addMark(state, 'subjects', id), state.deletions, 'zweimal: dieselbe'); assert.deepEqual(appReducer(state, { type: 'DELETE_PROJECT', payload: id }).deletions, state.deletions);
+    const restored = asRestored(ahead, state); assert.equal(applyMarks(restored, joinMarks(state, restored)).blocks.length, 2);
+    assert.equal(planSave({ ...ahead, blocks: [], deletions: state.deletions }, restored, { replace: true }).state.blocks.length, 2);
+  });
+  it('eine alte App-Version ersetzt den Stand auf dem Server bewusst durch dieses Fach: Dann soll es das geben', () => {
+    const before = { blocks: [], projects: [], flashcards: [], deletions: { subjects: { [id]: Date.now(), y: 5 } } };
+    const plan = planSave(before, old(), { replace: true }); const { state } = plan;
+    assert.equal(plan.reject, undefined); assert.equal(state.blocks.length, 2); assert.deepEqual(Object.keys(state.deletions.subjects), ['y']);
+  });
 });

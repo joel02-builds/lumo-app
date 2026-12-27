@@ -22,10 +22,11 @@
  *
  * Ohne Browser-Globals testbar: alles wird übergeben.
  */
-import { hasSavedValue } from './progress.js';
+import { doneIn, doneKey, hasSavedValue } from './progress.js';
 
 export const REPLACE_KEY = 'lumo_sync_replace';
 export const SENT_KEY = 'lumo_sync_sent';
+export const KNOWN_KEY = 'lumo_sync_known';
 const PROJECT_KEY = 'lumo_project';
 export const SYNC_DEBOUNCE_MS = 2000;
 export const SYNC_RETRY_MS = 15_000;
@@ -39,7 +40,7 @@ const newWriterId = () => `${Date.now().toString(36)}-${Math.random().toString(3
 export function createSyncController({
   load,          // () => Promise<{ state, sync? } | null>   (null = nicht erreichbar)
   send,          // (snapshot, { replace, sync }) => Promise<'ok' | 'stale' | 'fail' | 'held'>   (held = Serverdaten werden gerade gelöscht)
-  merge,         // (localSnapshot, serverState) => snapshot
+  merge,         // (localSnapshot, serverState, { isFirst, isHereNewer }) => snapshot   (isFirst: erster Abgleich mit dem Stand einer App-Version ohne Nummern)
   getSnapshot,   // () => aktueller Stand der App
   canApply,      // () => boolean: darf die Ansicht jetzt neue Daten bekommen?
   apply,         // (mergedSnapshot) => void
@@ -63,9 +64,15 @@ export function createSyncController({
   let again = false;        // … und inzwischen gibt es einen neueren Stand
   let mustMerge = false;    // der Server hat abgelehnt: Er weiß etwas, das hier fehlt
   let serverSeq = 0;
+  // Blockergebnisse, die es hier schon gab, als der Server gefragt wurde: Neue sind jünger als seine Antwort, auch wenn die Uhr nachgeht.
+  // War er nicht erreichbar, gilt das bis zur nächsten Antwort, auch über Neuladen hinweg (KNOWN_KEY). Vorher sendet hier niemand.
+  let known = new Set();
 
   const read = (key) => { try { return storage.getItem(key); } catch { return null; } };
   const readSent = () => { try { return cleanSync(JSON.parse(read(SENT_KEY))); } catch { return null; } };
+  const readKnown = () => { try { const v = JSON.parse(read(KNOWN_KEY)); return Array.isArray(v) ? new Set(v) : null; } catch { return null; } };
+  /** Ab jetzt darf gesendet werden: Der Stand hier und der auf dem Server sind abgeglichen. */
+  const setReady = () => { status = 'ready'; try { storage.removeItem(KNOWN_KEY); } catch { /* Speicher gesperrt */ } };
   // Bis zu welcher Sicherung steckt alles im Stand dieser Seite? Gelesen, wenn auch der gespeicherte Stand gelesen wird.
   let mine = readSent();
 
@@ -126,13 +133,13 @@ export function createSyncController({
   function tryApply() {
     if (status !== 'waiting') return;
     const local = getSnapshot();
-    if (isOwnOlderState(pending.sync) && hasSavedValue(local)) { pending = null; status = 'ready'; schedule(local); return; }
+    if (isOwnOlderState(pending.sync) && hasSavedValue(local)) { pending = null; setReady(); schedule(local); return; }
     if (!canApply()) return;
-    const server = pending.state;
-    const merged = merge(local, server);
+    const { state: server, sync } = pending;
+    const merged = merge(local, server, { isFirst: !mine && !sync, isHereNewer: (b) => !known.has(doneKey(b)) });
     pending = null;
     mustMerge = false;
-    status = 'ready';
+    setReady();
     if (merged && comparable(merged) !== comparable(local)) apply(merged); // der Speicher-Effekt ruft danach save()
     else schedule(local);
   }
@@ -143,14 +150,16 @@ export function createSyncController({
     // Absichtlich verringerter Stand, der noch nicht oben ist: nicht mit dem alten Server-Stand mischen,
     // sonst käme Gelöschtes zurück. Nach einer Ablehnung wird geladen, aber nur, um die Nummer des Servers zu kennen.
     const replacing = flag();
-    if (replacing && !mustMerge) { status = 'ready'; schedule(getSnapshot()); return; }
+    if (replacing && !mustMerge) { setReady(); schedule(getSnapshot()); return; }
     status = 'loading';
+    known = readKnown() ?? new Set(doneIn(getSnapshot()));
+    try { storage.setItem(KNOWN_KEY, JSON.stringify([...known])); } catch { /* Speicher voll: gilt nur auf dieser Seite */ }
     let result = null;
     try { result = await load(); } catch { result = null; }
     if (!result) { status = 'idle'; failedAt = now(); return; }
     const sync = cleanSync(result.sync);
     serverSeq = sync?.seq ?? 0;
-    if (replacing || !result.state) { status = 'ready'; schedule(getSnapshot()); return; }
+    if (replacing || !result.state) { setReady(); schedule(getSnapshot()); return; }
     onServerState(result.state);
     pending = { state: result.state, sync };
     status = 'waiting';
@@ -164,7 +173,7 @@ export function createSyncController({
     save(snapshot) {
       if (!allowed()) return;
       if (status === 'ready') { schedule(snapshot); return; }
-      if (armed && status === 'idle' && now() - failedAt >= retryMs) connect();
+      if (armed && status === 'idle' && Math.abs(now() - failedAt) >= retryMs) connect(); // auch wenn die Uhr zurückgestellt wurde
     },
     /** Ansicht hat gewechselt: eine wartende Antwort jetzt vielleicht übernehmen. */
     screenChanged: tryApply,

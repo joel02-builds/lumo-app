@@ -15,7 +15,7 @@
  * Gelöschtes wird vorher auf beiden Seiten entfernt (Löschmarkierungen, deletions.js), sonst käme es hier zurück.
  */
 import { cardReps } from './progress.js';
-import { applyMarks, joinMarks } from './deletions.js';
+import { applyMarks, joinMarks, restoredLast } from './deletions.js';
 
 /** Ist `b` für dieselbe Karte „weiter“ als `a`? */
 export function isFurther(a, b) {
@@ -88,8 +88,17 @@ const workAsProject = (s) => ({
 
 const workOf = (s) => ({ id: s?.activeProjectId || '', name: s?.projectName || '', blocks: list(s?.blocks), exam: s, toProject: () => workAsProject(s) });
 const savedOf = (p) => ({ id: p.id || '', name: p.topic || '', blocks: list(p.blocks), exam: p, toProject: () => p });
-/** Alle Fächer eines Stands, zuerst der Arbeitsstand. Er und seine gespeicherte Kopie tragen dieselbe Nummer. */
-const subjectsOf = (s) => [workOf(s), ...list(s?.projects).map(savedOf)].filter((subject) => subject.blocks.length > 0);
+/**
+ * Alle Fächer eines Stands, zuerst der Arbeitsstand. Er und seine gespeicherte Kopie tragen dieselbe Nummer, und die Kopie ist nie die
+ * neuere. Ist ein Block in beiden erledigt, gilt deshalb das Ergebnis aus dem Arbeitsstand: In Daten älterer App-Versionen kann es das
+ * frühere Datum tragen (falsche Geräteuhr), dann käme beim Abgleich das alte Ergebnis zurück.
+ */
+function subjectsOf(s) {
+  const work = workOf(s);
+  const done = new Map(work.id ? work.blocks.filter(isDone).map((b) => [blockKey(b), b]) : []);
+  const saved = list(s?.projects).map(savedOf).map((p) => (p.id === work.id && done.size > 0 ? { ...p, blocks: p.blocks.map((b) => (isDone(b) && done.get(blockKey(b))) || b) } : p));
+  return [work, ...saved].filter((subject) => subject.blocks.length > 0);
+}
 
 /**
  * Welche Fächer der anderen Seite (`others`) sind dasselbe wie `subject` von dieser Seite (`own`)? Gleiche Nummer und
@@ -121,10 +130,12 @@ export function isUnknownSubject(local, other) {
   return work.blocks.length > 0 && twinsOf(work, subjectsOf(local), subjectsOf(other)).length === 0;
 }
 
-/** Derselbe Block auf zwei Seiten: Welcher Eintrag gilt? */
-function furtherBlock(mine, other) {
+/** Derselbe Block auf zwei Seiten: Welcher Eintrag gilt? `keep` entscheidet, wenn beide erledigt sind und das jüngere Ergebnis feststeht (mergeStates). */
+function furtherBlock(mine, other, keep) {
   if (isDone(other)) {
     if (!isDone(mine)) return other;
+    const sure = keep?.(mine, other);
+    if (sure) return sure;
     // Beide erledigt: das jüngere Ergebnis. Ohne Zeitangabe (alte Stände) das bessere, wie bisher.
     const a = time(mine.completedAt), b = time(other.completedAt);
     return b > a || (b === a && other.confidence === 'sicher' && mine.confidence !== 'sicher') ? other : mine;
@@ -134,7 +145,7 @@ function furtherBlock(mine, other) {
   return !isDone(mine) && other.cardsDone && !mine.cardsDone ? { ...mine, cardsDone: true } : mine;
 }
 
-export function keepProgress(winner, loser) {
+export function keepProgress(winner, loser, { keep = null } = {}) {
   if (!winner || !loser) return winner || loser;
   const ours = subjectsOf(winner);
   const theirs = subjectsOf(loser);
@@ -145,7 +156,7 @@ export function keepProgress(winner, loser) {
     const twins = twinsOf(subject, own, others);
     if (!twins.length) return holder;
     const known = twins.flatMap((s) => s.blocks);
-    const blocks = holder.blocks.map((b) => b && known.filter((o) => blockKey(o) === blockKey(b)).reduce(furtherBlock, b));
+    const blocks = holder.blocks.map((b) => b && known.filter((o) => blockKey(o) === blockKey(b)).reduce((mine, o) => furtherBlock(mine, o, keep), b));
     const next = blocks.some((b, i) => b !== holder.blocks[i]) ? { ...holder, blocks } : holder;
     // Prüfungsergebnis: das später eingetragene
     const exam = twins.map((s) => s.exam).reduce((a, b) => (time(b.examResultAskedAt) > time(a.examResultAskedAt) ? b : a), holder);
@@ -161,13 +172,14 @@ export function keepProgress(winner, loser) {
   // im selben Fach keinen Platz haben (z. B. nach einer neuen Analyse).
   const have = subjectsOf({ ...result, projects });
   const ids = new Set(projects.map((p) => p.id));
+  const isDeleted = (id) => winner.deletions?.subjects?.[id] > 0; // unter dieser Nummer verschwände es gleich wieder
   const extra = [];
   for (const subject of theirs) {
     const twins = twinsOf(subject, theirs, have);
     const isKept = (b) => twins.some((s) => s.blocks.some((x) => isDone(x) && blockKey(x) === blockKey(b)));
     if (twins.length && subject.blocks.every((b) => !isDone(b) || isKept(b))) continue;
     let id = subject.id || 'sync';
-    while (ids.has(id)) id = `${id}-sync`;
+    while (ids.has(id) || isDeleted(id)) id = `${id}-sync`;
     ids.add(id);
     extra.push(fill({ ...subject.toProject(), id }, subject, theirs, have));
     have.push({ ...subject, id });
@@ -209,13 +221,23 @@ function learned(state) {
  * Auch ein eingespieltes Backup wird hier zusammengeführt. Mit Einwilligung kommt es gar nicht her (markReplace). Ohne sie hat
  * der Nutzer den Stand auf dem Server nie gesehen: Ersetzte das Backup ihn, wäre neuerer Fortschritt weg, und der Server lehnt
  * das zu Recht ab (progressGuard.js), bei jeder Sicherung wieder.
+ *
+ * `isFirst`: Der Stand auf dem Server stammt noch von der App-Version ohne Nummern (syncController.js). Sie sicherte immer erst
+ * hier und 2 s später dort, neuer ist er also nicht. Ist ein Block in beiden erledigt, bleibt dann das Ergebnis vom Gerät: Das Datum
+ * kann von einer falschen Geräteuhr kommen, und das alte Ergebnis wäre wieder da. Ist dort mehr gelernt, fehlt hier etwas, oder eine Karte
+ * wurde ohne Netz gelöscht: Dann entscheidet doch das Datum.
+ * `isHereNewer(block)`: Dieses Ergebnis aus `localState` ist sicher das jüngere (localStorage gegen IndexedDB, storage.js; seit der Antwort
+ * des Servers entstanden, syncController.js). Dann bleibt es, auch wenn die andere Seite die Grundlage ist, zum Beispiel weil hier inzwischen
+ * eine Karte gelöscht wurde. Es bekommt das spätere Datum: Der nächste Abgleich weiß nicht mehr, dass die Uhr falsch ging.
  */
-export function mergeStates(localState, serverState) {
+const dated = (block, old) => (time(block.completedAt) >= time(old.completedAt) ? block : { ...block, completedAt: new Date(Math.min(8.64e15, time(old.completedAt) + 1)).toISOString() });
+export function mergeStates(localState, serverState, { isFirst = false, isHereNewer = () => false } = {}) {
   if (!serverState) return localState;
   if (!localState) return serverState;
   // Gelöschtes zuerst auf beiden Seiten entfernen, sonst brächte es die andere Seite zurück.
-  const marks = joinMarks(localState, serverState);
-  const local = applyMarks(localState, marks);
+  const mine = restoredLast(localState, serverState);
+  const marks = joinMarks(mine, serverState);
+  const local = applyMarks(mine, marks);
   const server = applyMarks(serverState, marks);
 
   // Leerer oder frischer lokaler Stand: nie gegen einen vorhandenen Server-Stand gewinnen. Liegt hier ein Fach vorne, das
@@ -224,7 +246,7 @@ export function mergeStates(localState, serverState) {
   if (isLocalEmpty || (learned(server) > learned(local) && !isUnknownSubject(local, server))) {
     console.log(isLocalEmpty ? '[Sync] Lokaler Stand ist leer — Server gewinnt' : '[Sync] Server-State hat mehr Fortschritt — Server gewinnt');
     const cards = mergeCardLists(server.flashcards, local.flashcards);
-    return keepProgress(cards === server.flashcards ? server : { ...server, flashcards: cards }, local);
+    return keepProgress(cards === server.flashcards ? server : { ...server, flashcards: cards }, local, { keep: (mine, other) => (isHereNewer(other) ? dated(other, mine) : null) });
   }
 
   if (learned(local) > learned(server)) console.log('[Sync] Lokaler State hat mehr Fortschritt — Lokal gewinnt');
@@ -234,7 +256,7 @@ export function mergeStates(localState, serverState) {
     ...(cards === local.flashcards ? {} : { flashcards: cards }),
     ...((server.blocksAnalyzedTotal || 0) > (local.blocksAnalyzedTotal || 0) ? { blocksAnalyzedTotal: server.blocksAnalyzedTotal } : {}),
     streak: mergeStreak(local.streak, server.streak),
-  }, server);
+  }, server, { keep: (mine, other) => (isHereNewer(mine) ? dated(mine, other) : isFirst ? mine : null) });
 }
 
 function mergeStreak(localStreak, serverStreak) {
