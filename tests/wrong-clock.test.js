@@ -198,6 +198,24 @@ describe('UH-06 wiederholter Block', () => {
     const bio = (s) => (s.activeProjectId === 'p-a' ? s : s.projects.find((p) => p.id === 'p-a'));
     for (const both of [[old, elsewhere], [elsewhere, old]]) assert.deepEqual(result(bio(mergeStates(...both))), ['sicher', ['neu']], 'hier und dort ist ein anderes Fach offen');
   }));
+  it('erster Abgleich nach dem Update, auf dem Server liegt noch der Stand vor der Wiederholung: Das Ergebnis vom Gerät bleibt, egal was die Daten sagen', async () => {
+    for (const first of CLOCKS) for (const second of CLOCKS) for (const cards of [0, 2]) {
+      // Beides von der alten App-Version: Sie trug die Uhrzeit ein, wie sie war. Vom neuen Ergebnis weiß der Server noch nichts.
+      const before = saved(work(NOW - DAY + first)); const where = `erst ${first / DAY}, dann ${second / DAY} Tage, ${cards} neue Karten`;
+      let device = wire({ ...before, blocks: [{ ...before.blocks[0], confidence: 'sicher', goodPoints: ['neu'], completedAt: iso(NOW + second) }], flashcards: [...before.flashcards, ...Array.from({ length: cards }, (_, i) => card(`neu${i}`))] });
+      const store = new Map(); const sent = []; let server = { state: before, sync: null };
+      const open = async () => {
+        const c = createSyncController({ load: async () => wire(server), send: async (state, { sync }) => { sent.push(state); server = wire({ state, sync }); return 'ok'; }, merge: (a, b, how) => quiet(() => mergeStates(a, b, how)),
+          getSnapshot: () => device, canApply: () => true, apply: (state) => { device = wire(state); c.save(device); }, allowed: () => true, debounceMs: 0,
+          storage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) } });
+        store.set('lumo_project', json(device)); await c.connect(); store.set('lumo_project', json(device)); await new Promise((ok) => setTimeout(ok, 5));
+      };
+      await open(); assert.deepEqual(result(device), ['sicher', ['neu']], where); assert.deepEqual(result(sent.at(-1)), ['sicher', ['neu']], `${where}, auf dem Server`);
+      // Danach zählt wieder das jüngere Ergebnis, zum Beispiel aus einem Tab, in dem noch die alte Version läuft (sie nummeriert nicht).
+      server = { state: wire({ ...device, blocks: [{ ...device.blocks[0], goodPoints: ['alter Tab'], completedAt: iso(NOW + 500 * DAY) }] }), sync: null };
+      await open(); assert.deepEqual(result(device), ['sicher', ['alter Tab']], where);
+    }
+  });
   it('Uhr richtig: Es gilt genau die Uhrzeit von jetzt. Zweimal gemeldet oder ein kaputtes Datum davor stört nicht', () => {
     setClock(NOW); const once = finish(work(NOW - DAY)); assert.equal(once.blocks[0].completedAt, iso(NOW)); assert.equal(once.sessionsTotal, 1);
     assert.deepEqual(result(finish(once)), ['sicher', ['neu']]);

@@ -39,7 +39,7 @@ const newWriterId = () => `${Date.now().toString(36)}-${Math.random().toString(3
 export function createSyncController({
   load,          // () => Promise<{ state, sync? } | null>   (null = nicht erreichbar)
   send,          // (snapshot, { replace, sync }) => Promise<'ok' | 'stale' | 'fail' | 'held'>   (held = Serverdaten werden gerade gelöscht)
-  merge,         // (localSnapshot, serverState) => snapshot
+  merge,         // (localSnapshot, serverState, { isFirst }) => snapshot   (isFirst: erster Abgleich mit dem Stand einer App-Version ohne Nummern)
   getSnapshot,   // () => aktueller Stand der App
   canApply,      // () => boolean: darf die Ansicht jetzt neue Daten bekommen?
   apply,         // (mergedSnapshot) => void
@@ -128,8 +128,8 @@ export function createSyncController({
     const local = getSnapshot();
     if (isOwnOlderState(pending.sync) && hasSavedValue(local)) { pending = null; status = 'ready'; schedule(local); return; }
     if (!canApply()) return;
-    const server = pending.state;
-    const merged = merge(local, server);
+    const { state: server, sync } = pending;
+    const merged = merge(local, server, { isFirst: !mine && !sync });
     pending = null;
     mustMerge = false;
     status = 'ready';

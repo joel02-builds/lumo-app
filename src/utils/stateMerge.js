@@ -130,10 +130,11 @@ export function isUnknownSubject(local, other) {
   return work.blocks.length > 0 && twinsOf(work, subjectsOf(local), subjectsOf(other)).length === 0;
 }
 
-/** Derselbe Block auf zwei Seiten: Welcher Eintrag gilt? */
-function furtherBlock(mine, other) {
+/** Derselbe Block auf zwei Seiten: Welcher Eintrag gilt? `isFirst`: siehe mergeStates. */
+function furtherBlock(mine, other, isFirst) {
   if (isDone(other)) {
     if (!isDone(mine)) return other;
+    if (isFirst) return mine;
     // Beide erledigt: das jüngere Ergebnis. Ohne Zeitangabe (alte Stände) das bessere, wie bisher.
     const a = time(mine.completedAt), b = time(other.completedAt);
     return b > a || (b === a && other.confidence === 'sicher' && mine.confidence !== 'sicher') ? other : mine;
@@ -143,7 +144,7 @@ function furtherBlock(mine, other) {
   return !isDone(mine) && other.cardsDone && !mine.cardsDone ? { ...mine, cardsDone: true } : mine;
 }
 
-export function keepProgress(winner, loser) {
+export function keepProgress(winner, loser, { isFirst = false } = {}) {
   if (!winner || !loser) return winner || loser;
   const ours = subjectsOf(winner);
   const theirs = subjectsOf(loser);
@@ -154,7 +155,7 @@ export function keepProgress(winner, loser) {
     const twins = twinsOf(subject, own, others);
     if (!twins.length) return holder;
     const known = twins.flatMap((s) => s.blocks);
-    const blocks = holder.blocks.map((b) => b && known.filter((o) => blockKey(o) === blockKey(b)).reduce(furtherBlock, b));
+    const blocks = holder.blocks.map((b) => b && known.filter((o) => blockKey(o) === blockKey(b)).reduce((mine, o) => furtherBlock(mine, o, isFirst), b));
     const next = blocks.some((b, i) => b !== holder.blocks[i]) ? { ...holder, blocks } : holder;
     // Prüfungsergebnis: das später eingetragene
     const exam = twins.map((s) => s.exam).reduce((a, b) => (time(b.examResultAskedAt) > time(a.examResultAskedAt) ? b : a), holder);
@@ -219,8 +220,12 @@ function learned(state) {
  * Auch ein eingespieltes Backup wird hier zusammengeführt. Mit Einwilligung kommt es gar nicht her (markReplace). Ohne sie hat
  * der Nutzer den Stand auf dem Server nie gesehen: Ersetzte das Backup ihn, wäre neuerer Fortschritt weg, und der Server lehnt
  * das zu Recht ab (progressGuard.js), bei jeder Sicherung wieder.
+ *
+ * `isFirst`: Der Stand auf dem Server stammt noch von der App-Version ohne Nummern (syncController.js). Sie sicherte immer erst
+ * hier und 2 s später dort, neuer ist er also nicht. Ist ein Block in beiden erledigt, bleibt dann das Ergebnis der Grundlage:
+ * Sein Datum kann von einer falschen Geräteuhr kommen, und das alte Ergebnis wäre wieder da.
  */
-export function mergeStates(localState, serverState) {
+export function mergeStates(localState, serverState, { isFirst = false } = {}) {
   if (!serverState) return localState;
   if (!localState) return serverState;
   // Gelöschtes zuerst auf beiden Seiten entfernen, sonst brächte es die andere Seite zurück.
@@ -235,7 +240,7 @@ export function mergeStates(localState, serverState) {
   if (isLocalEmpty || (learned(server) > learned(local) && !isUnknownSubject(local, server))) {
     console.log(isLocalEmpty ? '[Sync] Lokaler Stand ist leer — Server gewinnt' : '[Sync] Server-State hat mehr Fortschritt — Server gewinnt');
     const cards = mergeCardLists(server.flashcards, local.flashcards);
-    return keepProgress(cards === server.flashcards ? server : { ...server, flashcards: cards }, local);
+    return keepProgress(cards === server.flashcards ? server : { ...server, flashcards: cards }, local, { isFirst });
   }
 
   if (learned(local) > learned(server)) console.log('[Sync] Lokaler State hat mehr Fortschritt — Lokal gewinnt');
@@ -245,7 +250,7 @@ export function mergeStates(localState, serverState) {
     ...(cards === local.flashcards ? {} : { flashcards: cards }),
     ...((server.blocksAnalyzedTotal || 0) > (local.blocksAnalyzedTotal || 0) ? { blocksAnalyzedTotal: server.blocksAnalyzedTotal } : {}),
     streak: mergeStreak(local.streak, server.streak),
-  }, server);
+  }, server, { isFirst });
 }
 
 function mergeStreak(localStreak, serverStreak) {
