@@ -808,7 +808,7 @@ export default function OnboardingScreen1({ onNext, skipIntro = false, onBack = 
                 <LumoMascot state="cheer" size={34} />
               </div>
               <div>
-                <div className="ob-dc-greeting">KI-Lernassistentin</div>
+                <div className="ob-dc-greeting">KI-Lernbegleiter</div>
                 <div className="ob-dc-name">Lumo</div>
               </div>
             </div>
@@ -821,17 +821,17 @@ export default function OnboardingScreen1({ onNext, skipIntro = false, onBack = 
             </div>
             <div className="ob-dc-caps">
               <div className="ob-dc-cap">
-                <div className="ob-dc-cap-icon anti"><Icon name="ban" size={18} /></div>
+                <div className="ob-dc-cap-icon anti"><Icon name="target" size={18} /></div>
                 <div className="ob-dc-cap-label">
-                  <strong>Anti-Ablenkungsplan</strong>
-                  <span>Klausurreihenfolge nach Lücken</span>
+                  <strong>Klarer nächster Schritt</strong>
+                  <span>Lumo schlägt dir den nächsten Block vor</span>
                 </div>
               </div>
               <div className="ob-dc-cap">
                 <div className="ob-dc-cap-icon focus"><Icon name="bolt" size={18} /></div>
                 <div className="ob-dc-cap-label">
                   <strong>Fokus-Blöcke</strong>
-                  <span>25-min-Einheiten für deinen Stil</span>
+                  <span>Dein Material in kleinen Einheiten</span>
                 </div>
               </div>
               <div className="ob-dc-cap">
@@ -889,7 +889,7 @@ export default function OnboardingScreen1({ onNext, skipIntro = false, onBack = 
             <div className="ob-lumo-resp">
               <div className="ob-resp-label">LUMO</div>
               <div className="ob-resp-text">
-                Super! Ich passe deinen Lernplan genau auf diese Stärken an.
+                Danke. Jeder lernt anders, hier gibt es kein Richtig oder Falsch.
               </div>
             </div>
           )}
@@ -914,7 +914,7 @@ export default function OnboardingScreen1({ onNext, skipIntro = false, onBack = 
             <div className="ob-lumo-resp">
               <div className="ob-resp-label">LUMO</div>
               <div className="ob-resp-text">
-                Verstanden. Ich weiß jetzt, worauf es bei dir ankommt.
+                Das kennen viele. Wir gehen einen Schritt nach dem anderen.
               </div>
             </div>
           )}
@@ -946,7 +946,7 @@ export default function OnboardingScreen1({ onNext, skipIntro = false, onBack = 
         <div className="ob-r-eyebrow">ALLES BEREIT</div>
         <div className="ob-r-head">Dein Kopf.<br />Jetzt klar.</div>
         <div className="ob-r-body">
-          Lumo hat alles, was es braucht. Ab jetzt läuft dein Lernen strukturiert – ohne Chaos, ohne Überwältigung.
+          Jetzt fehlt nur noch dein Material. Lumo teilt es in Lernblöcke, und du gehst einen nach dem anderen durch.
         </div>
 
         <div className="ob-r-quickwin">
@@ -957,7 +957,7 @@ export default function OnboardingScreen1({ onNext, skipIntro = false, onBack = 
           </div>
           <div className="ob-r-qw-row">
             <div className="ob-r-check">✓</div>
-            <div className="ob-r-qw-text">Fokus-Blöcke nach deinem Stil</div>
+            <div className="ob-r-qw-text">Fokus-Blöcke, einer nach dem anderen</div>
           </div>
           <div className="ob-r-qw-row">
             <div className="ob-r-check">✓</div>

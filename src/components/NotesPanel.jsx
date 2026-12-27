@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { loadNote, saveNote } from '../utils/notesStorage.js';
 import OldNotesHint from './OldNotesHint.jsx';
 
-// Dezente, rein opt-in Notizfunktion: Stift-Icon unten rechts, Panel schiebt
-// sich von unten hoch. Notizen sind je Fach und Block in localStorage gespeichert.
+// Dezente, rein opt-in Notizfunktion: Stift-Icon im Kopf des Chats, Panel schiebt
+// sich von unten hoch. Der Knopf schwebte früher unten rechts und verdeckte auf dem Handy Text und Knöpfe.
+// Notizen sind je Fach und Block in localStorage gespeichert.
 export default function NotesPanel({ projectId, blockId }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState(() => loadNote({ projectId, blockId }));
@@ -18,7 +19,7 @@ export default function NotesPanel({ projectId, blockId }) {
     <>
       <button
         type="button"
-        className="notes-fab"
+        className="notes-btn"
         onClick={() => setOpen((o) => !o)}
         aria-label={open ? 'Notizen schließen' : 'Notizen öffnen'}
       >

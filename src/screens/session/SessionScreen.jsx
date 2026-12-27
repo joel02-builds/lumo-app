@@ -282,9 +282,11 @@ export default function SessionScreen({ block, blocks, flashcards, activeProject
     );
   }
 
-  // Zeit und Kartennummer als eigene Zeile: Jede Phase setzt sie unter ihren Kopf.
+  // Zeit und Kartennummer als eigene Zeile: Jede Phase setzt sie unter ihren Kopf. Die Kartennummer gehört nur zum
+  // Kartenteil: Wer „frei nachfragen“ wählt, verlässt ihn mitten in einer Karte, und der letzte Stand blieb stehen
+  // („Karte 1 von 4“ im Chat, am Blockende und beim Ergebnis).
   const timeRow = timerActive ? (
-    <SessionTimer seconds={elapsedSeconds} totalCards={cardProgress.total} completedCards={cardProgress.current} />
+    <SessionTimer seconds={elapsedSeconds} totalCards={cardProgress.total} completedCards={phase === PHASES.CARDS ? cardProgress.current : 0} />
   ) : null;
 
   return (

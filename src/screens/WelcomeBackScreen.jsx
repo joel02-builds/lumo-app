@@ -25,7 +25,7 @@ function getDueCardsByBlock(flashcards, blocks, activeProjectId) {
   return byBlock;
 }
 
-// Fallback: naive heuristische Fälligkeit (nur verwendet wenn keine FSRS-Daten vorhanden)
+// Fallback: naive heuristische Fälligkeit (nur verwendet, wenn es keine Karteikarten gibt)
 function getBlocksDueTodayHeuristic(blocks) {
   const now = new Date();
   return blocks.filter(b => {
@@ -179,17 +179,20 @@ export default function WelcomeBackScreen({ blocks, flashcards, activeProjectId,
     () => absenceInfo ? {} : getDueCardsByBlock(flashcards, blocks, activeProjectId),
     [flashcards, blocks, activeProjectId, absenceInfo]
   );
-  const hasFsrsData = flashcards?.some(c => c.stability > 0 || c.difficulty > 0);
-  // Blocks mit fälligen FSRS-Karten (primär) oder heuristische Fälligkeit (Fallback)
+  // Sobald es Karteikarten gibt, gilt dieselbe Regel wie im Dashboard (getDueCards). Früher zählten nur Karten mit
+  // stability oder difficulty > 0: Neue, noch nie bewertete Karten haben beides nicht, und „Auch fällig“ fehlte
+  // (Live-Test 27.12.2026, tests/live-findings.test.js).
+  const hasCards = flashcards?.length > 0;
+  // Blocks mit fälligen Karten (primär) oder heuristische Fälligkeit (Fallback)
   const dueBlocks = useMemo(() => {
     if (absenceInfo) return [];
-    if (hasFsrsData) {
-      // FSRS-Modus: nur Blöcke mit tatsächlich fälligen Karten
+    if (hasCards) {
+      // Mit Karteikarten: nur Blöcke mit tatsächlich fälligen Karten
       return safeBlocks.filter(b => b.status === 'completed' && dueCardsByBlock[b.id] > 0);
     }
-    // Fallback: alte Heuristik für Nutzer ohne FSRS-Daten
+    // Fallback: alte Heuristik für Nutzer ohne Karteikarten
     return getBlocksDueTodayHeuristic(safeBlocks);
-  }, [safeBlocks, dueCardsByBlock, hasFsrsData, absenceInfo]);
+  }, [safeBlocks, dueCardsByBlock, hasCards, absenceInfo]);
   const lernzeitHinweis = getLernzeitHinweis();
 
   return (
@@ -414,7 +417,7 @@ export default function WelcomeBackScreen({ blocks, flashcards, activeProjectId,
               }}>
                 Auch fällig
               </p>
-              {hasFsrsData && (
+              {hasCards && (
                 <p style={{ fontSize: '11px', color: 'var(--text-secondary)', margin: '0', opacity: 0.6 }}>
                   {Object.values(dueCardsByBlock).reduce((s, n) => s + n, 0)} {plural(Object.values(dueCardsByBlock).reduce((s, n) => s + n, 0), 'Karte', 'Karten')}
                 </p>

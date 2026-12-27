@@ -49,6 +49,19 @@ export function useCookieConsent() {
   return { consent, accept, decline };
 }
 
+// Beide Antworten sehen gleich aus und sind gleich breit: Eine hervorgehobene Zustimmung lenkt die Wahl.
+const CHOICE_STYLE = {
+  background: 'var(--bg-card-bright)',
+  color: 'var(--text-primary)',
+  border: '1px solid var(--border-gold)',
+  borderRadius: '10px',
+  padding: '9px 14px',
+  fontSize: '13px',
+  fontWeight: '600',
+  cursor: 'pointer',
+  whiteSpace: 'nowrap',
+};
+
 export default function CookieConsent({ onAccept, onDecline }) {
   const [visible, setVisible] = useState(false);
   const bannerRef = useRef(null);
@@ -118,37 +131,11 @@ export default function CookieConsent({ onAccept, onDecline }) {
             <span style={{ fontWeight: '700', color: 'var(--text-primary)' }}>Fortschritt speichern?</span>
             {' '}Anonymer Cookie: Unser Server sichert deinen Lernstand, nur für diesen Browser.
           </p>
-          <div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
-            <button
-              onClick={onAccept}
-              style={{
-                background: 'var(--gold)',
-                color: '#1a1206',
-                border: 'none',
-                borderRadius: '10px',
-                padding: '9px 18px',
-                fontSize: '13px',
-                fontWeight: '700',
-                cursor: 'pointer',
-                whiteSpace: 'nowrap',
-              }}
-            >
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', flexShrink: 0 }}>
+            <button onClick={onAccept} style={CHOICE_STYLE}>
               Ja, gerne
             </button>
-            <button
-              onClick={onDecline}
-              style={{
-                background: 'transparent',
-                color: 'var(--text-secondary)',
-                border: '1px solid var(--border)',
-                borderRadius: '10px',
-                padding: '9px 14px',
-                fontSize: '13px',
-                fontWeight: '500',
-                cursor: 'pointer',
-                whiteSpace: 'nowrap',
-              }}
-            >
+            <button onClick={onDecline} style={CHOICE_STYLE}>
               Nur lokal
             </button>
           </div>
