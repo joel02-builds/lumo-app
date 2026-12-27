@@ -223,8 +223,9 @@ function learned(state) {
  * das zu Recht ab (progressGuard.js), bei jeder Sicherung wieder.
  *
  * `isFirst`: Der Stand auf dem Server stammt noch von der App-Version ohne Nummern (syncController.js). Sie sicherte immer erst
- * hier und 2 s später dort, neuer ist er also nicht. Ist ein Block in beiden erledigt, bleibt dann das Ergebnis der Grundlage:
- * Sein Datum kann von einer falschen Geräteuhr kommen, und das alte Ergebnis wäre wieder da.
+ * hier und 2 s später dort, neuer ist er also nicht. Ist ein Block in beiden erledigt, bleibt dann das Ergebnis vom Gerät: Das Datum
+ * kann von einer falschen Geräteuhr kommen, und das alte Ergebnis wäre wieder da. Ist dort mehr gelernt, fehlt hier etwas, oder eine Karte
+ * wurde ohne Netz gelöscht: Dann entscheidet doch das Datum.
  * `isHereNewer(block)`: Dieses Ergebnis aus `localState` ist sicher das jüngere (localStorage gegen IndexedDB, storage.js; seit der Antwort
  * des Servers entstanden, syncController.js). Dann bleibt es, auch wenn die andere Seite die Grundlage ist, zum Beispiel weil hier inzwischen
  * eine Karte gelöscht wurde. Es bekommt das spätere Datum: Der nächste Abgleich weiß nicht mehr, dass die Uhr falsch ging.
@@ -245,7 +246,7 @@ export function mergeStates(localState, serverState, { isFirst = false, isHereNe
   if (isLocalEmpty || (learned(server) > learned(local) && !isUnknownSubject(local, server))) {
     console.log(isLocalEmpty ? '[Sync] Lokaler Stand ist leer — Server gewinnt' : '[Sync] Server-State hat mehr Fortschritt — Server gewinnt');
     const cards = mergeCardLists(server.flashcards, local.flashcards);
-    return keepProgress(cards === server.flashcards ? server : { ...server, flashcards: cards }, local, { keep: (mine, other) => (isHereNewer(other) ? dated(other, mine) : isFirst ? mine : null) });
+    return keepProgress(cards === server.flashcards ? server : { ...server, flashcards: cards }, local, { keep: (mine, other) => (isHereNewer(other) ? dated(other, mine) : null) });
   }
 
   if (learned(local) > learned(server)) console.log('[Sync] Lokaler State hat mehr Fortschritt — Lokal gewinnt');

@@ -227,6 +227,12 @@ describe('UH-06 wiederholter Block', () => {
       await open(); assert.deepEqual(result(device), ['sicher', ['alter Tab']], where);
     }
   });
+  it('erster Abgleich nach dem Update, der Server hat mehr Wiederholungen: Dann sagt das Datum, welches Ergebnis gilt', () => quiet(() => {
+    const at = (when, name, cards) => ({ ...saved(work(NOW)), blocks: [{ ...block(1, 'Zelle'), confidence: 'sicher', goodPoints: [name], completedAt: iso(when) }], flashcards: cards });
+    const [few, more] = [[card('k1')], [card('k1'), reviewed('k2', NOW - 2 * DAY)]];
+    const deleted = mergeStates(at(NOW, 'Gerät', few), at(NOW - DAY, 'Server', more), { isFirst: true }); assert.deepEqual(result(deleted)[1], ['Gerät'], 'offline eine Karte gelöscht und den Block wiederholt');
+    const lost = mergeStates(at(NOW - DAY, 'Gerät', few), at(NOW, 'Server', more), { isFirst: true }); assert.deepEqual(result(lost)[1], ['Server'], 'das Gerät hatte das Neueste nicht mehr gesichert');
+  }));
   it('zwei Gerätespeicher der alten Version, einer sicher neuer: Sein Ergebnis bleibt, egal was die Daten sagen und wer die Grundlage ist', () => quiet(() => {
     for (const first of CLOCKS) for (const second of CLOCKS) for (const more of [{}, { flashcards: [card('k1'), reviewed('weg', NOW - DAY)] }]) {
       const old = { ...saved(work(NOW - DAY + first)), ...more }; const here = { ...saved(work(NOW)), blocks: [{ ...block(1, 'Zelle'), confidence: 'sicher', goodPoints: ['neu'], completedAt: iso(NOW + second) }] };
