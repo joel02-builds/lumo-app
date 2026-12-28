@@ -18,6 +18,9 @@ const VERDICTS = ['stimmt', 'teilweise', 'noch_nicht_ganz'];
 // technischer Fehler ist kein Urteil, also Fehler.
 export const checkCardAnswer = (d) => (isObj(d) && str(d.feedback) && (VERDICTS.includes(d.verdict) || typeof d.isGood === 'boolean') ? d : null);
 
+/** So viele Punkte zeigt ein Vergleich je Seite; dieselbe Zahl steht im Prompt (CARD_SYSTEM, comparison). */
+export const MAX_SIDE_ITEMS = 3;
+
 /**
  * Bild-Daten einer Karte (CardVisual.jsx) in die erwartete Form bringen: Listen sind Listen von Texten,
  * Markierungen sind Objekte. Fehlt etwas Brauchbares, fällt das Bild weg, die Karte bleibt.
@@ -29,10 +32,12 @@ export function safeVisual(card) {
   if (!isObj(vd)) return { ...card, visual_type: 'none', visual_data: {} };
   const items = vd.items === undefined ? undefined : strList(vd.items);
   const steps = vd.steps === undefined ? undefined : strList(vd.steps);
+  const left_items = vd.left_items === undefined ? undefined : strList(vd.left_items).slice(0, MAX_SIDE_ITEMS);
+  const right_items = vd.right_items === undefined ? undefined : strList(vd.right_items).slice(0, MAX_SIDE_ITEMS);
   const markers = vd.markers === undefined ? undefined : (Array.isArray(vd.markers) ? vd.markers.filter(isObj) : []);
   const same = (a, b) => a === b || (Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => x === b[i]));
-  if (same(items, vd.items) && same(steps, vd.steps) && same(markers, vd.markers)) return card;
-  return { ...card, visual_data: { ...vd, ...(items && { items }), ...(steps && { steps }), ...(markers && { markers }) } };
+  if (same(items, vd.items) && same(left_items, vd.left_items) && same(right_items, vd.right_items) && same(steps, vd.steps) && same(markers, vd.markers)) return card;
+  return { ...card, visual_data: { ...vd, ...(items && { items }), ...(left_items && { left_items }), ...(right_items && { right_items }), ...(steps && { steps }), ...(markers && { markers }) } };
 }
 
 export function checkUnderstanding(d) {

@@ -46,7 +46,7 @@ export function countOptional(schema) {
   return n;
 }
 
-/** V1 „schlank“: neun statt siebzehn optionale Felder. */
+/** V1 „schlank“: elf statt neunzehn optionale Felder. */
 export function slimSchema() {
   const s = clone(cardSchema);
   const item = s.properties.cards.items;

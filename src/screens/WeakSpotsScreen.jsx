@@ -6,6 +6,10 @@ import { getBlockProgress } from '../utils/masteryProgress.js';
 import { getDueCards } from '../utils/fsrs.js';
 import { learnedConcepts } from '../utils/learnedConcepts.js';
 
+// Höchstens so viele offene Punkte zählen für den Ring. Seit Dez 2026 stehen fehlende Punkte und falsch Genanntes
+// zusammen in der Liste (openPoints.js, bis zu 4 statt 2); ungedeckelt stünde der Ring viel schneller auf 0 %.
+const MAX_POINTS_IN_PERCENT = 2;
+
 // uncertainPoints stammt aus der freien Lücken-Einschätzung der KI (CHECK-
 // Phase) und cards aus der separaten Konzept-Liste – beide Listen sind nicht
 // 1:1 gekoppelt, uncertainPoints kann also länger sein als cards. Ohne Clamp
@@ -187,7 +191,7 @@ export default function WeakSpotsScreen({ blocks, flashcards, onBack, onStartBlo
               const conceptCount = learnedConcepts(b.cards).length;
               // Erst nach dem Abschluss gibt es eine Einschätzung – vorher stand „Offen“ neben 100 %.
               const pct = b.status === 'completed' && conceptCount > 0
-                ? clampPercent(Math.round(((conceptCount - (b.uncertainPoints?.length || 0)) / conceptCount) * 100))
+                ? clampPercent(Math.round(((conceptCount - Math.min(MAX_POINTS_IN_PERCENT, b.uncertainPoints?.length || 0)) / conceptCount) * 100))
                 : null;
 
               return (

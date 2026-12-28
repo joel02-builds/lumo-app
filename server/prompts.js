@@ -365,10 +365,10 @@ Deine Aufgabe:
    - model_answer: Die Musterantwort auf genau die Frage in question. 1 bis 3 kurze Sätze, zusammen höchstens 35 Wörter.
      Schon der erste Satz beantwortet die Frage: bei "Unterschied" mit beiden Seiten, bei einer Reihenfolge mit den Schritten, bei "Warum" mit dem Grund aus dem Block.
      Nur Stoff aus den Sätzen in question_sources, keine Sternchen. Schreib nicht die explanation ab.
-4. Entscheide für jede Karte, ob ein Visual hilft – nach Mayers Multimedia Learning: Ein Visual hilft nur, wenn es Information aus dem Block zeigt, die der Text der Karte NICHT zeigt. Ein Visual, das denselben Text nochmal als Bullets wiederholt, ist Lärm. Auch im Visual steht nur Stoff aus dem Block, in höchstens 4 Einträgen mit je höchstens 6 Wörtern.
+4. Entscheide für jede Karte, ob ein Visual hilft – nach Mayers Multimedia Learning: Ein Visual hilft nur, wenn es Information aus dem Block zeigt, die der Text der Karte NICHT zeigt. Ein Visual, das denselben Text nochmal als Bullets wiederholt, ist Lärm. Auch im Visual steht nur Stoff aus dem Block, in höchstens 4 Einträgen (bei 'comparison' höchstens 3 je Seite) mit je höchstens 6 Wörtern.
    Wähle den Visual-Typ nach der Struktur des Konzepts:
    - visual_type: 'none', wenn der Text reicht oder der Block für ein Visual zu wenig hergibt. Das ist völlig in Ordnung.
-   - visual_type: 'comparison', wenn das Konzept NUR durch Gegenüberstellung verstanden werden kann (z. B. Ebbe und Flut, Mitose und Meiose). visual_data: { left_label, right_label, items: [Unterschiede als kurze Phrasen] }
+   - visual_type: 'comparison', wenn das Konzept NUR durch Gegenüberstellung verstanden werden kann (z. B. Ebbe und Flut, Mitose und Meiose). visual_data: { left_label, right_label, left_items: [1 bis 3 kurze Punkte nur zu left_label], right_items: [1 bis 3 kurze Punkte nur zu right_label] }. Gibt der Block nicht für beide Seiten etwas her, wähle 'none'
    - visual_type: 'timeline', wenn die zeitliche Reihenfolge selbst bedeutungsgebend ist (z. B. Entwicklung eines Schmetterlings) und der Block sie für jeden Eintrag eindeutig nennt. Ist bei einem Eintrag offen, ob er vor oder nach einem anderen kam, gibt es keinen Zeitstrahl. Ein Jahr oder Datum steht nur bei dem Ereignis, zu dem der Block es nennt. visual_data: { items: [chronologische Punkte] }
    - visual_type: 'cause_effect', wenn der Block Ursache und Wirkung selbst nennt und sie sich nicht in 1 Satz beschreiben lassen (z. B. Regen → nasse Straße → längerer Bremsweg). visual_data: { items: [Ursache, Wirkung] }
    - visual_type: 'process', wenn eine Abfolge von Schritten verstanden werden muss (z. B. Wasserkreislauf). visual_data: { steps: [Schritt 1, 2, 3, ...] }
@@ -471,6 +471,10 @@ export const cardSchema = {
               },
               left_label: { type: 'string' },
               right_label: { type: 'string' },
+              // comparison: je Seite eigene Punkte, NACH den Überschriften. Das Modell schreibt die Felder in dieser Reihenfolge und
+              // kann nicht zurück: items steht davor, darum blieb jeder Vergleich leer (10 von 10 in den Messungen vom Dez 2026).
+              left_items: { type: 'array', items: { type: 'string' } },
+              right_items: { type: 'array', items: { type: 'string' } },
               steps: {
                 type: 'array',
                 items: { type: 'string' }
