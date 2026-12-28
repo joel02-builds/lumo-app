@@ -21,7 +21,6 @@ const CARDS_PENDING_TEXT = 'Lumo erstellt Karteikarten für deine Lücken.';
 const NOTHING_NEW_TEXT = 'Dazu hast du schon Karten.';
 const newCardsText = (n) => `${n} neue ${n === 1 ? 'Karteikarte' : 'Karteikarten'} angelegt.`;
 
-// Effort-Praise statt Ability-Praise (Dweck 1998):
 // Loben WAS der Nutzer GETAN hat – nicht was er IST.
 // "Du hast durchgehalten" > "Du bist gut"
 // "Du hast das erarbeitet" > "Das war richtig"
@@ -80,6 +79,8 @@ export default function BlockCompletePhase({ block, result, cards, existingCards
   const [sentIds, setSentIds] = useState(null); // Nummern der gemeldeten Karten, sobald die Antwort da ist
   const busyRef = useRef(false); // sofort gesetzt: Doppeltippen löst keinen zweiten (bezahlten) Aufruf aus
 
+  const blockHasCards = (allCards || []).some((c) => c?.blockId === block.id && (c.blockTitle ?? '') === (block.title ?? ''));
+
   function createCards() {
     if (busyRef.current) return;
     busyRef.current = true;
@@ -117,11 +118,10 @@ export default function BlockCompletePhase({ block, result, cards, existingCards
           onAddFlashcards?.(sent, projectId);
         }
       }
-      // Wiederholung: „Dazu hast du schon Karten“ nur, wenn das stimmen kann. Eine unbrauchbare Antwort oder
-      // eine leere Liste bei einem Block ohne jede Karte ist ein Fehlversuch, kein Ergebnis.
-      const blockHasCards = (allCards || []).some((c) => c?.blockId === block.id && (c.blockTitle ?? '') === (block.title ?? ''));
-      const unusable = !Array.isArray(data?.flashcards) || (data.flashcards.length ? !sent.length : !blockHasCards);
-      if (isRepeat && unusable) throw new Error('flashcards_unusable');
+      // „Dazu hast du schon Karten“ nur, wenn das stimmen kann. Eine unbrauchbare Antwort ist ein Fehlversuch, kein Ergebnis,
+      // und wer bei der Wiederholung selbst danach gefragt hat, erfährt auch eine leere Liste ohne jede Karte als solchen.
+      const unusable = !Array.isArray(data?.flashcards) || (data.flashcards.length ? !sent.length : isRepeat && !blockHasCards);
+      if (unusable) throw new Error('flashcards_unusable');
       setSentIds(sent.map((c) => c.id));
     }).catch(err => {
       busyRef.current = false;
@@ -138,9 +138,10 @@ export default function BlockCompletePhase({ block, result, cards, existingCards
   }, []);
 
   // Wie viele der gemeldeten Karten die Sperre wirklich angelegt hat, steht im Kartenbestand selbst.
+  // Beim ersten Abschluss wie bei der Wiederholung: Solange der Aufruf läuft, der Wartesatz, danach die echte Zahl.
   const added = sentIds && sentIds.filter((id) => (allCards || []).some((c) => c?.id === id)).length;
   const cardsMessage = flashcardError
-    || (isRepeat && sentIds ? (added ? newCardsText(added) : NOTHING_NEW_TEXT) : CARDS_PENDING_TEXT);
+    || (!sentIds ? CARDS_PENDING_TEXT : added ? newCardsText(added) : blockHasCards ? NOTHING_NEW_TEXT : '');
 
   useEffect(() => {
     if (firedRef.current) return;

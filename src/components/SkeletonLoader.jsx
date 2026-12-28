@@ -5,11 +5,8 @@
  * – Dunkles Warm-Palette (#0E0C09 Basis), Gold-Akzent (#D4A843)
  * – Shimmer läuft immer von links nach rechts (natürliche Leserichtung)
  * – Keine Spinner, keine Bars — Content-shaped Platzhalter
- * – Reduziert wahrgenommene Ladezeit (Nielsen Norman Group)
  * – ADHS-safe: Bewegung ist subtil, nicht ablenkend
  */
-
-import { useEffect, useRef, useState } from 'react';
 
 // Globale CSS-Animation — wird nur einmal injiziert
 let shimmerInjected = false;
@@ -146,113 +143,6 @@ export function SkeletonBlockList({ count = 3 }) {
           <SkeletonLine width="52px" height="22px" borderRadius="20px" />
         </div>
       ))}
-    </div>
-  );
-}
-
-/**
- * Vollbild-Skeleton für den Karten-Loading-State
- * Imitiert die echte CardLearningPhase-Struktur (Header + Karte)
- */
-// F026: Die Skeleton-Karte allein zeigte 15–20 s lang keinerlei Text – der
-// Nutzer konnte nicht erkennen, ob die App arbeitet oder hängt (impulsiver
-// Reload). Jetzt: Statuszeile, nach 8 s eine ehrliche Zusatzzeile.
-const SLOW_HINT_AFTER_MS = 8000;
-
-export function SkeletonCardScreen({ message = 'Lumo bereitet deine Karten vor …', onLeave }) {
-  injectShimmerCSS();
-  const [slow, setSlow] = useState(false);
-  useEffect(() => {
-    const t = setTimeout(() => setSlow(true), SLOW_HINT_AFTER_MS);
-    return () => clearTimeout(t);
-  }, []);
-  return (
-    <div style={{
-      minHeight: 'var(--dvh, 100dvh)',
-      display: 'flex',
-      flexDirection: 'column',
-      background: 'var(--bg)',
-    }}>
-      {/* Mini-Header — imitiert echten CardLearningPhase-Header */}
-      <div style={{
-        padding: '14px 24px',
-        borderBottom: '1px solid rgba(255,255,255,0.06)',
-        background: 'var(--bg-elevated)',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '12px',
-        flexShrink: 0,
-      }}>
-        {/* Gold-Dot */}
-        <div style={{
-          width: '8px',
-          height: '8px',
-          borderRadius: '50%',
-          background: 'rgba(212,168,67,0.3)',
-          flexShrink: 0,
-        }} />
-        {/* Block-Titel + Progress-Dots */}
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          <SkeletonLine width="160px" height="10px" borderRadius="4px" />
-          {/* Progress-Dots-Reihe */}
-          <div style={{ display: 'flex', gap: '6px' }}>
-            {[20, 8, 8, 8, 8].map((w, i) => (
-              <div
-                key={i}
-                className="lumo-skeleton"
-                style={{
-                  width: `${w}px`,
-                  height: '8px',
-                  borderRadius: '4px',
-                  flexShrink: 0,
-                }}
-              />
-            ))}
-          </div>
-        </div>
-        {/* Pause-Button-Platzhalter */}
-        <SkeletonLine width="50px" height="28px" borderRadius="8px" />
-      </div>
-
-      {/* Haupt-Content-Bereich */}
-      <div style={{
-        flex: 1,
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'flex-start',
-        padding: '32px 28px',
-        paddingTop: '8vh',
-        gap: '24px',
-      }}>
-        <div style={{
-          width: '100%',
-          maxWidth: 'min(640px, 100%)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '20px',
-        }}>
-          {/* F026: Statuszeile. role=status macht sie für Screenreader hörbar. */}
-          <div role="status" aria-live="polite" style={{ textAlign: 'center' }}>
-            <p style={{ fontSize: '16px', color: 'var(--text-primary)', fontWeight: 600, margin: 0 }}>
-              {message}
-            </p>
-            {slow && (
-              <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '6px 0 0', lineHeight: 1.5 }}>
-                Das dauert gerade etwas länger – du musst nichts tun.
-              </p>
-            )}
-          </div>
-          {/* Ausweg von Anfang an (nie einsperren): Warten kann bis zu 95 s dauern. Ruhiger Textlink,
-              außerhalb der Statuszeile, damit er nicht mit jeder Änderung vorgelesen wird. */}
-          {onLeave && (
-            <button type="button" className="text-link" onClick={onLeave} style={{ alignSelf: 'center' }}>
-              Zurück zur Übersicht
-            </button>
-          )}
-          <SkeletonCard />
-        </div>
-      </div>
     </div>
   );
 }

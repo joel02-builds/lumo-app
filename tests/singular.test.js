@@ -95,10 +95,9 @@ describe('Weitere Ansichten', () => {
 
 describe('Ansichten hinter Klicks', () => {
   const source = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
-  it('Ankommen (FocusRitual): „X von 1 Block“', () => {
+  it('„X von 1 Block“', () => {
     assert.equal(blocksOf(1, 1), '1 von 1 Block');
     assert.equal(blocksOf(1, 3), '1 von 3 Blöcken');
-    assert.match(source('src/screens/session/FocusRitualPhase.jsx'), /`Du hast \$\{blocksOf\(completedCount, totalCount\)\} geschafft\.`/);
   });
   it('Karteikarten-Ende: „1 Karte ist morgen wieder fällig.“', () => {
     assert.equal(dueTomorrowText(1), '1 Karte ist morgen wieder fällig.');

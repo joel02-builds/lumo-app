@@ -10,6 +10,7 @@ import { oldState, OLD_FORMS } from './old-data.js';
 const RATINGS = ['Nochmal', 'Schwer', 'Gut', 'Leicht'];               // Lernkarten der Sitzung
 const REVIEWS = ['Keine Ahnung', 'Schwer', 'Mittel', 'Leicht'];         // Karteikarten, dahinter steht der Abstand
 const GRADED = /^(Notiert, weiter|Weiter) →$/;                          // nach der Abschlussfrage, je nach Ergebnis
+const SKIP_MOOD = 'Überspringen – einfach starten', WARMUP_GO = "Los geht's →", BACK = 'Zurück zur Übersicht'; // Stimmung und Warteseite
 const CLICKED = /klick gemacht/;
 const NEXT = /^(Weiter →|Fertig ✓)$/;
 const SEND = /^(Abschicken|Antworten)$/; // „Antworten“ heißt der Knopf in der Schlussrunde
@@ -17,7 +18,7 @@ const DOUBLE_TAP_MS = 60;
 const HALF_BACKUP = /konnte gerade nicht alles auf diesem Gerät lesen/; // backupText in projectExport.js
 export const TAKE_OVER = 'Hier weitermachen'; // der Hinweis im Tab, den ein anderer abgelöst hat
 /** Knöpfe, die am Gelernten nichts ändern: für den Schritt „stoebern“. */
-const HARMLESS = /^(← ?)?Zurück( zur Übersicht)?$|^\+ Neues Fach$|^Neues Fach( starten)?$|^lumo$|^Andere Fächer$|^Alle Blöcke( ansehen →)?$|Mein Lernstand|^Einstellungen öffnen$|^Blöcke anpassen$|^Fachfarbe ändern$|^Neu analysieren$|^Nochmal versuchen$|^Abbrechen$|^Schließen$|^Fertig$|^Karteikarten ansehen/;
+const HARMLESS = /^(← ?)?Zurück( zur Übersicht)?$|^\+ Neues Fach$|^Neues Fach( starten)?$|^lumo$|^Andere Fächer$|^Alle Blöcke( ansehen →)?$|Mein Lernstand|^Einstellungen öffnen$|^Blöcke anpassen$|^Fachfarbe ändern$|^Neu analysieren$|^Nochmal versuchen$|^Abbrechen$|^Schließen$|^Fertig$|^Karteikarten ansehen|^Kurz durchatmen$|^Zurück zur Frage$/;
 const norm = (s) => String(s ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
 /** Fächer heißen „Fach M<Material> #<Nummer>.“, daran erkennt der Tester sie überall wieder. */
 const FULL = 'x'.repeat(5e6);
@@ -68,10 +69,13 @@ export function createUser(world, server) {
     home: () => has('Einstellungen öffnen'),
     check: () => has('Pause machen') && shown('Abschicken') && !has('Pause'), // „Pause“ steht nur über den Karten; der Pausen-Vorschlag hat auch „Pause machen“
     cards: () => !at.check() && (has(CLICKED) || has('Ja, verstanden') || has(/^(Okay, kurz nochmal →|Lieber überspringen)$/) || RATINGS.every(has) || (has(/^Pause/) && shown(SEND)) || has('Fertig ✓')),
+    mood: () => has(SKIP_MOOD),
+    waiting: () => /zum Warmwerden:/.test(s().text()) || has('Zurück zur Frage'), // der Knopf fehlt, solange dort ein Fehler steht
     flash: () => /Karteikarten↓ Export/.test(s().text()),
   };
   // Auf dem Formular gibt es keinen Schriftzug: „Zurück“ führt dahin, woher man kam
-  const home = async () => { if (at.form()) await tap('Zurück'); if (!at.home()) await tap('lumo'); if (!at.home()) await tap('Alle Blöcke'); return at.home(); };
+  // und auch nicht auf der Stimmungs- und der Warteseite.
+  const home = async () => { if (at.form()) await tap('Zurück'); if (at.mood() || at.waiting()) await tap(BACK); if (!at.home()) await tap('lumo'); if (!at.home()) await tap('Alle Blöcke'); return at.home(); };
   const subjects = async () => { if (has('+ Neues Fach') || has('Erstes Fach starten →')) return true; return await home() && tap('Andere Fächer'); };
   const settings = async () => await home() && tap('Einstellungen öffnen');
   const flashcards = async () => at.flash() || (await home() && await tap(/Karten? .*(fällig|warte)/) && at.flash());
@@ -155,7 +159,8 @@ export function createUser(world, server) {
       enter(k, title); await tap(/^(Jetzt starten →|Nochmal lernen|Block starten)$/);
     }
     for (let i = 0; i < 10 && !at.cards() && !at.check(); i++) {
-      if (!await tap(has('Überspringen – einfach starten') ? 'Überspringen – einfach starten' : has("Los geht's") ? "Los geht's" : has('Direkt rein →') ? 'Direkt rein →' : /^Überspringen$/)) await until(() => at.cards() || at.check(), 8000);
+      // Die Warteseite geht nach kurzer Pause von selbst weiter, der Knopf ist schneller: Beides kommt vor
+      if (!await tap(at.mood() ? SKIP_MOOD : WARMUP_GO)) await until(() => at.cards() || at.check() || has(WARMUP_GO), 8000);
     }
     return at.cards() || at.check();
   };
@@ -237,6 +242,24 @@ export function createUser(world, server) {
       if (has('Löschen')) { const sub = u.book.subjects[k] ?? u.planned[k]; if (sub) sub.deleted = true; await tap('Löschen', 100); }
     },
     async lernen({ b }) { await startBlock(b); },
+    /** Nur bis zur Warteseite, während die Karten entstehen, und dort etwas tun. `ms`: so lange nach dem Tipp auf die Stimmung. */
+    async warteseite({ b, mood, dann, ms }) {
+      if (at.cards() || at.check() || !await home()) return;
+      const list = s().find(/^M\d+ Block \d+/); if (!list.length) return;
+      const button = nth(list, b); const title = /^M\d+ Block \d+/.exec(button.label)[0]; const k = shownSubject();
+      await press(button, 150);
+      const START = /^(Jetzt starten →|Nochmal lernen|Block starten)$/;
+      if (/Lumo hat gewählt/.test(s().text()) || !has(START)) return;
+      enter(k, title); await tap(START);
+      if (!at.mood()) return;
+      const asked = server.ai.calls; await tap(mood, ms);
+      if (dann === 'zurueck' && at.waiting()) { await tap(BACK); await wait(1000); }
+      if (dann === 'tippen' && at.waiting()) { await write('Das fällt mir ein.'); await wait(30000); if (!at.waiting()) world.problems.push({ rule: 'lernkarte', detail: 'Die Warteseite ist weitergesprungen, obwohl jemand tippt' }); }
+      if (dann === 'atmen' && await tap('Kurz durchatmen', 3000)) await tap('Zurück zur Frage');
+      if (dann === 'nochmal') { await until(() => has(/^Nochmal versuchen/) || has(WARMUP_GO), 20000); server.ai.mode = 'ok'; await tap(/^Nochmal versuchen/); }
+      if (dann === 'neuladen') { load(); await wait(2500); }
+      if (server.ai.calls - asked > (dann === 'nochmal' ? 2 : 1)) world.problems.push({ rule: 'lernkarte', detail: `${server.ai.calls - asked} Aufrufe für einen Blockstart` });
+    },
     async karte({ q, b, nochmal }) {
       if (!await startBlock(b)) return;
       if (nochmal && at.check() && has('Karten nochmal ansehen')) { openRound(true); await tap('Karten nochmal ansehen'); }
@@ -526,7 +549,23 @@ function withBothLost(seed, options) {
   }
   return list;
 }
+/** Dieselben Abläufe wie unter 1, dazwischen mehrmals bis zur Warteseite, während die Karten entstehen: verlassen, tippen, neu laden, Fach wechseln. */
+export const WAIT_FROM = 6_000_000;
+function withWaiting(seed, options) {
+  const r = prng(seed); const list = randomSteps(seed - WAIT_FROM, options);
+  for (let i = 0; i < 4; i++) {
+    const at = 2 + Math.floor(r() * (list.length - 1)); const step = (op, params) => ({ op, seed: Math.floor(r() * 1e9), ...params });
+    const more = [step('warteseite', { b: Math.floor(r() * 2), mood: pick(r, [SKIP_MOOD, /Müde/, /Fokussiert/, /Überfordert/]), dann: pick(r, ['zurueck', 'zurueck', 'tippen', 'atmen', 'nochmal', 'neuladen', 'warten']), ms: pick(r, [60, 400, 1500, 4000, 12000]) })];
+    if (r() < 0.3) more.unshift(step('ki', { mode: pick(r, ['fehler', 'pause']) }), step('netz', { mode: 'langsam' }));
+    if (r() < 0.5) more.push(step('wechseln', { i: Math.floor(r() * 4) }));
+    if (r() < 0.4) more.push(step('warten', { ms: 30000 }), step('ki', { mode: 'ok' }));
+    list.splice(at, 0, ...more);
+  }
+  return list;
+}
+
 export function randomSteps(seed, { without = [] } = {}) {
+  if (seed >= WAIT_FROM) return withWaiting(seed, { without });
   if (seed >= BOTH_FROM) return withBothLost(seed, { without });
   if (seed >= STORAGE_FROM) return withStorageLoss(seed, { without });
   if (seed >= CLOCK_FROM) return withWrongClock(seed, { without });

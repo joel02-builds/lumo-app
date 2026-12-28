@@ -1,7 +1,7 @@
 /**
- * Karten-Ladebildschirm: leiser Ausweg
+ * Warten auf die Karten: leiser Ausweg (die Warteseite selbst: fast-start.test.js)
  *
- *   LX-01  Ausweg „Zurück zur Übersicht" von Anfang an sichtbar, ruhig, ohne Abbruch-Wörter
+ *   LX-01  Ausweg „Zurück“ von Anfang an sichtbar, ruhig, ohne Abbruch-Wörter
  *   LX-02  Verlassen bricht die Anfrage ab; weder Fehlermeldung noch Zustandsänderung
  *   LX-03  Rennen: Antwort oder Fehler treffen nach dem Verlassen ein → nichts passiert
  *   LX-04  Ohne Verlassen wie bisher: genau ein Aufruf, Karten bzw. Fehler kommen an
@@ -21,10 +21,6 @@ const mod = await import('../src/utils/cardRequest.js').catch(() => ({}));
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const tick = () => new Promise((r) => setImmediate(r));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const skeleton = () => {
-  const s = read('src/components/SkeletonLoader.jsx');
-  return s.slice(s.indexOf('const SLOW_HINT_AFTER_MS'));
-};
 
 /** Anfrage, die der Test selbst beantwortet. */
 function controlled() {
@@ -39,17 +35,11 @@ function start(request) {
 }
 
 it('LX-01 Ausweg von Anfang an', () => {
-  const s = skeleton();
-  const i = s.indexOf('Zurück zur Übersicht');
-  assert.ok(i > 0, 'Ausweg fehlt');
-  const button = s.slice(s.lastIndexOf('{onLeave && (', i), i + 40);
-  assert.match(button, /<button type="button" className="text-link" onClick=\{onLeave\}/);
-  assert.doesNotMatch(button, /slow|disabled|--red|--amber/, 'nicht an die Wartezeit gebunden, keine Warnfarbe');
-  assert.doesNotMatch(button, /Abbrechen|Abbruch|Stopp/i);
-  // außerhalb der Live-Region, damit der Knopf nicht mit jeder Statusänderung vorgelesen wird
-  const status = s.slice(s.indexOf('role="status"'), s.indexOf('{onLeave && ('));
-  assert.ok(status.includes('</div>'), 'Knopf liegt in der Statuszeile');
-  assert.match(read('src/screens/session/CardLearningPhase.jsx'), /<SkeletonCardScreen onLeave=\{handleLeaveLoading\} \/>/);
+  const page = read('src/screens/session/WarmupPhase.jsx');
+  assert.match(page, /<div className="screen">\n\s*<SessionBackButton onClick=\{onBack\} \/>/, 'steht vor allem anderen und hängt an keiner Bedingung');
+  const button = read('src/components/SessionBackButton.jsx');
+  assert.match(button, /<button\s[\s\S]*?onClick=\{onClick\}/);
+  assert.doesNotMatch(button, /disabled|--red|--amber|Abbrechen|Abbruch|Stopp/i, 'nicht gesperrt, keine Warnfarbe');
 });
 
 it('LX-02 Verlassen bricht ab, ohne Meldung und ohne Änderung', async () => {
@@ -106,9 +96,12 @@ it('LX-04 ohne Verlassen wie bisher', async () => {
 });
 
 it('LX-05 erst abbrechen, dann wechseln', () => {
-  const s = read('src/screens/session/CardLearningPhase.jsx');
-  assert.match(s, /function handleLeaveLoading\(\) \{\n(\s*\/\/[^\n]*\n)*\s*cancelLoadRef\.current\(\);\n\s*onExit\?\.\(\);\n\s*\}/);
-  assert.match(s, /const cancel = startCardRequest\(\{[\s\S]*?request: lumoApi\.generateCards,[\s\S]*?\}\);\n\s*cancelLoadRef\.current = cancel;\n\s*return cancel;\n\s*\}, \[block\.id, retryKey\]\);/);
+  const s = read('src/screens/session/SessionScreen.jsx');
+  assert.match(s, /function leaveBeforeCards\(\) \{\n(\s*\/\/[^\n]*\n)*\s*cardLoad\.cancel\(\);\n\s*onPause\?\.\(\);\n\s*\}/);
+  assert.equal((s.match(/onBack=\{leaveBeforeCards\}/g) || []).length, 2, 'Stimmung und Warteseite');
+  const hook = read('src/hooks/useBlockCards.js');
+  assert.match(hook, /cancelRef\.current = startCardRequest\(\{[\s\S]*?request: lumoApi\.generateCards,/);
+  assert.match(hook, /useEffect\(\(\) => cancel, \[cancel\]\);/, 'jedes andere Verlassen baut die Ansicht ab');
 });
 
 let server, port;
@@ -170,11 +163,9 @@ it('LX-07 Blockstatus und gespeicherte Karten bleiben', () => {
 });
 
 it('LX-08 Wartetexte', () => {
-  const s = skeleton();
-  assert.match(s, /const SLOW_HINT_AFTER_MS = 8000;/);
+  const s = read('src/screens/session/WarmupPhase.jsx');
+  // „Das dauert länger“ erst, wenn die angekündigte Minute vorbei ist
+  assert.match(s, /const SLOW_HINT_AFTER_MS = 60000;/);
+  assert.ok(s.includes('Das kann eine Minute dauern.'));
   assert.ok(s.includes('Das dauert gerade etwas länger – du musst nichts tun.'));
-  // Die Überschrift sagt schon „Lumo bereitet deine Karten vor“ – der Hinweis wiederholt das nicht.
-  const hint = s.slice(s.indexOf('{slow && ('), s.indexOf('{onLeave && ('));
-  assert.ok(hint.length > 20, 'Hinweis nicht gefunden');
-  assert.doesNotMatch(hint, /bereitet deine Karten vor|Das dauert heute|gleich so weit/);
 });

@@ -143,7 +143,7 @@ it('RL-08 Freigrenze 60, Text ohne Upgrade', async () => {
 });
 
 it('RL-09 App: kein Sekunden-Countdown bei langen Wartezeiten', () => {
-  const s = read('src/screens/session/CardLearningPhase.jsx');
+  const s = read('src/hooks/useBlockCards.js');
   assert.match(s, /setRetryWait\(err\.status === 429 && err\.retryAfter > 0 && err\.retryAfter <= SHORT_RETRY_MAX_S \? err\.retryAfter : 0\);/);
   assert.match(s, /const SHORT_RETRY_MAX_S = 30;/);
 });

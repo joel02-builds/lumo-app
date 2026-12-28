@@ -20,6 +20,9 @@ const clock = (days) => ({ op: 'uhr', ms: days * 864e5 }); // so weit geht die U
 const withCards = [subject(1), finish(0), wait(20000)];
 const deleteOnServer = { op: 'stoebern', knoepfe: ['Einstellungen öffnen', /^Serverdaten löschen/, 1000, 'Ja, löschen', 3000] };
 
+// Zwei Fächer mit derselben Blocknummer: Während die Karten für das zweite entstehen, wird das erste geöffnet.
+const leaveWhileLoading = seeded(2, [subject(1), subject(2), net('langsam'), { op: 'warteseite', b: 0, mood: 'Überspringen – einfach starten', dann: 'zurueck', ms: 60 }, { op: 'wechseln', i: 0 }, wait(40000)]);
+
 export const CASES = [
   // Teil 2: Bewertungen sofort sichern
   { open: false, part: 2, rule: 'bewertung-verloren', name: 'Neuladen mitten in den Karten', steps: seeded(1, [...withCards, rate(1), reload]) },
@@ -113,6 +116,10 @@ export const CASES = [
   { open: false, part: 7, rule: 'block-offen', also: ['fortschritt-fremd'], name: 'Der neueste Stand steht nur in IndexedDB, dort ist ein anderes Fach offen, und sie antwortet erst mitten in der Sitzung', steps: seeded(1, [subject(1, 2), subject(2, 2), wait(20000), store('voll'), { op: 'wechseln', i: 0 }, store('traege', { neu: true, kurz: true }), finish(0)]) },
   { open: false, part: 7, rule: 'block-offen', also: ['block-fremd', 'fach-weg', 'karte-weg'], name: 'IndexedDB antwortet erst, wenn schon ein neues Fach entsteht: Es setzt sich auf das alte, und dessen erledigter Block ist weg', steps: seeded(1, [subject(1, 2), finish(0), wait(20000), store('traege', { neu: true, kurz: true }), subject(2, 2), wait(9000)]) },
   { open: false, part: 7, rule: 'ohne-einwilligung', name: '„Serverdaten löschen“ bei „Nur lokal“: Der Server legt dafür einen Nutzer an und setzt ein Cookie', steps: seeded(1, [{ op: 'einwilligung', an: false }, subject(1), deleteOnServer]) },
+
+  // „Schneller anfangen“: Die Karten entstehen schon ab dem Tipp auf die Stimmung
+  { open: false, part: 8, rule: 'lernkarte', name: 'Warteseite verlassen und ein anderes Fach mit derselben Blocknummer geöffnet: Die späten Karten landen nirgends', steps: leaveWhileLoading },
+  { open: false, part: 8, rule: 'lernkarte', name: 'Fehler auf der Warteseite, „Nochmal versuchen“, neu laden', steps: seeded(1, [subject(1), { op: 'ki', mode: 'fehler' }, { op: 'warteseite', b: 0, mood: /Müde/, dann: 'nochmal', ms: 60 }, reload, { op: 'warteseite', b: 0, mood: /Müde/, dann: 'tippen', ms: 60 }]) },
 ].map((c) => ({ open: true, ...c }));
 
 /**
@@ -122,6 +129,10 @@ export const CASES = [
 const REDUCER = 'src/state/appReducer.js';
 const consentToo = seeded(1, [consent, ...withCards, { op: 'karteLoeschen' }, wait(6000)]);
 export const FAULTS = [
+  { rules: ['lernkarte'], steps: leaveWhileLoading, // Verlassen bricht nicht mehr ab: Die späten Karten landen im anderen Fach
+    patch: [['src/utils/cardRequest.js', 'return function cancel() {', 'return function cancel() { return;']] },
+  { rules: ['lernkarte'], steps: seeded(1, [subject(1), { op: 'warteseite', b: 0, mood: 'Überspringen – einfach starten', dann: 'tippen', ms: 60 }]), // springt weiter, obwohl jemand tippt
+    patch: [['src/screens/session/WarmupPhase.jsx', 'if (!touchedRef.current && ', 'if (']] },
   { rules: ['absturz'], steps: seeded(1, [...withCards, { op: 'karteLoeschen' }]),
     patch: [['src/state/appReducer.js', "case 'REMOVE_FLASHCARD': {", "case 'REMOVE_FLASHCARD': { throw new Error('eingebaut');"]] },
   { rules: ['ausgesperrt'], steps: seeded(1, [subject(1)]),

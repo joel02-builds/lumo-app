@@ -129,6 +129,11 @@ export function check(u, { final = false } = {}) {
   if (!final) return out;
 
   // Lernkarten: Belegstellen bleiben auf dem Server, und ohne gültige steht die Ersatzfrage da (server/cardSources.js).
+  // Und sie gehören zu dem Block, für den sie bestellt wurden: Eine späte Antwort darf nie in einem anderen landen.
+  for (const b of [p, ...list(p.projects)].flatMap((x) => list(x.blocks))) for (const c of list(b.cards)) {
+    const [, m, n] = /^M(\d+)\.(\d+)[ab]$/.exec(c.concept) ?? [];
+    if (m && b.title !== `M${m} Block ${n}`) add('lernkarte', `${c.concept} steht im Block „${b.title}“`);
+  }
   for (const c of [p, ...list(p.projects)].flatMap((x) => list(x.blocks)).flatMap((b) => list(b.cards)).filter((x) => x.model_answer)) {
     if ('question_sources' in c || 'why_sources' in c) add('lernkarte', `${c.concept}: Belegstelle gespeichert`);
     if (c.question !== questionOf(c.concept)) add('lernkarte', `${c.concept}: „${c.question}“ statt „${questionOf(c.concept)}“`);
