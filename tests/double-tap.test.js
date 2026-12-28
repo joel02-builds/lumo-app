@@ -149,11 +149,15 @@ describe('Der zweite Tipp trifft nicht den Knopf des nächsten Bildschirms', () 
     assert.equal(left, 0);
     tap('frei nachfragen', press(s.view, 'Ich möchte lieber frei nachfragen'), { after: 400 }); assert.equal(left, 1, 'bewusst getippt geht es weiter');
   });
-  it('DT-05b „Überspringen – einfach starten“ überspringt nicht auch die Vorwissen-Frage', () => {
-    startApp(); const tap = finger();
-    const v = show(SessionScreen, { block: blocks[0], blocks, flashcards: [], onRecordCompletion() {}, onPause() {} });
-    tap('Überspringen – einfach starten', screen(v, 'FocusRitualPhase').onDone); tap('Überspringen', screen(v, 'ElaborationPhase').onSkip);
-    assert.ok(screen(v, 'ElaborationPhase'));
+  it('DT-05b Doppeltipp auf eine Stimmung: ein Aufruf, und die Warteseite wird nicht übersprungen', () => {
+    startApp(); const tap = finger(); let asked = 0; const before_ = globalThis.fetch;
+    set('fetch', (url, o) => { if (String(url).endsWith('/generate-cards')) { asked += 1; return new Promise((_, no) => o.signal.addEventListener('abort', () => no(new DOMException('ab', 'AbortError')))); } return before_(url, o); });
+    try {
+      const v = show(SessionScreen, { block: { ...blocks[0], cards: undefined }, blocks, flashcards: [], onRecordCompletion() {}, onPause() {} });
+      const mood = screen(v, 'FocusRitualPhase').onMood;
+      tap('Müde', () => mood('tired')); tap('Müde', () => mood('tired')); tap("Los geht's →", screen(v, 'WarmupPhase').onStart);
+      assert.ok(screen(v, 'WarmupPhase')); assert.equal(asked, 1);
+    } finally { set('fetch', before_); }
   });
   it('DT-05c „Notiert, weiter“ nach der Auswertung überspringt nicht den Abschluss', () => {
     startApp(); const tap = finger();
@@ -195,7 +199,7 @@ it('DT-08 200 Zufallsläufe: Doppelt getippt sind Bewertungen, Karteikarten (FSR
   const LABELS = ['Schwer', 'Gut', 'Leicht', 'Nochmal']; const now = new Date('2026-12-22T10:00:00Z'); const RealDate = Date;
   async function run(plan, doubled, state) {
     const s = phase(['Überblick', 'A', 'B', 'C']);
-    s.tap('Verstanden, weiter →'); if (doubled) s.tap('Verstanden, weiter →'); await settle();
+    // „Überblick“ steht als Einleitung über Karte A und braucht keinen eigenen Tipp (overviewIntro.js)
     for (const { again, label, second } of plan) {
       await s.answer(); if (again) { s.tap('Nochmal'); await s.again(); }
       s.tap(label); if (doubled) s.tap(second); await settle();

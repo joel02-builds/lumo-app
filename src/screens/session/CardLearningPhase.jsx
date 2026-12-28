@@ -1,9 +1,9 @@
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { repeatVerdict } from '../../utils/repeatVerdict.js';
 import { getReusableCards } from '../../utils/savedCards.js';
+import OverviewIntro from './OverviewIntro.jsx';
 import Icon from '../../components/Icon.jsx';
 import LumoMascot from '../../components/LumoMascot.jsx';
-import ErrorBanner from '../../components/ErrorBanner.jsx';
 import CardVisual from '../../components/CardVisual.jsx';
 import HighlightedText from '../../components/HighlightedText.jsx';
 import OldNotesHint from '../../components/OldNotesHint.jsx';
@@ -12,28 +12,28 @@ import { BUDGET_PAUSE_MESSAGE, isBudgetPause, pauseOr } from '../../utils/budget
 import { cardEvaluationPayload, whyEvaluationPayload } from '../../utils/whyEvaluation.js';
 import { answerBoxText, answerText } from '../../utils/answerBox.js';
 import { verdictOf, verdictView } from '../../utils/cardVerdict.js';
-import { startCardRequest } from '../../utils/cardRequest.js';
+import { firstCardIndex, introOf } from '../../utils/overviewIntro.js';
 import { loadNote, saveNote } from '../../utils/notesStorage.js';
 import { canSpeak, stopSpeaking } from '../../utils/speechOutput.js';
 import YoutubePanel from '../../components/YoutubePanel.jsx';
 import { getBlockColor } from '../../utils/subjectColors.js';
-import { SkeletonCardScreen } from '../../components/SkeletonLoader.jsx';
 
 // Zufalls-Lob (REWARD_MESSAGES) gibt es nur für eine gute Antwort ohne jeden Hinweis.
 const shouldPraise = (result) =>
   Boolean(result?.isGood) && !result.misconception && !(result.unknownTerms?.length > 0);
 
-// Kurze Wartezeit (z. B. KI-Plätze belegt): kleiner Zähler. Lange Wartezeit (Rate-Limit, Minuten):
-// kein Sekunden-Countdown – die Meldung nennt die Minuten, „Nochmal versuchen“ bleibt möglich.
-const SHORT_RETRY_MAX_S = 30;
 // Technischer Fehler bei der Bewertung: kein Urteil über die Antwort, nur der Weg zum Selbstvergleich.
 const EVAL_FAILED_TEXT = 'Die Bewertung klappt gerade nicht. Vergleiche selbst mit der Antwort.';
 
-export default function CardLearningPhase({ block, projectId, goalType, mood, learningStyle, elapsedSeconds, onDone, onRate, onExit, onAskFreely, onCardsReady, onCardProgress, timeRow }) {
+export default function CardLearningPhase({ block, cards: given, projectId, mood, onDone, onRate, onExit, onAskFreely, onCardProgress, timeRow }) {
   const subjectColor = getBlockColor(block);
-  const [cards, setCards] = useState([]);
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [phase, setPhase] = useState('loading'); // loading | reading | answering | feedback | repeat-bridge | repeat-card | done
+  // Die Karten sind da, wenn diese Phase beginnt (SessionScreen). Hier wird nie etwas angefragt.
+  const [cards] = useState(() => (given?.length ? given : getReusableCards(block)) || []);
+  // Der Überblick steht als Einleitung über der ersten Lernkarte. Die Liste bleibt ganz, nur der Anfang rückt eins weiter.
+  const intro = introOf(cards);
+  const firstIndex = firstCardIndex(cards);
+  const [currentIndex, setCurrentIndex] = useState(firstIndex);
+  const [phase, setPhase] = useState('reading'); // reading | answering | feedback | repeat-bridge | repeat-card | done
   const [answer, setAnswer] = useState('');
   const [feedback, setFeedback] = useState(null);
   // true = die Bewertung kam technisch nicht zustande (kein Urteil, isGoodAnswer bleibt null)
@@ -41,12 +41,6 @@ export default function CardLearningPhase({ block, projectId, goalType, mood, le
   // F024: aktive Fehlvorstellung aus der Karten-Bewertung ('' = keine).
   const [misconception, setMisconception] = useState('');
   const [unknownTerms, setUnknownTerms] = useState([]);
-  const [error, setError] = useState(null);
-  // Zählt Lade-Versuche hoch: "Nochmal versuchen" lädt nur die Karten neu,
-  // statt die ganze Seite neu zu laden (das warf den Nutzer aus der Session).
-  const [retryKey, setRetryKey] = useState(0);
-  // Sekunden bis zum nächsten sinnvollen Versuch (nur bei 429 vom Server).
-  const [retryWait, setRetryWait] = useState(0);
   const [animating, setAnimating] = useState(false);
   const [sending, setSending] = useState(false);
   const [isGoodAnswer, setIsGoodAnswer] = useState(false);
@@ -78,10 +72,6 @@ export default function CardLearningPhase({ block, projectId, goalType, mood, le
   const [showRewardBurst, setShowRewardBurst] = useState(false);
 
   // ── Spaced Repetition: In-Session Wiederholung ────────────────────────────
-  // Evidenz: Cepeda et al. 2006 (Psych. Bulletin) – spaced practice > massed;
-  //          Karpicke & Roediger 2008 – Retrieval practice mit Wiederholung
-  //          festigt deutlich besser als reines Lesen.
-  //
   // Lumo-Ansatz: Keine Anki-artige Kälte, kein "X Karten falsch".
   // Stattdessen: Karten die nicht vollständig sitzen melden sich kurz zurück —
   // wie ein Konzept das noch einmal nachfragt, bevor es sich verabschiedet.
@@ -107,14 +97,8 @@ export default function CardLearningPhase({ block, projectId, goalType, mood, le
   // Erfasst 'right' | 'wrong' | 'skipped' pro Konzept für die aktuelle Session.
   const [retryResults, setRetryResults] = useState({});
 
-  // Micro-Reward Pool – variable-ratio für dopaminerge Verstärkung
-  // Mood-adaptiv: Ton passt sich dem emotionalen Zustand an
-  //
-  // Effort-Praise statt Ability-Praise (Dweck 1998 / Mueller & Dweck 1998):
-  // NICHT: "Du bist gut." / "Richtig!" / "Stark." (Ability-Praise → fragiles Selbstbild)
-  // SONDERN: Prozess loben – das Durchdenken, das Erarbeiten, das Dranbeleiben
-  // Belege: Effort-Praise → mehr Ausdauer, höhere Fehlertoleranz, längerfristige Motivation
-  //
+  // Kurze Bestätigung nach einer guten Antwort, im Ton zur Stimmung passend. Gelobt wird das Tun (durchdacht, erarbeitet,
+  // drangeblieben), nie die Person („Du bist gut“) und nie nur das Ergebnis („Richtig!“).
   // Kurz halten (≤ 5 Wörter): Kein Satz, der übertrieben wirkt.
   // Spezifisch auf Prozess: "durchgedacht", "erarbeitet", "drangeblieben"
   const REWARD_MESSAGES_BY_MOOD = {
@@ -156,69 +140,13 @@ export default function CardLearningPhase({ block, projectId, goalType, mood, le
     return () => document.removeEventListener('click', handleClickOutside, { capture: true });
   }, [showCardMenu]);
 
-  // Karten laden
-  const cancelLoadRef = useRef(() => {});
+  // 20-Minuten-Timer: genau einmal beim Einhängen, nicht bei jedem Phasenwechsel neu
   useEffect(() => {
-    // Gespeicherte Karten wiederverwenden: kein neuer KI-Aufruf, kein erneutes Speichern.
-    const saved = getReusableCards(block);
-    if (saved) {
-      setCards(saved);
-      setPhase('reading');
-      onCardsReady?.(saved, { reused: true });
-      return undefined;
-    }
-    const cancel = startCardRequest({
-      payload: {
-        blockTitle: block.title,
-        blockContent: block.content,
-        difficulty: block.difficulty,
-        goalType,
-        mood,
-        learningStyle,
-      },
-      request: lumoApi.generateCards,
-      onCards: (data) => {
-        setCards(data.cards);
-        setPhase('reading');
-        onCardsReady?.(data.cards);
-      },
-      onError: (err) => {
-        setError(err.message);
-        setRetryWait(err.status === 429 && err.retryAfter > 0 && err.retryAfter <= SHORT_RETRY_MAX_S ? err.retryAfter : 0);
-      },
-    });
-    cancelLoadRef.current = cancel;
-    return cancel;
-  }, [block.id, retryKey]);
-
-  function handleLeaveLoading() {
-    // Zuerst abbrechen: Bis React den Bildschirm abbaut, könnte eine eintreffende Antwort sonst
-    // noch Karten speichern.
-    cancelLoadRef.current();
-    onExit?.();
-  }
-
-  // Countdown für die Wartezeit nach einem 429
-  useEffect(() => {
-    if (retryWait <= 0) return undefined;
-    const t = setTimeout(() => setRetryWait((s) => s - 1), 1000);
-    return () => clearTimeout(t);
-  }, [retryWait]);
-
-  // Startet den 20-Minuten-Timer genau einmal, sobald die Karten geladen sind –
-  // nicht bei jedem Phasenwechsel neu (sonst würde jede Antwort den Countdown
-  // zurücksetzen). Ein leeres Dependency-Array würde den Timer nie starten, da
-  // "phase" beim Mount immer noch 'loading' ist und der Effect danach nie
-  // erneut läuft; stattdessen hängt er an cards.length > 0, das genau einmal
-  // von false auf true kippt.
-  const cardsLoaded = cards.length > 0;
-  useEffect(() => {
-    if (!cardsLoaded) return;
     const timer = setTimeout(() => {
       setShowBreakSuggestion(true);
     }, 20 * 60 * 1000);
     return () => clearTimeout(timer);
-  }, [cardsLoaded]);
+  }, []);
 
   // Späte KI-Antworten: Hinweis, neue Erklärung und „Tiefer denken“ gelten nur für die Karte, auf der gefragt wurde,
   // eine Begriffs-Erklärung nur für den zuletzt angetippten Begriff. Vorher stand die Antwort zur vorigen Karte unter
@@ -240,7 +168,10 @@ export default function CardLearningPhase({ block, projectId, goalType, mood, le
   // Der Verweis auf die Musterantwort steht nur da, wenn die Box darunter sie auch zeigt.
   const answerHint = isGoodAnswer ? '' : unknownTerms.length > 0 ? 'Ein Begriff ist mir neu' : answerBox ? 'Vergleiche mit der Musterantwort' : '';
   const verdictInfo = verdictView({ verdict, unknownTerms });
-  const progress = cards.length > 0 ? currentIndex / cards.length : 0;
+  // Die Einleitung steht nur beim ersten Blick auf die Karte da: über der Vermutungsfrage, ohne sie über der Erklärung.
+  // Danach ist sie gelesen, und beim Antworten soll nichts zum Nachschauen dastehen.
+  const onFirstCard = Boolean(intro) && currentIndex === firstIndex;
+  const showIntro = onFirstCard && phase === 'reading' && !pretestDone;
 
   // Karten-Fortschritt nach oben melden (für den SessionTimer): die Karte, die gerade dran ist
   // (1-basiert). Vorher kam der 0-basierte Index an, und Karte 2 hieß „Karte 1 von 3“ (Nr. 11).
@@ -248,7 +179,7 @@ export default function CardLearningPhase({ block, projectId, goalType, mood, le
   useEffect(() => {
     if (cards.length > 0) {
       const inCards = phase !== 'done';
-      onCardProgress?.(inCards ? currentIndex + 1 : 0, cards.length);
+      onCardProgress?.(inCards ? currentIndex - firstIndex + 1 : 0, cards.length - firstIndex);
     }
   }, [currentIndex, cards.length, phase]);
 
@@ -264,6 +195,11 @@ export default function CardLearningPhase({ block, projectId, goalType, mood, le
     onDone(answerResults, retryResults);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
+
+  // Eine lange Einleitung schöbe den Hauptknopf sonst aus dem Bild: Er haftet dann unten, der Text läuft darunter durch.
+  const keepInView = showIntro
+    ? { position: 'sticky', bottom: 'calc(12px + var(--cookie-banner-h, 0px))', zIndex: 5, boxShadow: '0 0 0 12px var(--bg)' }
+    : null;
 
   function shouldShowPretest() {
     return currentIndex > 0 &&
@@ -559,25 +495,6 @@ export default function CardLearningPhase({ block, projectId, goalType, mood, le
     } finally {
       if (isLatest()) setTermLoading(false);
     }
-  }
-
-  if (error) {
-    return (
-      <div className="screen">
-        <div className="screen-content">
-          <LumoMascot state="idle" />
-          <ErrorBanner
-            message={retryWait > 0 ? `${error} (noch ${retryWait} s)` : error}
-            onRetry={retryWait > 0 ? undefined : () => { setError(null); setPhase('loading'); setRetryKey((k) => k + 1); }}
-            onExit={onExit}
-          />
-        </div>
-      </div>
-    );
-  }
-
-  if (phase === 'loading') {
-    return <SkeletonCardScreen onLeave={handleLeaveLoading} />;
   }
 
   // ── Spaced Repetition: Übergangsscreen ──────────────────────────────────
@@ -982,7 +899,8 @@ export default function CardLearningPhase({ block, projectId, goalType, mood, le
           </div>
           {/* Progress Dots */}
           <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-            {cards.map((_, i) => (
+            {/* Die Einleitung zählt nicht mit */}
+            {cards.map((_, i) => i).slice(firstIndex).map((i) => (
               <div key={i} style={{
                 width: i === currentIndex ? '20px' : '8px',
                 height: '8px',
@@ -1000,8 +918,9 @@ export default function CardLearningPhase({ block, projectId, goalType, mood, le
         </div>
         {/* Milestone-Bestätigung – gibt Orientierung ohne Druck */}
         {(() => {
-          if (cards.length < 3) return null;
-          const ratio = currentIndex / (cards.length - 1);
+          const count = cards.length - firstIndex;
+          if (count < 3) return null;
+          const ratio = (currentIndex - firstIndex) / (count - 1);
           if (ratio >= 0.45 && ratio <= 0.6) return (
             <span style={{ fontSize: '11px', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
               Halbzeit ✓
@@ -1038,9 +957,14 @@ export default function CardLearningPhase({ block, projectId, goalType, mood, le
         alignItems: 'center',
         justifyContent: 'flex-start',
         padding: '32px 28px',
-        paddingTop: '8vh',
+        // Mit Einleitung höher anfangen, damit der Hauptknopf darunter ohne Scrollen zu sehen ist
+        paddingTop: showIntro ? '16px' : '8vh',
         gap: '24px',
       }}>
+
+        {onFirstCard && phase === 'reading' && (
+          <OverviewIntro card={intro} text={showIntro ? intro.explanation : ''} projectId={projectId} blockId={block.id} />
+        )}
 
         {/* Die Karte — kein Box-Container, Text atmet frei */}
         <div style={{
@@ -1093,7 +1017,7 @@ export default function CardLearningPhase({ block, projectId, goalType, mood, le
                   {canSpeak() && (
                     <button
                       onClick={() => {
-                        handleSpeak(alternativeExplanation || currentCard?.explanation || '');
+                        handleSpeak([showIntro && intro.explanation, alternativeExplanation || currentCard?.explanation].filter(Boolean).join(' '));
                         setShowCardMenu(false);
                       }}
                       style={{
@@ -1215,11 +1139,11 @@ export default function CardLearningPhase({ block, projectId, goalType, mood, le
                 Es gibt keine falsche Antwort – rate einfach drauflos.
               </p>
               <textarea
-                autoFocus
+                autoFocus={!showIntro} // sonst schiebt die Tastatur die Einleitung weg, bevor sie gelesen ist
                 value={pretestAnswer}
                 onChange={(e) => setPretestAnswer(e.target.value)}
                 placeholder="Was glaubst du?"
-                rows={3}
+                rows={showIntro ? 2 : 3}
                 style={{
                   width: '100%',
                   boxSizing: 'border-box',
@@ -1241,6 +1165,7 @@ export default function CardLearningPhase({ block, projectId, goalType, mood, le
                   fontSize: '16px',
                   fontWeight: '700',
                   cursor: 'pointer',
+                  ...keepInView,
                 }}
               >
                 {pretestAnswer.trim() ? 'Meine Vermutung' : 'Ich habe keine Ahnung – zeig mir die Erklärung'}
@@ -1249,7 +1174,7 @@ export default function CardLearningPhase({ block, projectId, goalType, mood, le
           )}
 
           {/* Erklärung – verschwindet bei Answering */}
-          {((phase === 'reading' && !shouldShowPretest()) || phase === 'loading') && (
+          {phase === 'reading' && !shouldShowPretest() && (
             reexplaining ? (
               <div style={{
                 display: 'flex',
@@ -1430,12 +1355,13 @@ export default function CardLearningPhase({ block, projectId, goalType, mood, le
                     fontWeight: '700',
                     cursor: 'pointer',
                     marginTop: '8px',
+                    ...keepInView,
                   }}
                 >
                   Hat es klick gemacht? ✓
                 </button>
               ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '8px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '8px', ...keepInView, ...(showIntro && { background: 'var(--bg)' }) }}>
                   <p style={{
                     fontSize: '14px',
                     color: 'var(--text-secondary)',
@@ -1617,9 +1543,7 @@ export default function CardLearningPhase({ block, projectId, goalType, mood, le
           {phase === 'feedback' && (
             <>
               {/* ── Status-Banner: Richtig / Nochmal ──────────────────────────
-                  Explizites Signal ganz oben — ADHS-Nutzer brauchen klares,
-                  unverwechselbares Feedback ohne Suchen.
-                  ADHS-safe: kein Rot — Amber statt Rot bei falscher Antwort. */}
+                  Klares Signal ganz oben, ohne Suchen. Kein Rot — Amber statt Rot bei falscher Antwort. */}
               {!evalFailed && (
                 <div style={{
                   width: '100%',
@@ -1748,8 +1672,8 @@ export default function CardLearningPhase({ block, projectId, goalType, mood, le
                 </div>
               )}
 
-              {/* Nach einer nicht guten Antwort: die Erklärung der Karte zum Vergleichen (Feedback-
-                  Elaboration, Butler & Winne 1995). Neutral gerahmt wie in der Wiederholungsrunde (F025),
+              {/* Nach einer nicht guten Antwort: die Erklärung der Karte zum Vergleichen.
+                  Neutral gerahmt wie in der Wiederholungsrunde (F025),
                   Gold statt Rot; welche Fälle eine Box bekommen, steht in utils/answerBox.js. */}
               {answerBox && (
                 <div style={{
@@ -1931,7 +1855,7 @@ export default function CardLearningPhase({ block, projectId, goalType, mood, le
           )}
         </div>
 
-        {currentIndex === 0 && phase === 'reading' && currentCard?.keywords?.length > 0 && (
+        {currentIndex === firstIndex && phase === 'reading' && !shouldShowPretest() && currentCard?.keywords?.length > 0 && (
           <p style={{
             fontSize: '12px',
             color: 'var(--text-secondary)',

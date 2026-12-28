@@ -62,7 +62,8 @@ it('BP-04 Lernzettel, Konzeptkarte, Karteikarten', () => {
 it('BP-05 Wege mit Fehleranzeige', () => {
   assert.ok(count(read('src/screens/session/CheckUnderstandingPhase.jsx'), /setError\(err\.message\)/g) >= 2);
   assert.ok(count(read('src/screens/session/ExplainChatPhase.jsx'), /setError\(err\.message\)/g) >= 2);
-  assert.match(cards(), /setError\(err\.message\);/);
+  assert.match(read('src/hooks/useBlockCards.js'), /setLoad\(\{ status: 'error', error: err\.message \}\);/);
+  assert.match(read('src/screens/session/SessionScreen.jsx'), /error=\{cardLoad\.error\}/);
   assert.match(read('src/App.jsx'), /dispatch\(\{ type: 'ANALYSIS_ERROR', message: err\.message \}\)/);
   assert.match(read('src/App.jsx'), /message=\{state\.error\}/);
 });

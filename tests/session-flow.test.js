@@ -131,7 +131,7 @@ describe('Sitzung', () => {
     const view = mount(SessionScreen, { block: blockWith([learn('A')]), blocks: [], flashcards: [], onSaveCardResults: (a) => saved.push(a), onRecordCompletion: () => { extra.completed = true; }, onPause: () => { paused++; } });
     open.push(view);
     const child = (name) => elements(view.tree).find((e) => e.type?.name === name);
-    child('FocusRitualPhase').props.onDone(); child('ElaborationPhase').props.onDone();
+    child('FocusRitualPhase').props.onMood('good');
     return { view, child, saved, extra, paused: () => paused };
   };
   it('Karten fertig → direkt CHECK, Bewertungen genau einmal an App.jsx', () => {

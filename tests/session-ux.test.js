@@ -53,16 +53,16 @@ describe('Quelltext-Schutz', () => {
     assert.ok(repeatScreen.includes('handleRepeatRetry'), 'kein Retry');
   });
 
-  it('SU-05 F026: Skeleton-Karte hat eine Statuszeile', () => {
-    const sk = read('../src/components/SkeletonLoader.jsx');
-    assert.ok(sk.includes('Lumo bereitet deine Karten vor'));
-    assert.ok(sk.includes('role="status"'));
+  it('SU-05 F026: Die Warteseite hat eine Statuszeile', () => {
+    const page = read('../src/screens/session/WarmupPhase.jsx');
+    const status = page.slice(page.indexOf('role="status"'), page.indexOf('Deine Karten sind da.'));
+    assert.ok(status.includes('Deine Karten entstehen gerade.'));
   });
 
-  it('SU-06 F027: FocusRitual und Elaboration blenden die Wordmark aus', () => {
+  it('SU-06 F027: Stimmung und Warteseite blenden die Wordmark aus', () => {
     const s = read('../src/screens/session/SessionScreen.jsx');
     const at = s.indexOf('const hasOwnHeader');
     const decl = s.slice(at, s.indexOf(';', at));
-    assert.ok(decl.includes('PHASES.FOCUS_RITUAL') && decl.includes('PHASES.ELABORATION'));
+    assert.ok(decl.includes('PHASES.FOCUS_RITUAL') && decl.includes('PHASES.WARMUP'));
   });
 });

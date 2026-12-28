@@ -17,8 +17,13 @@ const WAIT_MINUTES_RE = /In etwa \d+ Minuten? geht es weiter\.$/;
 // server/index.js sendFriendlyError) erscheinen im ruhigen Stil.
 const CAPACITY_TEXT = 'Gerade lernen viele gleichzeitig. Warte ein paar Sekunden, dann geht es weiter.';
 
-export const isCalmNotice = (message) =>
-  typeof message === 'string' && (CALM.has(message) || message === CAPACITY_TEXT || WAIT_MINUTES_RE.test(message));
+const COUNTDOWN_RE = / \(noch \d+ s\)$/; // hängt die Warteseite an, solange ein neuer Versuch noch nicht lohnt
+
+export const isCalmNotice = (message) => {
+  if (typeof message !== 'string') return false;
+  const text = message.replace(COUNTDOWN_RE, '');
+  return CALM.has(text) || text === CAPACITY_TEXT || WAIT_MINUTES_RE.test(text);
+};
 
 /** 429 mit Wartezeit in Minuten: die Server-Meldung (ruhig, ohne „Nochmal versuchen“), sonst ''. */
 export const longWaitText = (err) =>

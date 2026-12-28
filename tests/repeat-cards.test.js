@@ -152,8 +152,8 @@ describe('Wiederholung: Karten erst auf Knopfdruck', () => {
   });
 });
 
-describe('Erster Abschluss: unverändert', () => {
-  it('der Aufruf läuft von selbst, einmal, ohne Link und mit dem bisherigen Hinweis', async () => {
+describe('Erster Abschluss: läuft von selbst und nennt danach die echte Zahl', () => {
+  it('erst der Wartehinweis, genau ein Aufruf, kein Link, dann „2 neue Karteikarten angelegt.“', async () => {
     const s = screen({ isRepeat: false });
     assert.ok(s.text().includes(PENDING));
     await settle();
@@ -161,27 +161,49 @@ describe('Erster Abschluss: unverändert', () => {
     assert.equal(calls.length, 1);
     assert.equal(s.app.state.flashcards.length, 2);
     assert.equal(s.link(), undefined);
-    assert.ok(s.text().includes(PENDING), 'Hinweis bleibt wie bisher');
+    assert.ok(s.text().includes('2 neue Karteikarten angelegt.'), s.text());
+    assert.ok(!s.text().includes(PENDING));
   });
-  it('leere Liste: wie bisher kein Fehler', async () => {
+  it('gezählt wird, was wirklich entstanden ist: eine Karte ist Einzahl, doppelte zählen nicht', async () => {
+    answer = () => json({ data: { flashcards: [model('A')] } });
+    const one = screen({ isRepeat: false });
+    await settle(); one.view.render();
+    assert.ok(one.text().includes('1 neue Karteikarte angelegt.'), one.text());
+    answer = () => json({ data: { flashcards: [model('A'), model('B')] } });
+    const both = screen({ isRepeat: false, cards: [stored('alt', 'A')] });
+    await settle(); both.view.render();
+    assert.ok(both.text().includes('1 neue Karteikarte angelegt.'), both.text());
+    const none = screen({ isRepeat: false, cards: [stored('a', 'A'), stored('b', 'B')] });
+    await settle(); none.view.render();
+    assert.ok(none.text().includes(NOTHING), none.text());
+  });
+  it('leere Liste: kein Fehler, keine „0 neue Karteikarten“, kein stehen gebliebener Wartehinweis', async () => {
     answer = () => json({ data: { flashcards: [] } });
     const s = screen({ isRepeat: false });
-    await settle();
-    assert.ok(!s.text().includes(FAILED) && !s.text().includes(NOTHING));
+    await settle(); s.view.render();
+    assert.ok(!s.text().includes(FAILED) && !s.text().includes(NOTHING) && !s.text().includes(PENDING) && !/\b0 neue/.test(s.text()), s.text());
+  });
+  it('Fehler und unbrauchbare Antwort: die ruhige Meldung statt einer Zahl', async () => {
+    for (const bad of [() => json({ error: 'x' }, 500), () => json({ data: { flashcards: [{ concept: 'A' }] } })]) {
+      answer = bad;
+      const s = screen({ isRepeat: false });
+      await settle(); s.view.render();
+      assert.ok(s.text().includes(FAILED), s.text());
+      assert.equal(s.app.state.flashcards.length, 0);
+    }
   });
 });
 
 describe('SessionScreen merkt sich beim Start, ob der Block schon erledigt war', () => {
   /** Die Phasen wie ein Nutzer durchgehen; der Reducer setzt beim Betreten von COMPLETE „completed“. */
   function reachCompletion(status) {
-    const app = { state: { ...initialState, activeProjectId: 'p-a', blocks: [{ ...block, status }], currentBlockId: 1 } };
+    const app = { state: { ...initialState, activeProjectId: 'p-a', blocks: [{ ...block, status, cards: [{ concept: 'A', explanation: 'E.', question: 'F?' }] }], currentBlockId: 1 } };
     const view = mount(SessionScreen, () => ({
       block: app.state.blocks[0], blocks: app.state.blocks, flashcards: app.state.flashcards, activeProjectId: 'p-a',
       onRecordCompletion: (result) => { app.state = appReducer(app.state, { type: 'BLOCK_FINISHED', blockId: 1, status: result.status, uncertainPoints: result.uncertainPoints, goodPoints: [] }); },
     }));
     const phase = (name) => elements(view.tree).find((e) => e.type?.name === name);
-    phase('FocusRitualPhase').props.onDone();
-    phase('ElaborationPhase').props.onDone();
+    phase('FocusRitualPhase').props.onMood('good');
     phase('CardLearningPhase').props.onDone({});
     phase('CheckUnderstandingPhase').props.onDone(gaps);
     view.render(); // App zeichnet nach BLOCK_FINISHED neu

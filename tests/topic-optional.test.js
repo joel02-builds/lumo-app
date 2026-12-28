@@ -169,5 +169,5 @@ it('TO-09 Stimmung überspringen startet direkt', () => {
   const s = read('src/screens/session/FocusRitualPhase.jsx');
   const at = s.indexOf('Überspringen – einfach starten');
   const btn = s.slice(s.lastIndexOf('<button', at), at);
-  assert.match(btn, /onClick=\{\(\) => \{ setMood\('good'\); onMoodSet\?\.\('good'\); onDone\(\); \}\}/);
+  assert.match(btn, /onClick=\{\(\) => onMood\('good'\)\}/);
 });

@@ -27,7 +27,7 @@ const allSrc = srcFiles(fileURLToPath(new URL('../src', import.meta.url))).map((
 
 it('TS-01 Kartenzähler', () => {
   const card = read('src/screens/session/CardLearningPhase.jsx');
-  assert.match(card, /onCardProgress\?\.\(inCards \? currentIndex \+ 1 : 0, cards\.length\);/);
+  assert.match(card, /onCardProgress\?\.\(inCards \? currentIndex - firstIndex \+ 1 : 0, cards\.length - firstIndex\);/);
   assert.match(card, /const inCards = phase !== 'done';/);
   const timer = read('src/components/SessionTimer.jsx');
   assert.match(timer, /if \(!current \|\| !total \|\| total < 2 \|\| current > total\) return null;/);
@@ -45,7 +45,7 @@ it('TS-02 Überschrift stabil, Rechtschreibung', () => {
 
 it('TS-03 kein Englisch', () => {
   assert.doesNotMatch(allSrc, /Alright/);
-  assert.ok(read('src/screens/session/FocusRitualPhase.jsx').includes('Gut – heute gehen wir rein.'));
+  assert.ok(read('src/screens/session/WarmupPhase.jsx').includes('Gut – heute gehen wir rein.'));
 });
 
 it('TS-04 Einzahl', () => {

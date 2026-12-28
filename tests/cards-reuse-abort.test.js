@@ -3,7 +3,7 @@
  *
  *   CR-01  vollständige gespeicherte Karten werden wiederverwendet (dieselben Objekte, unverändert)
  *   CR-02  fehlende, leere oder unvollständige Karten → neu erzeugen
- *   CR-03  UI: bei Wiederverwendung kein generateCards und kein erneutes Speichern
+ *   CR-03  UI: bei Wiederverwendung kein generateCards und kein erneutes Speichern (Verhalten: fast-start.test.js, SF-05)
  *   CR-04  Route: bricht der Client ab, wird der Anthropic-Aufruf abgebrochen
  *   CR-05  Route: normale Anfragen lassen keine Abbruch-Listener am Socket zurück
  */
@@ -36,9 +36,8 @@ it('CR-02 sonst neu erzeugen', () => {
 });
 
 it('CR-03 UI nutzt gespeicherte Karten ohne Aufruf und ohne Speichern', () => {
-  const phase = read('src/screens/session/CardLearningPhase.jsx');
-  assert.match(phase, /const saved = getReusableCards\(block\);\s*if \(saved\) \{[\s\S]*?onCardsReady\?\.\(saved, \{ reused: true \}\);\s*return undefined;\s*\}\s*const cancel = startCardRequest\(/);
-  assert.match(read('src/screens/session/SessionScreen.jsx'), /onCardsReady=\{\(cards, \{ reused = false \} = \{\}\) => \{[\s\S]*?if \(!reused\) onSaveCards\?\.\(cards\);/);
+  const start = read('src/screens/session/SessionScreen.jsx').replace(/\r\n/g, '\n');
+  assert.match(start, /const saved = getReusableCards\(block\);\n\s*if \(saved\) \{\n\s*setSessionCards\(saved\);\n\s*setPhase\(PHASES\.CARDS\);\n\s*return;\n\s*\}\n\s*cardLoad\.start\(/);
 });
 
 let server, port, signals = [], mode = 'ok';

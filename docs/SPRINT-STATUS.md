@@ -1,6 +1,6 @@
 # Stand des Datensicherheits-Sprints
 
-Auftrag: Prompt 48 vom 2026-12-23 (Phasen 0 bis 6), Prompt 49 vom 2026-12-24 (Phasen 7 und 8), Prompt 50 vom 2026-12-27 (Phase 9), Prompt 51 vom 2026-12-27 (Phasen 10 und 11), danach Phase 12 (Merge der Karten-PRs) und Phase 13 (vollständige Kurzfassung, 28.12.2026). **Aktueller Stand und nächster Schritt: Abschnitt „Phase 13“.** Plan: `docs/PLAN-DATENSICHERHEIT.md`. Eine neue Sitzung macht beim Punkt „Nächster Schritt“ weiter.
+Auftrag: Prompt 48 vom 2026-12-23 (Phasen 0 bis 6), Prompt 49 vom 2026-12-24 (Phasen 7 und 8), Prompt 50 vom 2026-12-27 (Phase 9), Prompt 51 vom 2026-12-27 (Phasen 10 und 11), danach Phase 12 (Merge der Karten-PRs) und Phase 13 (vollständige Kurzfassung, 28.12.2026). **Aktueller Stand und nächster Schritt: Abschnitt „Phase 15“.** Plan: `docs/PLAN-DATENSICHERHEIT.md`. Eine neue Sitzung macht beim Punkt „Nächster Schritt“ weiter.
 
 | Freigabe des Eigentümers (Prompt 49) | |
 |---|---|
@@ -43,9 +43,27 @@ Benutzte Startwerte (nicht mehr neu): 1 bis 33000, 100001 bis 115000, 200001 bis
 
 **In einem Zug mergen und erst danach deployen.** PR 3 und PR 4 bringen Fehler mit, die erst PR 6 und PR 7 beheben (F2, F4, F5, F14, F20), und machen einen alten schlimmer: F1 ist mit PR 4 leichter auszulösen und mit PR 3 kann es danach auch vom Server verschwinden (Fächer ohne erledigten Block, wenn der Server beim nächsten Öffnen nicht erreichbar ist und dann ein neues Fach entsteht).
 
+## Phase 15: Schneller anfangen (28.12.2026)
+
+#146 ist in `main` (`2cf12e3`), seit dem 28.12.2026 live und im Nachtest bestätigt. Branch `feat/schneller-anfangen`, Entwurf-PR [#147](https://github.com/joel02-builds/lumo-app/pull/147) gegen `main`, **nicht mergen** (Entscheidung des Eigentümers). Keine echten KI-Aufrufe, Prompts und Server unverändert, gespeicherte Daten unverändert.
+
+| Teil | Stand |
+|---|---|
+| 1 Karten früher laden | gebaut: ein Aufruf ab dem Tipp auf die Stimmung (`src/hooks/useBlockCards.js`), Verlassen bricht ab, gespeicherte Karten ohne Aufruf und ohne Warteseite |
+| 2 Eine Warteseite | gebaut: `WarmupPhase.jsx` ersetzt Atemübung, Bereit-Seite, Aufwärmfrage und Ladeansicht. Von selbst weiter nach 2,5 s, nur wenn niemand etwas berührt hat |
+| 3 Überblick als Einleitung | gebaut: `OverviewIntro.jsx`, nur Anzeige. Der Hauptknopf haftet unten: Beim längsten gemessenen Überblick lag er sonst bei 667 px Höhe außerhalb des Bildes |
+| 4 Zwei Texte | gebaut: echte Zahl neuer Karteikarten; genau 50 % heißt „die Hälfte geschafft“ |
+| 5 Kommentare | unbelegte Studien- und Nutzertest-Angaben in den geänderten Dateien entfernt |
+| Tests | `tests/fast-start.test.js`, Zufallstester mit eigener Reihe ab 6.000.001 und zwei eingebauten Fehlern |
+| Browser bei 375 × 667, KI nachgestellt | Antwort nach 2 s und nach 80 s, Fehler und neuer Versuch, altes Fach mit Notiz zum Überblick, Neuladen auf der Warteseite, Dämmerung, Cookie-Hinweis mit langem Titel und offener Lücke, eine ganze Runde bis „4 neue Karteikarten angelegt.“ und „die Hälfte geschafft“ |
+
+**Nächster Schritt:** Der Eigentümer sieht sich den Entwurf an und entscheidet über den Merge.
+
+Für die offene Liste: Ein Bild auf der Überblickskarte wird in der Einleitung nicht gezeigt (8 von 55 gemessenen Karten hatten eines). Bei Tagespause und langer Wartezeit (Minuten) gibt es wie bisher kein „Nochmal versuchen“. Wer nach dem Tipp auf die Stimmung gleich wieder geht, hat einen abgebrochenen KI-Aufruf ausgelöst; vorher begann er erst nach der Aufwärmfrage. Nach der Vermutungsfrage ist die Einleitung nicht mehr abrufbar. Auf einem echten iPhone mit offener Tastatur nicht geprüft.
+
 ## Phase 14: Texte brechen an Zitaten ab (28.12.2026)
 
-**`main` (`4c5c330`) ist seit dem 28.12.2026 live**, vom Eigentümer deployt. Sein Live-Test fand abgebrochene Texte. Branch `fix/zitate-brechen-ab`, Entwurf-PR [#146](https://github.com/joel02-builds/lumo-app/pull/146) gegen `main`. Z4 (derselbe Punkt doppelt) hat der Eigentümer als bekannten Punkt akzeptiert. Die Messung zu Formeln und Code fand eine Stelle, die `quotes.js` selbst verändert (unten); auch sie ist akzeptiert.
+**#146 ist gemergt (`2cf12e3`), seit dem 28.12.2026 live und im Nachtest bestätigt.** Anlass war der Live-Test des Eigentümers mit `4c5c330`: Er fand abgebrochene Texte. Branch `fix/zitate-brechen-ab`, Entwurf-PR [#146](https://github.com/joel02-builds/lumo-app/pull/146) gegen `main`. Z4 (derselbe Punkt doppelt) hat der Eigentümer als bekannten Punkt akzeptiert. Die Messung zu Formeln und Code fand eine Stelle, die `quotes.js` selbst verändert (unten); auch sie ist akzeptiert.
 
 | Teil | Stand |
 |---|---|
@@ -58,7 +76,7 @@ Benutzte Startwerte (nicht mehr neu): 1 bis 33000, 100001 bis 115000, 200001 bis
 
 **Fund, vom Eigentümer akzeptiert (28.12.):** Das Modell schrieb `gibt Sie sagt "Hallo" aus`, `quotes.js` machte daraus „Hallo“. Formeln und Codezeilen selbst hat `quotes.js` nicht verändert (0 von 37).
 
-**Nächster Schritt:** #146 ist zum Merge freigegeben (F1, F4 und Z4 sind bekannte Punkte), sobald Tests, Build und CI auf dem letzten Commit grün sind. Vorher behoben: dynamischer Text steht nirgends mehr in Großbuchstaben (`tests/no-uppercase-content.test.js`).
+**Erledigt:** #146 ist gemergt und live (F1, F4 und Z4 sind bekannte Punkte). Vorher behoben: dynamischer Text steht nirgends mehr in Großbuchstaben (`tests/no-uppercase-content.test.js`).
 
 Für die Auswahl der ersten Tester: **Mathe und Informatik: KI verändert einzelne Formeln und verkürzt Codezeilen.**
 

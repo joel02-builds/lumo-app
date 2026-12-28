@@ -287,12 +287,7 @@ export default function DashboardScreen({ blocks, recommendedOrder, goalType, go
           </p>
         )}
 
-        {/* Gap 5 – "Heute X Blöcke — das ist genug"
-            Konkurrenz-Lücke: Kein Wettbewerber kommuniziert eine explizite tägliche Norm.
-            Problem: User sehen 8 offene Blöcke und fühlen sich verpflichtet, alle zu machen.
-            Evidenz: Goal-setting theory (Locke & Latham) zeigt: proximale, spezifische Ziele
-            wirksamer als distale Ziele. "1 Block heute" besser als "8 Blöcke irgendwann".
-            ADHS: Ohne Grenze entsteht Either/All-or-Nothing-Denken → Aufschub. */}
+        {/* Klein halten: Wer acht offene Blöcke sieht, fühlt sich leicht verpflichtet, alle zu machen. */}
         {!allDone && total > 0 && (
           <p className="lumo-card-reveal" style={{
             '--delay': '0.08s',
@@ -428,7 +423,7 @@ export default function DashboardScreen({ blocks, recommendedOrder, goalType, go
             ADHS-Design:
             ─────────────────────────────────────────────────────────────────────
             – Balken immer sichtbar (auch bei 0%): leeres Interface = kein Start
-            – Milestone-Labels bei 25/50/75/100%: Effort-Praise (Dweck 1998)
+            – Milestone-Labels bei 25/50/75/100%: loben, was geschafft ist
             – Segment-Markierungen: visueller Anker für nächsten Schritt
             – Kein "du hast noch X übrig" → "du hast X geschafft" framing
         */}
@@ -492,7 +487,7 @@ export default function DashboardScreen({ blocks, recommendedOrder, goalType, go
             ))}
           </div>
 
-          {/* Status-Label — Effort-Praise statt nur Zahlen */}
+          {/* Status-Label: sagt, was geschafft ist, statt nur Zahlen */}
           <p style={{
             fontSize: '14px',
             color: percent === 100 ? 'var(--green)' : 'var(--text-secondary)',
@@ -504,7 +499,8 @@ export default function DashboardScreen({ blocks, recommendedOrder, goalType, go
               : percent >= 75
               ? `${completed} von ${total} – du bist fast durch.`
               : percent >= 50
-              ? `${completed} von ${total} – über die Hälfte geschafft.`
+              // Mit den echten Zahlen prüfen, nicht mit dem gerundeten Prozentwert
+              ? `${completed} von ${total} – ${completed * 2 === total ? 'die' : 'über die'} Hälfte geschafft.`
               : percent >= 25
               ? `${completed} von ${total} – guter Start.`
               : percent > 0
@@ -1042,9 +1038,9 @@ export default function DashboardScreen({ blocks, recommendedOrder, goalType, go
 
       </div>
 
-      {/* ── Sticky CTA (Fitts' Law) ──────────────────────────────────────────
+      {/* ── Sticky CTA ───────────────────────────────────────────
           Primärer Button immer am unteren Bildschirmrand — kein Scrollen nötig.
-          Fitts' Law: große, nah am Daumen liegende Ziele werden öfter genutzt.
+          Groß und nah am Daumen.
           ADHS: kein "Wo war nochmal der Button?" — er ist immer da. */}
       {next && !allDone && (
         <div style={{

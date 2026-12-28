@@ -62,10 +62,10 @@ function enter(app, blockId = 1) {
   }));
   open.push(view);
   const child = (name) => elements(view.tree).find((e) => e.type?.name === name);
-  const phase = () => ['FocusRitualPhase', 'ElaborationPhase', 'CardLearningPhase', 'CheckUnderstandingPhase', 'BlockCompletePhase'].find(child);
+  const phase = () => ['FocusRitualPhase', 'WarmupPhase', 'CardLearningPhase', 'CheckUnderstandingPhase', 'BlockCompletePhase'].find(child);
   return {
     child, phase,
-    toCards() { child('FocusRitualPhase').props.onDone(); child('ElaborationPhase').props.onDone(); },
+    toCards() { child('FocusRitualPhase').props.onMood('good'); },
     cards(answers) { child('CardLearningPhase').props.onDone(answers, {}); },
     pause() { child(phase()).props.onExit(); open.splice(open.indexOf(view), 1)[0].unmount(); },
     finish() { child('CheckUnderstandingPhase').props.onDone({ status: 'sicher', goodPoints: [], uncertainPoints: [] }); view.render(); },

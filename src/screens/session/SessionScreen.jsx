@@ -9,7 +9,7 @@ import LernzettelScreen from './LernzettelScreen.jsx';
 import ConceptMapScreen from './ConceptMapScreen.jsx';
 import SessionSummaryScreen from './SessionSummaryScreen.jsx';
 import MidSessionBreakScreen from './MidSessionBreakScreen.jsx';
-import ElaborationPhase from './ElaborationPhase.jsx';
+import WarmupPhase from './WarmupPhase.jsx';
 import SessionTimer from '../../components/SessionTimer.jsx';
 import BreakSuggestionToast from '../../components/BreakSuggestionToast.jsx';
 import { getBlockColor } from '../../utils/subjectColors.js';
@@ -17,10 +17,11 @@ import { toSessionMood } from '../../utils/sessionMood.js';
 import { openCardsOfBlock } from '../../utils/cardLimits.js';
 import { getReusableCards } from '../../utils/savedCards.js';
 import { newRoundId } from '../../utils/ratingJournal.js';
+import { useBlockCards } from '../../hooks/useBlockCards.js';
 
 const PHASES = {
   FOCUS_RITUAL: 'focus-ritual',
-  ELABORATION: 'elaboration',  // Vorwissen-Aktivierung vor dem Lernen
+  WARMUP: 'warmup', // Warteseite, solange die Karten entstehen
   CARDS: 'cards',
   DEPTH_CHOICE: 'depth-choice',
   EXPLAIN: 'explain',
@@ -31,31 +32,14 @@ const PHASES = {
   SESSION_SUMMARY: 'session-summary',
 };
 
-// Standard-Pausenintervall (Evidenz: Dinges et al. 1987, Sweller 1988)
+// Nach so vielen Minuten schlägt Lumo eine Pause vor (Erfahrungswerte, nicht gemessen)
 const DEFAULT_BREAK_INTERVAL_SECONDS = 20 * 60;
 const MIN_BREAK_INTERVAL_SECONDS = 15 * 60; // bei sehr langen Blöcken kürzer
 const MAX_BREAK_INTERVAL_SECONDS = 25 * 60; // bei kurzen Blöcken länger
 
 /**
- * Adaptiver Break-Intervall basierend auf Block-Länge.
- *
- * Evidenz:
- * ─────────────────────────────────────────────────────────────────────────
- * Cognitive Load Theory (Sweller, 1988): Kognitive Überlastung entsteht
- *   schneller bei dichtem, komplexem Material. Break-Frequenz sollte
- *   an Materialdichte angepasst werden.
- *
- * Optimal rest timing (Dinges et al., 1987): Pausen nach 15–25 Minuten
- *   konsolidieren Gedächtnis effektiver als feste 20-Min-Intervalle.
- *
- * Adaptive Logik:
- * – Langer Block (>30 min): 15 Min Intervall (höhere kognitive Last)
- * – Kurzer Block (<10 min): 25 Min Intervall (weniger Dichte, User noch nicht müde)
- * – Mittel: 20 Min Standard
- *
- * ADHS-spezifisch:
- * – Fixe Timer wirken willkürlich und werden ignoriert
- * – Kontextbasierte Empfehlungen werden als relevanter wahrgenommen
+ * Pausenvorschlag nach Länge des Blocks: lange Blöcke (über 30 Min.) schon nach 15 Minuten, kurze (unter 10 Min.) erst nach
+ * 25, dazwischen gleitend. Ein Vorschlag, der zum Block passt, wirkt weniger willkürlich als ein fester Takt.
  */
 function getBreakIntervalSeconds(block) {
   const est = block?.estimatedMinutes;
@@ -83,7 +67,41 @@ export default function SessionScreen({ block, blocks, flashcards, activeProject
   // Wiederholung? Jetzt merken: Beim Betreten von COMPLETE wird der Block erledigt gesetzt (F003), danach
   // sähe auch der erste Abschluss wie eine Wiederholung aus.
   const [isRepeat] = useState(() => block?.status === 'completed');
-  const [sessionMood, setSessionMood] = useState(null);
+  const [ritualMood, setRitualMood] = useState(null); // so, wie getippt (Satz auf der Warteseite)
+  const sessionMood = ritualMood && toSessionMood(ritualMood);
+  // Sofort sichern, nicht erst bei „Los geht's“: Wer die Warteseite danach verlässt oder neu lädt, braucht keinen zweiten Aufruf.
+  const cardLoad = useBlockCards((cards) => { setSessionCards(cards); onSaveCards?.(cards); });
+  const begunRef = useRef(false);
+
+  // Der Tipp auf die Stimmung (oder „Überspringen“) startet den Block. Genau hier und nur hier werden Karten angefragt.
+  function beginBlock(mood) {
+    if (begunRef.current) return; // Doppeltipp auf dieselbe Kachel
+    begunRef.current = true;
+    setRitualMood(mood);
+    // Einmal hier entscheiden: Kommt die Antwort an, stehen die neuen Karten sofort am Block, und die Warteseite spränge sonst weg.
+    const saved = getReusableCards(block);
+    if (saved) {
+      setSessionCards(saved);
+      setPhase(PHASES.CARDS);
+      return;
+    }
+    cardLoad.start({
+      blockTitle: block.title,
+      blockContent: block.content,
+      difficulty: block.difficulty,
+      goalType,
+      mood: toSessionMood(mood),
+      learningStyle,
+    });
+    setPhase(PHASES.WARMUP);
+  }
+
+  function leaveBeforeCards() {
+    // Zuerst abbrechen: Bis React den Bildschirm abbaut, könnte eine eintreffende Antwort sonst noch Karten speichern.
+    cardLoad.cancel();
+    onPause?.();
+  }
+
   const [cardProgress, setCardProgress] = useState({ current: 0, total: 0 });
 
   // Einmal pro Blocksession (dieser Screen wird mit key={block.id} neu
@@ -93,8 +111,6 @@ export default function SessionScreen({ block, blocks, flashcards, activeProject
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [block?.id]);
 
-  // Adaptiver Break-Intervall — basiert auf Block-Länge statt fixem 20-Min-Timer
-  // (Evidenz: Sweller 1988 Cognitive Load Theory, Dinges et al. 1987)
   const breakIntervalSeconds = getBreakIntervalSeconds(block);
 
   // Pause-Empfehlung nach adaptiven Minuten, als Overlay statt Phasenwechsel
@@ -122,13 +138,13 @@ export default function SessionScreen({ block, blocks, flashcards, activeProject
   // sowie CheckUnderstandingPhase kollidieren mit der global fixed positionierten
   // LumoWordmark aus App.jsx – da SessionScreen sie selbst nicht rendert, muss
   // die Sichtbarkeits-Entscheidung an den Elternteil zurückgemeldet werden.
-  // F027: FocusRitual und Elaboration haben einen eigenen fixierten "Zurück"-Knopf
+  // F027: Stimmung und Warteseite haben einen eigenen fixierten "Zurück"-Knopf
   // oben links – genau dort, wo die Wordmark sitzt. Beide überlappten (gemessen bei 971 px Breite:
   // 66x31 px). Während dieser Phasen übernimmt der Zurück-Knopf
   // die Rolle der Wordmark, sie wird ausgeblendet.
   const hasOwnHeader =
     phase === PHASES.FOCUS_RITUAL ||
-    phase === PHASES.ELABORATION ||
+    phase === PHASES.WARMUP ||
     phase === PHASES.CARDS ||
     phase === PHASES.EXPLAIN ||
     phase === PHASES.CHECK;
@@ -187,28 +203,22 @@ export default function SessionScreen({ block, blocks, flashcards, activeProject
 
   if (phase === PHASES.FOCUS_RITUAL) {
     return (
-      // P1-UX-01: onBack={onPause} ermöglicht Nutzer, die Session jederzeit
-      // zu verlassen – auch während des Fokus-Rituals. onPause = RETURN_TO_DASHBOARD.
-      <FocusRitualPhase
-        onDone={() => setPhase(PHASES.ELABORATION)}
-        block={block}
-        allBlocks={blocks}
-        onMoodSet={(ritualMood) => setSessionMood(toSessionMood(ritualMood))}
-        sprintMode={sprintMode}
-        onBack={onPause}
-      />
+      <FocusRitualPhase onMood={beginBlock} onBack={leaveBeforeCards} />
     );
   }
 
-  if (phase === PHASES.ELABORATION) {
+  if (phase === PHASES.WARMUP) {
     return (
-      // P1-UX-01: onBack={onPause} für Elaboration – onSkip geht weiter zur
-      // Lernphase, onBack verlässt die Session komplett. Beides nötig.
-      <ElaborationPhase
+      <WarmupPhase
         block={block}
-        onDone={() => setPhase(PHASES.CARDS)}
-        onSkip={() => setPhase(PHASES.CARDS)}
-        onBack={onPause}
+        allBlocks={blocks}
+        mood={ritualMood}
+        status={cardLoad.status}
+        error={cardLoad.error}
+        retryWait={cardLoad.retryWait}
+        onRetry={cardLoad.retry}
+        onStart={() => setPhase(PHASES.CARDS)}
+        onBack={leaveBeforeCards}
       />
     );
   }
@@ -294,22 +304,15 @@ export default function SessionScreen({ block, blocks, flashcards, activeProject
       {phase === PHASES.CARDS && (
         <CardLearningPhase
           block={block}
+          cards={sessionCards}
           projectId={activeProjectId}
-          goalType={goalType}
           mood={sessionMood}
-          learningStyle={learningStyle}
           elapsedSeconds={elapsedSeconds}
           timeRow={timeRow}
           onDone={handleCardsDone}
           onRate={resumed ? undefined : (concept, quality) => onRateCard?.(roundId, concept, quality)}
           onExit={onPause}
           onAskFreely={() => setPhase(PHASES.DEPTH_CHOICE)}
-          onCardsReady={(cards, { reused = false } = {}) => {
-            setSessionCards(cards);
-            // Wiederverwendete Karten sind schon gespeichert – nicht erneut schreiben.
-            if (!reused) onSaveCards?.(cards);
-            setCardProgress({ current: 0, total: cards.length });
-          }}
           onCardProgress={(current, total) => setCardProgress({ current, total })}
         />
       )}
@@ -323,7 +326,8 @@ export default function SessionScreen({ block, blocks, flashcards, activeProject
           block={block}
           onDone={handleCheckDone}
           onExit={onPause}
-          onReviewCards={resumed ? () => setPhase(PHASES.CARDS) : undefined}
+          // Ohne brauchbare gespeicherte Karten zurück an den Anfang: Neue gibt es nur nach dem Tipp auf die Stimmung.
+          onReviewCards={resumed ? () => setPhase(sessionCards.length > 0 ? PHASES.CARDS : PHASES.FOCUS_RITUAL) : undefined}
           timeRow={timeRow}
         />
       )}

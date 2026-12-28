@@ -68,9 +68,11 @@ describe('Server ausgelastet', () => {
 describe('Kartenphase', () => {
   const cards = read('../src/screens/session/CardLearningPhase.jsx');
 
-  it('EB-02 Kartenlade-Fehler nutzt retryKey statt Seiten-Reload', () => {
-    assert.ok(!cards.includes('window.location.reload'), 'CardLearningPhase lädt die Seite neu');
-    assert.ok(cards.includes('setRetryKey('), 'retryKey fehlt');
+  // Dass „Nochmal versuchen“ genau einen neuen Aufruf auslöst, prüft tests/fast-start.test.js (SF-08).
+  it('EB-02 Kartenlade-Fehler: neuer Versuch statt Seiten-Reload', () => {
+    for (const f of ['screens/session/CardLearningPhase.jsx', 'screens/session/WarmupPhase.jsx', 'screens/session/SessionScreen.jsx', 'hooks/useBlockCards.js']) {
+      assert.ok(!read(`../src/${f}`).includes('location.reload'), `${f} lädt die Seite neu`);
+    }
   });
 
   it('EB-03 kein erfundenes Feedback bei API-Fehler', () => {

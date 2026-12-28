@@ -18,7 +18,7 @@ const files = [
   'src/screens/FlashcardScreen.jsx',
   'src/screens/WelcomeBackScreen.jsx',
   'src/screens/session/CardLearningPhase.jsx',
-  'src/screens/session/ElaborationPhase.jsx',
+  'src/screens/session/WarmupPhase.jsx',
   'src/screens/session/ExplainChatPhase.jsx',
   'src/screens/session/ConceptMapScreen.jsx',
   'src/screens/session/LernzettelScreen.jsx',
@@ -42,7 +42,7 @@ it('H1-02 Dashboard: unsichtbare h1 in beiden Rückgaben', () => {
 });
 
 it('H1-03 kein h2 ohne aria-level in den ehemals h1-losen Screens', () => {
-  for (const f of files.filter((x) => /FlashcardScreen|CardLearning|Elaboration|ConceptMap|Lernzettel/.test(x))) {
+  for (const f of files.filter((x) => /FlashcardScreen|CardLearning|Warmup|ConceptMap|Lernzettel/.test(x))) {
     const bad = read(f).match(/<h2(?![^>]*aria-level)/g) || [];
     assert.equal(bad.length, 0, f);
   }

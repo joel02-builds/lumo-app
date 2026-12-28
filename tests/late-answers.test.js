@@ -23,7 +23,7 @@ import { createServer } from 'vite';
  */
 const AUFRUFE = {
   analyzeMaterial: { schutz: 'abbruch', stellen: { 'App.jsx': 1 } },
-  generateCards: { schutz: 'abbruch', stellen: { 'screens/session/CardLearningPhase.jsx': 1 } },
+  generateCards: { schutz: 'abbruch', stellen: { 'hooks/useBlockCards.js': 1 } },
   generateFlashcards: { schutz: 'fach', stellen: { 'screens/session/BlockCompletePhase.jsx': 1 } },
   getUnderstandingHint: { schutz: 'karte', stellen: { 'screens/session/CardLearningPhase.jsx': 1, 'screens/session/CheckUnderstandingPhase.jsx': 1 } },
   reexplain: { schutz: 'karte', stellen: { 'screens/session/CardLearningPhase.jsx': 1 } },
