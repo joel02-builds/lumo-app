@@ -53,9 +53,9 @@ Branch `fix/vollstaendige-kurzfassung`, Basis `main` (`8dda4f2`). Entwurf-PR geg
 | Schritt | Stand |
 |---|---|
 | 1 Prompts, Kartenzahl, Bewertung, Zeitgrenze, README | gebaut, Tests in `tests/full-summary.test.js` und `tests/card-rules.test.js` |
-| 2 Tests, Build, Zufallstester | läuft |
-| 3 Lernrunde im Browser, 375 px, nachgestellte KI | offen |
-| 4 Entwurf-PR | offen |
+| 2 Tests, Build, Zufallstester | Tests und Build grün, 11.500 Abläufe mit den festen Startwerten ohne Verstoß |
+| 3 Lernrunde im Browser, 375 px, nachgestellte KI | erledigt: altes Fach (alte Lernkarten zeichengleich, Karteikarte normal bewertet), lange Inhalte in der Übersicht (gekürzt, nichts ragt heraus, auch in der Dämmerung), 5 Karten bei „gestresst“, 3 bei „müde“, falsch Genanntes ergibt Karteikarten, Pause und Neuladen am Blockende. Keine neuen Konsolenfehler |
+| 4 Entwurf-PR | geöffnet, siehe GitHub, Branch wie oben |
 | 5 Messung: Kriterien N1 bis N6 und Listen VOR dem ersten Aufruf committen, dann messen | offen |
 
 Gerechnet: 867 Wörter Material ergaben 1.717 Ausgabe-Tokens bei 467 Wörtern Kurzfassung, vollständig also etwa 3.300. Bei 32 bis 58 Tokens je Sekunde (Messung vom 27.12.) sind das 57 bis 103 s. Darum Analyse: Server 90 s, Client 120 s, mit 25 s Warteschlange unter Cloudflares 125 s.
