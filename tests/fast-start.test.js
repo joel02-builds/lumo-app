@@ -167,6 +167,9 @@ describe('Bausteine', () => {
       assert.equal(breath.props.onDone, back.props.onClick, 'von selbst oder mit einem Tipp'); breath.props.onDone();
       assert.equal(s.field().props.value, 'Kraftwerke'); assert.ok(s.text().includes(question)); s.wait(60000); assert.equal(s.p.started, 0);
     });
+    it('SF-14b der Hauptknopf haftet unten, über dem Cookie-Hinweis: mit Banner und langem Titel läge er sonst außerhalb', () => {
+      const s = page(); const box = elements(s.v.tree).find((e) => e.props?.style?.position === 'sticky'); assert.match(textOf(box), /Los geht's/); assert.match(box.props.style.bottom, /--cookie-banner-h/);
+    });
     it('SF-15 Lücken vom letzten Mal: eine Zeile, der jetzige Block zuerst; ohne Lücken nichts', () => {
       const allBlocks = [{ id: 1, title: 'Membran', confidence: 'unsicher' }, { id: 2, title: 'Zelle', confidence: 'grosse_luecken' }, { id: 3, title: 'Kern', confidence: 'sicher' }];
       assert.match(page({ allBlocks }).text(), /Letztes Mal noch offen:Zelle\+ 1/); mock.timers.reset();

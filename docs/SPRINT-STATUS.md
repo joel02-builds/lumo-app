@@ -45,7 +45,7 @@ Benutzte Startwerte (nicht mehr neu): 1 bis 33000, 100001 bis 115000, 200001 bis
 
 ## Phase 15: Schneller anfangen (28.12.2026)
 
-#146 ist in `main` (`2cf12e3`), noch nicht deployt. Branch `feat/schneller-anfangen`, Entwurf-PR gegen `main`, **nicht mergen** (Entscheidung des Eigentümers). Keine echten KI-Aufrufe, Prompts und Server unverändert, gespeicherte Daten unverändert.
+#146 ist in `main` (`2cf12e3`), noch nicht deployt. Branch `feat/schneller-anfangen`, Entwurf-PR [#147](https://github.com/joel02-builds/lumo-app/pull/147) gegen `main`, **nicht mergen** (Entscheidung des Eigentümers). Keine echten KI-Aufrufe, Prompts und Server unverändert, gespeicherte Daten unverändert.
 
 | Teil | Stand |
 |---|---|
@@ -55,11 +55,11 @@ Benutzte Startwerte (nicht mehr neu): 1 bis 33000, 100001 bis 115000, 200001 bis
 | 4 Zwei Texte | gebaut: echte Zahl neuer Karteikarten; genau 50 % heißt „die Hälfte geschafft“ |
 | 5 Kommentare | unbelegte Studien- und Nutzertest-Angaben in den geänderten Dateien entfernt |
 | Tests | `tests/fast-start.test.js`, Zufallstester mit eigener Reihe ab 6.000.001 und zwei eingebauten Fehlern |
-| Browser bei 375 × 667, KI nachgestellt | Antwort nach 2 s und nach 80 s, Fehler und neuer Versuch, altes Fach mit Notiz zum Überblick, Neuladen auf der Warteseite, Dämmerung |
+| Browser bei 375 × 667, KI nachgestellt | Antwort nach 2 s und nach 80 s, Fehler und neuer Versuch, altes Fach mit Notiz zum Überblick, Neuladen auf der Warteseite, Dämmerung, Cookie-Hinweis mit langem Titel und offener Lücke, eine ganze Runde bis „4 neue Karteikarten angelegt.“ und „die Hälfte geschafft“ |
 
 **Nächster Schritt:** Der Eigentümer sieht sich den Entwurf an und entscheidet über den Merge.
 
-Für die offene Liste: Ein Bild auf der Überblickskarte wird in der Einleitung nicht gezeigt (8 von 55 gemessenen Karten hatten eines). Bei Tagespause und langer Wartezeit (Minuten) gibt es wie bisher kein „Nochmal versuchen“. Wer nach dem Tipp auf die Stimmung gleich wieder geht, hat einen abgebrochenen KI-Aufruf ausgelöst; vorher begann er erst nach der Aufwärmfrage. Auf einem echten iPhone mit offener Tastatur nicht geprüft.
+Für die offene Liste: Ein Bild auf der Überblickskarte wird in der Einleitung nicht gezeigt (8 von 55 gemessenen Karten hatten eines). Bei Tagespause und langer Wartezeit (Minuten) gibt es wie bisher kein „Nochmal versuchen“. Wer nach dem Tipp auf die Stimmung gleich wieder geht, hat einen abgebrochenen KI-Aufruf ausgelöst; vorher begann er erst nach der Aufwärmfrage. Nach der Vermutungsfrage ist die Einleitung nicht mehr abrufbar. Auf einem echten iPhone mit offener Tastatur nicht geprüft.
 
 ## Phase 14: Texte brechen an Zitaten ab (28.12.2026)
 

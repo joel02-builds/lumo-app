@@ -5,7 +5,7 @@ import { lumoApi } from '../api/lumo.js';
 import { startCardRequest } from '../utils/cardRequest.js';
 
 // Kurze Wartezeit (z. B. KI-Plätze belegt): kleiner Zähler. Lange Wartezeit (Rate-Limit, Minuten):
-// kein Sekunden-Countdown – die Meldung nennt die Minuten, „Nochmal versuchen“ bleibt möglich.
+// kein Sekunden-Countdown und kein „Nochmal versuchen“ (offersRetry in calmNotice.js) – die Meldung nennt die Minuten.
 const SHORT_RETRY_MAX_S = 30;
 
 /**

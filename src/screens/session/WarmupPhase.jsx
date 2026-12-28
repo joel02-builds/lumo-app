@@ -144,14 +144,17 @@ export default function WarmupPhase({ block, allBlocks, mood, status, error, ret
         </div>
 
         {status !== 'error' && (
-          <button
-            className={`lumo-btn lumo-btn--${ready ? 'primary' : 'waiting'}`}
-            onClick={onStart}
-            disabled={!ready}
-            style={{ width: '100%' }}
-          >
-            Los geht's →
-          </button>
+          // Haftet unten: Mit langem Blocktitel und einem Banner (Speicher, Cookies) läge der Hauptknopf sonst außerhalb des Bildes.
+          <div style={{ position: 'sticky', bottom: 'var(--cookie-banner-h, 0px)', zIndex: 5, width: '100%', padding: '10px 0', background: 'linear-gradient(to top, var(--bg) 80%, transparent)' }}>
+            <button
+              className={`lumo-btn lumo-btn--${ready ? 'primary' : 'waiting'}`}
+              onClick={onStart}
+              disabled={!ready}
+              style={{ width: '100%' }}
+            >
+              Los geht's →
+            </button>
+          </div>
         )}
         <button type="button" className="text-link" onClick={() => { touch(); setBreathing(true); }}>
           Kurz durchatmen

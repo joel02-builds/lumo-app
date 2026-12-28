@@ -6,7 +6,7 @@ Read this fully before touching anything. It was written from a complete read of
 
 Lumo is a German-language AI study companion for students with ADHD ("KI-Lernbegleiter für neurodivergente Studierende"). The user uploads study material (pasted text, TXT, PDF). Lumo splits it into learning blocks, teaches each block with short cards, makes the user explain things in their own words, grades the explanation, and schedules flashcards for later review.
 
-Every product decision is ADHD-driven: one clear next step, no shame, no pressure, no red, short text, a warm mascot. Comments in the code often cite the research behind a decision. Treat those decisions as requirements, not decoration.
+Every product decision is ADHD-driven: one clear next step, no shame, no pressure, no red, short text, a warm mascot. Some comments in the code name a study; most of these references were never checked, so do not repeat them as facts. Treat the decisions as requirements, not decoration.
 
 It is a beta product with real users. The owner is a solo founder, not a full-time engineer. Explain things in plain language.
 
@@ -59,7 +59,7 @@ There is **no TypeScript, no router, no state library, no CSS framework, no comp
 
 Starting fast (Dec 2026, `tests/fast-start.test.js`): `generate-cards` starts with the tap on a mood or „Überspringen“ (`src/hooks/useBlockCards.js`, owned by `SessionScreen`): exactly one call per block start, never before that tap, never from the dashboard; every way out aborts it. Saved cards: no call, no waiting page. `WarmupPhase.jsx` shows the mood sentence, the voluntary warm-up question (never saved), an honest line that the cards are being made, and „Kurz durchatmen“ (`BreathPrimer.jsx`) as a quiet link. „Los geht's →“ becomes active when the cards are there. The page moves on by itself only if nobody touched it (no tap, scroll, key, focus) and the page is visible; keep that rule.
 
-„Überblick“ as an introduction: if it is the first card and another one follows, `OverviewIntro.jsx` shows its text above the first learning card instead of on its own screen (`src/utils/overviewIntro.js`: `introOf`, `firstCardIndex`). Display only: `block.cards` keeps the card, indexes, ratings and note keys stay as they are, and every counter subtracts `firstIndex`. While the introduction is shown, the main button sticks to the bottom (`keepInView` in `CardLearningPhase.jsx`), because the longest measured overview pushed it off a 667 px screen.
+„Überblick“ as an introduction: if it is the first card and another one follows, `OverviewIntro.jsx` shows its text above the first learning card instead of on its own screen (`src/utils/overviewIntro.js`: `introOf`, `firstCardIndex`). Display only: `block.cards` keeps the card, indexes, ratings and note keys stay as they are, and every counter subtracts `firstIndex`. While the introduction is shown, the main button sticks to the bottom (`keepInView` in `CardLearningPhase.jsx`), because the longest measured overview pushed it off a 667 px screen. The waiting page does the same above the cookie banner.
 
 The former extra step „Gesamtblock“ (explain the whole block at the end of `CARDS`) is gone: it asked for the same explanation as `CHECK`. `CardLearningPhase` reports the card ratings exactly once, in an effect on `phase === 'done'` (never call `onDone` from a handler or a state updater: values would be stale or saved twice; `tests/session-flow.test.js`). `CHECK` has a quiet „Pause machen“ while asking (block stays open, ratings are already saved), not after grading, because that would throw the result away.
 
@@ -137,7 +137,7 @@ npm ci                 # install exactly what package-lock.json says (needs Node
 npm run dev            # frontend http://localhost:5173 + backend http://localhost:3001
 npm run build          # production build into dist/
 npm start              # run the server only (production mode needs NODE_ENV, DB_PATH, FRONTEND_URL)
-npm test               # 1883 tests in 136 files, no network, no API cost (Anthropic client is mocked)
+npm test               # 1884 tests in 136 files, no network, no API cost (Anthropic client is mocked)
 npm run test:random    # long random run (4000 sequences, 2000 of the targeted series, 2000 with a wrong clock, 2000 with failing storage, 1500 with both stores down at once, 1500 around the waiting page, 6-7 minutes, no API cost); see "Random tester" below
 node --test tests/input-validation.test.js    # run one test file
                        # a new test file must be added to the list in package.json ("test"), otherwise npm test and CI skip it
