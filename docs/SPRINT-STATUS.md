@@ -1,6 +1,6 @@
 # Stand des Datensicherheits-Sprints
 
-Auftrag: Prompt 48 vom 2026-12-23 (Phasen 0 bis 6), Prompt 49 vom 2026-12-24 (Phasen 7 und 8), Prompt 50 vom 2026-12-27 (Phase 9), Prompt 51 vom 2026-12-27 (Phasen 10 und 11), danach Phase 12 (Merge der Karten-PRs) und Phase 13 (vollständige Kurzfassung, 28.12.2026). **Aktueller Stand und nächster Schritt: Abschnitt „Phase 13“.** Plan: `docs/PLAN-DATENSICHERHEIT.md`. Eine neue Sitzung macht beim Punkt „Nächster Schritt“ weiter.
+Auftrag: Prompt 48 vom 2026-12-23 (Phasen 0 bis 6), Prompt 49 vom 2026-12-24 (Phasen 7 und 8), Prompt 50 vom 2026-12-27 (Phase 9), Prompt 51 vom 2026-12-27 (Phasen 10 und 11), danach Phase 12 (Merge der Karten-PRs) und Phase 13 (vollständige Kurzfassung, 28.12.2026). **Aktueller Stand und nächster Schritt: Abschnitt „Phase 15“.** Plan: `docs/PLAN-DATENSICHERHEIT.md`. Eine neue Sitzung macht beim Punkt „Nächster Schritt“ weiter.
 
 | Freigabe des Eigentümers (Prompt 49) | |
 |---|---|
@@ -42,6 +42,24 @@ Benutzte Startwerte (nicht mehr neu): 1 bis 33000, 100001 bis 115000, 200001 bis
 **Mergen (erledigt):** Reihenfolge war #134, #135, #136, #137, #138, #139, #140. Jeder baut auf dem vorigen auf, deshalb vor jedem Merge die Basis auf `main` umstellen (`gh pr edit <Nr> --base main`), „bereit“ setzen und prüfen, dass die CI auf dem letzten Commit grün ist (umstellen startet keinen neuen Lauf). `[skip render]` an den Anfang der ersten Zeile jedes Merge-Commits: Auto-Deploy ist laut Eigentümer aus (28.12.2026); der Zusatz bleibt zur Sicherheit.
 
 **In einem Zug mergen und erst danach deployen.** PR 3 und PR 4 bringen Fehler mit, die erst PR 6 und PR 7 beheben (F2, F4, F5, F14, F20), und machen einen alten schlimmer: F1 ist mit PR 4 leichter auszulösen und mit PR 3 kann es danach auch vom Server verschwinden (Fächer ohne erledigten Block, wenn der Server beim nächsten Öffnen nicht erreichbar ist und dann ein neues Fach entsteht).
+
+## Phase 15: Schneller anfangen (28.12.2026)
+
+#146 ist in `main` (`2cf12e3`), noch nicht deployt. Branch `feat/schneller-anfangen`, Entwurf-PR gegen `main`, **nicht mergen** (Entscheidung des Eigentümers). Keine echten KI-Aufrufe, Prompts und Server unverändert, gespeicherte Daten unverändert.
+
+| Teil | Stand |
+|---|---|
+| 1 Karten früher laden | gebaut: ein Aufruf ab dem Tipp auf die Stimmung (`src/hooks/useBlockCards.js`), Verlassen bricht ab, gespeicherte Karten ohne Aufruf und ohne Warteseite |
+| 2 Eine Warteseite | gebaut: `WarmupPhase.jsx` ersetzt Atemübung, Bereit-Seite, Aufwärmfrage und Ladeansicht. Von selbst weiter nach 2,5 s, nur wenn niemand etwas berührt hat |
+| 3 Überblick als Einleitung | gebaut: `OverviewIntro.jsx`, nur Anzeige. Der Hauptknopf haftet unten: Beim längsten gemessenen Überblick lag er sonst bei 667 px Höhe außerhalb des Bildes |
+| 4 Zwei Texte | gebaut: echte Zahl neuer Karteikarten; genau 50 % heißt „die Hälfte geschafft“ |
+| 5 Kommentare | unbelegte Studien- und Nutzertest-Angaben in den geänderten Dateien entfernt |
+| Tests | `tests/fast-start.test.js`, Zufallstester mit eigener Reihe ab 6.000.001 und zwei eingebauten Fehlern |
+| Browser bei 375 × 667, KI nachgestellt | Antwort nach 2 s und nach 80 s, Fehler und neuer Versuch, altes Fach mit Notiz zum Überblick, Neuladen auf der Warteseite, Dämmerung |
+
+**Nächster Schritt:** Der Eigentümer sieht sich den Entwurf an und entscheidet über den Merge.
+
+Für die offene Liste: Ein Bild auf der Überblickskarte wird in der Einleitung nicht gezeigt (8 von 55 gemessenen Karten hatten eines). Bei Tagespause und langer Wartezeit (Minuten) gibt es wie bisher kein „Nochmal versuchen“. Wer nach dem Tipp auf die Stimmung gleich wieder geht, hat einen abgebrochenen KI-Aufruf ausgelöst; vorher begann er erst nach der Aufwärmfrage. Auf einem echten iPhone mit offener Tastatur nicht geprüft.
 
 ## Phase 14: Texte brechen an Zitaten ab (28.12.2026)
 

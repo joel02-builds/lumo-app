@@ -196,6 +196,11 @@ export default function CardLearningPhase({ block, cards: given, projectId, mood
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
+  // Eine lange Einleitung schöbe den Hauptknopf sonst aus dem Bild: Er haftet dann unten, der Text läuft darunter durch.
+  const keepInView = showIntro
+    ? { position: 'sticky', bottom: 'calc(12px + var(--cookie-banner-h, 0px))', zIndex: 5, boxShadow: '0 0 0 12px var(--bg)' }
+    : null;
+
   function shouldShowPretest() {
     return currentIndex > 0 &&
       currentCard?.pretest_question &&
@@ -1138,7 +1143,7 @@ export default function CardLearningPhase({ block, cards: given, projectId, mood
                 value={pretestAnswer}
                 onChange={(e) => setPretestAnswer(e.target.value)}
                 placeholder="Was glaubst du?"
-                rows={3}
+                rows={showIntro ? 2 : 3}
                 style={{
                   width: '100%',
                   boxSizing: 'border-box',
@@ -1160,6 +1165,7 @@ export default function CardLearningPhase({ block, cards: given, projectId, mood
                   fontSize: '16px',
                   fontWeight: '700',
                   cursor: 'pointer',
+                  ...keepInView,
                 }}
               >
                 {pretestAnswer.trim() ? 'Meine Vermutung' : 'Ich habe keine Ahnung – zeig mir die Erklärung'}
@@ -1349,12 +1355,13 @@ export default function CardLearningPhase({ block, cards: given, projectId, mood
                     fontWeight: '700',
                     cursor: 'pointer',
                     marginTop: '8px',
+                    ...keepInView,
                   }}
                 >
                   Hat es klick gemacht? ✓
                 </button>
               ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '8px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '8px', ...keepInView, ...(showIntro && { background: 'var(--bg)' }) }}>
                   <p style={{
                     fontSize: '14px',
                     color: 'var(--text-secondary)',

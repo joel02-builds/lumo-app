@@ -200,6 +200,14 @@ describe('Bausteine', () => {
       const field = elements(s.view.tree).find((e) => e.type === 'textarea' || e.type === 'input'); assert.equal(field.props.autoFocus, false, 'die Tastatur schöbe die Einleitung weg');
       s.tap('Ich habe keine Ahnung'); assert.equal(s.explanation(), 'Erklärung A.'); assert.equal(s.intro().text, '');
     });
+    it('SF-21b der Hauptknopf haftet unten, solange die Einleitung da ist, sonst nicht (längster gemessener Überblick: Knopf lag bei 667 px Höhe außerhalb)', () => {
+      const sticky = (s, label) => button(s.view, label).props.style.position;
+      const s = cards([OVERVIEW, learn('A', { pretest_question: 'Was vermutest du?' }), learn('B')]); assert.equal(sticky(s, 'Ich habe keine Ahnung'), 'sticky');
+      s.tap('Ich habe keine Ahnung'); assert.equal(sticky(s, 'Hat es klick'), undefined);
+      const t = cards([OVERVIEW, learn('A'), learn('B')]); assert.equal(sticky(t, 'Hat es klick'), 'sticky'); t.tap('Hat es klick');
+      assert.ok(elements(t.view.tree).some((e) => e.props?.style?.position === 'sticky' && /Ja, verstanden/.test(textOf(e))), 'auch die nächste Frage bleibt im Bild');
+      assert.equal(sticky(cards([learn('A'), learn('B')]), 'Hat es klick'), undefined);
+    });
     it('SF-22 Bewertungen: der Überblick bekommt nie eine, die anderen genau ihre', async () => {
       set('fetch', async () => new Response(json({ data: { isGood: true, verdict: 'stimmt', feedback: 'Kern.', misconception: '', unknownTerms: [] } }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
       const rated = []; const s = cards([OVERVIEW, learn('A'), learn('B')], { onRate: (...a) => rated.push(a) });

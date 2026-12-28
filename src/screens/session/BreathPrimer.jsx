@@ -75,7 +75,7 @@ export default function BreathPrimer({ onDone }) {
           width: '120px',
           height: '120px',
           borderRadius: '50%',
-          border: '2px solid rgba(212,168,67,0.18)',
+          border: '2px solid color-mix(in srgb, var(--gold) 18%, transparent)',
           transition: 'transform 0.5s ease, opacity 0.5s ease',
           transform: `scale(${breathPhase === 'exhale' ? 0.82 : 1.15})`,
           opacity: breathPhase === 'exhale' ? 0.3 : 0.7,
@@ -87,7 +87,7 @@ export default function BreathPrimer({ onDone }) {
           borderRadius: '50%',
           background: breathPhase === 'done'
             ? 'var(--green-soft)'
-            : 'rgba(212,168,67,0.12)',
+            : 'color-mix(in srgb, var(--gold) 12%, transparent)',
           border: `2px solid ${breathPhase === 'done' ? 'var(--green)' : 'var(--gold)'}`,
           display: 'flex',
           alignItems: 'center',
@@ -96,7 +96,7 @@ export default function BreathPrimer({ onDone }) {
           transform: `scale(${circleScale})`,
           boxShadow: breathPhase === 'exhale'
             ? 'none'
-            : `0 0 24px rgba(212,168,67,${breathPhase === 'inhale2' ? '0.35' : '0.18'})`,
+            : `0 0 24px color-mix(in srgb, var(--gold) ${breathPhase === 'inhale2' ? 35 : 18}%, transparent)`,
         }}>
           <span style={{ fontSize: '24px', userSelect: 'none' }}>
             {breathPhase === 'done' ? '✓' : breathPhase === 'exhale' ? '○' : '●'}
