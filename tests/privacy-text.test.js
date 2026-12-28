@@ -96,7 +96,7 @@ it('PT-08 Entscheidungsliste vorhanden', () => {
 it('PT-09 Löschweg existiert wirklich', () => {
   assert.doesNotMatch(text, /Daten zurücksetzen|Backup →/);
   // Seit Dez. 2026 gibt es den Knopf in Lumo (Einstellungen → „Daten auf diesem Gerät löschen"), den Browser-Weg weiterhin
-  assert.match(text, /Lokale Daten löschen:<\/strong> Einstellungen → „Daten auf diesem Gerät löschen"/);
+  assert.match(text, /Lokale Daten löschen:<\/strong> Einstellungen → „Daten auf diesem Gerät löschen“/);
   assert.match(text, /Alternativ geht das in den Einstellungen deines Browsers/);
   assert.doesNotMatch(text, /keinen Knopf/);
   assert.match(read('src/screens/SettingsScreen.jsx'), /<LocalDataDelete \/>/);
@@ -110,7 +110,9 @@ it('PT-10 lokal, Server und KI widerspruchsfrei', () => {
   const local = text.slice(text.indexOf('a) Lokal in deinem Browser'), text.indexOf('b) Auf unserem Server'));
   assert.ok(local.length > 50, 'Abschnitt 2a fehlt');
   assert.match(local, /über unseren Server an die KI von Anthropic/);
-  assert.match(local, /speichert Lumo dabei nicht/);
+  assert.match(local, /speichert Lumo dabei nicht als Ganzes/);
+  // Live-Test 28.12.2026: Die Kurzfassung ist seit Dezember eine vollständige Stoffsammlung, das steht an beiden Stellen (a und b)
+  assert.equal(text.replace(/\s+/g, ' ').match(/geben den Stoff aber ausführlich wieder und können bei kurzen Texten fast wortgleich mit deinem Material sein/g)?.length, 2);
   assert.doesNotMatch(local, /Lernmaterial, Lernfortschritt/);
   // Beleg: Der gespeicherte Stand (lokal wie Server) enthält weder Materialtext noch Datei.
   const snap = app.slice(app.indexOf('function buildSnapshot'), app.indexOf('export default function App'));

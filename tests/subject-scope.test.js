@@ -276,7 +276,7 @@ describe('AF-09 in der echten App', () => {
     await settings(); assert.doesNotMatch(text(), /Notizen ohne Fach/);
     assert.deepEqual(notes().map(([, v]) => v).sort(), ['Notiz in Fach 1', 'Notiz in Fach 2']);
     await tap('← Zurück'); await tap('Andere Fächer'); await tap('Projekt löschen');
-    assert.match(text(), /„Fach M1 #\d\." wird mit Lernfortschritt, Karteikarten und Notizen dauerhaft gelöscht\./);
+    assert.match(text(), /„Fach M1 #\d\.“ wird mit Lernfortschritt, Karteikarten und Notizen dauerhaft gelöscht\./);
     await tap('Abbrechen'); assert.equal(notes().length, 2);
     await run('fachLoeschen', { i: 0 }); assert.equal(notes().length, 1);
     await world.advance(5000); await settings(); assert.doesNotMatch(text(), /Notizen ohne Fach/, 'die übrige Notiz gehört zu einem Fach');

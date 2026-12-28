@@ -239,7 +239,7 @@ export default function LernzettelScreen({ block, cards, goalType, onDone, subje
               lineHeight: '1.5',
               fontStyle: 'italic',
             }}>
-              „{lernzettel.merksatz}"
+              „{lernzettel.merksatz}“
             </p>
           </div>
         )}

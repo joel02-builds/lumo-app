@@ -131,7 +131,7 @@ export default function LegalScreen({ onBack }) {
             <h3 aria-level={2} style={headingStyle}>Nutzungsbedingungen</h3>
             <p style={{ ...textStyle, marginBottom: '16px' }}>
               Stand: Dezember 2026 · Diese Nutzungsbedingungen gelten für die Verwendung der Webanwendung Lumo
-              (nachfolgend „Dienst").
+              (nachfolgend „Dienst“).
             </p>
 
             <h4 aria-level={3} style={subHeadingStyle}>1. Beschreibung des Dienstes</h4>
@@ -289,7 +289,7 @@ export default function LegalScreen({ onBack }) {
               ))}
             </div>
             <p style={{ ...textStyle, marginTop: '10px' }}>
-              Du kannst deine Zustimmung jederzeit zurücknehmen: Einstellungen → „Serverdaten löschen"
+              Du kannst deine Zustimmung jederzeit zurücknehmen: Einstellungen → „Serverdaten löschen“
               entfernt deinen gespeicherten Lernstand auf dem Server und den Cookie und setzt deine
               Entscheidung zurück. Deine lokalen Daten bleiben dabei erhalten.
             </p>
@@ -354,21 +354,21 @@ export default function LegalScreen({ onBack }) {
               der Verarbeitung zu widersprechen (Art. 21 DSGVO).
             </p>
             <p style={{ ...textStyle, marginTop: '8px' }}>
-              <strong style={{ color: 'var(--text-primary)' }}>Lokale Daten löschen:</strong> Einstellungen → „Daten auf diesem Gerät löschen".
+              <strong style={{ color: 'var(--text-primary)' }}>Lokale Daten löschen:</strong> Einstellungen → „Daten auf diesem Gerät löschen“.
               Das entfernt Fächer, Fortschritt, Karteikarten, Notizen und Streak von diesem Gerät; vorher kannst du ein Backup sichern.
               Alternativ geht das in den Einstellungen deines Browsers, indem du die Websitedaten für Lumo löschst.
             </p>
             <p style={{ ...textStyle, marginTop: '8px' }}>
-              <strong style={{ color: 'var(--text-primary)' }}>Server-Daten löschen:</strong> Einstellungen → „Serverdaten löschen".
+              <strong style={{ color: 'var(--text-primary)' }}>Server-Daten löschen:</strong> Einstellungen → „Serverdaten löschen“.
             </p>
             <p style={{ ...textStyle, marginTop: '8px' }}>
-              <strong style={{ color: 'var(--text-primary)' }}>Daten mitnehmen:</strong> Einstellungen → „Backup exportieren"
+              <strong style={{ color: 'var(--text-primary)' }}>Daten mitnehmen:</strong> Einstellungen → „Backup exportieren“
               speichert deine Daten als Sicherungsdatei (JSON).
             </p>
             <p style={{ ...textStyle, marginTop: '8px' }}>
               <strong style={{ color: 'var(--text-primary)' }}>Einwilligung widerrufen:</strong> Eine erteilte Zustimmung
               kannst du jederzeit mit Wirkung für die Zukunft widerrufen. Für die Server-Sicherung geht das über
-              Einstellungen → „Serverdaten löschen".
+              Einstellungen → „Serverdaten löschen“.
             </p>
             <p style={{ ...textStyle, marginTop: '8px' }}>
               <strong style={{ color: 'var(--text-primary)' }}>Beschwerde:</strong> Du hast das Recht, dich bei einer

@@ -4,11 +4,12 @@
  *   LG-02  Abschlusserklärung zeigt den Blocktitel; Mikrofon-Knöpfe haben einen Namen; „unterstrichene Begriffe“
  *   LG-03  Startbildschirm: kein Satz mehr, der nur an der Uhrzeit hängt
  *   LG-04  „Neues Fach“ in Übersicht und Startbildschirm: direkt zum Formular, das Fach ist gesichert, „Zurück“ führt dahin, woher man kam
+ *   LG-06  Zitate in der Oberfläche schließen mit “
  *   LG-05  „Zurück“, wenn es das Fach nicht mehr gibt, wenn schon Blöcke da sind, und aus der Zielwahl
  */
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { createTester } from './random/run.js';
 import { oldState } from './random/old-data.js';
 import { appReducer, createInitialState, SCREENS } from '../src/state/appReducer.js';
@@ -30,6 +31,14 @@ it('LG-02 Titel, Mikrofon, unterstrichene Begriffe', () => {
     if (name !== 'session/CardLearningPhase') assert.equal(buttons.length, 1, name);
   }
   assert.match(source('session/CardLearningPhase'), /Tippe auf unterstrichene Begriffe/); assert.doesNotMatch(source('session/CardLearningPhase'), /goldene Begriffe/);
+});
+
+it('LG-06 kein Text der Oberfläche schließt ein Zitat mit einem geraden "', () => {
+  const files = readdirSync(new URL('../src', import.meta.url), { recursive: true }).filter((f) => /\.jsx?$/.test(f));
+  assert.ok(files.length > 60);
+  for (const file of files) for (const line of readFileSync(new URL(`../src/${file.replaceAll('\\', '/')}`, import.meta.url), 'utf8').split('\n')) {
+    if (!/^\s*(\/\/|\*|\/\*|\{\/\*)/.test(line)) assert.doesNotMatch(line.replace(/\/\/.*$/, ''), /„[^“”"]*"/, file);
+  }
 });
 
 describe('„Neues Fach“ aus einem offenen Fach', { concurrency: false }, () => {

@@ -213,7 +213,7 @@ export default function InstallBanner() {
                     </svg>
                   ),
                   step: '2',
-                  text: '„Zum Home-Bildschirm" wählen',
+                  text: '„Zum Home-Bildschirm“ wählen',
                   sub: 'Im Menü nach unten scrollen',
                 },
                 {
@@ -224,7 +224,7 @@ export default function InstallBanner() {
                     </svg>
                   ),
                   step: '3',
-                  text: '„Hinzufügen" tippen – fertig!',
+                  text: '„Hinzufügen“ tippen – fertig!',
                   sub: 'Lumo erscheint als App auf deinem Bildschirm',
                 },
               ].map((item, i) => (

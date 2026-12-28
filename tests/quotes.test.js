@@ -11,6 +11,7 @@
  *   AZ-08  Zweimal abgebrochen: Analyse ruhige Meldung, sonst ohne den angebrochenen Satz; auch wenn der zweite Aufruf scheitert
  *   AZ-09  PDF mit fehlerhaften Zeichen: keine Schleife, keine Fehlermeldung
  *   AZ-10  Im Log nur eine Zahl
+ *   AZ-12  Das Messskript zählt richtig
  *   AZ-11  Alte Karten werden weiter als gleich erkannt; Satzteilung und ADHS-Prüfung kommen mit allen Zeichen zurecht
  *
  * Keine API-Aufrufe, keine Kosten: echtes SDK, nur das Netz ist nachgestellt.
@@ -240,5 +241,15 @@ describe('Anführungszeichen: Vergleiche und Sätze', () => {
       assert.equal(splitSentences(text).join(''), text);
       assert.equal(keepToMaterial({ t: `Das heißt ${a}Fokus.${z} Bei ${a}ADHS${z} hilft das. Ende.` }, ['Fokus']).data.t, `Das heißt ${a}Fokus.${z} Ende.`);
     }
+  });
+});
+
+describe('Messskript scripts/quotes-eval.mjs', () => {
+  it('AZ-12 zählt abgebrochene Texte und falsche Zeichen, und höchstens zwölf Aufrufe', async () => {
+    const { brokenIn, wrongMarks, PLAN, MAX_CALLS } = await import('../scripts/quotes-eval.mjs');
+    assert.deepEqual(brokenIn({ a: ['Ganz »gut«.', 'Liegt »unter Wasser'], b: { c: 'Man nennt das ' } }).map(([p]) => p), ['a.1', 'b.c']);
+    for (const bad of ['ein "gerades"', 'ein „offenes', 'ein zu“ viel', '»so«', '„so”', '‚so']) assert.equal(wrongMarks({ t: bad }).length, 1, bad);
+    for (const good of ['„So ‚nicht‘ gemeint“ ist es.', "geht's", 'geht’s', 'Hans’ Buch', '24″']) assert.equal(wrongMarks({ t: good }).length, 0, good);
+    assert.ok(PLAN.length <= MAX_CALLS && MAX_CALLS === 12);
   });
 });
