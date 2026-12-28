@@ -43,6 +43,21 @@ Benutzte Startwerte (nicht mehr neu): 1 bis 33000, 100001 bis 115000, 200001 bis
 
 **In einem Zug mergen und erst danach deployen.** PR 3 und PR 4 bringen Fehler mit, die erst PR 6 und PR 7 beheben (F2, F4, F5, F14, F20), und machen einen alten schlimmer: F1 ist mit PR 4 leichter auszulösen und mit PR 3 kann es danach auch vom Server verschwinden (Fächer ohne erledigten Block, wenn der Server beim nächsten Öffnen nicht erreichbar ist und dann ein neues Fach entsteht).
 
+## Phase 14: Texte brechen an Zitaten ab (28.12.2026)
+
+**`main` (`4c5c330`) ist seit dem 28.12.2026 live**, vom Eigentümer deployt. Sein Live-Test fand abgebrochene Texte. Branch `fix/zitate-brechen-ab`, Entwurf-PR gegen `main`, **nicht gemergt: Z4 ist verfehlt**, und der Auftrag erlaubt den Merge nur, wenn Z1 bis Z4 erfüllt sind.
+
+| Teil | Stand |
+|---|---|
+| 1 Schutz für alle Routen | gebaut: `server/quotes.js`, in `askLumo` eingehängt; Tests `tests/quotes.test.js` |
+| 2 Kleine Funde (8) | gebaut; Tests `tests/live-findings-2.test.js`, `tests/session-flow.test.js`, `tests/privacy-text.test.js`. Dazu schließen Zitate in der Oberfläche jetzt überall mit “ |
+| 3 Messung | gelaufen, `docs/MESSUNG-2026-12-28-2.md`: 12 Aufrufe, 0,2287 $. Z1, Z2 und Z3 erfüllt, Z4 verfehlt (eine von zwei Bewertungen nennt einen Punkt doppelt). Nicht nachbessern, nicht nachmessen |
+| Browser bei 375 px, KI nachgestellt | Neues Fach aus Übersicht, Startbildschirm und Liste, Zurück, Analyse mit einem abgebrochenen ersten Versuch, Karten, Schlussrunde, Blockende, Lernzettel, Chat mit zweimal abgebrochener Antwort, Datenschutztext, Dämmerung |
+
+**Nächster Schritt:** Der Eigentümer entscheidet, ob der PR trotz Z4 gemergt wird. Andere Zeichen, die ein Feld beenden können: nur das gerade `"`. Ein einzelner Rückstrich (Formeln wie `\\theta`) kann ein Zeichen verfälschen oder die Antwort unlesbar machen, schneidet aber nichts ab; in 1.925 gespeicherten Texten kam das nie vor.
+
+Für die offene Liste: Derselbe Punkt kann als Missverständnis und als Lücke dastehen (Z4). Fächer, die vor diesem Stand mit Zitaten analysiert wurden, behalten ihre abgebrochenen Texte, bis man sie neu anlegt. Karten nennen vereinzelt etwas, das nicht im Material steht („mangelndes Vertrauen“).
+
 ## Phase 13: Vollständige Kurzfassung (28.12.2026)
 
 Branch `fix/vollstaendige-kurzfassung`, Basis `main` (`8dda4f2`). Entwurf-PR gegen `main`, **kein Merge**: Der Eigentümer liest die Ergebnisse zuerst. Kein Deploy, keine Live-Seite.
