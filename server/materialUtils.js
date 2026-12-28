@@ -225,24 +225,12 @@ export function normalizeUnknownTerms(list, userAnswer) {
   return out;
 }
 
-/**
- * Ein gerades " im Modelltext beendet das JSON-Feld vorzeitig: Übrig bleibt z. B. „Den Begriff „X".
- * Ein Satz mit offenem „ wird deshalb ganz verworfen, statt halb angezeigt.
- */
-export function dropUnterminatedQuote(text) {
-  const open = text.lastIndexOf('„');
-  if (open === -1 || /[“”"]/.test(text.slice(open + 1))) return text;
-  const head = text.slice(0, open);
-  const end = Math.max(head.lastIndexOf('. '), head.lastIndexOf('! '), head.lastIndexOf('? '));
-  return end === -1 ? '' : head.slice(0, end + 1);
-}
-
 /** Die drei Stufen des Kartenurteils (Schema evaluateCardAnswerSchema.verdict). */
 export const CARD_VERDICTS = ['stimmt', 'teilweise', 'noch_nicht_ganz'];
 
 export function normalizeCardMisconception(data, userAnswer) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return data;
-  let text = dropUnterminatedQuote(typeof data.misconception === 'string' ? data.misconception.trim() : '');
+  let text = typeof data.misconception === 'string' ? data.misconception.trim() : ''; // abgebrochene Zitate sind hier schon weg (quotes.js)
   data.unknownTerms = normalizeUnknownTerms(data.unknownTerms, userAnswer);
   // verdict ist die Quelle der Wahrheit, isGood folgt ihm (bleibt für Altcode, FSRS-Anbindung unverändert).
   // Fehlt verdict (alte Antwort, Mock), kommt es aus isGood: stimmt oder noch nicht ganz, nie teilweise geraten.

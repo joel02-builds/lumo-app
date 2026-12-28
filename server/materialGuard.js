@@ -16,12 +16,12 @@ const TOPIC = new RegExp(`(?<!${LETTER})(?:ADH?S|AD\\(H\\)S|ADHD|[Aa]dhs|[Aa]dhd
 export const mentionsTopic = (text) => typeof text === 'string' && TOPIC.test(text);
 
 // Punkte, die keinen Satz beenden: „z. B.“, „d. h.“, „ca.“, „19. Jahrhundert“
-const NO_END = /(?:^|[\s(„"])(?:\p{L}|\d+|bzw|ca|vgl|usw|etc|evtl|ggf|inkl|Nr|Dr|Prof|Abb|Kap|Jh|St)\.$/u;
+const NO_END = /(?:^|[\s(„“"»›‚‘])(?:\p{L}|\d+|bzw|ca|vgl|usw|etc|evtl|ggf|inkl|Nr|Dr|Prof|Abb|Kap|Jh|St)\.$/u;
 
 /** Text in Sätze zerlegen, jeder mit dem Leerraum danach. Zusammengesetzt ergeben sie wieder genau den Text. */
 export function splitSentences(text) {
   const parts = []; let from = 0;
-  for (const m of text.matchAll(/[.!?…]+["“”»)*]*\s+|\n+\s*/gu)) {
+  for (const m of text.matchAll(/[.!?…]+["“”»«‘’‹)*]*\s+|\n+\s*/gu)) {
     const end = m.index + m[0].length;
     if (!m[0].includes('\n')) {
       if (NO_END.test(text.slice(from, m.index + 1))) continue;

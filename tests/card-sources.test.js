@@ -104,7 +104,7 @@ describe('Belegstellen: Prompts', () => {
   it('BS-06 Karten: keine erzwungenen Gründe, keine Mindestzahl, kein Pflichtbeispiel, keine Bildquote', () => {
     for (const text of all) {
       assert.doesNotMatch(text, /genau 3-5|Erstelle (?:nur )?\d-\d Karten|WARUM ist es so|jede zweite Karte|mindestens ein|volle Tiefe|Erkläre immer/);
-      assert.match(text, /"Warum …\?" nur, wenn einer der Sätze den Grund ausdrücklich nennt/); assert.match(text, /Nie "Was würde passieren, wenn …\?"/);
+      assert.match(text, /»Warum …\?« nur, wenn einer der Sätze den Grund ausdrücklich nennt/); assert.match(text, /Nie »Was würde passieren, wenn …\?«/);
       assert.equal(text.match(/passieren, wenn/g).length, 1, 'nur noch als Verbot'); assert.match(text, /so viele Kernkonzepte, wie der Stoff trägt/);
     }
   });
@@ -115,14 +115,14 @@ describe('Belegstellen: Prompts', () => {
   });
   it('BS-06 die Regel gilt in jedem Aufruf mit Lernstoff, auch in den übrigen Prompts', () => {
     assert.match(prompts.CONTENT_RULES, /Nach dem Warum fragst du nur, wenn das Material den Grund nennt/); assert.match(prompts.CONTENT_RULES, /nur neben- oder nacheinander, mach keine Ursache/);
-    for (const text of [prompts.EXPLAIN_CHAT_SYSTEM_SIMPLE, prompts.EXPLAIN_CHAT_SYSTEM_DETAILED, prompts.getExplainChatSystem('detailed', 'mittel')]) { assert.doesNotMatch(text, /passiert, wenn …|Was würde das bedeuten, wenn/); assert.match(text, /"Warum, glaubst du, ist das so\?" fragst du nur, wenn der Block den Grund nennt/); }
+    for (const text of [prompts.EXPLAIN_CHAT_SYSTEM_SIMPLE, prompts.EXPLAIN_CHAT_SYSTEM_DETAILED, prompts.getExplainChatSystem('detailed', 'mittel')]) { assert.doesNotMatch(text, /passiert, wenn …|Was würde das bedeuten, wenn/); assert.match(text, /»Warum, glaubst du, ist das so\?« fragst du nur, wenn der Block den Grund nennt/); }
     assert.match(prompts.REEXPLAIN_SYSTEM, /URSACHE → WIRKUNG, nur wenn die ursprüngliche Erklärung einen Grund nennt/);
     assert.match(prompts.CONCEPT_MAP_SYSTEM, /nur, wenn der Block das eine als Ursache des anderen nennt/); assert.match(prompts.FLASHCARD_SYSTEM, /wenn das Material den Grund nennt, warum/);
   });
   it('BS-07 Bewertung am Blockende', () => {
     const text = prompts.EVALUATE_UNDERSTANDING_SYSTEM;
-    assert.match(text, /Das Warum zählt nur, wenn der Block einen Grund nennt/); assert.match(text, /Nennt der Block keinen, fehlt auch keiner, und "sicher" braucht kein Warum/);
-    assert.match(text, /Steht er dort nicht, lass ihn weg, auch wenn er fachlich dazugehört/); assert.match(text, /das dem Block widerspricht, ist der Status nie "sicher"/);
+    assert.match(text, /Das Warum zählt nur, wenn der Block einen Grund nennt/); assert.match(text, /Nennt der Block keinen, fehlt auch keiner, und 'sicher' braucht kein Warum/);
+    assert.match(text, /Steht er dort nicht, lass ihn weg, auch wenn er fachlich dazugehört/); assert.match(text, /das dem Block widerspricht, ist der Status nie 'sicher'/);
     assert.doesNotMatch(text, /Das Warum hinter X fehlt noch|UND die Logik dahinter|weil Z/); assert.doesNotMatch(prompts.EVALUATE_CARD_ANSWER_SYSTEM, /Tatsächlich ist es Y, weil Z/);
   });
 });

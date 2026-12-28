@@ -22,7 +22,7 @@ import { evaluateCardAnswerSchema, EVALUATE_CARD_ANSWER_SYSTEM } from '../server
 import { normalizeCardMisconception, normalizeUnknownTerms, MAX_CARD_MISCONCEPTION_CHARS } from '../server/materialUtils.js';
 import { detected, detectedLenient, falseAlarm } from '../scripts/fantasy-lib.mjs';
 import * as fantasyLib from '../scripts/fantasy-lib.mjs';
-import { dropUnterminatedQuote } from '../server/materialUtils.js';
+import { fromModel } from '../server/quotes.js';
 import { repeatVerdict } from '../src/utils/repeatVerdict.js';
 
 let server, port, nextReply;
@@ -59,7 +59,7 @@ describe('Schema und Prompt', () => {
   it('UT-02 Prompt', () => {
     assert.match(EVALUATE_CARD_ANSWER_SYSTEM, /BEGRIFFE PRÜFEN/);
     assert.match(EVALUATE_CARD_ANSWER_SYSTEM, /beiläufig/);
-    assert.match(EVALUATE_CARD_ANSWER_SYSTEM, /„Regel“, jeden „Effekt“ und jedes „Gesetz“/);
+    assert.match(EVALUATE_CARD_ANSWER_SYSTEM, /»Regel«, jeden »Effekt« und jedes »Gesetz«/);
     assert.match(EVALUATE_CARD_ANSWER_SYSTEM, /sicher weißt, dass sie echt sind, beanstandest du NIE/);
   });
 });
@@ -153,11 +153,12 @@ describe('Anführungszeichen', () => {
   it('UT-10 kein abgeschnittener oder doppelter Hinweis', () => {
     assert.doesNotMatch(EVALUATE_CARD_ANSWER_SYSTEM, /„[^“\n]*"/);
     assert.match(EVALUATE_CARD_ANSWER_SYSTEM, /GAR KEINE Anführungszeichen/);
-    const d = normalizeCardMisconception({ unknownTerms: ['Lumirase'], misconception: 'Den Begriff „Lumirase' }, 'Lumirase');
-    assert.equal(d.misconception, 'Den Begriff „Lumirase“ kenne ich so nicht – meinst du etwas anderes?');
-    assert.equal(dropUnterminatedQuote('Das Licht fehlt. Den Begriff „Lumi'), 'Das Licht fehlt.');
-    assert.equal(dropUnterminatedQuote('Den Begriff „X“ kenne ich so nicht.'), 'Den Begriff „X“ kenne ich so nicht.');
-    assert.equal(normalizeCardMisconception({ misconception: 'Du hast „synaptische Neurokinese' }, 'x').misconception, '');
+    // Das abgebrochene Zitat fällt schon zentral weg (quotes.js), danach ergänzt der Server seinen eigenen Hinweis
+    const shown = (raw, answer) => normalizeCardMisconception(fromModel(raw).data, answer).misconception;
+    assert.equal(shown({ unknownTerms: ['Lumirase'], misconception: 'Den Begriff „Lumirase' }, 'Lumirase'), 'Den Begriff „Lumirase“ kenne ich so nicht – meinst du etwas anderes?');
+    assert.equal(shown({ misconception: 'Das Licht fehlt. Den Begriff „Lumi' }, 'x'), 'Das Licht fehlt.');
+    assert.equal(shown({ misconception: 'Den Begriff „X“ kenne ich so nicht.' }, 'x'), 'Den Begriff „X“ kenne ich so nicht.');
+    assert.equal(shown({ misconception: 'Du hast „synaptische Neurokinese' }, 'x'), '');
   });
 });
 
