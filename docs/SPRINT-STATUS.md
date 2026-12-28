@@ -58,7 +58,16 @@ Branch `fix/vollstaendige-kurzfassung`, Basis `main` (`8dda4f2`). Entwurf-PR geg
 | 4 Entwurf-PR | [#145](https://github.com/joel02-builds/lumo-app/pull/145), nicht mergen |
 | 5 Messung vorbereiten | erledigt: Kriterien N1 bis N6 in `docs/MESSUNG-2026-12-28.md`, Listen und neuer Text in `scripts/card-content-texts.mjs`, vor dem ersten Aufruf committet |
 | 6 Messen | erledigt: 9 Aufrufe, 0,3140 $, Schlüssel …ygAA (vom Eigentümer am 28.12. als Test-Schlüssel aus `lumo-dev` bestätigt). **N4, N5, N6 erfüllt, N1, N2, N3 verfehlt.** Wichtigster offener Punkt: Der Kartenschritt lässt Einschränkungen („meist“, „oft“, „und soweit“) weg, die im `content` noch stehen. Nicht nachgebessert, nicht nachgemessen. Protokoll mit allen Inhalten und Karten: `docs/MESSUNG-2026-12-28.md` |
-| 7 Nächster Schritt | Der Eigentümer liest die Ergebnisse und entscheidet über [#145](https://github.com/joel02-builds/lumo-app/pull/145). Die Freigabe für echte KI ist verbraucht |
+| 7 Entscheidung des Eigentümers (28.12.) | Kartenregel nicht ergänzen, Prompts sonst nicht mehr ändern. #145 darf gemergt werden, wenn Tests, Build, Zufallstester und CI auf dem letzten Commit grün sind (Merge-Commit, `[skip render]`) |
+| 8 Vergleichsbilder | gebaut: `left_items` und `right_items`, Ursache belegt (`docs/MESSUNG-2026-12-28-2.md`). Im Browser bei 375 px geprüft, auch in der Dämmerung: lange Wörter, alte Karte mit `items`, fehlende Seite |
+| 9 Prozent im Lernstand | zählt höchstens 2 offene Punkte, die Listen zeigen alle. Im Browser: 4 Konzepte, 4 offene Punkte, 50 % |
+| 10 Echte KI für Vergleichsbilder | **offen.** 2 von höchstens 3 Aufrufen gestartet, beide abgelehnt, 0 $: der erste mit ungeklärtem Grund, der zweite mit „invalid x-api-key“ (Schlüssel …ygAA) |
+| 11 Merge von #145 | **wartet.** Nicht belegt ist, dass die API das geänderte Kartenschema annimmt. Täte sie es nicht, scheiterten alle neuen Lernkarten. Nötig: ein gültiger Test-Schlüssel und ein Aufruf, oder die Entscheidung des Eigentümers |
+
+| Offene Liste, für das Tester-Feedback | |
+|---|---|
+| Karten | Karten lassen Einschränkungen teilweise weg |
+| Langes Material | Bei sehr langem Material passt nicht alles in 6 Blöcke |
 
 Gerechnet: 867 Wörter Material ergaben 1.717 Ausgabe-Tokens bei 467 Wörtern Kurzfassung, vollständig also etwa 3.300. Bei 32 bis 58 Tokens je Sekunde (Messung vom 27.12.) sind das 57 bis 103 s. Darum Analyse: Server 90 s, Client 120 s, mit 25 s Warteschlange unter Cloudflares 125 s.
 

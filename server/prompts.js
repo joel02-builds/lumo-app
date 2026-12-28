@@ -494,6 +494,8 @@ export const cardSchema = {
                     label: { type: 'string' },
                     position: { type: 'number' }
                   },
+                  // Pflicht: Eine Markierung ohne Text oder Ort nützt nichts, und jedes freiwillige Feld macht das Schema für die API schwerer
+                  required: ['label', 'position'],
                   additionalProperties: false
                 }
               }
