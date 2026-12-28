@@ -149,7 +149,7 @@ const vA = ok(results.filter((r) => r.phase === 'Matrix' && r.mood === 'standard
 const vB = ok(results.filter((r) => r.phase === 'Exp'));
 if (vB.length) {
   console.log('\n=== Experiment (Stimmung Standard): V0 vs. V1 ===');
-  for (const [n, rs] of [['V0 (17 optional)', vA], ['V1 (9 optional)', vB]]) console.log(`${n.padEnd(17)} n=${rs.length} outTok Ø${fmt(mean(rs.map((r) => r.outTok)))} ttft p50 ${fmt(pct(rs.map((r) => r.ttft), 50))} ms ms p50 ${fmt(pct(rs.map((r) => r.ms), 50))} ms | abgeschnitten ${rs.filter((r) => r.stopReason === 'max_tokens').length} | Verstöße ${rs.filter((r) => r.verstoesse?.length).length}`);
+  for (const [n, rs] of [['V0 (17 optional)', vA], ['V1 (11 optional)', vB]]) console.log(`${n.padEnd(17)} n=${rs.length} outTok Ø${fmt(mean(rs.map((r) => r.outTok)))} ttft p50 ${fmt(pct(rs.map((r) => r.ttft), 50))} ms ms p50 ${fmt(pct(rs.map((r) => r.ms), 50))} ms | abgeschnitten ${rs.filter((r) => r.stopReason === 'max_tokens').length} | Verstöße ${rs.filter((r) => r.verstoesse?.length).length}`);
 }
 console.log('\n' + JSON.stringify(summary));
 save();

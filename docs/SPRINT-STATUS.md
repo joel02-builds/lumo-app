@@ -1,6 +1,6 @@
 # Stand des Datensicherheits-Sprints
 
-Auftrag: Prompt 48 vom 2026-12-23 (Phasen 0 bis 6), Prompt 49 vom 2026-12-24 (Phasen 7 und 8), Prompt 50 vom 2026-12-27 (Phase 9), Prompt 51 vom 2026-12-27 (Phasen 10 und 11), danach Phase 12 (Merge der Karten-PRs). **Aktueller Stand und nächster Schritt: Abschnitt „Phase 12“.** Plan: `docs/PLAN-DATENSICHERHEIT.md`. Eine neue Sitzung macht beim Punkt „Nächster Schritt“ weiter.
+Auftrag: Prompt 48 vom 2026-12-23 (Phasen 0 bis 6), Prompt 49 vom 2026-12-24 (Phasen 7 und 8), Prompt 50 vom 2026-12-27 (Phase 9), Prompt 51 vom 2026-12-27 (Phasen 10 und 11), danach Phase 12 (Merge der Karten-PRs) und Phase 13 (vollständige Kurzfassung, 28.12.2026). **Aktueller Stand und nächster Schritt: Abschnitt „Phase 13“.** Plan: `docs/PLAN-DATENSICHERHEIT.md`. Eine neue Sitzung macht beim Punkt „Nächster Schritt“ weiter.
 
 | Freigabe des Eigentümers (Prompt 49) | |
 |---|---|
@@ -28,7 +28,7 @@ Auftrag: Prompt 48 vom 2026-12-23 (Phasen 0 bis 6), Prompt 49 vom 2026-12-24 (Ph
 
 | Punkt | Worum es geht |
 |---|---|
-| Deploy | `main` als Ganzes, nicht einzelne Commits dazwischen (siehe „Mergen“). Alle sieben Merge-Commits tragen `[skip render]`. Ist Auto-Deploy an (README, Zeile 33), bringt der nächste Push auf `main` ohne diesen Zusatz alles auf einmal live |
+| Deploy | `main` als Ganzes, nicht einzelne Commits dazwischen (siehe „Mergen“). Alle sieben Merge-Commits tragen `[skip render]`. Auto-Deploy ist laut Eigentümer aus (28.12.2026), von hier aus nicht nachgesehen |
 | Phase 8 | Die Karten fügen noch zu viel hinzu, was nicht im Material steht: 29 Stellen auf 31 Karten, erlaubt waren 3. Vor allem Geschichte: „Warum“-Fragen zu einem Text, der nur Daten aufzählt. Neue Messung nur mit neuer Freigabe |
 
 | Geprüft auf `main` (`76bab4a`) | |
@@ -39,9 +39,40 @@ Auftrag: Prompt 48 vom 2026-12-23 (Phasen 0 bis 6), Prompt 49 vom 2026-12-24 (Ph
 
 Benutzte Startwerte (nicht mehr neu): 1 bis 33000, 100001 bis 115000, 200001 bis 225000, 400001 bis 418000, 500001 bis 660000, 700001 bis 936000, 937001 bis 939000, 1000001 bis 1012000, 1100001 bis 1108000, 1200001 bis 1205000, 1300001 bis 1474000, 1510001 bis 1640000, 2000001 bis 2002000, 2130001 bis 2131200, 2200001 bis 2202000, 2300001 bis 2305000, 2510001 bis 2780500, 3000001 bis 3000700, 3200001 bis 3202000, 3300001 bis 3422000, 4000001 bis 4231000, 5000001 bis 5125500.
 
-**Mergen (erledigt):** Reihenfolge war #134, #135, #136, #137, #138, #139, #140. Jeder baut auf dem vorigen auf, deshalb vor jedem Merge die Basis auf `main` umstellen (`gh pr edit <Nr> --base main`), „bereit“ setzen und prüfen, dass die CI auf dem letzten Commit grün ist (umstellen startet keinen neuen Lauf). `[skip render]` an den Anfang der ersten Zeile jedes Merge-Commits: Die README (Zeile 33) sagt, dass Render `main` von selbst ausliefert. Ob das noch eingeschaltet ist, lässt sich von hier aus nicht sehen; so wird sicher nichts ausgeliefert.
+**Mergen (erledigt):** Reihenfolge war #134, #135, #136, #137, #138, #139, #140. Jeder baut auf dem vorigen auf, deshalb vor jedem Merge die Basis auf `main` umstellen (`gh pr edit <Nr> --base main`), „bereit“ setzen und prüfen, dass die CI auf dem letzten Commit grün ist (umstellen startet keinen neuen Lauf). `[skip render]` an den Anfang der ersten Zeile jedes Merge-Commits: Auto-Deploy ist laut Eigentümer aus (28.12.2026); der Zusatz bleibt zur Sicherheit.
 
 **In einem Zug mergen und erst danach deployen.** PR 3 und PR 4 bringen Fehler mit, die erst PR 6 und PR 7 beheben (F2, F4, F5, F14, F20), und machen einen alten schlimmer: F1 ist mit PR 4 leichter auszulösen und mit PR 3 kann es danach auch vom Server verschwinden (Fächer ohne erledigten Block, wenn der Server beim nächsten Öffnen nicht erreichbar ist und dann ein neues Fach entsteht).
+
+## Phase 13: Vollständige Kurzfassung (28.12.2026)
+
+Branch `fix/vollstaendige-kurzfassung`, Basis `main` (`8dda4f2`). Entwurf-PR gegen `main`, **kein Merge**: Der Eigentümer liest die Ergebnisse zuerst. Kein Deploy, keine Live-Seite.
+
+| Freigabe für echte KI | nur für die Messung: höchstens 9 Aufrufe und 0,40 $, Test-Schlüssel aus dem Workspace `lumo-dev`. Stopp bei Fehlern zu Guthaben, Budget oder Schlüssel. Nicht nachbessern, nicht nachmessen |
+|---|---|
+
+| Schritt | Stand |
+|---|---|
+| 1 Prompts, Kartenzahl, Bewertung, Zeitgrenze, README | gebaut, Tests in `tests/full-summary.test.js` und `tests/card-rules.test.js` |
+| 2 Tests, Build, Zufallstester | Tests und Build grün, 11.500 Abläufe mit den festen Startwerten ohne Verstoß |
+| 3 Lernrunde im Browser, 375 px, nachgestellte KI | erledigt: altes Fach (alte Lernkarten zeichengleich, Karteikarte normal bewertet), lange Inhalte in der Übersicht (gekürzt, nichts ragt heraus, auch in der Dämmerung), 5 Karten bei „gestresst“, 3 bei „müde“, falsch Genanntes ergibt Karteikarten, Pause und Neuladen am Blockende. Keine neuen Konsolenfehler |
+| 4 Entwurf-PR | [#145](https://github.com/joel02-builds/lumo-app/pull/145), nicht mergen |
+| 5 Messung vorbereiten | erledigt: Kriterien N1 bis N6 in `docs/MESSUNG-2026-12-28.md`, Listen und neuer Text in `scripts/card-content-texts.mjs`, vor dem ersten Aufruf committet |
+| 6 Messen | erledigt: 9 Aufrufe, 0,3140 $, Schlüssel …ygAA (vom Eigentümer am 28.12. als Test-Schlüssel aus `lumo-dev` bestätigt). **N4, N5, N6 erfüllt, N1, N2, N3 verfehlt.** Wichtigster offener Punkt: Der Kartenschritt lässt Einschränkungen („meist“, „oft“, „und soweit“) weg, die im `content` noch stehen. Nicht nachgebessert, nicht nachgemessen. Protokoll mit allen Inhalten und Karten: `docs/MESSUNG-2026-12-28.md` |
+| 7 Entscheidung des Eigentümers (28.12.) | Kartenregel nicht ergänzen, Prompts sonst nicht mehr ändern. #145 darf gemergt werden, wenn Tests, Build, Zufallstester und CI auf dem letzten Commit grün sind (Merge-Commit, `[skip render]`) |
+| 8 Vergleichsbilder | gebaut: `left_items` und `right_items`, Ursache belegt (`docs/MESSUNG-2026-12-28-2.md`). Im Browser bei 375 px geprüft, auch in der Dämmerung: lange Wörter, alte Karte mit `items`, fehlende Seite |
+| 9 Prozent im Lernstand | zählt höchstens 2 offene Punkte, die Listen zeigen alle. Im Browser: 4 Konzepte, 4 offene Punkte, 50 % |
+| 10 Echte KI für Vergleichsbilder | erledigt: 2 Läufe, 2 gefüllte Vergleiche, 0,0680 $, neuer Test-Schlüssel …jwAA (vom Eigentümer am 28.12. eingetragen). Davor 2 abgelehnte Aufrufe mit …ygAA, 0 $. Keine weiteren Aufrufe freigegeben |
+| 11 Merge von #145 | freigegeben, sobald Tests, Build, Zufallstester und CI auf dem letzten Commit grün sind. Die API nimmt das geänderte Kartenschema an |
+
+| Offene Liste, für das Tester-Feedback | |
+|---|---|
+| Karten | Karten lassen Einschränkungen teilweise weg |
+| Langes Material | Bei sehr langem Material passt nicht alles in 6 Blöcke |
+| Erster Kartenaufruf | Nach einer Änderung am Schema oder 24 h Pause dauerte er 78 s, die Grenze ist 90 s. Nach dem Ausliefern einmal selbst Karten erzeugen |
+
+Gerechnet: 867 Wörter Material ergaben 1.717 Ausgabe-Tokens bei 467 Wörtern Kurzfassung, vollständig also etwa 3.300. Bei 32 bis 58 Tokens je Sekunde (Messung vom 27.12.) sind das 57 bis 103 s. Darum Analyse: Server 90 s, Client 120 s, mit 25 s Warteschlange unter Cloudflares 125 s.
+
+Bekannte Grenze: 6 Blöcke zu etwa 150 Wörtern sind rund 900 Wörter. Viel längeres Material passt nicht vollständig hinein.
 
 ## Phase 12: Karten-PRs nach `main` (27.12.2026)
 

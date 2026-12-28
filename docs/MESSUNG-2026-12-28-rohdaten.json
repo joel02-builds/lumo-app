@@ -1,0 +1,864 @@
+{
+ "stand": "2026-12-28T13:09:55.401Z",
+ "modell": "claude-sonnet-4-6",
+ "einstellung": {
+  "goalType": "exam",
+  "mood": "okay",
+  "learningStyle": null
+ },
+ "steps": [
+  {
+   "kind": "analyse",
+   "text": "geschichte",
+   "called": true,
+   "ms": 9633,
+   "input": 3908,
+   "output": 701,
+   "cost": 0.022239,
+   "stop": "end_turn",
+   "rohtext": "{\"blocks\":[{\"id\":1,\"title\":\"Ursachen und gesellschaftliche Ordnung\",\"difficulty\":\"leicht\",\"estimatedMinutes\":8,\"content\":\"Frankreich war in drei Stände gegliedert: Klerus (1. Stand), Adel (2. Stand) und alle übrigen, also Bürger, Bauern und Handwerker (3. Stand). Der 3. Stand trug die Steuerlast, hatte aber wenig politischen Einfluss. Ursachen der Revolution waren eine Finanzkrise des Staates, steigende Brotpreise und diese ständische Ordnung. Aufklärer lieferten die Ideen: Montesquieu stand für Gewaltenteilung, Rousseau für Volkssouveränität.\",\"subtopics\":[\"Drei Stände\",\"Steuerlast\",\"Montesquieu & Rousseau\"]},{\"id\":2,\"title\":\"Ausbruch der Revolution 1789\",\"difficulty\":\"mittel\",\"estimatedMinutes\":10,\"content\":\"Im Mai 1789 berief König Ludwig XVI. die Generalstände ein. Der 3. Stand erklärte sich am 17. Juni 1789 zur Nationalversammlung. Am 20. Juni schworen die Mitglieder im Ballhaus, nicht auseinanderzugehen, bis Frankreich eine Verfassung habe. Am 14. Juli 1789 stürmte die Pariser Bevölkerung die Bastille, die als Symbol der Willkürherrschaft galt. Am 26. August 1789 verkündete die Nationalversammlung die Erklärung der Menschen- und Bürgerrechte.\",\"subtopics\":[\"Generalstände\",\"Ballhausschwur\",\"Sturm auf die Bastille\",\"Menschenrechtserklärung\"]},{\"id\":3,\"title\":\"Von der Monarchie zur Republik und Terror\",\"difficulty\":\"schwer\",\"estimatedMinutes\":12,\"content\":\"1791 trat eine Verfassung in Kraft, die Frankreich zur konstitutionellen Monarchie machte. Nach dem Fluchtversuch des Königs in Varennes im Juni 1791 und dem Krieg gegen Österreich wurde die Monarchie am 21. September 1792 abgeschafft und die Republik ausgerufen. Ludwig XVI. wurde im Januar 1793 hingerichtet. Unter Robespierre und dem Wohlfahrtsausschuss folgte die Terrorherrschaft von 1793 bis 1794. Mit dem Staatsstreich Napoleon Bonapartes im November 1799 endete die Revolution.\",\"subtopics\":[\"Konstitutionelle Monarchie\",\"Republik 1792\",\"Terrorherrschaft\",\"Napoleon 1799\"]}],\"totalBlocks\":3,\"recommendedOrder\":[1,2,3],\"subject\":\"geschichte\"}",
+   "data": {
+    "blocks": [
+     {
+      "id": 1,
+      "title": "Ursachen und gesellschaftliche Ordnung",
+      "difficulty": "leicht",
+      "estimatedMinutes": 8,
+      "content": "Frankreich war in drei Stände gegliedert: Klerus (1. Stand), Adel (2. Stand) und alle übrigen, also Bürger, Bauern und Handwerker (3. Stand). Der 3. Stand trug die Steuerlast, hatte aber wenig politischen Einfluss. Ursachen der Revolution waren eine Finanzkrise des Staates, steigende Brotpreise und diese ständische Ordnung. Aufklärer lieferten die Ideen: Montesquieu stand für Gewaltenteilung, Rousseau für Volkssouveränität.",
+      "subtopics": [
+       "Drei Stände",
+       "Steuerlast",
+       "Montesquieu & Rousseau"
+      ]
+     },
+     {
+      "id": 2,
+      "title": "Ausbruch der Revolution 1789",
+      "difficulty": "mittel",
+      "estimatedMinutes": 10,
+      "content": "Im Mai 1789 berief König Ludwig XVI. die Generalstände ein. Der 3. Stand erklärte sich am 17. Juni 1789 zur Nationalversammlung. Am 20. Juni schworen die Mitglieder im Ballhaus, nicht auseinanderzugehen, bis Frankreich eine Verfassung habe. Am 14. Juli 1789 stürmte die Pariser Bevölkerung die Bastille, die als Symbol der Willkürherrschaft galt. Am 26. August 1789 verkündete die Nationalversammlung die Erklärung der Menschen- und Bürgerrechte.",
+      "subtopics": [
+       "Generalstände",
+       "Ballhausschwur",
+       "Sturm auf die Bastille",
+       "Menschenrechtserklärung"
+      ]
+     },
+     {
+      "id": 3,
+      "title": "Von der Monarchie zur Republik und Terror",
+      "difficulty": "schwer",
+      "estimatedMinutes": 12,
+      "content": "1791 trat eine Verfassung in Kraft, die Frankreich zur konstitutionellen Monarchie machte. Nach dem Fluchtversuch des Königs in Varennes im Juni 1791 und dem Krieg gegen Österreich wurde die Monarchie am 21. September 1792 abgeschafft und die Republik ausgerufen. Ludwig XVI. wurde im Januar 1793 hingerichtet. Unter Robespierre und dem Wohlfahrtsausschuss folgte die Terrorherrschaft von 1793 bis 1794. Mit dem Staatsstreich Napoleon Bonapartes im November 1799 endete die Revolution.",
+      "subtopics": [
+       "Konstitutionelle Monarchie",
+       "Republik 1792",
+       "Terrorherrschaft",
+       "Napoleon 1799"
+      ]
+     }
+    ],
+    "totalBlocks": 3,
+    "recommendedOrder": [
+     1,
+     2,
+     3
+    ],
+    "subject": "geschichte"
+   },
+   "log": null
+  },
+  {
+   "kind": "analyse",
+   "text": "gedaechtnis",
+   "called": true,
+   "ms": 8568,
+   "input": 3859,
+   "output": 694,
+   "cost": 0.021987,
+   "stop": "end_turn",
+   "rohtext": "{\"blocks\":[{\"id\":1,\"title\":\"Wie Gedächtnis grundsätzlich funktioniert\",\"difficulty\":\"leicht\",\"estimatedMinutes\":8,\"content\":\"Das Gedächtnis arbeitet in drei Schritten: Enkodierung (Aufnahme von Informationen), Speicherung (Behalten) und Abruf (Wiederhervorholen). Das sensorische Gedächtnis hält Sinneseindrücke nur für einen sehr kurzen Moment fest. Nur was Aufmerksamkeit bekommt, gelangt vom sensorischen Gedächtnis ins Arbeitsgedächtnis. Das Arbeitsgedächtnis kann etwa vier Einheiten gleichzeitig halten. Ohne Wiederholung gehen diese Einheiten nach rund 20 Sekunden verloren. Wer mehrere Informationen zu einer sinnvollen Einheit zusammenfasst, nutzt den Platz des Arbeitsgedächtnisses besser – das nennt man Chunking. Ins Langzeitgedächtnis gelangt etwas leichter, wenn es mit vorhandenem Wissen verknüpft wird.\",\"subtopics\":[\"Enkodierung, Speicherung, Abruf\",\"Sensorisches Gedächtnis\",\"Arbeitsgedächtnis\",\"Chunking\"]},{\"id\":2,\"title\":\"Aufmerksamkeit und Multitasking\",\"difficulty\":\"mittel\",\"estimatedMinutes\":7,\"content\":\"Aufmerksamkeit ist selektiv: Sie wählt wenige Reize aus und blendet andere aus. Ablenkende Reize belegen Platz im Arbeitsgedächtnis, der dann für die eigentliche Aufgabe fehlt. Zwei anspruchsvolle Aufgaben lassen sich deshalb kaum gleichzeitig erledigen. Meist wechselt man schnell zwischen ihnen hin und her. Jeder Wechsel zwischen Aufgaben kostet Zeit.\",\"subtopics\":[\"Selektive Aufmerksamkeit\",\"Ablenkung\",\"Multitasking\",\"Aufgabenwechsel\"]},{\"id\":3,\"title\":\"Vergessen und Gedächtnisfestigung\",\"difficulty\":\"mittel\",\"estimatedMinutes\":7,\"content\":\"Vergessen hat zwei wichtige Ursachen: Gedächtnisspuren zerfallen mit der Zeit, und ähnliche Inhalte überlagern sich gegenseitig – das nennt man Interferenz. Aktives Abrufen festigt Gelerntes stärker als nochmaliges Lesen.\",\"subtopics\":[\"Zerfall von Gedächtnisspuren\",\"Interferenz\",\"Aktiver Abruf\"]}],\"totalBlocks\":3,\"recommendedOrder\":[1,2,3],\"subject\":\"psychologie\"}",
+   "data": {
+    "blocks": [
+     {
+      "id": 1,
+      "title": "Wie Gedächtnis grundsätzlich funktioniert",
+      "difficulty": "leicht",
+      "estimatedMinutes": 8,
+      "content": "Das Gedächtnis arbeitet in drei Schritten: Enkodierung (Aufnahme von Informationen), Speicherung (Behalten) und Abruf (Wiederhervorholen). Das sensorische Gedächtnis hält Sinneseindrücke nur für einen sehr kurzen Moment fest. Nur was Aufmerksamkeit bekommt, gelangt vom sensorischen Gedächtnis ins Arbeitsgedächtnis. Das Arbeitsgedächtnis kann etwa vier Einheiten gleichzeitig halten. Ohne Wiederholung gehen diese Einheiten nach rund 20 Sekunden verloren. Wer mehrere Informationen zu einer sinnvollen Einheit zusammenfasst, nutzt den Platz des Arbeitsgedächtnisses besser – das nennt man Chunking. Ins Langzeitgedächtnis gelangt etwas leichter, wenn es mit vorhandenem Wissen verknüpft wird.",
+      "subtopics": [
+       "Enkodierung, Speicherung, Abruf",
+       "Sensorisches Gedächtnis",
+       "Arbeitsgedächtnis",
+       "Chunking"
+      ]
+     },
+     {
+      "id": 2,
+      "title": "Aufmerksamkeit und Multitasking",
+      "difficulty": "mittel",
+      "estimatedMinutes": 7,
+      "content": "Aufmerksamkeit ist selektiv: Sie wählt wenige Reize aus und blendet andere aus. Ablenkende Reize belegen Platz im Arbeitsgedächtnis, der dann für die eigentliche Aufgabe fehlt. Zwei anspruchsvolle Aufgaben lassen sich deshalb kaum gleichzeitig erledigen. Meist wechselt man schnell zwischen ihnen hin und her. Jeder Wechsel zwischen Aufgaben kostet Zeit.",
+      "subtopics": [
+       "Selektive Aufmerksamkeit",
+       "Ablenkung",
+       "Multitasking",
+       "Aufgabenwechsel"
+      ]
+     },
+     {
+      "id": 3,
+      "title": "Vergessen und Gedächtnisfestigung",
+      "difficulty": "mittel",
+      "estimatedMinutes": 7,
+      "content": "Vergessen hat zwei wichtige Ursachen: Gedächtnisspuren zerfallen mit der Zeit, und ähnliche Inhalte überlagern sich gegenseitig – das nennt man Interferenz. Aktives Abrufen festigt Gelerntes stärker als nochmaliges Lesen.",
+      "subtopics": [
+       "Zerfall von Gedächtnisspuren",
+       "Interferenz",
+       "Aktiver Abruf"
+      ]
+     }
+    ],
+    "totalBlocks": 3,
+    "recommendedOrder": [
+     1,
+     2,
+     3
+    ],
+    "subject": "psychologie"
+   },
+   "log": null
+  },
+  {
+   "kind": "analyse",
+   "text": "gesetz",
+   "called": true,
+   "ms": 28747,
+   "input": 5551,
+   "output": 2419,
+   "cost": 0.052938,
+   "stop": "end_turn",
+   "rohtext": "{\"blocks\":[{\"id\":1,\"title\":\"Beteiligte Organe und Kompetenzverteilung\",\"difficulty\":\"mittel\",\"estimatedMinutes\":20,\"content\":\"An der Bundesgesetzgebung sind vier Verfassungsorgane beteiligt: Bundestag, Bundesrat, Bundesregierung und Bundespräsident. Der Bundestag wird alle vier Jahre gewählt und hat 630 Abgeordnete. Der Bundesrat besteht aus Mitgliedern der Landesregierungen und hat 69 Stimmen. Jedes Land hat mindestens drei Stimmen. Länder mit mehr als zwei Millionen Einwohnern haben vier, mit mehr als sechs Millionen fünf und mit mehr als sieben Millionen sechs Stimmen. Ein Land kann seine Stimmen nur einheitlich abgeben. Das Grundgesetz unterscheidet ausschließliche und konkurrierende Gesetzgebung. Zur ausschließlichen Gesetzgebung des Bundes gehören auswärtige Angelegenheiten, Verteidigung, Staatsangehörigkeit und Währung. Bei der konkurrierenden Gesetzgebung dürfen Länder Gesetze machen, solange und soweit der Bund es nicht getan hat; dazu zählen Strafrecht, Arbeitsrecht und Straßenverkehr. Was das Grundgesetz nicht dem Bund zuweist, ist Sache der Länder, etwa Schulwesen und große Teile des Polizeirechts.\",\"subtopics\":[\"Verfassungsorgane\",\"Bundesrat Stimmen\",\"ausschließliche Gesetzgebung\",\"konkurrierende Gesetzgebung\"]},{\"id\":2,\"title\":\"Einbringung und Weg des Gesetzentwurfs\",\"difficulty\":\"mittel\",\"estimatedMinutes\":15,\"content\":\"Einen Gesetzentwurf können drei Stellen einbringen: die Bundesregierung, der Bundesrat und Abgeordnete des Bundestages. Abgeordnete brauchen dafür eine Fraktion oder fünf Prozent aller Mitglieder des Bundestages. Die meisten Entwürfe kommen von der Bundesregierung. Der erste Entwurf entsteht in einem Ministerium und heißt Referentenentwurf. Länder, Verbände und Fachleute können dazu Stellung nehmen. Danach beschließt das Kabinett den Regierungsentwurf. Ein Regierungsentwurf geht zuerst an den Bundesrat, der in der Regel sechs Wochen Zeit für eine Stellungnahme hat. Die Bundesregierung kann darauf mit einer Gegenäußerung antworten. Dann geht der Entwurf an den Bundestag. Ein Entwurf des Bundesrates geht zuerst an die Bundesregierung, die ihn mit ihrer eigenen Auffassung an den Bundestag weiterleitet. Ein Entwurf aus der Mitte des Bundestages wird dort direkt beraten.\",\"subtopics\":[\"Initiativrecht\",\"Referentenentwurf\",\"Regierungsentwurf\",\"erster Bundesratsgang\"]},{\"id\":3,\"title\":\"Drei Lesungen im Bundestag\",\"difficulty\":\"mittel\",\"estimatedMinutes\":20,\"content\":\"Der Bundestag berät einen Entwurf in drei Lesungen. In der ersten Lesung geht es um die Grundzüge; der Bundestag überweist den Entwurf an die Ausschüsse. Ein Ausschuss ist federführend, weitere können mitberaten. In den Ausschüssen sitzen auf Fachgebiete spezialisierte Abgeordnete der Fraktionen. Sie können Sachverständige öffentlich anhören. Der federführende Ausschuss legt am Ende einen Bericht und eine Beschlussempfehlung vor. In der zweiten Lesung kann jeder einzelne Abgeordnete Änderungen beantragen; über diese Anträge wird sofort abgestimmt. Die dritte Lesung folgt meist direkt danach. In ihr können nur noch Fraktionen oder fünf Prozent der Mitglieder Änderungen beantragen, und zwar nur zu Stellen, die in der zweiten Lesung geändert wurden. Am Ende der dritten Lesung steht die Schlussabstimmung. Für ein einfaches Gesetz reicht die Mehrheit der abgegebenen Stimmen. Eine Grundgesetzänderung braucht zwei Drittel der Mitglieder des Bundestages und zwei Drittel der Stimmen des Bundesrates.\",\"subtopics\":[\"erste Lesung\",\"Ausschussberatung\",\"zweite und dritte Lesung\",\"Schlussabstimmung\"]},{\"id\":4,\"title\":\"Mehrheiten und zweiter Bundesratsgang\",\"difficulty\":\"schwer\",\"estimatedMinutes\":25,\"content\":\"Einfache Mehrheit: mehr Ja- als Nein-Stimmen, Enthaltungen zählen nicht. Absolute Mehrheit: mehr als die Hälfte aller Mitglieder; im Bundestag sind das 316 Stimmen. Zwei Drittel der Bundestag-Mitglieder entsprechen 420 Stimmen. Im Bundesrat braucht ein Beschluss mindestens 35 der 69 Stimmen; eine Enthaltung wirkt dort wie ein Nein. Nach dem Bundestagsbeschluss geht das Gesetz an den Bundesrat. Zustimmungsgesetze kommen nur zustande, wenn der Bundesrat ausdrücklich zustimmt; welche das sind, steht im Grundgesetz. Dazu gehören Grundgesetzänderungen und Gesetze über Steuern, deren Einnahmen ganz oder teilweise an Länder oder Gemeinden gehen. Alle übrigen Gesetze sind Einspruchsgesetze. Gegen sie kann der Bundesrat Einspruch einlegen; der Bundestag kann ihn mit der Mehrheit seiner Mitglieder zurückweisen. Hat der Bundesrat den Einspruch mit zwei Dritteln seiner Stimmen beschlossen, braucht der Bundestag zwei Drittel der abgegebenen Stimmen, mindestens aber die Mehrheit seiner Mitglieder.\",\"subtopics\":[\"Mehrheitsarten\",\"Zustimmungsgesetz\",\"Einspruchsgesetz\",\"Einspruch zurückweisen\"]},{\"id\":5,\"title\":\"Vermittlungsausschuss, Ausfertigung und Inkrafttreten\",\"difficulty\":\"mittel\",\"estimatedMinutes\":20,\"content\":\"Ist der Bundesrat mit einem Gesetz nicht einverstanden, kann er innerhalb von drei Wochen den Vermittlungsausschuss anrufen. Bei Zustimmungsgesetzen können ihn auch Bundestag und Bundesregierung anrufen. Der Vermittlungsausschuss hat 32 Mitglieder: 16 aus dem Bundestag und 16 aus dem Bundesrat. Er kann selbst kein Gesetz beschließen, sondern macht nur einen Einigungsvorschlag. Schlägt er Änderungen vor, stimmt der Bundestag noch einmal ab. Einspruch kann der Bundesrat erst nach Abschluss des Vermittlungsverfahrens einlegen; dafür hat er zwei Wochen Zeit. Ist das Gesetz zustande gekommen, unterschreiben es die zuständigen Mitglieder der Bundesregierung und der Bundeskanzler (Gegenzeichnung). Der Bundespräsident prüft, ob das Gesetz nach den Vorschriften des Grundgesetzes zustande gekommen ist, und unterschreibt es (Ausfertigung). Danach wird das Gesetz im Bundesgesetzblatt verkündet, das seit 2023 elektronisch erscheint. Das Gesetz tritt an dem Tag in Kraft, der darin genannt ist. Fehlt eine solche Angabe, tritt es am 14. Tag nach dem Tag der Ausgabe in Kraft.\",\"subtopics\":[\"Vermittlungsausschuss\",\"Gegenzeichnung\",\"Ausfertigung\",\"Inkrafttreten\"]},{\"id\":6,\"title\":\"Diskontinuität und Rechtsverordnung\",\"difficulty\":\"leicht\",\"estimatedMinutes\":10,\"content\":\"Hat der Bundestag bis zum Ende einer Wahlperiode nicht über einen Entwurf entschieden, ist dieser erledigt. Das nennt man Diskontinuität. Der Grund: Ein neu gewählter Bundestag soll nicht an die Beratungen des alten gebunden sein. Soll der Entwurf doch noch Gesetz werden, muss er neu eingebracht werden. Vom Gesetz zu unterscheiden ist die Rechtsverordnung. Der Bundestag beschließt sie nicht. Erlassen wird sie von der Bundesregierung, einem Bundesminister oder einer Landesregierung. Dafür braucht es eine Ermächtigung in einem Gesetz, die Inhalt, Zweck und Ausmaß festlegt. Ein Beispiel ist die Straßenverkehrs-Ordnung, die auf dem Straßenverkehrsgesetz beruht. Viele Rechtsverordnungen des Bundes brauchen die Zustimmung des Bundesrates.\",\"subtopics\":[\"Diskontinuität\",\"Rechtsverordnung\",\"Ermächtigung\"]}],\"totalBlocks\":6,\"recommendedOrder\":[1,2,3,4,5,6],\"subject\":\"politik\"}",
+   "data": {
+    "blocks": [
+     {
+      "id": 1,
+      "title": "Beteiligte Organe und Kompetenzverteilung",
+      "difficulty": "mittel",
+      "estimatedMinutes": 20,
+      "content": "An der Bundesgesetzgebung sind vier Verfassungsorgane beteiligt: Bundestag, Bundesrat, Bundesregierung und Bundespräsident. Der Bundestag wird alle vier Jahre gewählt und hat 630 Abgeordnete. Der Bundesrat besteht aus Mitgliedern der Landesregierungen und hat 69 Stimmen. Jedes Land hat mindestens drei Stimmen. Länder mit mehr als zwei Millionen Einwohnern haben vier, mit mehr als sechs Millionen fünf und mit mehr als sieben Millionen sechs Stimmen. Ein Land kann seine Stimmen nur einheitlich abgeben. Das Grundgesetz unterscheidet ausschließliche und konkurrierende Gesetzgebung. Zur ausschließlichen Gesetzgebung des Bundes gehören auswärtige Angelegenheiten, Verteidigung, Staatsangehörigkeit und Währung. Bei der konkurrierenden Gesetzgebung dürfen Länder Gesetze machen, solange und soweit der Bund es nicht getan hat; dazu zählen Strafrecht, Arbeitsrecht und Straßenverkehr. Was das Grundgesetz nicht dem Bund zuweist, ist Sache der Länder, etwa Schulwesen und große Teile des Polizeirechts.",
+      "subtopics": [
+       "Verfassungsorgane",
+       "Bundesrat Stimmen",
+       "ausschließliche Gesetzgebung",
+       "konkurrierende Gesetzgebung"
+      ]
+     },
+     {
+      "id": 2,
+      "title": "Einbringung und Weg des Gesetzentwurfs",
+      "difficulty": "mittel",
+      "estimatedMinutes": 15,
+      "content": "Einen Gesetzentwurf können drei Stellen einbringen: die Bundesregierung, der Bundesrat und Abgeordnete des Bundestages. Abgeordnete brauchen dafür eine Fraktion oder fünf Prozent aller Mitglieder des Bundestages. Die meisten Entwürfe kommen von der Bundesregierung. Der erste Entwurf entsteht in einem Ministerium und heißt Referentenentwurf. Länder, Verbände und Fachleute können dazu Stellung nehmen. Danach beschließt das Kabinett den Regierungsentwurf. Ein Regierungsentwurf geht zuerst an den Bundesrat, der in der Regel sechs Wochen Zeit für eine Stellungnahme hat. Die Bundesregierung kann darauf mit einer Gegenäußerung antworten. Dann geht der Entwurf an den Bundestag. Ein Entwurf des Bundesrates geht zuerst an die Bundesregierung, die ihn mit ihrer eigenen Auffassung an den Bundestag weiterleitet. Ein Entwurf aus der Mitte des Bundestages wird dort direkt beraten.",
+      "subtopics": [
+       "Initiativrecht",
+       "Referentenentwurf",
+       "Regierungsentwurf",
+       "erster Bundesratsgang"
+      ]
+     },
+     {
+      "id": 3,
+      "title": "Drei Lesungen im Bundestag",
+      "difficulty": "mittel",
+      "estimatedMinutes": 20,
+      "content": "Der Bundestag berät einen Entwurf in drei Lesungen. In der ersten Lesung geht es um die Grundzüge; der Bundestag überweist den Entwurf an die Ausschüsse. Ein Ausschuss ist federführend, weitere können mitberaten. In den Ausschüssen sitzen auf Fachgebiete spezialisierte Abgeordnete der Fraktionen. Sie können Sachverständige öffentlich anhören. Der federführende Ausschuss legt am Ende einen Bericht und eine Beschlussempfehlung vor. In der zweiten Lesung kann jeder einzelne Abgeordnete Änderungen beantragen; über diese Anträge wird sofort abgestimmt. Die dritte Lesung folgt meist direkt danach. In ihr können nur noch Fraktionen oder fünf Prozent der Mitglieder Änderungen beantragen, und zwar nur zu Stellen, die in der zweiten Lesung geändert wurden. Am Ende der dritten Lesung steht die Schlussabstimmung. Für ein einfaches Gesetz reicht die Mehrheit der abgegebenen Stimmen. Eine Grundgesetzänderung braucht zwei Drittel der Mitglieder des Bundestages und zwei Drittel der Stimmen des Bundesrates.",
+      "subtopics": [
+       "erste Lesung",
+       "Ausschussberatung",
+       "zweite und dritte Lesung",
+       "Schlussabstimmung"
+      ]
+     },
+     {
+      "id": 4,
+      "title": "Mehrheiten und zweiter Bundesratsgang",
+      "difficulty": "schwer",
+      "estimatedMinutes": 25,
+      "content": "Einfache Mehrheit: mehr Ja- als Nein-Stimmen, Enthaltungen zählen nicht. Absolute Mehrheit: mehr als die Hälfte aller Mitglieder; im Bundestag sind das 316 Stimmen. Zwei Drittel der Bundestag-Mitglieder entsprechen 420 Stimmen. Im Bundesrat braucht ein Beschluss mindestens 35 der 69 Stimmen; eine Enthaltung wirkt dort wie ein Nein. Nach dem Bundestagsbeschluss geht das Gesetz an den Bundesrat. Zustimmungsgesetze kommen nur zustande, wenn der Bundesrat ausdrücklich zustimmt; welche das sind, steht im Grundgesetz. Dazu gehören Grundgesetzänderungen und Gesetze über Steuern, deren Einnahmen ganz oder teilweise an Länder oder Gemeinden gehen. Alle übrigen Gesetze sind Einspruchsgesetze. Gegen sie kann der Bundesrat Einspruch einlegen; der Bundestag kann ihn mit der Mehrheit seiner Mitglieder zurückweisen. Hat der Bundesrat den Einspruch mit zwei Dritteln seiner Stimmen beschlossen, braucht der Bundestag zwei Drittel der abgegebenen Stimmen, mindestens aber die Mehrheit seiner Mitglieder.",
+      "subtopics": [
+       "Mehrheitsarten",
+       "Zustimmungsgesetz",
+       "Einspruchsgesetz",
+       "Einspruch zurückweisen"
+      ]
+     },
+     {
+      "id": 5,
+      "title": "Vermittlungsausschuss, Ausfertigung und Inkrafttreten",
+      "difficulty": "mittel",
+      "estimatedMinutes": 20,
+      "content": "Ist der Bundesrat mit einem Gesetz nicht einverstanden, kann er innerhalb von drei Wochen den Vermittlungsausschuss anrufen. Bei Zustimmungsgesetzen können ihn auch Bundestag und Bundesregierung anrufen. Der Vermittlungsausschuss hat 32 Mitglieder: 16 aus dem Bundestag und 16 aus dem Bundesrat. Er kann selbst kein Gesetz beschließen, sondern macht nur einen Einigungsvorschlag. Schlägt er Änderungen vor, stimmt der Bundestag noch einmal ab. Einspruch kann der Bundesrat erst nach Abschluss des Vermittlungsverfahrens einlegen; dafür hat er zwei Wochen Zeit. Ist das Gesetz zustande gekommen, unterschreiben es die zuständigen Mitglieder der Bundesregierung und der Bundeskanzler (Gegenzeichnung). Der Bundespräsident prüft, ob das Gesetz nach den Vorschriften des Grundgesetzes zustande gekommen ist, und unterschreibt es (Ausfertigung). Danach wird das Gesetz im Bundesgesetzblatt verkündet, das seit 2023 elektronisch erscheint. Das Gesetz tritt an dem Tag in Kraft, der darin genannt ist. Fehlt eine solche Angabe, tritt es am 14. Tag nach dem Tag der Ausgabe in Kraft.",
+      "subtopics": [
+       "Vermittlungsausschuss",
+       "Gegenzeichnung",
+       "Ausfertigung",
+       "Inkrafttreten"
+      ]
+     },
+     {
+      "id": 6,
+      "title": "Diskontinuität und Rechtsverordnung",
+      "difficulty": "leicht",
+      "estimatedMinutes": 10,
+      "content": "Hat der Bundestag bis zum Ende einer Wahlperiode nicht über einen Entwurf entschieden, ist dieser erledigt. Das nennt man Diskontinuität. Der Grund: Ein neu gewählter Bundestag soll nicht an die Beratungen des alten gebunden sein. Soll der Entwurf doch noch Gesetz werden, muss er neu eingebracht werden. Vom Gesetz zu unterscheiden ist die Rechtsverordnung. Der Bundestag beschließt sie nicht. Erlassen wird sie von der Bundesregierung, einem Bundesminister oder einer Landesregierung. Dafür braucht es eine Ermächtigung in einem Gesetz, die Inhalt, Zweck und Ausmaß festlegt. Ein Beispiel ist die Straßenverkehrs-Ordnung, die auf dem Straßenverkehrsgesetz beruht. Viele Rechtsverordnungen des Bundes brauchen die Zustimmung des Bundesrates.",
+      "subtopics": [
+       "Diskontinuität",
+       "Rechtsverordnung",
+       "Ermächtigung"
+      ]
+     }
+    ],
+    "totalBlocks": 6,
+    "recommendedOrder": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "subject": "politik"
+   },
+   "log": null
+  },
+  {
+   "kind": "analyse",
+   "text": "gletscher",
+   "called": true,
+   "ms": 25064,
+   "input": 5517,
+   "output": 2352,
+   "cost": 0.051831,
+   "stop": "end_turn",
+   "rohtext": "{\"blocks\":[{\"id\":1,\"title\":\"Von Schnee zu Gletschereis\",\"difficulty\":\"leicht\",\"estimatedMinutes\":15,\"content\":\"Ein Gletscher ist eine Eismasse, die aus Schnee entstanden ist und sich unter ihrem eigenen Gewicht bewegt. Gletscher und Eisschilde bedecken etwa zehn Prozent der Landfläche der Erde. Sie speichern knapp 70 Prozent des Süßwassers. Rund 99 Prozent des Gletschereises liegen in der Antarktis und in Grönland. Frischer Neuschnee enthält viel Luft, ein Kubikmeter wiegt meist weniger als 100 Kilogramm. Schnee, der mindestens einen Sommer überstanden hat, heißt Firn. Er wiegt mindestens etwa 400 Kilogramm je Kubikmeter. Neue Schneeschichten drücken den Firn weiter zusammen. Ab etwa 830 Kilogramm je Kubikmeter sind die Luftporen voneinander abgeschlossen, dann spricht man von Gletschereis. In den Alpen dauert diese Umwandlung meist zehn bis zwanzig Jahre. In der Antarktis dauert sie mehr als hundert Jahre, an manchen Stellen mehr als tausend.\",\"subtopics\":[\"Firn\",\"Gletschereis\",\"Dichte\",\"Umwandlungsdauer\"]},{\"id\":2,\"title\":\"Nährgebiet, Zehrgebiet und Massenbilanz\",\"difficulty\":\"mittel\",\"estimatedMinutes\":15,\"content\":\"Im Nährgebiet kommt über das Jahr mehr Schnee dazu, als verloren geht. Im Zehrgebiet geht mehr verloren, als dazukommt. Zwischen beiden liegt die Gleichgewichtslinie, dort halten sich Gewinn und Verlust die Waage. Die Massenbilanz ist der Unterschied zwischen Gewinn und Verlust des ganzen Gletschers in einem Haushaltsjahr. Auf der Nordhalbkugel dauert dieses Jahr vom 1. Oktober bis zum 30. September. Als Faustregel gilt: Ein Alpengletscher ist ungefähr im Gleichgewicht, wenn etwa zwei Drittel seiner Fläche zum Nährgebiet gehören. Gletscher verlieren Eis vor allem durch Schmelzen an der Oberfläche. Endet ein Gletscher in einem See oder im Meer, brechen dort auch Eisstücke ab, das nennt man Kalben. In der Antarktis geht das meiste Eis durch Kalben und durch Schmelzen an der Unterseite des Schelfeises verloren. Schmelzwasser fließt oft durch senkrechte Schächte ins Innere, sie heißen Gletschermühlen. Es tritt am Gletschertor aus. Trennt sich am Ende ein Stück Eis vom Gletscher und bewegt sich nicht mehr, heißt es Toteis.\",\"subtopics\":[\"Nährgebiet\",\"Zehrgebiet\",\"Massenbilanz\",\"Kalben\"]},{\"id\":3,\"title\":\"Bewegung und Fließverhalten\",\"difficulty\":\"schwer\",\"estimatedMinutes\":20,\"content\":\"Gletscher bewegen sich auf zwei Arten. Bei der inneren Verformung verschieben sich die Eiskristalle gegeneinander. Sie setzt ein, wenn das Eis etwa 30 Meter dick ist, und kommt bei allen Gletschern vor. Beim basalen Gleiten rutscht der Gletscher auf einem dünnen Wasserfilm über den Untergrund. Das ist nur möglich, wenn das Eis an der Sohle seinen Schmelzpunkt erreicht. Unter Druck sinkt der Schmelzpunkt um etwa 0,7 Grad je 1.000 Meter Eis. Ist ein Gletscher am Untergrund festgefroren, bewegt er sich fast nur durch innere Verformung. Die meisten Alpengletscher legen im Jahr zwischen 30 und 150 Metern zurück. Einzelne Gletscher in Grönland schaffen mehr als zehn Kilometer. In der Mitte fließt ein Gletscher schneller als am Rand, an der Oberfläche schneller als an der Sohle. Einige Gletscher stoßen plötzlich vor, ein solcher Vorstoß heißt Surge und dauert einige Monate bis wenige Jahre. Danach folgt eine Ruhephase, die meist mehrere Jahrzehnte dauert.\",\"subtopics\":[\"Innere Verformung\",\"Basales Gleiten\",\"Fließgeschwindigkeit\",\"Surge\"]},{\"id\":4,\"title\":\"Gletscherspalten und Gletschertypen\",\"difficulty\":\"leicht\",\"estimatedMinutes\":15,\"content\":\"Die obersten 30 Meter des Eises sind spröde. Wird das Eis dort gedehnt, reißt es auf, und es bilden sich Gletscherspalten. Sie sind meist nicht tiefer als 30 Meter. Querspalten entstehen, wo das Gelände steiler wird. Längsspalten entstehen, wo sich das Tal weitet. Randspalten entstehen an den Seiten, wo das Eis langsamer fließt als in der Mitte. Ein Eisschild bedeckt mehr als 50.000 Quadratkilometer. Heute gibt es zwei davon, in der Antarktis und auf Grönland. Eine Eiskappe hat dieselbe Form wie ein Eisschild, ist aber kleiner. Ein Talgletscher fließt als Eisstrom in einem Tal und hat ein deutliches Nährgebiet und Zehrgebiet. Ein Kargletscher liegt in einer Mulde am Berghang und reicht nicht ins Tal. Schelfeis ist die schwimmende Fortsetzung eines Eisschildes auf dem Meer.\",\"subtopics\":[\"Gletscherspalten\",\"Eisschild\",\"Talgletscher\",\"Kargletscher\"]},{\"id\":5,\"title\":\"Landschaftsformung und Gletschergeschichte\",\"difficulty\":\"mittel\",\"estimatedMinutes\":20,\"content\":\"Ein Tal, das ein Fluss eingeschnitten hat, ist im Querschnitt meist V-förmig. Ein Gletscher weitet es zu einem U-förmigen Trogtal. Gesteinsschutt, den der Gletscher mitführt und ablagert, heißt Moräne. Seitenmoränen liegen an den Rändern. Fließen zwei Gletscher zusammen, wird aus den beiden inneren Seitenmoränen eine Mittelmoräne. Die Endmoräne zeigt, wie weit der Gletscher einmal gereicht hat. Die Grundmoräne liegt unter dem Eis. Die letzte Kaltzeit begann vor etwa 115.000 Jahren und endete vor etwa 11.700 Jahren. In den Alpen heißt sie Würm-Kaltzeit, in Norddeutschland Weichsel-Kaltzeit. Ihre größte Ausdehnung hatten die Alpengletscher vor etwa 24.000 Jahren. Vom 15. Jahrhundert bis zur Mitte des 19. Jahrhunderts dauerte die Kleine Eiszeit. Viele Alpengletscher stießen zuletzt um 1850 vor. Von etwa 1965 bis 1985 wuchsen viele Alpengletscher vorübergehend wieder. In den Jahren 2022 und 2023 verloren die Gletscher der Schweiz zusammen rund zehn Prozent ihres Eisvolumens.\",\"subtopics\":[\"Trogtal\",\"Moräne\",\"Würm-Kaltzeit\",\"Kleine Eiszeit\"]},{\"id\":6,\"title\":\"Messmethoden und Meeresspiegel\",\"difficulty\":\"mittel\",\"estimatedMinutes\":15,\"content\":\"Bei der glaziologischen Methode bohren Fachleute Stangen ins Eis und lesen ab, wie viel an der Oberfläche geschmolzen ist. Im Nährgebiet graben sie Schächte und bestimmen Höhe und Dichte des Schnees. Bei der geodätischen Methode vergleichen sie Höhenmodelle der Oberfläche aus verschiedenen Jahren. Sie erfasst den ganzen Gletscher, zeigt aber nur die Veränderung über mehrere Jahre und keine einzelnen Jahreszeiten. Schmilzt Eis, das auf dem Land liegt, steigt der Meeresspiegel. Schmilzt schwimmendes Schelfeis, steigt er dadurch kaum, denn es verdrängt bereits Wasser. Würde das gesamte Eis Grönlands schmelzen, stiege der Meeresspiegel um etwa sieben Meter. Bei der Antarktis wären es etwa 58 Meter, bei allen übrigen Gletschern zusammen etwa 0,3 Meter.\",\"subtopics\":[\"Glaziologische Methode\",\"Geodätische Methode\",\"Meeresspiegel\",\"Schelfeis\"]}],\"totalBlocks\":6,\"recommendedOrder\":[1,2,3,4,5,6],\"subject\":\"geographie\"}",
+   "data": {
+    "blocks": [
+     {
+      "id": 1,
+      "title": "Von Schnee zu Gletschereis",
+      "difficulty": "leicht",
+      "estimatedMinutes": 15,
+      "content": "Ein Gletscher ist eine Eismasse, die aus Schnee entstanden ist und sich unter ihrem eigenen Gewicht bewegt. Gletscher und Eisschilde bedecken etwa zehn Prozent der Landfläche der Erde. Sie speichern knapp 70 Prozent des Süßwassers. Rund 99 Prozent des Gletschereises liegen in der Antarktis und in Grönland. Frischer Neuschnee enthält viel Luft, ein Kubikmeter wiegt meist weniger als 100 Kilogramm. Schnee, der mindestens einen Sommer überstanden hat, heißt Firn. Er wiegt mindestens etwa 400 Kilogramm je Kubikmeter. Neue Schneeschichten drücken den Firn weiter zusammen. Ab etwa 830 Kilogramm je Kubikmeter sind die Luftporen voneinander abgeschlossen, dann spricht man von Gletschereis. In den Alpen dauert diese Umwandlung meist zehn bis zwanzig Jahre. In der Antarktis dauert sie mehr als hundert Jahre, an manchen Stellen mehr als tausend.",
+      "subtopics": [
+       "Firn",
+       "Gletschereis",
+       "Dichte",
+       "Umwandlungsdauer"
+      ]
+     },
+     {
+      "id": 2,
+      "title": "Nährgebiet, Zehrgebiet und Massenbilanz",
+      "difficulty": "mittel",
+      "estimatedMinutes": 15,
+      "content": "Im Nährgebiet kommt über das Jahr mehr Schnee dazu, als verloren geht. Im Zehrgebiet geht mehr verloren, als dazukommt. Zwischen beiden liegt die Gleichgewichtslinie, dort halten sich Gewinn und Verlust die Waage. Die Massenbilanz ist der Unterschied zwischen Gewinn und Verlust des ganzen Gletschers in einem Haushaltsjahr. Auf der Nordhalbkugel dauert dieses Jahr vom 1. Oktober bis zum 30. September. Als Faustregel gilt: Ein Alpengletscher ist ungefähr im Gleichgewicht, wenn etwa zwei Drittel seiner Fläche zum Nährgebiet gehören. Gletscher verlieren Eis vor allem durch Schmelzen an der Oberfläche. Endet ein Gletscher in einem See oder im Meer, brechen dort auch Eisstücke ab, das nennt man Kalben. In der Antarktis geht das meiste Eis durch Kalben und durch Schmelzen an der Unterseite des Schelfeises verloren. Schmelzwasser fließt oft durch senkrechte Schächte ins Innere, sie heißen Gletschermühlen. Es tritt am Gletschertor aus. Trennt sich am Ende ein Stück Eis vom Gletscher und bewegt sich nicht mehr, heißt es Toteis.",
+      "subtopics": [
+       "Nährgebiet",
+       "Zehrgebiet",
+       "Massenbilanz",
+       "Kalben"
+      ]
+     },
+     {
+      "id": 3,
+      "title": "Bewegung und Fließverhalten",
+      "difficulty": "schwer",
+      "estimatedMinutes": 20,
+      "content": "Gletscher bewegen sich auf zwei Arten. Bei der inneren Verformung verschieben sich die Eiskristalle gegeneinander. Sie setzt ein, wenn das Eis etwa 30 Meter dick ist, und kommt bei allen Gletschern vor. Beim basalen Gleiten rutscht der Gletscher auf einem dünnen Wasserfilm über den Untergrund. Das ist nur möglich, wenn das Eis an der Sohle seinen Schmelzpunkt erreicht. Unter Druck sinkt der Schmelzpunkt um etwa 0,7 Grad je 1.000 Meter Eis. Ist ein Gletscher am Untergrund festgefroren, bewegt er sich fast nur durch innere Verformung. Die meisten Alpengletscher legen im Jahr zwischen 30 und 150 Metern zurück. Einzelne Gletscher in Grönland schaffen mehr als zehn Kilometer. In der Mitte fließt ein Gletscher schneller als am Rand, an der Oberfläche schneller als an der Sohle. Einige Gletscher stoßen plötzlich vor, ein solcher Vorstoß heißt Surge und dauert einige Monate bis wenige Jahre. Danach folgt eine Ruhephase, die meist mehrere Jahrzehnte dauert.",
+      "subtopics": [
+       "Innere Verformung",
+       "Basales Gleiten",
+       "Fließgeschwindigkeit",
+       "Surge"
+      ]
+     },
+     {
+      "id": 4,
+      "title": "Gletscherspalten und Gletschertypen",
+      "difficulty": "leicht",
+      "estimatedMinutes": 15,
+      "content": "Die obersten 30 Meter des Eises sind spröde. Wird das Eis dort gedehnt, reißt es auf, und es bilden sich Gletscherspalten. Sie sind meist nicht tiefer als 30 Meter. Querspalten entstehen, wo das Gelände steiler wird. Längsspalten entstehen, wo sich das Tal weitet. Randspalten entstehen an den Seiten, wo das Eis langsamer fließt als in der Mitte. Ein Eisschild bedeckt mehr als 50.000 Quadratkilometer. Heute gibt es zwei davon, in der Antarktis und auf Grönland. Eine Eiskappe hat dieselbe Form wie ein Eisschild, ist aber kleiner. Ein Talgletscher fließt als Eisstrom in einem Tal und hat ein deutliches Nährgebiet und Zehrgebiet. Ein Kargletscher liegt in einer Mulde am Berghang und reicht nicht ins Tal. Schelfeis ist die schwimmende Fortsetzung eines Eisschildes auf dem Meer.",
+      "subtopics": [
+       "Gletscherspalten",
+       "Eisschild",
+       "Talgletscher",
+       "Kargletscher"
+      ]
+     },
+     {
+      "id": 5,
+      "title": "Landschaftsformung und Gletschergeschichte",
+      "difficulty": "mittel",
+      "estimatedMinutes": 20,
+      "content": "Ein Tal, das ein Fluss eingeschnitten hat, ist im Querschnitt meist V-förmig. Ein Gletscher weitet es zu einem U-förmigen Trogtal. Gesteinsschutt, den der Gletscher mitführt und ablagert, heißt Moräne. Seitenmoränen liegen an den Rändern. Fließen zwei Gletscher zusammen, wird aus den beiden inneren Seitenmoränen eine Mittelmoräne. Die Endmoräne zeigt, wie weit der Gletscher einmal gereicht hat. Die Grundmoräne liegt unter dem Eis. Die letzte Kaltzeit begann vor etwa 115.000 Jahren und endete vor etwa 11.700 Jahren. In den Alpen heißt sie Würm-Kaltzeit, in Norddeutschland Weichsel-Kaltzeit. Ihre größte Ausdehnung hatten die Alpengletscher vor etwa 24.000 Jahren. Vom 15. Jahrhundert bis zur Mitte des 19. Jahrhunderts dauerte die Kleine Eiszeit. Viele Alpengletscher stießen zuletzt um 1850 vor. Von etwa 1965 bis 1985 wuchsen viele Alpengletscher vorübergehend wieder. In den Jahren 2022 und 2023 verloren die Gletscher der Schweiz zusammen rund zehn Prozent ihres Eisvolumens.",
+      "subtopics": [
+       "Trogtal",
+       "Moräne",
+       "Würm-Kaltzeit",
+       "Kleine Eiszeit"
+      ]
+     },
+     {
+      "id": 6,
+      "title": "Messmethoden und Meeresspiegel",
+      "difficulty": "mittel",
+      "estimatedMinutes": 15,
+      "content": "Bei der glaziologischen Methode bohren Fachleute Stangen ins Eis und lesen ab, wie viel an der Oberfläche geschmolzen ist. Im Nährgebiet graben sie Schächte und bestimmen Höhe und Dichte des Schnees. Bei der geodätischen Methode vergleichen sie Höhenmodelle der Oberfläche aus verschiedenen Jahren. Sie erfasst den ganzen Gletscher, zeigt aber nur die Veränderung über mehrere Jahre und keine einzelnen Jahreszeiten. Schmilzt Eis, das auf dem Land liegt, steigt der Meeresspiegel. Schmilzt schwimmendes Schelfeis, steigt er dadurch kaum, denn es verdrängt bereits Wasser. Würde das gesamte Eis Grönlands schmelzen, stiege der Meeresspiegel um etwa sieben Meter. Bei der Antarktis wären es etwa 58 Meter, bei allen übrigen Gletschern zusammen etwa 0,3 Meter.",
+      "subtopics": [
+       "Glaziologische Methode",
+       "Geodätische Methode",
+       "Meeresspiegel",
+       "Schelfeis"
+      ]
+     }
+    ],
+    "totalBlocks": 6,
+    "recommendedOrder": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "subject": "geographie"
+   },
+   "log": null
+  },
+  {
+   "kind": "karten",
+   "text": "gesetz",
+   "pick": "erster",
+   "called": true,
+   "ms": 19171,
+   "input": 5446,
+   "output": 1160,
+   "cost": 0.033738,
+   "stop": "end_turn",
+   "rohtext": "{\"cards\":[{\"concept\":\"Überblick\",\"explanation\":\"Dieser Block erklärt, welche vier Verfassungsorgane an der **Bundesgesetzgebung** beteiligt sind und wie das Grundgesetz die **Gesetzgebungskompetenz** zwischen Bund und Ländern aufteilt.\",\"question_sources\":[],\"question\":\"Worum geht es in diesem Block?\",\"model_answer\":\"Der Block erklärt, welche Organe an der Bundesgesetzgebung beteiligt sind und wie das Grundgesetz die Zuständigkeiten zwischen Bund und Ländern verteilt.\",\"visual_type\":\"none\",\"keywords\":[\"Bundesgesetzgebung\",\"Gesetzgebungskompetenz\"]},{\"concept\":\"Die vier Verfassungsorgane\",\"explanation\":\"An der Bundesgesetzgebung sind Bundestag, Bundesrat, Bundesregierung und Bundespräsident beteiligt. Der **Bundestag** wird alle vier Jahre gewählt und hat 630 Abgeordnete. Der **Bundesrat** besteht aus Mitgliedern der Landesregierungen und hat 69 Stimmen.\",\"question_sources\":[1,2,3],\"question\":\"Was unterscheidet Bundestag und Bundesrat darin, wer sie zusammensetzt?\",\"model_answer\":\"Der Bundestag besteht aus gewählten Abgeordneten, der Bundesrat aus Mitgliedern der Landesregierungen.\",\"visual_type\":\"comparison\",\"visual_data\":{\"left_label\":\"Bundestag\",\"right_label\":\"Bundesrat\",\"description\":\"\",\"markers\":[]},\"keywords\":[\"Bundestag\",\"Bundesrat\"],\"pretest_question\":\"Stell dir vor, ein Bundesgesetz soll beschlossen werden – welche Organe, glaubst du, müssen dabei mitmachen?\"},{\"concept\":\"Stimmverteilung im Bundesrat\",\"explanation\":\"Jedes Land hat mindestens drei Stimmen, Länder über zwei Millionen Einwohner vier, über sechs Millionen fünf und über sieben Millionen sechs. Ein Land muss alle seine Stimmen **einheitlich** abgeben – also nicht aufteilen.\",\"question_sources\":[4,5,6],\"question\":\"Wie hängt die Stimmzahl eines Landes im Bundesrat mit seiner Einwohnerzahl zusammen?\",\"model_answer\":\"Mehr Einwohner bedeuten mehr Stimmen: von mindestens drei bis maximal sechs, gestaffelt nach Einwohnerschwellen.\",\"visual_type\":\"list\",\"visual_data\":{\"title\":\"Stimmen im Bundesrat\",\"items\":[\"mind. 3 Stimmen: alle Länder\",\"4 Stimmen: über 2 Mio. Einwohner\",\"5 Stimmen: über 6 Mio. Einwohner\",\"6 Stimmen: über 7 Mio. Einwohner\"]},\"keywords\":[\"einheitlich\"],\"pretest_question\":\"Was glaubst du – haben alle Bundesländer gleich viele Stimmen im Bundesrat, oder gibt es Unterschiede?\"},{\"concept\":\"Kompetenzverteilung zwischen Bund und Ländern\",\"explanation\":\"Das Grundgesetz unterscheidet **ausschließliche** und **konkurrierende Gesetzgebung**. Bei der ausschließlichen darf nur der Bund handeln, bei der konkurrierenden dürfen Länder einspringen, solange der Bund es nicht getan hat. Was das Grundgesetz dem Bund gar nicht zuweist, ist automatisch Ländersache.\",\"question_sources\":[7,8,9,10],\"question\":\"Worin unterscheiden sich ausschließliche und konkurrierende Gesetzgebung?\",\"model_answer\":\"Bei der ausschließlichen darf nur der Bund gesetzgeberisch tätig werden. Bei der konkurrierenden dürfen Länder selbst Gesetze machen, bis der Bund es tut.\",\"visual_type\":\"comparison\",\"visual_data\":{\"left_label\":\"Ausschließlich (Bund)\",\"right_label\":\"Konkurrierend (Bund & Länder)\",\"description\":\"\",\"markers\":[]},\"keywords\":[\"ausschließliche\",\"konkurrierende Gesetzgebung\"],\"pretest_question\":\"Hast du schon mal erlebt, dass sich Landes- und Bundesgesetze zu einem Thema unterscheiden – zum Beispiel bei der Schule oder Polizei?\",\"why_sources\":[9],\"why_question\":\"Warum dürfen Länder bei der konkurrierenden Gesetzgebung nur tätig werden, solange der Bund es nicht getan hat?\"}]}",
+   "block": {
+    "title": "Beteiligte Organe und Kompetenzverteilung",
+    "difficulty": "mittel",
+    "content": "An der Bundesgesetzgebung sind vier Verfassungsorgane beteiligt: Bundestag, Bundesrat, Bundesregierung und Bundespräsident. Der Bundestag wird alle vier Jahre gewählt und hat 630 Abgeordnete. Der Bundesrat besteht aus Mitgliedern der Landesregierungen und hat 69 Stimmen. Jedes Land hat mindestens drei Stimmen. Länder mit mehr als zwei Millionen Einwohnern haben vier, mit mehr als sechs Millionen fünf und mit mehr als sieben Millionen sechs Stimmen. Ein Land kann seine Stimmen nur einheitlich abgeben. Das Grundgesetz unterscheidet ausschließliche und konkurrierende Gesetzgebung. Zur ausschließlichen Gesetzgebung des Bundes gehören auswärtige Angelegenheiten, Verteidigung, Staatsangehörigkeit und Währung. Bei der konkurrierenden Gesetzgebung dürfen Länder Gesetze machen, solange und soweit der Bund es nicht getan hat; dazu zählen Strafrecht, Arbeitsrecht und Straßenverkehr. Was das Grundgesetz nicht dem Bund zuweist, ist Sache der Länder, etwa Schulwesen und große Teile des Polizeirechts.",
+    "woerter": 131
+   },
+   "data": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block erklärt, welche vier Verfassungsorgane an der **Bundesgesetzgebung** beteiligt sind und wie das Grundgesetz die **Gesetzgebungskompetenz** zwischen Bund und Ländern aufteilt.",
+      "question": "Worum geht es in diesem Block?",
+      "model_answer": "Der Block erklärt, welche Organe an der Bundesgesetzgebung beteiligt sind und wie das Grundgesetz die Zuständigkeiten zwischen Bund und Ländern verteilt.",
+      "visual_type": "none",
+      "keywords": [
+       "Bundesgesetzgebung",
+       "Gesetzgebungskompetenz"
+      ]
+     },
+     {
+      "concept": "Die vier Verfassungsorgane",
+      "explanation": "An der Bundesgesetzgebung sind Bundestag, Bundesrat, Bundesregierung und Bundespräsident beteiligt. Der **Bundestag** wird alle vier Jahre gewählt und hat 630 Abgeordnete. Der **Bundesrat** besteht aus Mitgliedern der Landesregierungen und hat 69 Stimmen.",
+      "question": "Was unterscheidet Bundestag und Bundesrat darin, wer sie zusammensetzt?",
+      "model_answer": "Der Bundestag besteht aus gewählten Abgeordneten, der Bundesrat aus Mitgliedern der Landesregierungen.",
+      "visual_type": "comparison",
+      "visual_data": {
+       "left_label": "Bundestag",
+       "right_label": "Bundesrat",
+       "description": "",
+       "markers": []
+      },
+      "keywords": [
+       "Bundestag",
+       "Bundesrat"
+      ],
+      "pretest_question": "Stell dir vor, ein Bundesgesetz soll beschlossen werden – welche Organe, glaubst du, müssen dabei mitmachen?"
+     },
+     {
+      "concept": "Stimmverteilung im Bundesrat",
+      "explanation": "Jedes Land hat mindestens drei Stimmen, Länder über zwei Millionen Einwohner vier, über sechs Millionen fünf und über sieben Millionen sechs. Ein Land muss alle seine Stimmen **einheitlich** abgeben – also nicht aufteilen.",
+      "question": "Wie hängt die Stimmzahl eines Landes im Bundesrat mit seiner Einwohnerzahl zusammen?",
+      "model_answer": "Mehr Einwohner bedeuten mehr Stimmen: von mindestens drei bis maximal sechs, gestaffelt nach Einwohnerschwellen.",
+      "visual_type": "list",
+      "visual_data": {
+       "title": "Stimmen im Bundesrat",
+       "items": [
+        "mind. 3 Stimmen: alle Länder",
+        "4 Stimmen: über 2 Mio. Einwohner",
+        "5 Stimmen: über 6 Mio. Einwohner",
+        "6 Stimmen: über 7 Mio. Einwohner"
+       ]
+      },
+      "keywords": [
+       "einheitlich"
+      ],
+      "pretest_question": "Was glaubst du – haben alle Bundesländer gleich viele Stimmen im Bundesrat, oder gibt es Unterschiede?"
+     },
+     {
+      "concept": "Kompetenzverteilung zwischen Bund und Ländern",
+      "explanation": "Das Grundgesetz unterscheidet **ausschließliche** und **konkurrierende Gesetzgebung**. Bei der ausschließlichen darf nur der Bund handeln, bei der konkurrierenden dürfen Länder einspringen, solange der Bund es nicht getan hat. Was das Grundgesetz dem Bund gar nicht zuweist, ist automatisch Ländersache.",
+      "question": "Worin unterscheiden sich ausschließliche und konkurrierende Gesetzgebung?",
+      "model_answer": "Bei der ausschließlichen darf nur der Bund gesetzgeberisch tätig werden. Bei der konkurrierenden dürfen Länder selbst Gesetze machen, bis der Bund es tut.",
+      "visual_type": "comparison",
+      "visual_data": {
+       "left_label": "Ausschließlich (Bund)",
+       "right_label": "Konkurrierend (Bund & Länder)",
+       "description": "",
+       "markers": []
+      },
+      "keywords": [
+       "ausschließliche",
+       "konkurrierende Gesetzgebung"
+      ],
+      "pretest_question": "Hast du schon mal erlebt, dass sich Landes- und Bundesgesetze zu einem Thema unterscheiden – zum Beispiel bei der Schule oder Polizei?",
+      "why_question": "Warum dürfen Länder bei der konkurrierenden Gesetzgebung nur tätig werden, solange der Bund es nicht getan hat?"
+     }
+    ]
+   },
+   "log": {
+    "questions_replaced": 0,
+    "why_dropped": 0
+   }
+  },
+  {
+   "kind": "karten",
+   "text": "gesetz",
+   "pick": "laengster-uebriger",
+   "called": true,
+   "ms": 18328,
+   "input": 5482,
+   "output": 1107,
+   "cost": 0.033051,
+   "stop": "end_turn",
+   "rohtext": "{\"cards\":[{\"concept\":\"Überblick\",\"explanation\":\"Dieser Block erklärt, wie ein Gesetz durch den **Vermittlungsausschuss** verhandelt und danach durch **Ausfertigung** und **Verkündung** rechtsgültig wird. Die Schritte bauen aufeinander auf: erst Einigung, dann Unterschriften, dann Inkrafttreten.\",\"question_sources\":[],\"question\":\"Worum geht es in diesem Block?\",\"model_answer\":\"Der Block erklärt, wie der Vermittlungsausschuss bei Streit über ein Gesetz vermittelt und wie ein Gesetz danach ausgefertigt, verkündet und in Kraft gesetzt wird.\",\"visual_type\":\"none\",\"keywords\":[\"Vermittlungsausschuss\",\"Ausfertigung\",\"Verkündung\"]},{\"concept\":\"Vermittlungsausschuss\",\"explanation\":\"Der **Vermittlungsausschuss** wird eingeschaltet, wenn der Bundesrat mit einem Gesetz nicht einverstanden ist. Er hat 32 Mitglieder – je 16 aus Bundestag und Bundesrat – und kann selbst kein Gesetz beschließen, sondern macht nur einen Einigungsvorschlag. Schlägt er Änderungen vor, stimmt der Bundestag erneut ab.\",\"question_sources\":[1,2,3,4,5],\"question\":\"Worin unterscheiden sich die Rolle des Vermittlungsausschusses und die des Bundestags im Vermittlungsverfahren?\",\"model_answer\":\"Der Vermittlungsausschuss macht nur einen Einigungsvorschlag, er kann selbst kein Gesetz beschließen. Der Bundestag stimmt danach erneut ab, wenn Änderungen vorgeschlagen wurden.\",\"visual_type\":\"none\",\"keywords\":[\"Vermittlungsausschuss\"],\"pretest_question\":\"Was glaubst du, was passiert, wenn Bundestag und Bundesrat sich bei einem Gesetz nicht einig sind?\"},{\"concept\":\"Einspruch und Frist\",\"explanation\":\"Der Bundesrat kann **Einspruch** gegen ein Gesetz einlegen – aber erst, nachdem das Vermittlungsverfahren abgeschlossen ist. Dafür hat er zwei Wochen Zeit.\",\"question_sources\":[6],\"question\":\"Wann genau darf der Bundesrat Einspruch einlegen, und wie viel Zeit hat er dafür?\",\"model_answer\":\"Der Bundesrat darf Einspruch erst nach Abschluss des Vermittlungsverfahrens einlegen und hat dafür zwei Wochen Zeit.\",\"visual_type\":\"none\",\"keywords\":[\"Einspruch\"],\"pretest_question\":\"Stell dir vor, du bist in einer Gruppe und hast Einwände gegen eine Entscheidung – wann wäre der richtige Moment, sie einzubringen?\"},{\"concept\":\"Ausfertigung und Inkrafttreten\",\"explanation\":\"Ist ein Gesetz zustande gekommen, unterschreiben es Bundesregierung und Bundeskanzler (**Gegenzeichnung**), danach prüft und unterschreibt es der Bundespräsident (**Ausfertigung**). Anschließend wird es im **Bundesgesetzblatt** verkündet. Es tritt an dem Tag in Kraft, der darin steht – fehlt dieser, am 14. Tag nach der Ausgabe.\",\"question_sources\":[7,8,9,10,11],\"question\":\"Was geschieht zwischen der Einigung über ein Gesetz und seinem Inkrafttreten – in welcher Reihenfolge?\",\"model_answer\":\"Zuerst Gegenzeichnung durch Bundesregierung und Bundeskanzler, dann Ausfertigung durch den Bundespräsidenten, dann Verkündung im Bundesgesetzblatt, dann Inkrafttreten.\",\"visual_type\":\"process\",\"visual_data\":{\"steps\":[\"Gegenzeichnung durch Bundesregierung und Bundeskanzler\",\"Ausfertigung durch den Bundespräsidenten\",\"Verkündung im Bundesgesetzblatt\",\"Inkrafttreten (genannter Tag oder 14. Tag nach Ausgabe)\"]},\"keywords\":[\"Gegenzeichnung\",\"Ausfertigung\",\"Bundesgesetzblatt\"],\"pretest_question\":\"Hast du eine Vorstellung davon, was nach der Abstimmung über ein Gesetz noch alles passieren muss, bevor es gilt?\"}]}",
+   "block": {
+    "title": "Vermittlungsausschuss, Ausfertigung und Inkrafttreten",
+    "difficulty": "mittel",
+    "content": "Ist der Bundesrat mit einem Gesetz nicht einverstanden, kann er innerhalb von drei Wochen den Vermittlungsausschuss anrufen. Bei Zustimmungsgesetzen können ihn auch Bundestag und Bundesregierung anrufen. Der Vermittlungsausschuss hat 32 Mitglieder: 16 aus dem Bundestag und 16 aus dem Bundesrat. Er kann selbst kein Gesetz beschließen, sondern macht nur einen Einigungsvorschlag. Schlägt er Änderungen vor, stimmt der Bundestag noch einmal ab. Einspruch kann der Bundesrat erst nach Abschluss des Vermittlungsverfahrens einlegen; dafür hat er zwei Wochen Zeit. Ist das Gesetz zustande gekommen, unterschreiben es die zuständigen Mitglieder der Bundesregierung und der Bundeskanzler (Gegenzeichnung). Der Bundespräsident prüft, ob das Gesetz nach den Vorschriften des Grundgesetzes zustande gekommen ist, und unterschreibt es (Ausfertigung). Danach wird das Gesetz im Bundesgesetzblatt verkündet, das seit 2023 elektronisch erscheint. Das Gesetz tritt an dem Tag in Kraft, der darin genannt ist. Fehlt eine solche Angabe, tritt es am 14. Tag nach dem Tag der Ausgabe in Kraft.",
+    "woerter": 151
+   },
+   "data": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block erklärt, wie ein Gesetz durch den **Vermittlungsausschuss** verhandelt und danach durch **Ausfertigung** und **Verkündung** rechtsgültig wird. Die Schritte bauen aufeinander auf: erst Einigung, dann Unterschriften, dann Inkrafttreten.",
+      "question": "Worum geht es in diesem Block?",
+      "model_answer": "Der Block erklärt, wie der Vermittlungsausschuss bei Streit über ein Gesetz vermittelt und wie ein Gesetz danach ausgefertigt, verkündet und in Kraft gesetzt wird.",
+      "visual_type": "none",
+      "keywords": [
+       "Vermittlungsausschuss",
+       "Ausfertigung",
+       "Verkündung"
+      ]
+     },
+     {
+      "concept": "Vermittlungsausschuss",
+      "explanation": "Der **Vermittlungsausschuss** wird eingeschaltet, wenn der Bundesrat mit einem Gesetz nicht einverstanden ist. Er hat 32 Mitglieder – je 16 aus Bundestag und Bundesrat – und kann selbst kein Gesetz beschließen, sondern macht nur einen Einigungsvorschlag. Schlägt er Änderungen vor, stimmt der Bundestag erneut ab.",
+      "question": "Worin unterscheiden sich die Rolle des Vermittlungsausschusses und die des Bundestags im Vermittlungsverfahren?",
+      "model_answer": "Der Vermittlungsausschuss macht nur einen Einigungsvorschlag, er kann selbst kein Gesetz beschließen. Der Bundestag stimmt danach erneut ab, wenn Änderungen vorgeschlagen wurden.",
+      "visual_type": "none",
+      "keywords": [
+       "Vermittlungsausschuss"
+      ],
+      "pretest_question": "Was glaubst du, was passiert, wenn Bundestag und Bundesrat sich bei einem Gesetz nicht einig sind?"
+     },
+     {
+      "concept": "Einspruch und Frist",
+      "explanation": "Der Bundesrat kann **Einspruch** gegen ein Gesetz einlegen – aber erst, nachdem das Vermittlungsverfahren abgeschlossen ist. Dafür hat er zwei Wochen Zeit.",
+      "question": "Wann genau darf der Bundesrat Einspruch einlegen, und wie viel Zeit hat er dafür?",
+      "model_answer": "Der Bundesrat darf Einspruch erst nach Abschluss des Vermittlungsverfahrens einlegen und hat dafür zwei Wochen Zeit.",
+      "visual_type": "none",
+      "keywords": [
+       "Einspruch"
+      ],
+      "pretest_question": "Stell dir vor, du bist in einer Gruppe und hast Einwände gegen eine Entscheidung – wann wäre der richtige Moment, sie einzubringen?"
+     },
+     {
+      "concept": "Ausfertigung und Inkrafttreten",
+      "explanation": "Ist ein Gesetz zustande gekommen, unterschreiben es Bundesregierung und Bundeskanzler (**Gegenzeichnung**), danach prüft und unterschreibt es der Bundespräsident (**Ausfertigung**). Anschließend wird es im **Bundesgesetzblatt** verkündet. Es tritt an dem Tag in Kraft, der darin steht – fehlt dieser, am 14. Tag nach der Ausgabe.",
+      "question": "Was geschieht zwischen der Einigung über ein Gesetz und seinem Inkrafttreten – in welcher Reihenfolge?",
+      "model_answer": "Zuerst Gegenzeichnung durch Bundesregierung und Bundeskanzler, dann Ausfertigung durch den Bundespräsidenten, dann Verkündung im Bundesgesetzblatt, dann Inkrafttreten.",
+      "visual_type": "process",
+      "visual_data": {
+       "steps": [
+        "Gegenzeichnung durch Bundesregierung und Bundeskanzler",
+        "Ausfertigung durch den Bundespräsidenten",
+        "Verkündung im Bundesgesetzblatt",
+        "Inkrafttreten (genannter Tag oder 14. Tag nach Ausgabe)"
+       ]
+      },
+      "keywords": [
+       "Gegenzeichnung",
+       "Ausfertigung",
+       "Bundesgesetzblatt"
+      ],
+      "pretest_question": "Hast du eine Vorstellung davon, was nach der Abstimmung über ein Gesetz noch alles passieren muss, bevor es gilt?"
+     }
+    ]
+   },
+   "log": {
+    "questions_replaced": 0,
+    "why_dropped": 0
+   }
+  },
+  {
+   "kind": "karten",
+   "text": "gletscher",
+   "pick": "erster",
+   "called": true,
+   "ms": 16914,
+   "input": 5413,
+   "output": 1164,
+   "cost": 0.033699,
+   "stop": "end_turn",
+   "rohtext": "{\"cards\":[{\"concept\":\"Überblick\",\"explanation\":\"Dieser Block zeigt, wie aus Schnee über Jahrzehnte **Gletschereis** entsteht und wie viel Eis es auf der Erde gibt. Die Umwandlung läuft in Stufen ab, von Neuschnee über **Firn** bis zu Eis.\",\"question_sources\":[],\"question\":\"Worum geht es in diesem Block?\",\"model_answer\":\"Der Block erklärt, wie Schnee sich in Gletschereis verwandelt und wie viel der Erdoberfläche und des Süßwassers Gletscher ausmachen.\",\"visual_type\":\"none\",\"keywords\":[\"Gletschereis\",\"Firn\"]},{\"concept\":\"Gletscher auf der Erde\",\"explanation\":\"Ein **Gletscher** ist eine Eismasse aus Schnee, die sich unter ihrem eigenen Gewicht bewegt. Gletscher und Eisschilde bedecken etwa zehn Prozent der Landfläche und speichern knapp 70 Prozent des Süßwassers. Rund 99 Prozent des Gletschereises liegen in der Antarktis und Grönland.\",\"question_sources\":[1,2,3,4],\"question\":\"Wie verteilt sich Gletschereis auf der Erde – und was steckt darin?\",\"model_answer\":\"Fast alles Gletschereis liegt in der Antarktis und Grönland. Gletscher bedecken etwa zehn Prozent der Landfläche und speichern knapp 70 Prozent des Süßwassers.\",\"visual_type\":\"list\",\"visual_data\":{\"title\":\"Gletscher auf der Erde\",\"items\":[\"~10 % der Landfläche bedeckt\",\"~70 % des Süßwassers gespeichert\",\"~99 % in Antarktis und Grönland\"]},\"keywords\":[\"Gletscher\"],\"pretest_question\":\"Wie viel der Erde ist deiner Meinung nach von Eis bedeckt?\"},{\"concept\":\"Von Neuschnee zu Gletschereis\",\"explanation\":\"Frischer Neuschnee enthält viel Luft und wiegt meist weniger als 100 kg pro Kubikmeter. Schnee, der mindestens einen Sommer übersteht, heißt **Firn** und wiegt mindestens etwa 400 kg. Neue Schneeschichten pressen den Firn weiter zusammen, bis ab etwa 830 kg die Luftporen geschlossen sind – das ist **Gletschereis**.\",\"question_sources\":[5,6,7,8,9],\"question\":\"Worin unterscheiden sich Neuschnee, Firn und Gletschereis?\",\"model_answer\":\"Neuschnee ist leicht und luftreich, Firn hat mindestens einen Sommer überstanden und ist dichter. Gletschereis entsteht, wenn der Druck die Luftporen voneinander abschließt, ab etwa 830 kg pro Kubikmeter.\",\"visual_type\":\"process\",\"visual_data\":{\"steps\":[\"Neuschnee: unter 100 kg/m³\",\"Firn: ab ~400 kg/m³\",\"Gletschereis: ab ~830 kg/m³\"]},\"keywords\":[\"Firn\",\"Gletschereis\"],\"pretest_question\":\"Stell dir vor, du drückst Schnee zusammen – was glaubst du, was dabei passiert?\"},{\"concept\":\"Dauer der Umwandlung\",\"explanation\":\"Wie lange die Umwandlung von Schnee zu Gletschereis dauert, hängt vom Ort ab. In den Alpen dauert es meist zehn bis zwanzig Jahre, in der Antarktis mehr als hundert, manchmal mehr als tausend Jahre.\",\"question_sources\":[10,11],\"question\":\"Wie unterscheidet sich die Umwandlungsdauer in den Alpen und in der Antarktis?\",\"model_answer\":\"In den Alpen dauert die Umwandlung meist zehn bis zwanzig Jahre. In der Antarktis dauert sie mehr als hundert Jahre, an manchen Stellen sogar mehr als tausend.\",\"visual_type\":\"comparison\",\"visual_data\":{\"left_label\":\"Alpen\",\"right_label\":\"Antarktis\",\"description\":\"Dauer der Umwandlung\",\"markers\":[]},\"keywords\":[],\"pretest_question\":\"Hast du schon mal erlebt, dass Schnee wochenlang liegen bleibt – was glaubst du, was danach kommt?\"}]}",
+   "block": {
+    "title": "Von Schnee zu Gletschereis",
+    "difficulty": "leicht",
+    "content": "Ein Gletscher ist eine Eismasse, die aus Schnee entstanden ist und sich unter ihrem eigenen Gewicht bewegt. Gletscher und Eisschilde bedecken etwa zehn Prozent der Landfläche der Erde. Sie speichern knapp 70 Prozent des Süßwassers. Rund 99 Prozent des Gletschereises liegen in der Antarktis und in Grönland. Frischer Neuschnee enthält viel Luft, ein Kubikmeter wiegt meist weniger als 100 Kilogramm. Schnee, der mindestens einen Sommer überstanden hat, heißt Firn. Er wiegt mindestens etwa 400 Kilogramm je Kubikmeter. Neue Schneeschichten drücken den Firn weiter zusammen. Ab etwa 830 Kilogramm je Kubikmeter sind die Luftporen voneinander abgeschlossen, dann spricht man von Gletschereis. In den Alpen dauert diese Umwandlung meist zehn bis zwanzig Jahre. In der Antarktis dauert sie mehr als hundert Jahre, an manchen Stellen mehr als tausend.",
+    "woerter": 126
+   },
+   "data": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block zeigt, wie aus Schnee über Jahrzehnte **Gletschereis** entsteht und wie viel Eis es auf der Erde gibt. Die Umwandlung läuft in Stufen ab, von Neuschnee über **Firn** bis zu Eis.",
+      "question": "Worum geht es in diesem Block?",
+      "model_answer": "Der Block erklärt, wie Schnee sich in Gletschereis verwandelt und wie viel der Erdoberfläche und des Süßwassers Gletscher ausmachen.",
+      "visual_type": "none",
+      "keywords": [
+       "Gletschereis",
+       "Firn"
+      ]
+     },
+     {
+      "concept": "Gletscher auf der Erde",
+      "explanation": "Ein **Gletscher** ist eine Eismasse aus Schnee, die sich unter ihrem eigenen Gewicht bewegt. Gletscher und Eisschilde bedecken etwa zehn Prozent der Landfläche und speichern knapp 70 Prozent des Süßwassers. Rund 99 Prozent des Gletschereises liegen in der Antarktis und Grönland.",
+      "question": "Wie verteilt sich Gletschereis auf der Erde – und was steckt darin?",
+      "model_answer": "Fast alles Gletschereis liegt in der Antarktis und Grönland. Gletscher bedecken etwa zehn Prozent der Landfläche und speichern knapp 70 Prozent des Süßwassers.",
+      "visual_type": "list",
+      "visual_data": {
+       "title": "Gletscher auf der Erde",
+       "items": [
+        "~10 % der Landfläche bedeckt",
+        "~70 % des Süßwassers gespeichert",
+        "~99 % in Antarktis und Grönland"
+       ]
+      },
+      "keywords": [
+       "Gletscher"
+      ],
+      "pretest_question": "Wie viel der Erde ist deiner Meinung nach von Eis bedeckt?"
+     },
+     {
+      "concept": "Von Neuschnee zu Gletschereis",
+      "explanation": "Frischer Neuschnee enthält viel Luft und wiegt meist weniger als 100 kg pro Kubikmeter. Schnee, der mindestens einen Sommer übersteht, heißt **Firn** und wiegt mindestens etwa 400 kg. Neue Schneeschichten pressen den Firn weiter zusammen, bis ab etwa 830 kg die Luftporen geschlossen sind – das ist **Gletschereis**.",
+      "question": "Worin unterscheiden sich Neuschnee, Firn und Gletschereis?",
+      "model_answer": "Neuschnee ist leicht und luftreich, Firn hat mindestens einen Sommer überstanden und ist dichter. Gletschereis entsteht, wenn der Druck die Luftporen voneinander abschließt, ab etwa 830 kg pro Kubikmeter.",
+      "visual_type": "process",
+      "visual_data": {
+       "steps": [
+        "Neuschnee: unter 100 kg/m³",
+        "Firn: ab ~400 kg/m³",
+        "Gletschereis: ab ~830 kg/m³"
+       ]
+      },
+      "keywords": [
+       "Firn",
+       "Gletschereis"
+      ],
+      "pretest_question": "Stell dir vor, du drückst Schnee zusammen – was glaubst du, was dabei passiert?"
+     },
+     {
+      "concept": "Dauer der Umwandlung",
+      "explanation": "Wie lange die Umwandlung von Schnee zu Gletschereis dauert, hängt vom Ort ab. In den Alpen dauert es meist zehn bis zwanzig Jahre, in der Antarktis mehr als hundert, manchmal mehr als tausend Jahre.",
+      "question": "Wie unterscheidet sich die Umwandlungsdauer in den Alpen und in der Antarktis?",
+      "model_answer": "In den Alpen dauert die Umwandlung meist zehn bis zwanzig Jahre. In der Antarktis dauert sie mehr als hundert Jahre, an manchen Stellen sogar mehr als tausend.",
+      "visual_type": "comparison",
+      "visual_data": {
+       "left_label": "Alpen",
+       "right_label": "Antarktis",
+       "description": "Dauer der Umwandlung",
+       "markers": []
+      },
+      "keywords": [],
+      "pretest_question": "Hast du schon mal erlebt, dass Schnee wochenlang liegen bleibt – was glaubst du, was danach kommt?"
+     }
+    ]
+   },
+   "log": {
+    "questions_replaced": 0,
+    "why_dropped": 0
+   }
+  },
+  {
+   "kind": "karten",
+   "text": "gletscher",
+   "pick": "laengster-uebriger",
+   "called": true,
+   "ms": 18280,
+   "input": 5480,
+   "output": 1155,
+   "cost": 0.033765,
+   "stop": "end_turn",
+   "rohtext": "{\"cards\":[{\"concept\":\"Überblick\",\"explanation\":\"Dieser Block erklärt, wie Gletscher Masse gewinnen und verlieren und wie man das als Ganzes bilanziert. Nährgebiet, Zehrgebiet und Massenbilanz hängen zusammen und beschreiben gemeinsam den Haushalt eines Gletschers.\",\"question_sources\":[],\"question\":\"Worum geht es in diesem Block?\",\"model_answer\":\"Der Block erklärt, wie Gletscher Masse gewinnen und verlieren, wo das passiert und wie man die Gesamtbilanz berechnet.\",\"visual_type\":\"none\",\"keywords\":[]},{\"concept\":\"Nährgebiet und Zehrgebiet\",\"explanation\":\"Im **Nährgebiet** überwiegt der Schneegewinn, im **Zehrgebiet** überwiegt der Verlust. Die **Gleichgewichtslinie** liegt dazwischen – dort halten sich Gewinn und Verlust die Waage. Als Faustregel gilt: Ein Alpengletscher ist ungefähr im Gleichgewicht, wenn etwa zwei Drittel seiner Fläche zum Nährgebiet gehören.\",\"question_sources\":[1,2,3,6],\"question\":\"Worin unterscheiden sich Nährgebiet und Zehrgebiet, und was liegt zwischen beiden?\",\"model_answer\":\"Im Nährgebiet überwiegt der Gewinn, im Zehrgebiet der Verlust. Die Gleichgewichtslinie liegt dazwischen, dort halten sich beide die Waage.\",\"visual_type\":\"comparison\",\"visual_data\":{\"left_label\":\"Nährgebiet\",\"right_label\":\"Zehrgebiet\",\"description\":\"Getrennt durch die Gleichgewichtslinie\",\"markers\":[{\"label\":\"Gleichgewichtslinie\",\"position\":50}]},\"keywords\":[\"Nährgebiet\",\"Zehrgebiet\",\"Gleichgewichtslinie\"],\"pretest_question\":\"Stell dir einen Gletscher vor – glaubst du, dass er überall gleich viel Schnee gewinnt und verliert?\"},{\"concept\":\"Massenbilanz\",\"explanation\":\"Die **Massenbilanz** ist der Unterschied zwischen Gewinn und Verlust des gesamten Gletschers in einem **Haushaltsjahr**. Auf der Nordhalbkugel dauert dieses Jahr vom 1. Oktober bis zum 30. September.\",\"question_sources\":[4,5],\"question\":\"Was beschreibt die Massenbilanz, und wie lang ist das Haushaltsjahr auf der Nordhalbkugel?\",\"model_answer\":\"Die Massenbilanz beschreibt den Unterschied zwischen Gewinn und Verlust des ganzen Gletschers. Das Haushaltsjahr dauert vom 1. Oktober bis zum 30. September.\",\"visual_type\":\"none\",\"keywords\":[\"Massenbilanz\",\"Haushaltsjahr\"],\"pretest_question\":\"Was glaubst du, wie man misst, ob ein Gletscher insgesamt wächst oder schrumpft?\"},{\"concept\":\"Eisverlust und Schmelzwasser\",\"explanation\":\"Gletscher verlieren Eis vor allem durch Schmelzen an der Oberfläche. Endet ein Gletscher im Meer oder See, verliert er Eis auch durch **Kalben** – dabei brechen Eisstücke ab. Schmelzwasser fließt durch senkrechte Schächte, die **Gletschermühlen** heißen, ins Innere und tritt am **Gletschertor** aus.\",\"question_sources\":[7,8,10,11],\"question\":\"Auf welche zwei Arten verliert ein Gletscher Eis, und was passiert mit dem Schmelzwasser?\",\"model_answer\":\"Er verliert Eis durch Schmelzen an der Oberfläche und durch Kalben. Das Schmelzwasser fließt durch Gletschermühlen ins Innere und tritt am Gletschertor aus.\",\"visual_type\":\"process\",\"visual_data\":{\"steps\":[\"Schmelzen an der Oberfläche\",\"Schmelzwasser fließt durch Gletschermühlen\",\"Austritt am Gletschertor\"]},\"keywords\":[\"Kalben\",\"Gletschermühlen\",\"Gletschertor\"],\"pretest_question\":\"Hast du schon mal überlegt, wo das Wasser eines Gletschers eigentlich endet?\",\"why_sources\":[8],\"why_question\":\"Warum verliert ein Gletscher nur dann Eis durch Kalben, wenn er in einem See oder im Meer endet?\"}]}",
+   "block": {
+    "title": "Nährgebiet, Zehrgebiet und Massenbilanz",
+    "difficulty": "mittel",
+    "content": "Im Nährgebiet kommt über das Jahr mehr Schnee dazu, als verloren geht. Im Zehrgebiet geht mehr verloren, als dazukommt. Zwischen beiden liegt die Gleichgewichtslinie, dort halten sich Gewinn und Verlust die Waage. Die Massenbilanz ist der Unterschied zwischen Gewinn und Verlust des ganzen Gletschers in einem Haushaltsjahr. Auf der Nordhalbkugel dauert dieses Jahr vom 1. Oktober bis zum 30. September. Als Faustregel gilt: Ein Alpengletscher ist ungefähr im Gleichgewicht, wenn etwa zwei Drittel seiner Fläche zum Nährgebiet gehören. Gletscher verlieren Eis vor allem durch Schmelzen an der Oberfläche. Endet ein Gletscher in einem See oder im Meer, brechen dort auch Eisstücke ab, das nennt man Kalben. In der Antarktis geht das meiste Eis durch Kalben und durch Schmelzen an der Unterseite des Schelfeises verloren. Schmelzwasser fließt oft durch senkrechte Schächte ins Innere, sie heißen Gletschermühlen. Es tritt am Gletschertor aus. Trennt sich am Ende ein Stück Eis vom Gletscher und bewegt sich nicht mehr, heißt es Toteis.",
+    "woerter": 157
+   },
+   "data": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block erklärt, wie Gletscher Masse gewinnen und verlieren und wie man das als Ganzes bilanziert. Nährgebiet, Zehrgebiet und Massenbilanz hängen zusammen und beschreiben gemeinsam den Haushalt eines Gletschers.",
+      "question": "Worum geht es in diesem Block?",
+      "model_answer": "Der Block erklärt, wie Gletscher Masse gewinnen und verlieren, wo das passiert und wie man die Gesamtbilanz berechnet.",
+      "visual_type": "none",
+      "keywords": []
+     },
+     {
+      "concept": "Nährgebiet und Zehrgebiet",
+      "explanation": "Im **Nährgebiet** überwiegt der Schneegewinn, im **Zehrgebiet** überwiegt der Verlust. Die **Gleichgewichtslinie** liegt dazwischen – dort halten sich Gewinn und Verlust die Waage. Als Faustregel gilt: Ein Alpengletscher ist ungefähr im Gleichgewicht, wenn etwa zwei Drittel seiner Fläche zum Nährgebiet gehören.",
+      "question": "Worin unterscheiden sich Nährgebiet und Zehrgebiet, und was liegt zwischen beiden?",
+      "model_answer": "Im Nährgebiet überwiegt der Gewinn, im Zehrgebiet der Verlust. Die Gleichgewichtslinie liegt dazwischen, dort halten sich beide die Waage.",
+      "visual_type": "comparison",
+      "visual_data": {
+       "left_label": "Nährgebiet",
+       "right_label": "Zehrgebiet",
+       "description": "Getrennt durch die Gleichgewichtslinie",
+       "markers": [
+        {
+         "label": "Gleichgewichtslinie",
+         "position": 50
+        }
+       ]
+      },
+      "keywords": [
+       "Nährgebiet",
+       "Zehrgebiet",
+       "Gleichgewichtslinie"
+      ],
+      "pretest_question": "Stell dir einen Gletscher vor – glaubst du, dass er überall gleich viel Schnee gewinnt und verliert?"
+     },
+     {
+      "concept": "Massenbilanz",
+      "explanation": "Die **Massenbilanz** ist der Unterschied zwischen Gewinn und Verlust des gesamten Gletschers in einem **Haushaltsjahr**. Auf der Nordhalbkugel dauert dieses Jahr vom 1. Oktober bis zum 30. September.",
+      "question": "Was beschreibt die Massenbilanz, und wie lang ist das Haushaltsjahr auf der Nordhalbkugel?",
+      "model_answer": "Die Massenbilanz beschreibt den Unterschied zwischen Gewinn und Verlust des ganzen Gletschers. Das Haushaltsjahr dauert vom 1. Oktober bis zum 30. September.",
+      "visual_type": "none",
+      "keywords": [
+       "Massenbilanz",
+       "Haushaltsjahr"
+      ],
+      "pretest_question": "Was glaubst du, wie man misst, ob ein Gletscher insgesamt wächst oder schrumpft?"
+     },
+     {
+      "concept": "Eisverlust und Schmelzwasser",
+      "explanation": "Gletscher verlieren Eis vor allem durch Schmelzen an der Oberfläche. Endet ein Gletscher im Meer oder See, verliert er Eis auch durch **Kalben** – dabei brechen Eisstücke ab. Schmelzwasser fließt durch senkrechte Schächte, die **Gletschermühlen** heißen, ins Innere und tritt am **Gletschertor** aus.",
+      "question": "Auf welche zwei Arten verliert ein Gletscher Eis, und was passiert mit dem Schmelzwasser?",
+      "model_answer": "Er verliert Eis durch Schmelzen an der Oberfläche und durch Kalben. Das Schmelzwasser fließt durch Gletschermühlen ins Innere und tritt am Gletschertor aus.",
+      "visual_type": "process",
+      "visual_data": {
+       "steps": [
+        "Schmelzen an der Oberfläche",
+        "Schmelzwasser fließt durch Gletschermühlen",
+        "Austritt am Gletschertor"
+       ]
+      },
+      "keywords": [
+       "Kalben",
+       "Gletschermühlen",
+       "Gletschertor"
+      ],
+      "pretest_question": "Hast du schon mal überlegt, wo das Wasser eines Gletschers eigentlich endet?",
+      "why_question": "Warum verliert ein Gletscher nur dann Eis durch Kalben, wenn er in einem See oder im Meer endet?"
+     }
+    ]
+   },
+   "log": {
+    "questions_replaced": 0,
+    "why_dropped": 0
+   }
+  },
+  {
+   "kind": "karten",
+   "text": "geschichte",
+   "pick": "laengster",
+   "called": true,
+   "ms": 17954,
+   "input": 5243,
+   "output": 1000,
+   "cost": 0.030729,
+   "stop": "end_turn",
+   "rohtext": "{\"cards\":[{\"concept\":\"Überblick\",\"explanation\":\"Dieser Block zeigt, wie Frankreich innerhalb weniger Jahre von der Monarchie über die Republik bis zur Terrorherrschaft kam. Die Ereignisse folgen aufeinander – von der Verfassung 1791 bis zum Ende der Revolution 1799.\",\"question_sources\":[],\"question\":\"Worum geht es in diesem Block?\",\"model_answer\":\"Der Block beschreibt den Übergang Frankreichs von der Monarchie zur Republik, die Hinrichtung des Königs, die Terrorherrschaft und das Ende der Revolution durch Napoleon.\",\"visual_type\":\"timeline\",\"visual_data\":{\"items\":[\"1791: Verfassung, konstitutionelle Monarchie\",\"Sept. 1792: Republik ausgerufen\",\"Jan. 1793: Ludwig XVI. hingerichtet\",\"1793–1794: Terrorherrschaft\",\"Nov. 1799: Staatsstreich Napoleons\"]},\"keywords\":[]},{\"concept\":\"Von der Monarchie zur Republik\",\"explanation\":\"1791 wurde Frankreich zur **konstitutionellen Monarchie** – der König regierte, aber eine Verfassung begrenzte seine Macht. Nach dem Fluchtversuch des Königs in Varennes und dem Krieg gegen Österreich wurde die Monarchie 1792 abgeschafft und die **Republik** ausgerufen.\",\"question_sources\":[1,2],\"question\":\"Worin unterscheidet sich die konstitutionelle Monarchie von der Republik, die 1792 ausgerufen wurde?\",\"model_answer\":\"In der konstitutionellen Monarchie regierte der König noch, begrenzt durch eine Verfassung. Die Republik ersetzte die Monarchie vollständig – der König hatte keine Macht mehr.\",\"visual_type\":\"comparison\",\"visual_data\":{\"left_label\":\"Konstitutionelle Monarchie (1791)\",\"right_label\":\"Republik (ab 1792)\",\"description\":\"Staatsformen im Vergleich\",\"markers\":[]},\"keywords\":[\"konstitutionellen Monarchie\",\"Republik\"],\"pretest_question\":\"Was glaubst du, was sich verändert, wenn ein Land von einer Monarchie zu einer Republik wird?\"},{\"concept\":\"Hinrichtung Ludwigs XVI. und Terrorherrschaft\",\"explanation\":\"Ludwig XVI. wurde im Januar 1793 hingerichtet. Danach folgte unter **Robespierre** und dem **Wohlfahrtsausschuss** die **Terrorherrschaft** – eine Phase politischer Gewalt von 1793 bis 1794.\",\"question_sources\":[3,4],\"question\":\"Was geschah zwischen der Hinrichtung Ludwigs XVI. und dem Ende der Terrorherrschaft?\",\"model_answer\":\"Nach der Hinrichtung im Januar 1793 übernahmen Robespierre und der Wohlfahrtsausschuss die Macht. Die Terrorherrschaft dauerte von 1793 bis 1794.\",\"visual_type\":\"none\",\"visual_data\":{},\"keywords\":[\"Robespierre\",\"Wohlfahrtsausschuss\",\"Terrorherrschaft\"],\"pretest_question\":\"Stell dir vor, eine Revolution hat gerade den König gestürzt – was glaubst du, was danach passiert?\",\"why_sources\":[]},{\"concept\":\"Ende der Revolution\",\"explanation\":\"Mit dem **Staatsstreich** Napoleon Bonapartes im November 1799 endete die Französische Revolution. Das Wort Staatsstreich bedeutet: eine Gruppe reißt die Macht gewaltsam an sich, ohne Wahl.\",\"question_sources\":[4],\"question\":\"Wie endete die Französische Revolution laut diesem Block?\",\"model_answer\":\"Die Revolution endete mit dem Staatsstreich Napoleon Bonapartes im November 1799.\",\"visual_type\":\"none\",\"visual_data\":{},\"keywords\":[\"Staatsstreich\"],\"pretest_question\":\"Hast du schon mal gehört, wie Revolutionen enden – glaubst du, das passiert eher durch eine Einigung oder durch einen neuen Machtwechsel?\"}]}",
+   "block": {
+    "title": "Von der Monarchie zur Republik und Terror",
+    "difficulty": "schwer",
+    "content": "1791 trat eine Verfassung in Kraft, die Frankreich zur konstitutionellen Monarchie machte. Nach dem Fluchtversuch des Königs in Varennes im Juni 1791 und dem Krieg gegen Österreich wurde die Monarchie am 21. September 1792 abgeschafft und die Republik ausgerufen. Ludwig XVI. wurde im Januar 1793 hingerichtet. Unter Robespierre und dem Wohlfahrtsausschuss folgte die Terrorherrschaft von 1793 bis 1794. Mit dem Staatsstreich Napoleon Bonapartes im November 1799 endete die Revolution.",
+    "woerter": 69
+   },
+   "data": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block zeigt, wie Frankreich innerhalb weniger Jahre von der Monarchie über die Republik bis zur Terrorherrschaft kam. Die Ereignisse folgen aufeinander – von der Verfassung 1791 bis zum Ende der Revolution 1799.",
+      "question": "Worum geht es in diesem Block?",
+      "model_answer": "Der Block beschreibt den Übergang Frankreichs von der Monarchie zur Republik, die Hinrichtung des Königs, die Terrorherrschaft und das Ende der Revolution durch Napoleon.",
+      "visual_type": "timeline",
+      "visual_data": {
+       "items": [
+        "1791: Verfassung, konstitutionelle Monarchie",
+        "Sept. 1792: Republik ausgerufen",
+        "Jan. 1793: Ludwig XVI. hingerichtet",
+        "1793–1794: Terrorherrschaft",
+        "Nov. 1799: Staatsstreich Napoleons"
+       ]
+      },
+      "keywords": []
+     },
+     {
+      "concept": "Von der Monarchie zur Republik",
+      "explanation": "1791 wurde Frankreich zur **konstitutionellen Monarchie** – der König regierte, aber eine Verfassung begrenzte seine Macht. Nach dem Fluchtversuch des Königs in Varennes und dem Krieg gegen Österreich wurde die Monarchie 1792 abgeschafft und die **Republik** ausgerufen.",
+      "question": "Worin unterscheidet sich die konstitutionelle Monarchie von der Republik, die 1792 ausgerufen wurde?",
+      "model_answer": "In der konstitutionellen Monarchie regierte der König noch, begrenzt durch eine Verfassung. Die Republik ersetzte die Monarchie vollständig – der König hatte keine Macht mehr.",
+      "visual_type": "comparison",
+      "visual_data": {
+       "left_label": "Konstitutionelle Monarchie (1791)",
+       "right_label": "Republik (ab 1792)",
+       "description": "Staatsformen im Vergleich",
+       "markers": []
+      },
+      "keywords": [
+       "konstitutionellen Monarchie",
+       "Republik"
+      ],
+      "pretest_question": "Was glaubst du, was sich verändert, wenn ein Land von einer Monarchie zu einer Republik wird?"
+     },
+     {
+      "concept": "Hinrichtung Ludwigs XVI. und Terrorherrschaft",
+      "explanation": "Ludwig XVI. wurde im Januar 1793 hingerichtet. Danach folgte unter **Robespierre** und dem **Wohlfahrtsausschuss** die **Terrorherrschaft** – eine Phase politischer Gewalt von 1793 bis 1794.",
+      "question": "Was geschah zwischen der Hinrichtung Ludwigs XVI. und dem Ende der Terrorherrschaft?",
+      "model_answer": "Nach der Hinrichtung im Januar 1793 übernahmen Robespierre und der Wohlfahrtsausschuss die Macht. Die Terrorherrschaft dauerte von 1793 bis 1794.",
+      "visual_type": "none",
+      "visual_data": {},
+      "keywords": [
+       "Robespierre",
+       "Wohlfahrtsausschuss",
+       "Terrorherrschaft"
+      ],
+      "pretest_question": "Stell dir vor, eine Revolution hat gerade den König gestürzt – was glaubst du, was danach passiert?"
+     },
+     {
+      "concept": "Ende der Revolution",
+      "explanation": "Mit dem **Staatsstreich** Napoleon Bonapartes im November 1799 endete die Französische Revolution. Das Wort Staatsstreich bedeutet: eine Gruppe reißt die Macht gewaltsam an sich, ohne Wahl.",
+      "question": "Wie endete die Französische Revolution laut diesem Block?",
+      "model_answer": "Die Revolution endete mit dem Staatsstreich Napoleon Bonapartes im November 1799.",
+      "visual_type": "none",
+      "visual_data": {},
+      "keywords": [
+       "Staatsstreich"
+      ],
+      "pretest_question": "Hast du schon mal gehört, wie Revolutionen enden – glaubst du, das passiert eher durch eine Einigung oder durch einen neuen Machtwechsel?"
+     }
+    ]
+   },
+   "log": {
+    "questions_replaced": 0,
+    "why_dropped": 0
+   }
+  }
+ ],
+ "cost": 0.313977,
+ "aborted": null,
+ "gezaehlt": {
+  "analysen": [
+   {
+    "text": "geschichte",
+    "bloecke": 3,
+    "woerterMaterial": 185,
+    "woerterContent": 192,
+    "laengsterBlock": 69,
+    "sekunden": 9.6
+   },
+   {
+    "text": "gedaechtnis",
+    "bloecke": 3,
+    "woerterMaterial": 155,
+    "woerterContent": 164,
+    "laengsterBlock": 86,
+    "sekunden": 8.6
+   },
+   {
+    "text": "gesetz",
+    "bloecke": 6,
+    "woerterMaterial": 867,
+    "woerterContent": 781,
+    "laengsterBlock": 151,
+    "sekunden": 28.7
+   },
+   {
+    "text": "gletscher",
+    "bloecke": 6,
+    "woerterMaterial": 881,
+    "woerterContent": 810,
+    "laengsterBlock": 157,
+    "sekunden": 25.1
+   }
+  ],
+  "karten": [
+   {
+    "lauf": "Karten gesetz (erster)",
+    "geliefert": 4,
+    "gezeigt": 4,
+    "ersatzfragen": 0,
+    "warumGestrichen": 0
+   },
+   {
+    "lauf": "Karten gesetz (laengster-uebriger)",
+    "geliefert": 4,
+    "gezeigt": 4,
+    "ersatzfragen": 0,
+    "warumGestrichen": 0
+   },
+   {
+    "lauf": "Karten gletscher (erster)",
+    "geliefert": 4,
+    "gezeigt": 4,
+    "ersatzfragen": 0,
+    "warumGestrichen": 0
+   },
+   {
+    "lauf": "Karten gletscher (laengster-uebriger)",
+    "geliefert": 4,
+    "gezeigt": 4,
+    "ersatzfragen": 0,
+    "warumGestrichen": 0
+   },
+   {
+    "lauf": "Karten geschichte (laengster)",
+    "geliefert": 4,
+    "gezeigt": 4,
+    "ersatzfragen": 0,
+    "warumGestrichen": 0
+   }
+  ],
+  "N5": {
+   "verloren": 0
+  },
+  "N6": {
+   "laengste": 28.7
+  }
+ }
+}

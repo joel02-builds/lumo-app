@@ -153,6 +153,15 @@ describe('Lernstand', () => {
     assert.match(draw([], [block(1, { status: 'in-progress', cards })]), /– Offen/);
     assert.deepEqual(rings(done(1, { cards, uncertainPoints: ['x'] })), [50]);
   });
+  it('Prozentkreis zählt höchstens 2 offene Punkte, die Liste zeigt weiter alle', () => {
+    const cards = ['K1', 'K2', 'K3', 'K4'].map((concept) => ({ concept })); const points = ['p1', 'p2', 'p3', 'p4'];
+    const view = (uncertainPoints) => mount(WeakSpotsScreen, { blocks: [done(1, { cards, uncertainPoints, confidence: 'unsicher' })], flashcards: [], onBack() {}, onStartBlock() {}, onViewFlashcards() {} });
+    const ring = (list) => elements(view(list).tree).filter((e) => e.type?.name === 'MasteryRing').at(-1).props.percent;
+    assert.deepEqual([[], ['p1'], ['p1', 'p2'], points.slice(0, 3), points].map(ring), [100, 75, 50, 50, 50]);
+    const v = view(points); assert.match(textOf(v.tree), /p1 · p2 \+2/);
+    elements(v.tree).find((e) => e.type === 'button' && /^Wiederholen \(1\)/.test(textOf(e))).props.onClick();
+    for (const x of points) assert.ok(textOf(v.tree).includes(x), x);
+  });
 });
 
 describe('Übersicht', () => {

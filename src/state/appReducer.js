@@ -5,6 +5,7 @@ import { cardReps, countProgress, hasSavedValue } from '../utils/progress.js';
 import { hasNewerCards, mergeCardLists } from '../utils/stateMerge.js';
 import { applyRounds, cleanRounds, isOwnRound, keepOpen, noteRating } from '../utils/ratingJournal.js';
 import { addMark, applyMarks, joinMarks } from '../utils/deletions.js';
+import { openPoints } from '../utils/openPoints.js';
 
 export const SCREENS = {
   ONBOARDING: 'onboarding',
@@ -491,7 +492,7 @@ export function appReducer(state, action) {
                 status: 'completed',
                 confidence: action.status,
                 goodPoints: action.goodPoints || [],
-                uncertainPoints: action.uncertainPoints || [],
+                uncertainPoints: openPoints(action),
                 // F013: Selbsteinschätzung des Nutzers ('sicher' | 'unsicher' | 'noch_nicht'),
                 // rein additiv und optional. Sie ändert `confidence` NICHT – ob sie
                 // den Status beeinflussen soll, ist eine offene Produktentscheidung.

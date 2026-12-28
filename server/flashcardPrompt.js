@@ -44,11 +44,14 @@ export function applyCoverage(flashcards, existingCards) {
   return { flashcards: kept, invalid };
 }
 
+/** Ein Block hat bis etwa 150 Wörter (rund 1.200 Zeichen, prompts.js). Vorher waren es 1.000: Der Rest wäre still verloren gegangen. */
+export const MAX_CONTEXT_CHARS = 4000;
+
 export function flashcardUserContent({ blockTitle, uncertainConcepts, blockContent, existingCards }) {
   const gaps = (uncertainConcepts || []).map((c, i) => `${i + 1}. ${c}`).join('\n');
   const known = (existingCards || [])
     .filter((c) => typeof c?.concept === 'string' && oneLine(c.concept) !== '')
     .map((c) => `- ${oneLine(c.concept)} (${c.aspect === 'anwenden' ? 'anwenden' : 'verstehen'})`);
   const list = known.length ? `\nVorhandene Karteikarten dieses Blocks (Begriff und Art):\n${known.join('\n')}` : '';
-  return `Block: ${blockTitle}\nNoch unsichere Konzepte:\n${gaps}${list}\nKontext: ${blockContent?.slice(0, 1000) || ''}`;
+  return `Block: ${blockTitle}\nNoch unsichere Konzepte:\n${gaps}${list}\nKontext: ${blockContent?.slice(0, MAX_CONTEXT_CHARS) || ''}`;
 }

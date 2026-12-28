@@ -2,10 +2,10 @@
  * Karten-Regeln je Stimmung erzwingen (server/cardRules.js)
  *
  *   CR-01  müde/überfordert ('bad'): höchstens 3 Karten, why_question und pretest_question = null
- *   CR-02  gestresst ('okay'): höchstens 4 Karten, why_question bleibt erlaubt
- *   CR-03  fit / unbekannt / keine Stimmung: höchstens 5 Karten
+ *   CR-02  gestresst ('okay'): 4 Karten, genau eine zu viel wird gezeigt, why_question bleibt erlaubt
+ *   CR-03  fit / unbekannt / keine Stimmung: 5 Karten, genau eine zu viel wird gezeigt
  *   CR-04  Eingabe wird nicht verändert; regelkonforme Antworten bleiben identisch; Unförmiges bleibt unberührt
- *   CR-05  Zahlen im Prompt und in den Regeln stimmen überein
+ *   CR-05  Die Höchstzahl steht nur in den Regeln, der Prompt nennt sie genau einmal
  *   CR-06  Route: Attrappen-Antworten, die die Regeln verletzen, werden korrigiert (echtes SDK, nur Netz nachgestellt)
  *   CR-07  Gespeicherte Karten laufen nie durch die Regeln (nur der Server nach neuer Erzeugung)
  *
@@ -39,19 +39,21 @@ describe('Karten-Regeln: reine Funktion', () => {
     assert.equal(cleared, 6);
   });
 
-  it('CR-02 okay: 4 Karten, why_question und pretest_question bleiben', () => {
-    const { data, cut, cleared } = enforceCardRules({ cards: cards(6) }, 'okay');
-    assert.equal(data.cards.length, 4);
+  it('CR-02 okay: eine Karte zu viel bleibt, ab zwei wird gekürzt; why_question und pretest_question bleiben', () => {
+    for (const n of [1, 4, 5]) { const out = enforceCardRules({ cards: cards(n) }, 'okay'); assert.equal(out.data.cards.length, n); assert.equal(out.cut, 0, 'nichts geht still verloren'); }
+    const { data, cut, cleared } = enforceCardRules({ cards: cards(7) }, 'okay');
+    assert.equal(data.cards.length, 5);
     assert.equal(data.cards[0].why_question, 'Warum 1?');
     assert.equal(data.cards[3].pretest_question, 'Vorab 4?');
     assert.equal(cut, 2);
     assert.equal(cleared, 0);
   });
 
-  it('CR-03 good, unbekannt, undefined, null: 5 Karten', () => {
+  it('CR-03 good, unbekannt, undefined, null: 5 Karten, die sechste bleibt, die siebte nicht', () => {
     for (const mood of ['good', 'irgendwas', undefined, null, '']) {
+      assert.equal(enforceCardRules({ cards: cards(6) }, mood).cut, 0, String(mood));
       const { data } = enforceCardRules({ cards: cards(8) }, mood);
-      assert.equal(data.cards.length, 5, String(mood));
+      assert.equal(data.cards.length, 6, String(mood));
       assert.equal(data.cards[0].why_question, 'Warum 1?', String(mood));
     }
   });
@@ -79,19 +81,22 @@ describe('Karten-Regeln: reine Funktion', () => {
     assert.equal(enforceCardRules({ cards: [null, card(1), 7] }, 'bad').data.cards.length, 3);
   });
 
-  it('CR-05 Zahlen im Prompt und in den Regeln stimmen überein', () => {
+  it('CR-05 Die Höchstzahl steht genau einmal im Prompt und kommt aus den Regeln', () => {
+    for (const mood of ['bad', 'okay', 'good', undefined]) for (const goal of ['exam', 'homework', 'understand']) {
+      const text = getCardSystem(goal, mood, 'examples'); const counts = [...text.matchAll(/(\d+)(?:[-–]\d+)? Karten/g)].map((m) => Number(m[1]));
+      assert.deepEqual(counts, [cardRulesFor(mood).maxCards], `${mood}/${goal}`);
+    }
+    assert.deepEqual([CARD_RULES.bad.extra, CARD_RULES.okay.extra, CARD_RULES.good.extra], [0, 1, 1]);
     const bad = getCardSystem('understand', 'bad', null);
     const okay = getCardSystem('understand', 'okay', null);
     const good = getCardSystem('understand', 'good', null);
     assert.match(bad, new RegExp(`Erstelle höchstens ${CARD_RULES.bad.maxCards} Karten`));
-    assert.match(bad, new RegExp(`Mehr als ${CARD_RULES.bad.maxCards} Karten`));
+    assert.match(bad, /Jede weitere Karte ist ein Fehler/);
     assert.match(bad, /höchstens 2 kurze Sätze/);
     assert.match(bad, /lass das Feld pretest_question ganz weg/);
     assert.match(bad, /lass das Feld why_question ganz weg/);
     assert.match(okay, new RegExp(`Erstelle höchstens ${CARD_RULES.okay.maxCards} Karten`));
-    assert.match(okay, new RegExp(`nie mehr als ${CARD_RULES.okay.maxCards}`));
     assert.match(good, new RegExp(`Erstelle höchstens ${CARD_RULES.good.maxCards} Karten`));
-    assert.match(good, new RegExp(`nie mehr als ${CARD_RULES.good.maxCards}`));
     assert.equal(cardRulesFor('bad'), CARD_RULES.bad);
     assert.equal(cardRulesFor('x'), CARD_RULES.good);
   });
@@ -152,9 +157,11 @@ describe('Karten-Regeln: Route /api/generate-cards (Attrappe)', () => {
 
   it('CR-06 gestresst und fit', async () => {
     nextCards = cards(7);
-    assert.equal((await generate('okay')).json.data.cards.length, 4);
-    assert.equal((await generate('good')).json.data.cards.length, 5);
-    assert.equal((await generate(undefined)).json.data.cards.length, 5);
+    assert.equal((await generate('okay')).json.data.cards.length, 5);
+    assert.equal((await generate('good')).json.data.cards.length, 6);
+    assert.equal((await generate(undefined)).json.data.cards.length, 6);
+    nextCards = cards(5); const one = await generate('okay');
+    assert.deepEqual([one.json.data.cards.length, one.lines.some((l) => l.startsWith('[cards] '))], [5, false], 'genau eine zu viel: gezeigt, nichts gekürzt');
   });
 
   it('CR-06 regelkonforme Antwort: unverändert, kein Log', async () => {

@@ -1,7 +1,21 @@
 // Ohne Inhalt kein Kasten (live 22.12.2026: Vergleich nur mit leeren markers zeigte „A“ und „B“). Überschriften
 // und Achsen allein zählen nicht als Inhalt.
 const hasText = (v) => typeof v === 'string' && v.trim() !== '';
+/**
+ * Vergleich: Punkte je Seite. Neue Karten haben left_items und right_items; fehlt eine Seite, gibt es keinen Vergleich (null).
+ * Karten von früher haben nur items: vordere Hälfte links, hintere rechts, wie bisher.
+ */
+function comparisonSides(d) {
+  const left = d.left_items?.some(hasText); const right = d.right_items?.some(hasText);
+  if (left && right) return [d.left_items, d.right_items];
+  if (left || right || !d.items?.some(hasText)) return null;
+  const half = Math.ceil(d.items.length / 2);
+  return [d.items.slice(0, half), d.items.slice(half)];
+}
+// Lange deutsche Wörter dürfen die Spalte nicht sprengen (375 px): trennen, zur Not umbrechen
+const WRAP = { minWidth: 0, overflowWrap: 'anywhere', hyphens: 'auto' };
 function hasContent(type, d) {
+  if (type === 'comparison') return comparisonSides(d) !== null;
   if (type === 'process') return d.steps?.some(hasText);
   if (type === 'analogy') return hasText(d.concept_description) || hasText(d.analogy_description);
   if (type === 'spectrum') return hasText(d.description) || d.markers?.some((m) => hasText(m.label));
@@ -23,26 +37,29 @@ export default function CardVisual({ visual_type, visual_data, subjectColor }) {
   };
 
   if (visual_type === 'comparison') {
+    const [leftItems, rightItems] = comparisonSides(visual_data);
+    const wrap = leftItems === visual_data.left_items ? WRAP : null; // alte Karten sehen aus wie bisher
+    const dot = wrap ? '•\u00a0' : '• '; // ohne Umbruch dahinter: Sonst steht der Punkt vor einem langen Wort allein in der Zeile
     return (
       <div style={baseStyle}>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-          <div>
+          <div style={wrap}>
             <p style={{ fontSize: '11px', fontWeight: '700', color: color, margin: '0 0 8px', textTransform: 'uppercase', letterSpacing: '1px' }}>
               {visual_data.left_label || 'A'}
             </p>
-            {visual_data.items?.slice(0, Math.ceil((visual_data.items?.length || 0) / 2)).map((item, i) => (
+            {leftItems.map((item, i) => (
               <p key={i} style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '0 0 4px', lineHeight: '1.4' }}>
-                • {item}
+                {dot}{item}
               </p>
             ))}
           </div>
-          <div style={{ borderLeft: `1px solid ${color}44`, paddingLeft: '12px' }}>
+          <div style={{ ...wrap, borderLeft: `1px solid ${color}44`, paddingLeft: '12px' }}>
             <p style={{ fontSize: '11px', fontWeight: '700', color: 'var(--text-secondary)', margin: '0 0 8px', textTransform: 'uppercase', letterSpacing: '1px' }}>
               {visual_data.right_label || 'B'}
             </p>
-            {visual_data.items?.slice(Math.ceil((visual_data.items?.length || 0) / 2)).map((item, i) => (
+            {rightItems.map((item, i) => (
               <p key={i} style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '0 0 4px', lineHeight: '1.4' }}>
-                • {item}
+                {dot}{item}
               </p>
             ))}
           </div>

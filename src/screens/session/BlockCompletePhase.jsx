@@ -7,6 +7,7 @@ import { lumoApi } from '../../api/lumo.js';
 import { pauseOr } from '../../utils/budgetPause.js';
 import { newFlashcardId } from '../../utils/flashcardId.js';
 import { aspectOf } from '../../utils/cardLimits.js';
+import { openPoints } from '../../utils/openPoints.js';
 
 // P2-CODE-01: Benannte Konstanten statt Magic Numbers.
 const CONFETTI_SECOND_BURST_DELAY_MS = 400;
@@ -56,7 +57,8 @@ export default function BlockCompletePhase({ block, result, cards, existingCards
   // Nr. 12: einmal auswählen, nicht bei jedem Neuzeichnen (vorher wechselte der Satz z. B. beim Aufklappen)
   const headline = useMemo(() => randomMessage(status), [status]);
   const isGood = status === 'sicher';
-  const hasGaps = !isGood && result?.uncertainPoints?.length > 0;
+  const gaps = openPoints(result);
+  const hasGaps = !isGood && gaps.length > 0;
 
   // Sprint-Modus: Prüfe ob alle Blöcke abgeschlossen sind
   const remainingBlocks = allBlocks
@@ -85,7 +87,7 @@ export default function BlockCompletePhase({ block, result, cards, existingCards
     setFlashcardError('');
     lumoApi.generateFlashcards({
       blockTitle: block.title,
-      uncertainConcepts: result.uncertainPoints,
+      uncertainConcepts: gaps,
       blockContent: block.content,
       existingCards,
     }).then(data => {

@@ -257,7 +257,7 @@ describe('AnalyzingScreen', () => {
 
   it('AE-09 Hinweis nach 15 s, Platz reserviert, Timer aufgeräumt', () => {
     assert.match(src, /const SLOW_HINT_AFTER_MS = 15000;/);
-    assert.ok(src.includes('Lumo arbeitet noch, das dauert manchmal 20–30 Sekunden.'));
+    assert.ok(src.includes('Lumo arbeitet noch, das dauert manchmal bis zu einer Minute.'));
     assert.match(src, /setTimeout\(\(\) => setSlow\(true\), SLOW_HINT_AFTER_MS\)/);
     assert.match(src, /return \(\) => clearTimeout\(t\);/);
     const i = src.indexOf('role="status"');

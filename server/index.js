@@ -147,6 +147,10 @@ const CLAUDE_TIMEOUT_MS = 55000; // knapp unter dem 60s-Timeout des Frontends (H
 // Cloudflare wartet standardmäßig 125 s auf die Antwort (Connection limits, Stand 2026-11-13).
 const CARDS_TIMEOUT_MS = 90000;
 const CARDS_MAX_TOKENS = 2500;
+// Nur analyze: Die Stoffsammlung je Block ist seit Dez 2026 vollständig, bei langem Material also etwa 3.300 Tokens statt 1.700.
+// Gemessen schrieb das Modell 32 bis 58 Tokens je Sekunde, das sind 57 bis 103 s: 55 s reichen nicht. Mit bis zu 25 s Warteschlange
+// (analyzeGate.js) bleibt es unter Cloudflares 125 s. Der Client wartet länger (ANALYZE_TIMEOUT_MS in src/api/lumo.js).
+const ANALYZE_TIMEOUT_MS = 90000;
 
 // DB initialisieren — non-blocking, App läuft auch ohne DB
 initDB();
@@ -784,6 +788,7 @@ app.post('/api/analyze',
       userContent,
       schema: analyzeSchema,
       maxTokens: 8000,
+      timeoutMs: ANALYZE_TIMEOUT_MS,
       signal: clientAbortController.signal,  // H-03: Client-Abbruch weiterleiten
       knownFileTokens: pdfFileTokens > 0 ? pdfFileTokens : null,
       // Ein PDF kennt der Server nicht als Text, und bei einem bloßen Thema gibt es kein Material: dann nicht prüfen

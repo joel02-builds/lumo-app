@@ -231,10 +231,10 @@ describe('Stundenlimit und Zeitgrenzen', () => {
     const server = read('server/index.js');
     const num = (src, name) => Number(src.match(new RegExp(`const ${name} = (\\d+);`))?.[1]);
     const clientMs = num(client, 'ANALYZE_TIMEOUT_MS');
-    const analyzeMs = num(server, 'CLAUDE_TIMEOUT_MS');
+    const analyzeMs = num(server, 'ANALYZE_TIMEOUT_MS');
     assert.ok(clientMs >= 25_000 + analyzeMs + 5_000, `Client ${clientMs} ms < 25 s + ${analyzeMs} ms + 5 s`);
     assert.ok(clientMs < 125_000, 'unter Cloudflares Lesezeitgrenze');
-    assert.match(client, /analyzeMaterial: .*ANALYZE_TIMEOUT_MS/);
+    assert.match(client, /analyzeMaterial: .*ANALYZE_TIMEOUT_MS/); assert.match(server, /timeoutMs: ANALYZE_TIMEOUT_MS/);
   });
 });
 
