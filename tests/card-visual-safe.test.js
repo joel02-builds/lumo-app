@@ -57,7 +57,7 @@ describe('Bilder auf Karten', () => {
   it('Vergleich mit Punkten je Seite: links nur links, rechts nur rechts, höchstens 3 je Seite', () => {
     const visual_data = { left_label: 'Alpen', right_label: 'Antarktis', left_items: ['meist 10 bis 20 Jahre'], right_items: ['mehr als 100 Jahre', 'stellenweise mehr als 1000', 'r3', 'r4'], markers: [] };
     const c = safeVisual({ ...base, visual_type: 'comparison', visual_data });
-    assert.deepEqual(p(draw(c)), ['Alpen', '• meist 10 bis 20 Jahre', 'Antarktis', '• mehr als 100 Jahre', '• stellenweise mehr als 1000', '• r3']);
+    assert.deepEqual(p(draw(c)), ['Alpen', '•\u00a0meist 10 bis 20 Jahre', 'Antarktis', '•\u00a0mehr als 100 Jahre', '•\u00a0stellenweise mehr als 1000', '•\u00a0r3']);
     assert.equal(visual_data.right_items.length, 4, 'die Eingabe bleibt unberührt');
     assert.throws(() => draw({ visual_type: 'comparison', visual_data: { left_items: 'Text', right_items: ['x'] } }), undefined, 'Vorbedingung: roh bricht das Zeichnen ab');
     assert.equal(draw(safeVisual({ ...base, visual_type: 'comparison', visual_data: { left_items: 'Text', right_items: ['x'] } })), '');

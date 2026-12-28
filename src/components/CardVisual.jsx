@@ -39,6 +39,7 @@ export default function CardVisual({ visual_type, visual_data, subjectColor }) {
   if (visual_type === 'comparison') {
     const [leftItems, rightItems] = comparisonSides(visual_data);
     const wrap = leftItems === visual_data.left_items ? WRAP : null; // alte Karten sehen aus wie bisher
+    const dot = wrap ? '•\u00a0' : '• '; // ohne Umbruch dahinter: Sonst steht der Punkt vor einem langen Wort allein in der Zeile
     return (
       <div style={baseStyle}>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
@@ -48,7 +49,7 @@ export default function CardVisual({ visual_type, visual_data, subjectColor }) {
             </p>
             {leftItems.map((item, i) => (
               <p key={i} style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '0 0 4px', lineHeight: '1.4' }}>
-                • {item}
+                {dot}{item}
               </p>
             ))}
           </div>
@@ -58,7 +59,7 @@ export default function CardVisual({ visual_type, visual_data, subjectColor }) {
             </p>
             {rightItems.map((item, i) => (
               <p key={i} style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '0 0 4px', lineHeight: '1.4' }}>
-                • {item}
+                {dot}{item}
               </p>
             ))}
           </div>
