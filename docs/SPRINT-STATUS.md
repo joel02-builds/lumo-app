@@ -45,7 +45,7 @@ Benutzte Startwerte (nicht mehr neu): 1 bis 33000, 100001 bis 115000, 200001 bis
 
 ## Phase 14: Texte brechen an Zitaten ab (28.12.2026)
 
-**`main` (`4c5c330`) ist seit dem 28.12.2026 live**, vom Eigentümer deployt. Sein Live-Test fand abgebrochene Texte. Branch `fix/zitate-brechen-ab`, Entwurf-PR gegen `main`, **nicht gemergt: Z4 ist verfehlt**, und der Auftrag erlaubt den Merge nur, wenn Z1 bis Z4 erfüllt sind.
+**`main` (`4c5c330`) ist seit dem 28.12.2026 live**, vom Eigentümer deployt. Sein Live-Test fand abgebrochene Texte. Branch `fix/zitate-brechen-ab`, Entwurf-PR [#146](https://github.com/joel02-builds/lumo-app/pull/146) gegen `main`. Z4 (derselbe Punkt doppelt) hat der Eigentümer als bekannten Punkt akzeptiert. **Trotzdem nicht gemergt:** Die Messung zu Formeln und Code fand eine Stelle, die `quotes.js` selbst verändert, und dann erlaubt der Auftrag keinen Merge.
 
 | Teil | Stand |
 |---|---|
@@ -53,8 +53,16 @@ Benutzte Startwerte (nicht mehr neu): 1 bis 33000, 100001 bis 115000, 200001 bis
 | 2 Kleine Funde (8) | gebaut; Tests `tests/live-findings-2.test.js`, `tests/session-flow.test.js`, `tests/privacy-text.test.js`. Dazu schließen Zitate in der Oberfläche jetzt überall mit “ |
 | 3 Messung | gelaufen, `docs/MESSUNG-2026-12-28-2.md`: 12 Aufrufe, 0,2287 $. Z1, Z2 und Z3 erfüllt, Z4 verfehlt (eine von zwei Bewertungen nennt einen Punkt doppelt). Nicht nachbessern, nicht nachmessen |
 | Browser bei 375 px, KI nachgestellt | Neues Fach aus Übersicht, Startbildschirm und Liste, Zurück, Analyse mit einem abgebrochenen ersten Versuch, Karten, Schlussrunde, Blockende, Lernzettel, Chat mit zweimal abgebrochener Antwort, Datenschutztext, Dämmerung |
+| 4 Formeln und Code | gebaut: Ableitungsstriche, Sekunden und einzelne Zeichen bleiben, Code bekommt gerade Zeichen zurück, f'(x) und f''(x) sind verschiedene Fragen. Tests `tests/formulas-code.test.js` |
+| 5 Messung Formeln, Code, PDF | gelaufen, `docs/MESSUNG-2026-12-28-3.md`: 7 Aufrufe, 0,1643 $. F2 und F3 erfüllt, F1 und F4 verfehlt. Nicht nachbessern, nicht nachmessen |
 
-**Nächster Schritt:** Der Eigentümer entscheidet, ob der PR trotz Z4 gemergt wird. Andere Zeichen, die ein Feld beenden können: nur das gerade `"`. Ein einzelner Rückstrich (Formeln wie `\\theta`) kann ein Zeichen verfälschen oder die Antwort unlesbar machen, schneidet aber nichts ab; in 1.925 gespeicherten Texten kam das nie vor.
+**Fund, der den Merge anhält:** Das Modell schrieb `gibt Sie sagt "Hallo" aus`, `quotes.js` machte daraus „Hallo“. Formeln und Codezeilen selbst hat `quotes.js` nicht verändert (0 von 37).
+
+**Nächster Schritt:** Der Eigentümer entscheidet, ob #146 trotzdem gemergt wird oder ob diese Stelle vorher behoben wird.
+
+Anzeige-Funde aus F4 für die offene Liste: Spaltenköpfe im Vergleichsbild stehen in Großbuchstaben (`f'(x)` wird `F'(X)`, `\n` wird `\N`); Backticks bleiben in Karten sichtbar; die Übersicht kürzt Blockinhalte auf 300 Zeichen, auch mitten in einer Formel, und bricht Code um.
+
+Andere Zeichen, die ein Feld beenden können: nur das gerade `"`. Ein einzelner Rückstrich (Formeln wie `\\theta`) kann ein Zeichen verfälschen oder die Antwort unlesbar machen, schneidet aber nichts ab; in 1.925 gespeicherten Texten kam das nie vor.
 
 Für die offene Liste: Derselbe Punkt kann als Missverständnis und als Lücke dastehen (Z4). Fächer, die vor diesem Stand mit Zitaten analysiert wurden, behalten ihre abgebrochenen Texte, bis man sie neu anlegt. Karten nennen vereinzelt etwas, das nicht im Material steht („mangelndes Vertrauen“).
 
