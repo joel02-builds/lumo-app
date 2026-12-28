@@ -72,7 +72,9 @@ export async function run({ PLAN, MAX_CALLS, LIMIT }) {
   const { default: Anthropic } = await import('@anthropic-ai/sdk'); const { app, __setClientForTesting } = await import('../server/index.js');
   const real = new Anthropic({ apiKey: key, maxRetries: 0, baseURL: 'https://api.anthropic.com', timeout: 90_000 });
   let cost = 0; let calls = 0; let current = null; let aborted = null; const steps = [];
-  __setClientForTesting({ messages: { stream(params, options) {
+  __setClientForTesting({ messages: { stream(asked, options) {
+    // Die Analyse darf 8.000 Tokens schreiben, gebraucht hat sie nie 1.000. Mit 8.000 bliebe die Kostengrenze schon beim dritten Aufruf stehen.
+    const params = { ...asked, max_tokens: Math.min(asked.max_tokens, 3000) };
     if (current.called) { current.secondTryWanted = true; throw new Error('kein zweiter Aufruf in der Messung'); }
     const files = JSON.stringify(noFiles(params.messages)) === JSON.stringify(params.messages) ? 0 : 2500; // Tokens einer PDF-Seite
     const worst = usd((params.system.length + JSON.stringify(params.output_config).length + JSON.stringify(noFiles(params.messages)).length) / 3 + files, params.max_tokens);

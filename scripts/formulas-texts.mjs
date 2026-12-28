@@ -41,7 +41,7 @@ export const FORMULAS = ["f'(x)", "f''(x)", 'f(x) = x^3 - 3x', "f'(x) = 3x^2 - 3
   R`\theta''(t) = -\frac{g}{l} \theta(t)`, R`T = 2\pi \sqrt{\frac{l}{g}}`, R`\nabla \cdot E = \frac{\rho}{\varepsilon_0}`, R`\beta = \frac{v}{c}`];
 export const CODE = ['name = "Ada"', "ort = 'London'", 'print("Hallo, " + name)', R`\n`, R`\t`, R`print("Zeile 1\nZeile 2")`, R`\"`, R`print("Sie sagt \"Hallo\"")`, 'print(f"{name} wohnt in {ort}")', 'name == "Ada"', "'x'", '"x"', R`\0`, "char c = 'x';", R`printf("%d\n", 5);`];
 
-/** Die PDF: Zeilen, wie sie gesetzt werden. „“ und "" gemischt, elf Zitate. */
+/** Die PDF: Zeilen, wie sie gesetzt werden. „“ und "" gemischt, zehn Zitate. */
 export const PDF = {
   title: 'Gedächtnis und Vergessen',
   lines: ['Gedächtnis und Vergessen', '',
