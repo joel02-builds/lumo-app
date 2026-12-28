@@ -47,7 +47,7 @@ Benutzte Startwerte (nicht mehr neu): 1 bis 33000, 100001 bis 115000, 200001 bis
 
 Branch `fix/vollstaendige-kurzfassung`, Basis `main` (`8dda4f2`). Entwurf-PR gegen `main`, **kein Merge**: Der Eigentümer liest die Ergebnisse zuerst. Kein Deploy, keine Live-Seite.
 
-| Freigabe für echte KI | nur für die Messung: höchstens 9 Aufrufe und 0,40 $, Test-Schlüssel aus dem Workspace `lumo-dev` (…hgAA). Stopp bei Fehlern zu Guthaben, Budget oder Schlüssel. Nicht nachbessern, nicht nachmessen |
+| Freigabe für echte KI | nur für die Messung: höchstens 9 Aufrufe und 0,40 $, Test-Schlüssel aus dem Workspace `lumo-dev`. Stopp bei Fehlern zu Guthaben, Budget oder Schlüssel. Nicht nachbessern, nicht nachmessen |
 |---|---|
 
 | Schritt | Stand |
@@ -55,8 +55,9 @@ Branch `fix/vollstaendige-kurzfassung`, Basis `main` (`8dda4f2`). Entwurf-PR geg
 | 1 Prompts, Kartenzahl, Bewertung, Zeitgrenze, README | gebaut, Tests in `tests/full-summary.test.js` und `tests/card-rules.test.js` |
 | 2 Tests, Build, Zufallstester | Tests und Build grün, 11.500 Abläufe mit den festen Startwerten ohne Verstoß |
 | 3 Lernrunde im Browser, 375 px, nachgestellte KI | erledigt: altes Fach (alte Lernkarten zeichengleich, Karteikarte normal bewertet), lange Inhalte in der Übersicht (gekürzt, nichts ragt heraus, auch in der Dämmerung), 5 Karten bei „gestresst“, 3 bei „müde“, falsch Genanntes ergibt Karteikarten, Pause und Neuladen am Blockende. Keine neuen Konsolenfehler |
-| 4 Entwurf-PR | geöffnet, siehe GitHub, Branch wie oben |
-| 5 Messung: Kriterien N1 bis N6 und Listen VOR dem ersten Aufruf committen, dann messen | offen |
+| 4 Entwurf-PR | [#145](https://github.com/joel02-builds/lumo-app/pull/145), nicht mergen |
+| 5 Messung vorbereiten | erledigt: Kriterien N1 bis N6 in `docs/MESSUNG-2026-12-28.md`, Listen und neuer Text in `scripts/card-content-texts.mjs`, vor dem ersten Aufruf committet |
+| 6 Messen | **wartet auf den Eigentümer.** 0 Aufrufe, 0 $. In `.env` steht seit dem 28.12., 13:47 Uhr, ein anderer Schlüssel (…ygAA statt …hgAA). Ob er zum Workspace `lumo-dev` gehört, ist von hier aus nicht zu sehen. Nach dem Ja: `node scripts/card-content-eval.mjs --yes --key-tail <Ende> --out docs/MESSUNG-2026-12-28-rohdaten.json`, danach Beurteilung durch Prüfer ohne Kenntnis von Auftrag und Herkunft |
 
 Gerechnet: 867 Wörter Material ergaben 1.717 Ausgabe-Tokens bei 467 Wörtern Kurzfassung, vollständig also etwa 3.300. Bei 32 bis 58 Tokens je Sekunde (Messung vom 27.12.) sind das 57 bis 103 s. Darum Analyse: Server 90 s, Client 120 s, mit 25 s Warteschlange unter Cloudflares 125 s.
 
