@@ -226,7 +226,9 @@ export default function LegalScreen({ onBack }) {
               <strong style={{ color: 'var(--text-primary)' }}>a) Lokal in deinem Browser</strong> (IndexedDB/localStorage):
               Dein Lernthema, der Dateiname deines Materials, deine Lernblöcke mit den KI-Kurzfassungen,
               dein Lernfortschritt, Karteikarten, Notizen und Streak. Das passiert auch ohne Zustimmung zur
-              Server-Sicherung. Den Text oder die Datei, die du hochlädst, speichert Lumo dabei nicht.
+              Server-Sicherung. Den Text oder die Datei, die du hochlädst, speichert Lumo dabei nicht als Ganzes.
+              Die KI-Kurzfassungen geben den Stoff aber ausführlich wieder und können bei kurzen Texten fast
+              wortgleich mit deinem Material sein.
               Trotzdem verlassen Inhalte dein Gerät: Für die KI-Funktionen gehen sie über unseren Server an
               die KI von Anthropic (Abschnitt 4). Wenn du zustimmst, speichern wir außerdem deinen
               Lernstand auf unserem Server (siehe b).
@@ -254,7 +256,8 @@ export default function LegalScreen({ onBack }) {
               <strong style={{ color: 'var(--text-primary)' }}>Nicht</strong> auf unserem Server gespeichert werden
               der Text oder die Datei, die du hochgeladen hast, und die Antworten und Erklärungen, die du
               selbst eingibst. Für die KI-Auswertung laufen sie über unseren Server an Anthropic
-              (siehe Abschnitt 4). Da die
+              (siehe Abschnitt 4). Die KI-Kurzfassungen in der Sicherung geben den Stoff aber ausführlich
+              wieder und können bei kurzen Texten fast wortgleich mit deinem Material sein. Da die
               KI-Kurzfassungen und -Hinweise Inhalte deines Materials und deiner Erklärungen wiedergeben
               können, kann der gespeicherte Lernstand Personenbezug enthalten.
             </p>

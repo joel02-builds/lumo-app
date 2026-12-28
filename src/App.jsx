@@ -529,19 +529,14 @@ export default function App() {
     dispatch({ type: 'START_NEW_PROJECT' });
   }, []);
 
-  // "Neues Projekt": das aktuelle Projekt wird zuerst gesichert, damit es
-  // nicht verloren geht. Gibt es dann (mit dem gerade gesicherten) bereits
-  // Projekte, zeigt das die Projektübersicht statt sofort zu löschen.
+  // „Neues Fach“ in der Übersicht und auf dem Startbildschirm: direkt zum Formular. Das laufende Fach kommt vorher in
+  // „Meine Fächer“, und „Zurück“ führt wieder dahin, woher man kam (appReducer.js, formOrigin).
   const handleNewProject = useCallback(() => {
     if (state.blocks.length > 0) {
       dispatchGuarded({ type: 'SAVE_CURRENT_PROJECT' });
     }
-    if (state.projects.length > 0 || state.blocks.length > 0) {
-      dispatch({ type: 'VIEW_PROJECTS' });
-    } else {
-      handleStartFreshProject();
-    }
-  }, [state.blocks.length, state.projects.length, handleStartFreshProject]);
+    dispatch({ type: 'START_NEW_PROJECT', from: state.screen });
+  }, [state.blocks.length, state.screen]);
 
   const handleViewProjects = useCallback(() => {
     if (state.blocks.length > 0) {

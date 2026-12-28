@@ -403,6 +403,7 @@ export default function ExplainChatPhase({ block, projectId, depth, onDone, onEx
               onClick={isListening ? stopListening : startListening}
               disabled={loading}
               title={isListening ? 'Aufnahme stoppen' : 'Antwort einsprechen'}
+              aria-label={isListening ? 'Aufnahme stoppen' : 'Antwort einsprechen'}
               style={{
                 background: isListening ? 'var(--gold)' : 'var(--bg-card)',
                 color: isListening ? '#1a1206' : 'var(--text-secondary)',

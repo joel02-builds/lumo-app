@@ -101,8 +101,17 @@ describe('Kartenphase endet ohne „Gesamtblock“', () => {
   it('„Nochmal“ und danach „Gut“: gespeichert wird der letzte Tipp', async () => {
     const s = cardPhase(['A']);
     await learnCard(s, ['Nochmal', 'Gut']);
-    tap(s.view, 'Lieber überspringen');
-    assert.deepEqual(s.done[0][0], { A: 2 }); assert.equal(s.done.length, 1);
+    assert.deepEqual(s.done, [[{ A: 2 }, {}]]);
+  });
+  // Live gefunden am 28.12.2026: Nach „Nochmal“ und danach „Gut“ kam am Ende trotzdem „Ein Konzept möchte kurz nochmal.“
+  it('Schlussrunde: Es zählt die letzte Bewertung, gespeichert wird weiter jeder Tipp', async () => {
+    for (const [taps, asked] of [[['Nochmal', 'Gut'], false], [['Nochmal', 'Leicht'], false], [['Nochmal', 'Nochmal', 'Gut'], false], [['Nochmal', 'Schwer'], true], [['Schwer'], true], [['Gut'], false]]) {
+      const s = cardPhase(['A']); await learnCard(s, taps);
+      assert.equal(s.done.length, asked ? 0 : 1, taps.join(', ')); assert.equal(/Ein Konzept möchte kurz nochmal/.test(textOf(s.view.tree)), asked, taps.join(', '));
+    }
+    // Zwei Karten: Nur die zuletzt schwere kommt noch einmal
+    const two = cardPhase(['A', 'B']); await learnCard(two, ['Nochmal', 'Gut']); await learnCard(two, ['Schwer']);
+    assert.match(textOf(two.view.tree), /Ein Konzept möchte kurz nochmal/); tap(two.view, 'Lieber überspringen'); assert.deepEqual(two.done[0][0], { A: 2, B: 1 });
   });
   it('Doppeltippen auf den letzten Knopf und erneutes Zeichnen speichern nicht zweimal', async () => {
     const s = cardPhase(['A']);

@@ -101,8 +101,7 @@ describe('Ein Tipp bewertet eine Karte und geht einen Schritt weiter', () => {
     const s = phase(['A', 'B']);
     await s.answer(); s.tap('Nochmal'); await s.again(); s.tap('Nochmal'); await s.again(); s.tap('Gut'); await settle();
     s.tap('Hat es klick gemacht? ✓'); s.tap('Ja, verstanden'); await s.again(); s.tap('Leicht'); await settle();
-    s.tap('Lieber überspringen');
-    assert.deepEqual(s.done.map(([a]) => a), [{ A: 2, B: 3 }]);
+    assert.deepEqual(s.done, [[{ A: 2, B: 3 }, {}]], 'zuletzt Gut: ohne Schlussrunde fertig');
   });
   it('DT-04 Kein Kartenindex führt ins Leere: nur „Überblick“ im Block, und Karten, die unterwegs fehlen', async () => {
     const only = phase(['Überblick']); only.tap('Verstanden, weiter →'); await settle();

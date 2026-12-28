@@ -445,6 +445,9 @@ export default function CardLearningPhase({ block, projectId, goalType, mood, le
         const alreadyQueued = q.some((c) => c.concept === currentCard.concept);
         return alreadyQueued ? q : [...q, currentCard];
       });
+    } else {
+      // Nach „Nochmal“ sofort wiederholt und jetzt Gut oder Leicht: Die Karte sitzt, am Ende kommt sie nicht noch einmal.
+      setWeakCardQueue((q) => (q.some((c) => c.concept === currentCard.concept) ? q.filter((c) => c.concept !== currentCard.concept) : q));
     }
     if (quality === 0) {
       // Nochmal: sofort nochmal versuchen (Reset ohne Karten-Index-Sprung)
@@ -1940,7 +1943,7 @@ export default function CardLearningPhase({ block, projectId, goalType, mood, le
             fontStyle: 'italic',
             margin: '-8px 0 0',
           }}>
-            Tipp: Tippe auf goldene Begriffe für mehr Details.
+            Tipp: Tippe auf unterstrichene Begriffe für mehr Details.
           </p>
         )}
 

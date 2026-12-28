@@ -70,7 +70,8 @@ export function createUser(world, server) {
     cards: () => !at.check() && (has(CLICKED) || has('Ja, verstanden') || has(/^(Okay, kurz nochmal →|Lieber überspringen)$/) || RATINGS.every(has) || (has(/^Pause/) && shown(SEND)) || has('Fertig ✓')),
     flash: () => /Karteikarten↓ Export/.test(s().text()),
   };
-  const home = async () => { if (!at.home()) await tap('lumo'); if (!at.home()) await tap('Alle Blöcke'); return at.home(); };
+  // Auf dem Formular gibt es keinen Schriftzug: „Zurück“ führt dahin, woher man kam
+  const home = async () => { if (at.form()) await tap('Zurück'); if (!at.home()) await tap('lumo'); if (!at.home()) await tap('Alle Blöcke'); return at.home(); };
   const subjects = async () => { if (has('+ Neues Fach') || has('Erstes Fach starten →')) return true; return await home() && tap('Andere Fächer'); };
   const settings = async () => await home() && tap('Einstellungen öffnen');
   const flashcards = async () => at.flash() || (await home() && await tap(/Karten? .*(fällig|warte)/) && at.flash());
@@ -201,6 +202,8 @@ export function createUser(world, server) {
     },
     /** Fach anlegen: Material m, n Blöcke, optional Termin; danach starten, ansehen, nochmal analysieren oder abbrechen. */
     async fach({ m, n, date = '', abgabe = false, sprint = false, then }) {
+      // Jedes zweite Fach direkt aus der Übersicht oder vom Startbildschirm, die anderen über „Meine Fächer“
+      if (!at.form() && u.nextSubject % 2 === 0) { if (!has('Neues Fach')) await home(); await tap(/^Neues Fach( starten)?$/); }
       if (!at.form()) { await subjects(); await tap(/^(\+ Neues Fach|Erstes Fach starten →|Projekt starten)$/); }
       if (!at.form()) return;
       const k = u.nextSubject; u.nextSubject += 1;

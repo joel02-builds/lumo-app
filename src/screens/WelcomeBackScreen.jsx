@@ -78,20 +78,6 @@ function getAbsenceInfo(blocks) {
   };
 }
 
-function getLernzeitHinweis() {
-  const hour = new Date().getHours();
-  if (hour >= 6 && hour < 9) {
-    return { show: true, text: 'Morgens direkt nach dem Aufwachen ist das Gehirn noch nicht auf Touren. Falls möglich, lern heute Nachmittag.' };
-  }
-  if (hour >= 14 && hour < 18) {
-    return { show: true, text: 'Nachmittags bist du oft am fokussiertesten. Guter Zeitpunkt.' };
-  }
-  if (hour >= 22 || hour < 6) {
-    return { show: true, text: 'Spät abends lernt sich schwerer. Kurz und gezielt – dann schlafen.' };
-  }
-  return { show: false, text: '' };
-}
-
 export default function WelcomeBackScreen({ blocks, flashcards, activeProjectId, recommendedOrder, subjectHistory, goalType, goalDate, sprintMode, examResult, examResultAskedAt, onStartBlock, onGoToDashboard, onNewProject, onAskExamResult }) {
   const safeBlocks = (blocks || []).filter(Boolean);
   const total = safeBlocks.length;
@@ -193,7 +179,6 @@ export default function WelcomeBackScreen({ blocks, flashcards, activeProjectId,
     // Fallback: alte Heuristik für Nutzer ohne Karteikarten
     return getBlocksDueTodayHeuristic(safeBlocks);
   }, [safeBlocks, dueCardsByBlock, hasCards, absenceInfo]);
-  const lernzeitHinweis = getLernzeitHinweis();
 
   return (
     <div className="screen">
@@ -500,25 +485,16 @@ export default function WelcomeBackScreen({ blocks, flashcards, activeProjectId,
           </div>
         )}
 
-        {/* Streak + Lernzeit-Hinweis – ganz unten, nur Kontext */}
-        {(streakDays >= 2 || lernzeitHinweis.show) && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', textAlign: 'center' }}>
-            {streakDays >= 2 && streakDays % 7 !== 0 && (
-              <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '0', fontStyle: 'italic' }}>
-                {streakDays < 7
-                  ? `Ich bin seit ${streakDays} Tagen dabei.`
-                  : streakDays < 30
-                  ? `Wir lernen seit ${streakDays} Tagen zusammen.`
-                  : `${streakDays} Tage. Du machst das wirklich.`
-                }
-              </p>
-            )}
-            {lernzeitHinweis.show && (
-              <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: '0', fontStyle: 'italic', opacity: '0.75' }}>
-                {lernzeitHinweis.text}
-              </p>
-            )}
-          </div>
+        {/* Streak – ganz unten, nur Kontext */}
+        {streakDays >= 2 && streakDays % 7 !== 0 && (
+          <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '0', fontStyle: 'italic', textAlign: 'center' }}>
+            {streakDays < 7
+              ? `Ich bin seit ${streakDays} Tagen dabei.`
+              : streakDays < 30
+              ? `Wir lernen seit ${streakDays} Tagen zusammen.`
+              : `${streakDays} Tage. Du machst das wirklich.`
+            }
+          </p>
         )}
 
         {/* Navigation – dezent, kein visueller Wettbewerb mit dem CTA */}

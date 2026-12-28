@@ -5,8 +5,9 @@ import { aspectOf } from './cardLimits.js';
 // Jetzt: nur eine Karte, die eindeutig passt. Bei keiner oder mehreren wird nichts bewertet, die Karte
 // bleibt normal fällig. Karten der Art „anwenden“ trifft die Sitzung nie, gemeisterte auch nicht.
 
-// Gleiche Normalisierung wie bisher in App.jsx.
-const conceptKey = (c) => (c?.concept || c?.front || '').toLowerCase().trim();
+// Groß- und Kleinschreibung und Anführungszeichen zählen nicht: Ältere Karten können gerade " oder »…« haben, neue haben immer „…“.
+const sameAs = (text) => String(text ?? '').replace(/["„“”‟«»‚‘›‹]/g, '').replace(/\s+/g, ' ').toLowerCase().trim();
+const conceptKey = (c) => sameAs(c?.concept || c?.front);
 
 /**
  * @param {Array} cards   alle Karteikarten (state.flashcards)
@@ -15,7 +16,7 @@ const conceptKey = (c) => (c?.concept || c?.front || '').toLowerCase().trim();
  * @returns die einzige passende Karte oder null
  */
 export function findRateTarget(cards, concept, { blockId, blockTitle, projectId } = {}) {
-  const wanted = String(concept ?? '').toLowerCase().trim();
+  const wanted = sameAs(concept);
   if (!wanted || blockId == null) return null;
   const hits = (cards || []).filter((c) => {
     if (!c || conceptKey(c) !== wanted) return false;

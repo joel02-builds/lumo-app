@@ -48,6 +48,7 @@ export const initialState = {
   pendingRounds: [], // Bewertungen laufender Kartenrunden, noch nicht auf die Karten angewendet (ratingJournal.js)
   ratingLog: [], // Bewertungen dieser Seite, die an den Karten schon zählen; wird nicht gespeichert (ratingJournal.js)
   deletions: null, // Löschmarkierungen für Fächer und Karten (deletions.js)
+  formOrigin: null, // Fach und Ansicht, aus denen „Neues Fach“ das Formular geöffnet hat (für „Zurück“); wird nicht gespeichert
   restoredAt: 0,   // letztes eingespieltes Backup: ältere Markierungen gelten nicht mehr
 };
 
@@ -188,6 +189,17 @@ function saveUnsavedWork(state) {
   return entry(saved) === entry(state) ? state : saved;
 }
 
+/**
+ * Aus dem Formular zurück, woher man kam: dasselbe Fach, dieselbe Ansicht. null, wenn „+ Neues Fach“ in „Meine Fächer“ getippt wurde,
+ * wenn hier schon neue Blöcke entstanden sind oder wenn es das Fach nicht mehr gibt (in einem anderen Tab gelöscht).
+ */
+function backToOrigin(state) {
+  const { screen, projectId, subjectHistory, fileName } = state.formOrigin || {};
+  if (!projectId || (state.blocks || []).some(Boolean) || !state.projects.some((p) => p?.id === projectId)) return null;
+  const { topic, materialText, files, fileBase64, fileMediaType } = initialState; // was im Formular stand, gehört nicht zu diesem Fach
+  return { ...appReducer({ ...state, topic, materialText, files, fileBase64, fileMediaType }, { type: 'LOAD_PROJECT', payload: projectId }), subjectHistory, fileName, error: null, screen };
+}
+
 export function appReducer(state, action) {
   switch (action.type) {
     // IDB-Hydration: Nach dem ersten async IDB-Load wird der State aktualisiert.
@@ -307,10 +319,12 @@ export function appReducer(state, action) {
     //
     // Ist „Neu analysieren“ gescheitert, steht die erste Analyse hier noch ungespeichert im Arbeitsstand (wie bei
     // ANALYSIS_CANCELLED): erst sichern, sonst verwirft sie der nächste Tipp in der Übersicht.
+    //
+    // Wer „Neues Fach“ in der Übersicht oder auf dem Startbildschirm getippt hat, kommt dorthin zurück (backToOrigin).
     case 'BACK_TO_STEP2':
-      return state.projects.length > 0
-        ? { ...saveUnsavedWork(state), screen: SCREENS.PROJECTS }
-        : { ...state, onboardingStep: 1 };
+      return backToOrigin(state) || (state.projects.length > 0
+        ? { ...saveUnsavedWork(state), screen: SCREENS.PROJECTS, formOrigin: null }
+        : { ...state, onboardingStep: 1 });
 
     case 'START_ANALYSIS':
       return {
@@ -336,7 +350,7 @@ export function appReducer(state, action) {
       if (state.projects.length === 0) return { ...back, screen: SCREENS.ONBOARDING, onboardingStep: 3 };
       // Nach „Neu analysieren“ steht die erste Analyse noch ungespeichert im Arbeitsstand. Sie gehört mit in die
       // Übersicht, sonst verwirft „+ Neues Fach“ sie ohne ein Wort.
-      return { ...saveUnsavedWork(back), screen: SCREENS.PROJECTS };
+      return { ...saveUnsavedWork(back), screen: SCREENS.PROJECTS, formOrigin: null };
     }
 
     case 'ANALYSIS_SUCCESS': {
@@ -370,6 +384,7 @@ export function appReducer(state, action) {
         topic: topicAfterAnalysis(state.topic, state.files, state.fileName, rawSubject),
         blocks,
         recommendedOrder,
+        formOrigin: null, // das neue Fach steht: „Zurück“ führt nicht mehr ins alte
         screen: SCREENS.MATERIAL_CONFIRMATION,
       };
     }
@@ -518,7 +533,8 @@ export function appReducer(state, action) {
       };
 
     case 'RETURN_TO_DASHBOARD':
-      return { ...state, screen: SCREENS.DASHBOARD, currentBlockId: null };
+      // Der Schriftzug führt auch aus der Zielwahl hierher. Dort ist der Arbeitsstand leer: lieber das Fach von vorher als „Kein Projekt aktiv“.
+      return { ...(backToOrigin(state) || state), screen: SCREENS.DASHBOARD, currentBlockId: null };
 
     case 'VIEW_WEAK_SPOTS':
       return { ...state, screen: SCREENS.WEAK_SPOTS };
@@ -669,6 +685,7 @@ export function appReducer(state, action) {
         subjectColor: project.subjectColor,
         activeProjectId: project.id,
         currentBlockId: null,
+        formOrigin: null,
         examResult: project.examResult || null,
         examResultAskedAt: project.examResultAskedAt || null,
         screen: SCREENS.WELCOME_BACK,
@@ -730,6 +747,10 @@ export function appReducer(state, action) {
         deletions: state.deletions,
         restoredAt: state.restoredAt,
         onboardingStep: 1,
+        // Nur von „Neues Fach“ aus einem offenen Fach heraus, das schon gesichert ist (App.jsx, handleNewProject)
+        formOrigin: action.from && (state.blocks || []).some(Boolean) && state.activeProjectId
+          ? { screen: action.from, projectId: state.activeProjectId, subjectHistory: state.subjectHistory, fileName: state.fileName }
+          : null,
       };
     }
 
