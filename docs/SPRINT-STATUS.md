@@ -57,7 +57,8 @@ Branch `fix/vollstaendige-kurzfassung`, Basis `main` (`8dda4f2`). Entwurf-PR geg
 | 3 Lernrunde im Browser, 375 px, nachgestellte KI | erledigt: altes Fach (alte Lernkarten zeichengleich, Karteikarte normal bewertet), lange Inhalte in der Übersicht (gekürzt, nichts ragt heraus, auch in der Dämmerung), 5 Karten bei „gestresst“, 3 bei „müde“, falsch Genanntes ergibt Karteikarten, Pause und Neuladen am Blockende. Keine neuen Konsolenfehler |
 | 4 Entwurf-PR | [#145](https://github.com/joel02-builds/lumo-app/pull/145), nicht mergen |
 | 5 Messung vorbereiten | erledigt: Kriterien N1 bis N6 in `docs/MESSUNG-2026-12-28.md`, Listen und neuer Text in `scripts/card-content-texts.mjs`, vor dem ersten Aufruf committet |
-| 6 Messen | **wartet auf den Eigentümer.** 0 Aufrufe, 0 $. In `.env` steht seit dem 28.12., 13:47 Uhr, ein anderer Schlüssel (…ygAA statt …hgAA). Ob er zum Workspace `lumo-dev` gehört, ist von hier aus nicht zu sehen. Nach dem Ja: `node scripts/card-content-eval.mjs --yes --key-tail <Ende> --out docs/MESSUNG-2026-12-28-rohdaten.json`, danach Beurteilung durch Prüfer ohne Kenntnis von Auftrag und Herkunft |
+| 6 Messen | erledigt: 9 Aufrufe, 0,3140 $, Schlüssel …ygAA (vom Eigentümer am 28.12. als Test-Schlüssel aus `lumo-dev` bestätigt). **N4, N5, N6 erfüllt, N1, N2, N3 knapp verfehlt.** Nicht nachgebessert, nicht nachgemessen. Protokoll mit allen Inhalten und Karten: `docs/MESSUNG-2026-12-28.md` |
+| 7 Nächster Schritt | Der Eigentümer liest die Ergebnisse und entscheidet über [#145](https://github.com/joel02-builds/lumo-app/pull/145). Die Freigabe für echte KI ist verbraucht |
 
 Gerechnet: 867 Wörter Material ergaben 1.717 Ausgabe-Tokens bei 467 Wörtern Kurzfassung, vollständig also etwa 3.300. Bei 32 bis 58 Tokens je Sekunde (Messung vom 27.12.) sind das 57 bis 103 s. Darum Analyse: Server 90 s, Client 120 s, mit 25 s Warteschlange unter Cloudflares 125 s.
 
