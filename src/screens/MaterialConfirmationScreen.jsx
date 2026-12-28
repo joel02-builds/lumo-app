@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import LumoMascot from '../components/LumoMascot.jsx';
 import Button from '../components/Button.jsx';
 import { getSubjectColor, pickerColors, COLOR_NAMES } from '../utils/subjectColors.js';
+import { subjectLabel } from '../utils/topic.js';
 
 const SUBJECT_LABELS = {
   biologie: 'Biologie',
@@ -51,13 +52,11 @@ export default function AnalysisResultScreen({ blocks, totalBlocks, recommendedO
               border: `1px solid ${activeColor}`,
               borderRadius: '20px',
               padding: '4px 14px',
-              fontSize: '12px',
+              fontSize: '13px',
               fontWeight: '700',
               color: activeColor,
-              letterSpacing: '1px',
-              textTransform: 'uppercase',
             }}>
-              {subject || 'Allgemein'}
+              {subjectLabel(subject) || 'Allgemein'}
             </div>
 
             {/* Farb-Picker */}

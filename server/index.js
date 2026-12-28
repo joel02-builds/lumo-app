@@ -92,6 +92,7 @@ import {
 import { flashcardUserContent, applyCoverage } from './flashcardPrompt.js';
 import { enforceCardRules } from './cardRules.js';
 import { keepToMaterial } from './materialGuard.js';
+import { forModel, fromModel } from './quotes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -430,19 +431,29 @@ function estimateAbortedCost({ err, startUsage, receivedChars, estimatedInput })
   return costUsd({ input_tokens: estimatedInput });
 }
 
-/** Ein KI-Aufruf für eine Route. War die Antwort kein lesbares JSON, genau ein zweiter Versuch in derselben Zeitgrenze (secondTry.js). */
+/**
+ * Ein KI-Aufruf für eine Route. War die Antwort kein lesbares JSON oder endet ein Text mitten in einem Zitat, genau ein zweiter
+ * Versuch in derselben Zeitgrenze (secondTry.js). Hilft auch der nicht, gilt die Antwort ohne den angebrochenen Satz (err.rest),
+ * außer die Route will nur ganze Texte (wholeOnly): Halber Lernstoff wäre schlimmer als eine ruhige Meldung.
+ */
 async function askLumo(options = {}) {
   const startedAt = Date.now();
+  let failed;
   try {
     return await askOnce(options);
-  } catch (err) {
-    const timeoutMs = secondTryMs(err, Date.now() - startedAt, options.timeoutMs ?? CLAUDE_TIMEOUT_MS);
-    if (!timeoutMs) throw err;
-    return askOnce({ ...options, timeoutMs });
+  } catch (err) { failed = err; }
+  let rest = failed.rest;
+  const timeoutMs = secondTryMs(failed, Date.now() - startedAt, options.timeoutMs ?? CLAUDE_TIMEOUT_MS);
+  if (timeoutMs) {
+    try {
+      return await askOnce({ ...options, timeoutMs });
+    } catch (err) { failed = err; rest = err.rest ?? rest; }
   }
+  if (!rest || options.signal?.aborted) throw failed;
+  return rest();
 }
 
-async function askOnce({ route, system, userContent, schema, maxTokens = 2048, signal: externalSignal, timeoutMs = CLAUDE_TIMEOUT_MS, knownFileTokens = null, material = null, finish = null } = {}) {
+async function askOnce({ route, system, userContent, schema, maxTokens = 2048, signal: externalSignal, timeoutMs = CLAUDE_TIMEOUT_MS, knownFileTokens = null, material = null, finish = null, wholeOnly = false } = {}) {
   // P-BE-07: Globales Concurrency-Gate — wirft AiCapacityError wenn MAX_CONCURRENT_AI erreicht.
   if (_activeAiCalls >= MAX_CONCURRENT_AI) {
     const e = new Error('ai_at_capacity');
@@ -475,6 +486,9 @@ async function askOnce({ route, system, userContent, schema, maxTokens = 2048, s
   }
 
   const startedAt = Date.now();
+  // Das Modell sieht Zitate nur als »…« und schreibt sie auch so: Ein gerades " beendete sonst mitten im Satz das Textfeld (quotes.js).
+  const message = forModel(userContent);
+  const hasFile = Array.isArray(userContent) && userContent.some((part) => part?.type !== 'text');
   let response = null;
   let firstTokenMs = null;
   // Für das Tagesbudget: settle() ersetzt die Reservierung durch die echten Kosten.
@@ -483,7 +497,7 @@ async function askOnce({ route, system, userContent, schema, maxTokens = 2048, s
   let startUsage = null; // aus message_start: echte Eingabe-Tokens, auch wenn der Aufruf abbricht
   let receivedChars = 0; // nur die Länge, für die Schätzung abgebrochener Antworten
   try {
-    estimatedInput = estimateInputTokens({ system, userContent, schema, knownFileTokens });
+    estimatedInput = estimateInputTokens({ system, userContent: message, schema, knownFileTokens });
     // Wirft AiBudgetError, bevor etwas an Anthropic geht.
     settle = aiBudget.reserve(costUsd({ input_tokens: estimatedInput, output_tokens: maxTokens }));
     // SDK-Dokumentation v0.117.1: RequestOptions.signal?: AbortSignal wird
@@ -493,7 +507,7 @@ async function askOnce({ route, system, userContent, schema, maxTokens = 2048, s
       model: MODEL,
       max_tokens: maxTokens,
       system,
-      messages: [{ role: 'user', content: userContent }],
+      messages: [{ role: 'user', content: message }],
       output_config: { format: { type: 'json_schema', schema } },
     // timeout je Anfrage: Das SDK hat eine eigene Frist bis zum Antwortbeginn (Client-Standard
     // 55 s) und würde sonst vor einem längeren Wecker abbrechen.
@@ -510,10 +524,17 @@ async function askOnce({ route, system, userContent, schema, maxTokens = 2048, s
     clearTimeout(timeoutId);
     settle(costUsd(response?.usage));
     // finish: Nachbearbeitung einer Route vor der Logzeile, damit es bei EINER [AI]-Zeile je Antwort bleibt.
-    const parsed = processLumoResponse(response);
+    const parsed = fromModel(processLumoResponse(response), !hasFile, userContent);
     // material: der Stoff dieser Anfrage. Sätze über ADHS, die darin kein Gegenstück haben, entfallen (materialGuard.js).
-    const checked = keepToMaterial(parsed, material);
+    const checked = keepToMaterial(parsed.data, material);
     const { data, log } = finish ? finish(checked.data) : { data: checked.data };
+    if (parsed.cut) {
+      // rest ist eine Funktion, damit der Inhalt nie in einem Log landet
+      throw Object.assign(new Error('broken_quote'), {
+        shape: { ...checked.log, ...log, broken_quotes: parsed.cut },
+        rest: wholeOnly && parsed.sure ? undefined : () => data,
+      });
+    }
     logAiCall({ route, startedAt, response, firstTokenMs, extra: { ...checked.log, ...log } });
     return data;
   } catch (err) {
@@ -793,6 +814,7 @@ app.post('/api/analyze',
       knownFileTokens: pdfFileTokens > 0 ? pdfFileTokens : null,
       // Ein PDF kennt der Server nicht als Text, und bei einem bloßen Thema gibt es kein Material: dann nicht prüfen
       material: !hasPdfFile && trimmedMaterialText?.trim() ? [topic, trimmedMaterialText] : null,
+      wholeOnly: true, // aus content entsteht alles Weitere
     }));
     req.socket?.off('close', onClientClose);
 
@@ -912,7 +934,7 @@ app.post('/api/evaluate-understanding', async (req, res) => {
     if (!_euCheck.ok) return res.status(400).json({ error: _euCheck.error });
 
     const { blockTitle, blockContent, userExplanation } = req.body || {};
-    const userContent = `Block-Titel: ${blockTitle}\nInhalt des Blocks:\n${blockContent}\n\nErklärung des Nutzers in eigenen Worten:\n"${userExplanation}"`;
+    const userContent = `Block-Titel: ${blockTitle}\nInhalt des Blocks:\n${blockContent}\n\nErklärung des Nutzers in eigenen Worten:\n${userExplanation}`;
     const data = await askLumo({ route: '/api/evaluate-understanding',
       system: EVALUATE_UNDERSTANDING_SYSTEM,
       userContent,
@@ -1136,7 +1158,7 @@ app.post('/api/youtube-videos', async (req, res) => {
         schema: youtubeSearchSchema,
         maxTokens: 100,
       });
-      searchQuery = queryData.query;
+      searchQuery = queryData.query || searchQuery;
     } catch {}
 
     // YouTube Data API v3

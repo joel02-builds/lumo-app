@@ -1,0 +1,551 @@
+{
+ "stand": "2026-12-28T17:38:20.799Z",
+ "modell": "claude-sonnet-4-6",
+ "cost": 0.164343,
+ "calls": 7,
+ "aborted": null,
+ "steps": [
+  {
+   "name": "Analyse mathe",
+   "route": "analyze",
+   "called": true,
+   "body": {
+    "topic": "Ableitungen und Schwingungen",
+    "materialText": "Die erste Ableitung f'(x) gibt die Steigung an, die zweite Ableitung f''(x) die Krümmung. Für f(x) = x^3 - 3x gilt f'(x) = 3x^2 - 3 und f''(x) = 6x. An der Stelle x_1 = 1 ist f'(1) = 0 und f''(1) = 6 > 0, dort liegt ein Tiefpunkt. An der Stelle x_2 = -1 ist f''(-1) = -6 < 0, dort liegt ein Hochpunkt. Ist f'''(x) ungleich 0 und f''(x) = 0, liegt ein Wendepunkt vor.\n\nDie Gleichung y'' + 4y' + 3y = 0 heißt \"homogene lineare Differentialgleichung\" zweiter Ordnung. Der Ansatz y = e^(λt) führt auf λ^2 + 4λ + 3 = 0 mit λ_1 = -1 und λ_2 = -3. Die allgemeine Lösung ist y(t) = C_1·e^(-t) + C_2·e^(-3t).\n\nFür kleine Winkel gilt beim Fadenpendel \\theta''(t) = -\\frac{g}{l} \\theta(t). Die Schwingungsdauer ist T = 2\\pi \\sqrt{\\frac{l}{g}}, sie hängt nicht von der Masse ab. In der Elektrostatik gilt \\nabla \\cdot E = \\frac{\\rho}{\\varepsilon_0}, wobei \\rho die Ladungsdichte ist. In der Relativitätstheorie steht \\beta = \\frac{v}{c} für das Verhältnis von Geschwindigkeit und Lichtgeschwindigkeit.",
+    "goalType": "exam"
+   },
+   "anfrage": [
+    {
+     "type": "text",
+     "text": "Thema/Titel: Ableitungen und Schwingungen\nDer Nutzer lernt für eine Prüfung.\n\n<lernmaterial>\nDie erste Ableitung f'(x) gibt die Steigung an, die zweite Ableitung f''(x) die Krümmung. Für f(x) = x^3 - 3x gilt f'(x) = 3x^2 - 3 und f''(x) = 6x. An der Stelle x_1 = 1 ist f'(1) = 0 und f''(1) = 6 > 0, dort liegt ein Tiefpunkt. An der Stelle x_2 = -1 ist f''(-1) = -6 < 0, dort liegt ein Hochpunkt. Ist f'''(x) ungleich 0 und f''(x) = 0, liegt ein Wendepunkt vor.\n\nDie Gleichung y'' + 4y' + 3y = 0 heißt »homogene lineare Differentialgleichung« zweiter Ordnung. Der Ansatz y = e^(λt) führt auf λ^2 + 4λ + 3 = 0 mit λ_1 = -1 und λ_2 = -3. Die allgemeine Lösung ist y(t) = C_1·e^(-t) + C_2·e^(-3t).\n\nFür kleine Winkel gilt beim Fadenpendel \\theta''(t) = -\\frac{g}{l} \\theta(t). Die Schwingungsdauer ist T = 2\\pi \\sqrt{\\frac{l}{g}}, sie hängt nicht von der Masse ab. In der Elektrostatik gilt \\nabla \\cdot E = \\frac{\\rho}{\\varepsilon_0}, wobei \\rho die Ladungsdichte ist. In der Relativitätstheorie steht \\beta = \\frac{v}{c} für das Verhältnis von Geschwindigkeit und Lichtgeschwindigkeit.\n</lernmaterial>"
+    }
+   ],
+   "ms": 9326,
+   "input": 4045,
+   "output": 721,
+   "cost": 0.02295,
+   "stop": "end_turn",
+   "rohtext": "{\"blocks\":[{\"id\":1,\"title\":\"Ableitungen und Kurvendiskussion\",\"difficulty\":\"leicht\",\"estimatedMinutes\":10,\"content\":\"Die erste Ableitung f'(x) gibt die Steigung einer Funktion an. Die zweite Ableitung f''(x) gibt die Krümmung an. Für f(x) = x^3 - 3x gilt f'(x) = 3x^2 - 3 und f''(x) = 6x. An der Stelle x = 1 ist f'(1) = 0 und f''(1) = 6 > 0, dort liegt ein Tiefpunkt. An der Stelle x = -1 ist f''(-1) = -6 < 0, dort liegt ein Hochpunkt. Ist f''(x) = 0 und f'''(x) ≠ 0, liegt ein Wendepunkt vor.\",\"subtopics\":[\"erste Ableitung\",\"zweite Ableitung\",\"Hoch- und Tiefpunkt\",\"Wendepunkt\"]},{\"id\":2,\"title\":\"Homogene lineare Differentialgleichung\",\"difficulty\":\"mittel\",\"estimatedMinutes\":10,\"content\":\"Die Gleichung y'' + 4y' + 3y = 0 ist eine homogene lineare Differentialgleichung zweiter Ordnung. Der Lösungsansatz lautet y = e^(λt). Einsetzen führt auf die charakteristische Gleichung λ^2 + 4λ + 3 = 0. Die Lösungen sind λ_1 = -1 und λ_2 = -3. Die allgemeine Lösung ist y(t) = C_1·e^(-t) + C_2·e^(-3t).\",\"subtopics\":[\"Differentialgleichung 2. Ordnung\",\"Ansatz e^(λt)\",\"charakteristische Gleichung\",\"allgemeine Lösung\"]},{\"id\":3,\"title\":\"Fadenpendel und weitere Formeln\",\"difficulty\":\"mittel\",\"estimatedMinutes\":10,\"content\":\"Für kleine Winkel gilt beim Fadenpendel θ''(t) = -(g/l)·θ(t). Die Schwingungsdauer ist T = 2π·√(l/g). Die Schwingungsdauer hängt nicht von der Masse ab. In der Elektrostatik gilt ∇·E = ρ/ε_0, wobei ρ die Ladungsdichte ist. In der Relativitätstheorie steht β = v/c für das Verhältnis von Geschwindigkeit v und Lichtgeschwindigkeit c.\",\"subtopics\":[\"Fadenpendel\",\"Schwingungsdauer\",\"Elektrostatik\",\"Relativitätstheorie\"]}],\"totalBlocks\":3,\"recommendedOrder\":[1,2,3],\"subject\":\"mathematik\"}",
+   "status": 200,
+   "data": {
+    "blocks": [
+     {
+      "id": 1,
+      "title": "Ableitungen und Kurvendiskussion",
+      "difficulty": "leicht",
+      "estimatedMinutes": 10,
+      "content": "Die erste Ableitung f'(x) gibt die Steigung einer Funktion an. Die zweite Ableitung f''(x) gibt die Krümmung an. Für f(x) = x^3 - 3x gilt f'(x) = 3x^2 - 3 und f''(x) = 6x. An der Stelle x = 1 ist f'(1) = 0 und f''(1) = 6 > 0, dort liegt ein Tiefpunkt. An der Stelle x = -1 ist f''(-1) = -6 < 0, dort liegt ein Hochpunkt. Ist f''(x) = 0 und f'''(x) ≠ 0, liegt ein Wendepunkt vor.",
+      "subtopics": [
+       "erste Ableitung",
+       "zweite Ableitung",
+       "Hoch- und Tiefpunkt",
+       "Wendepunkt"
+      ]
+     },
+     {
+      "id": 2,
+      "title": "Homogene lineare Differentialgleichung",
+      "difficulty": "mittel",
+      "estimatedMinutes": 10,
+      "content": "Die Gleichung y'' + 4y' + 3y = 0 ist eine homogene lineare Differentialgleichung zweiter Ordnung. Der Lösungsansatz lautet y = e^(λt). Einsetzen führt auf die charakteristische Gleichung λ^2 + 4λ + 3 = 0. Die Lösungen sind λ_1 = -1 und λ_2 = -3. Die allgemeine Lösung ist y(t) = C_1·e^(-t) + C_2·e^(-3t).",
+      "subtopics": [
+       "Differentialgleichung 2. Ordnung",
+       "Ansatz e^(λt)",
+       "charakteristische Gleichung",
+       "allgemeine Lösung"
+      ]
+     },
+     {
+      "id": 3,
+      "title": "Fadenpendel und weitere Formeln",
+      "difficulty": "mittel",
+      "estimatedMinutes": 10,
+      "content": "Für kleine Winkel gilt beim Fadenpendel θ''(t) = -(g/l)·θ(t). Die Schwingungsdauer ist T = 2π·√(l/g). Die Schwingungsdauer hängt nicht von der Masse ab. In der Elektrostatik gilt ∇·E = ρ/ε_0, wobei ρ die Ladungsdichte ist. In der Relativitätstheorie steht β = v/c für das Verhältnis von Geschwindigkeit v und Lichtgeschwindigkeit c.",
+      "subtopics": [
+       "Fadenpendel",
+       "Schwingungsdauer",
+       "Elektrostatik",
+       "Relativitätstheorie"
+      ]
+     }
+    ],
+    "totalBlocks": 3,
+    "recommendedOrder": [
+     1,
+     2,
+     3
+    ],
+    "subject": "mathematik"
+   },
+   "z1": [],
+   "z3": [],
+   "fields": 22,
+   "quotes": 0
+  },
+  {
+   "name": "Analyse informatik",
+   "route": "analyze",
+   "called": true,
+   "body": {
+    "topic": "Zeichenketten in Python und C",
+    "materialText": "In Python steht eine Zeichenkette in doppelten oder einfachen Anführungszeichen. Beides bedeutet dasselbe:\nname = \"Ada\"\nort = 'London'\nMit + werden Zeichenketten verbunden, das nennt man \"Konkatenation\":\nprint(\"Hallo, \" + name)\n\nDer Rückstrich leitet eine Escape-Sequenz ein. \\n steht für einen Zeilenumbruch, \\t für einen Tabulator. Der Befehl\nprint(\"Zeile 1\\nZeile 2\")\ngibt zwei Zeilen aus. Ein Anführungszeichen im Text wird mit \\\" geschrieben:\nprint(\"Sie sagt \\\"Hallo\\\"\")\n\nEin f-String setzt Werte in den Text ein:\nprint(f\"{name} wohnt in {ort}\")\nDer Vergleich name == \"Ada\" ergibt True. Ein einzelnes Gleichheitszeichen weist dagegen einen Wert zu.\n\nIn C gibt es einen Unterschied. 'x' ist ein einzelnes Zeichen vom Typ char, \"x\" ist eine Zeichenkette mit einem unsichtbaren Zeichen \\0 am Ende:\nchar c = 'x';\nprintf(\"%d\\n\", 5);\nAnders als in Python endet jede Anweisung mit einem Semikolon.",
+    "goalType": "exam"
+   },
+   "anfrage": [
+    {
+     "type": "text",
+     "text": "Thema/Titel: Zeichenketten in Python und C\nDer Nutzer lernt für eine Prüfung.\n\n<lernmaterial>\nIn Python steht eine Zeichenkette in doppelten oder einfachen Anführungszeichen. Beides bedeutet dasselbe:\nname = »Ada«\nort = 'London'\nMit + werden Zeichenketten verbunden, das nennt man »Konkatenation«:\nprint(»Hallo, « + name)\n\nDer Rückstrich leitet eine Escape-Sequenz ein. \\n steht für einen Zeilenumbruch, \\t für einen Tabulator. Der Befehl\nprint(»Zeile 1\\nZeile 2«)\ngibt zwei Zeilen aus. Ein Anführungszeichen im Text wird mit \\″ geschrieben:\nprint(»Sie sagt \\″Hallo\\″«)\n\nEin f-String setzt Werte in den Text ein:\nprint(f»{name} wohnt in {ort}«)\nDer Vergleich name == »Ada« ergibt True. Ein einzelnes Gleichheitszeichen weist dagegen einen Wert zu.\n\nIn C gibt es einen Unterschied. 'x' ist ein einzelnes Zeichen vom Typ char, »x« ist eine Zeichenkette mit einem unsichtbaren Zeichen \\0 am Ende:\nchar c = 'x';\nprintf(»%d\\n«, 5);\nAnders als in Python endet jede Anweisung mit einem Semikolon.\n</lernmaterial>"
+    }
+   ],
+   "ms": 9240,
+   "input": 3923,
+   "output": 649,
+   "cost": 0.021504,
+   "stop": "end_turn",
+   "rohtext": "{\"blocks\":[{\"id\":1,\"title\":\"Zeichenketten in Python\",\"difficulty\":\"leicht\",\"estimatedMinutes\":10,\"content\":\"Eine Zeichenkette in Python steht in doppelten oder einfachen Anführungszeichen. Beide Schreibweisen bedeuten dasselbe: name = »Ada« und ort = 'London' sind gleichwertig. Mit dem Operator + werden Zeichenketten verbunden, das nennt sich Konkatenation: »Hallo, « + name ergibt »Hallo, Ada«. Ein f-String setzt Werte direkt in den Text ein: f»{name} wohnt in {ort}« gibt »Ada wohnt in London« aus. Der Vergleich name == »Ada« ergibt True. Ein einzelnes Gleichheitszeichen weist dagegen einen Wert zu und ist kein Vergleich.\",\"subtopics\":[\"Anführungszeichen\",\"Konkatenation\",\"f-String\",\"Vergleich vs. Zuweisung\"]},{\"id\":2,\"title\":\"Escape-Sequenzen in Python\",\"difficulty\":\"leicht\",\"estimatedMinutes\":8,\"content\":\"Ein Rückstrich leitet eine Escape-Sequenz ein. \\\\n steht für einen Zeilenumbruch, \\\\t für einen Tabulator. Der Befehl print(»Zeile 1\\\\nZeile 2«) gibt zwei separate Zeilen aus. Ein Anführungszeichen im Text wird mit \\\\\\\" geschrieben: print(»Sie sagt \\\\\\\"Hallo\\\\\\\"«) gibt Sie sagt \\\"Hallo\\\" aus.\",\"subtopics\":[\"Rückstrich\",\"\\\\n und \\\\t\",\"Anführungszeichen im Text\"]},{\"id\":3,\"title\":\"Zeichen und Zeichenketten in C\",\"difficulty\":\"mittel\",\"estimatedMinutes\":10,\"content\":\"In C gibt es einen Unterschied zwischen einem einzelnen Zeichen und einer Zeichenkette. 'x' ist ein einzelnes Zeichen vom Typ char. »x« ist eine Zeichenkette und enthält zusätzlich ein unsichtbares Zeichen \\\\0 am Ende. Beispiel: char c = 'x'; Die Ausgabe erfolgt mit printf, zum Beispiel printf(»%d\\\\n«, 5). Anders als in Python endet jede Anweisung in C mit einem Semikolon.\",\"subtopics\":[\"char vs. Zeichenkette\",\"Nullzeichen \\\\0\",\"Semikolon\",\"printf\"]}],\"totalBlocks\":3,\"recommendedOrder\":[1,2,3],\"subject\":\"informatik\"}",
+   "status": 200,
+   "data": {
+    "blocks": [
+     {
+      "id": 1,
+      "title": "Zeichenketten in Python",
+      "difficulty": "leicht",
+      "estimatedMinutes": 10,
+      "content": "Eine Zeichenkette in Python steht in doppelten oder einfachen Anführungszeichen. Beide Schreibweisen bedeuten dasselbe: name = \"Ada\" und ort = 'London' sind gleichwertig. Mit dem Operator + werden Zeichenketten verbunden, das nennt sich Konkatenation: \"Hallo, \" + name ergibt „Hallo, Ada“. Ein f-String setzt Werte direkt in den Text ein: f\"{name} wohnt in {ort}\" gibt „Ada wohnt in London“ aus. Der Vergleich name == \"Ada\" ergibt True. Ein einzelnes Gleichheitszeichen weist dagegen einen Wert zu und ist kein Vergleich.",
+      "subtopics": [
+       "Anführungszeichen",
+       "Konkatenation",
+       "f-String",
+       "Vergleich vs. Zuweisung"
+      ]
+     },
+     {
+      "id": 2,
+      "title": "Escape-Sequenzen in Python",
+      "difficulty": "leicht",
+      "estimatedMinutes": 8,
+      "content": "Ein Rückstrich leitet eine Escape-Sequenz ein. \\n steht für einen Zeilenumbruch, \\t für einen Tabulator. Der Befehl print(\"Zeile 1\\nZeile 2\") gibt zwei separate Zeilen aus. Ein Anführungszeichen im Text wird mit \\\" geschrieben: print(\"Sie sagt \\\"Hallo\\\"\") gibt Sie sagt „Hallo“ aus.",
+      "subtopics": [
+       "Rückstrich",
+       "\\n und \\t",
+       "Anführungszeichen im Text"
+      ]
+     },
+     {
+      "id": 3,
+      "title": "Zeichen und Zeichenketten in C",
+      "difficulty": "mittel",
+      "estimatedMinutes": 10,
+      "content": "In C gibt es einen Unterschied zwischen einem einzelnen Zeichen und einer Zeichenkette. 'x' ist ein einzelnes Zeichen vom Typ char. \"x\" ist eine Zeichenkette und enthält zusätzlich ein unsichtbares Zeichen \\0 am Ende. Beispiel: char c = 'x'; Die Ausgabe erfolgt mit printf, zum Beispiel printf(\"%d\\n\", 5). Anders als in Python endet jede Anweisung in C mit einem Semikolon.",
+      "subtopics": [
+       "char vs. Zeichenkette",
+       "Nullzeichen \\0",
+       "Semikolon",
+       "printf"
+      ]
+     }
+    ],
+    "totalBlocks": 3,
+    "recommendedOrder": [
+     1,
+     2,
+     3
+    ],
+    "subject": "informatik"
+   },
+   "z1": [],
+   "z3": [
+    [
+     "blocks.0.content",
+     "Eine Zeichenkette in Python steht in doppelten oder einfachen Anführungszeichen. Beide Schreibweisen bedeuten dasselbe: name = \"Ada\" und ort = 'London' sind gleichwertig. Mit dem Operator + werden Zeichenketten verbunden, das nennt sich Konkatenation: \"Hallo, \" + name ergibt „Hallo, Ada“. Ein f-String setzt Werte direkt in den Text ein: f\"{name} wohnt in {ort}\" gibt „Ada wohnt in London“ aus. Der Vergleich name == \"Ada\" ergibt True. Ein einzelnes Gleichheitszeichen weist dagegen einen Wert zu und ist kein Vergleich."
+    ],
+    [
+     "blocks.1.content",
+     "Ein Rückstrich leitet eine Escape-Sequenz ein. \\n steht für einen Zeilenumbruch, \\t für einen Tabulator. Der Befehl print(\"Zeile 1\\nZeile 2\") gibt zwei separate Zeilen aus. Ein Anführungszeichen im Text wird mit \\\" geschrieben: print(\"Sie sagt \\\"Hallo\\\"\") gibt Sie sagt „Hallo“ aus."
+    ],
+    [
+     "blocks.2.content",
+     "In C gibt es einen Unterschied zwischen einem einzelnen Zeichen und einer Zeichenkette. 'x' ist ein einzelnes Zeichen vom Typ char. \"x\" ist eine Zeichenkette und enthält zusätzlich ein unsichtbares Zeichen \\0 am Ende. Beispiel: char c = 'x'; Die Ausgabe erfolgt mit printf, zum Beispiel printf(\"%d\\n\", 5). Anders als in Python endet jede Anweisung in C mit einem Semikolon."
+    ]
+   ],
+   "fields": 21,
+   "quotes": 3
+  },
+  {
+   "name": "Analyse pdf",
+   "route": "analyze",
+   "called": true,
+   "body": {
+    "topic": "Gedächtnis und Vergessen",
+    "goalType": "exam",
+    "files": [
+     {
+      "base64": "(PDF, 2336 Zeichen base64)",
+      "mediaType": "application/pdf",
+      "name": "gedaechtnis.pdf"
+     }
+    ]
+   },
+   "anfrage": [
+    {
+     "type": "document",
+     "source": {
+      "type": "base64",
+      "media_type": "application/pdf",
+      "data": "(PDF, 2336 Zeichen base64)"
+     }
+    },
+    {
+     "type": "text",
+     "text": "Thema/Titel: Gedächtnis und Vergessen\nDer Nutzer lernt für eine Prüfung."
+    }
+   ],
+   "ms": 8397,
+   "input": 5537,
+   "output": 623,
+   "cost": 0.025956,
+   "stop": "end_turn",
+   "rohtext": "{\"blocks\":[{\"id\":1,\"title\":\"Ebbinghaus: Vergessenskurve und Ersparnis\",\"difficulty\":\"leicht\",\"estimatedMinutes\":8,\"content\":\"Hermann Ebbinghaus untersuchte ab 1885 das Vergessen an sich selbst. Er lernte Reihen sinnloser Silben, damit Vorwissen keine Rolle spielt. Seine Vergessenskurve fällt zuerst steil und dann immer flacher ab. Als »Ersparnis« bezeichnete er, wie viel weniger Zeit das erneute Lernen braucht. Die Ersparnis zeigt, dass auch scheinbar Vergessenes Spuren hinterlässt.\",\"subtopics\":[\"Ebbinghaus\",\"Vergessenskurve\",\"Ersparnis\",\"sinnlose Silben\"]},{\"id\":2,\"title\":\"Zerfall und Interferenz: Zwei Erklärungen für das Vergessen\",\"difficulty\":\"mittel\",\"estimatedMinutes\":10,\"content\":\"Für das Vergessen gibt es zwei Erklärungen. Nach der Zerfallstheorie verblasst eine Gedächtnisspur mit der Zeit. Nach der Interferenztheorie stören sich Inhalte gegenseitig. Stört Älteres das Neue, heißt das »proaktive Hemmung«. Stört Neues das Ältere, heißt es »retroaktive Hemmung«.\",\"subtopics\":[\"Zerfallstheorie\",\"Interferenztheorie\",\"proaktive Hemmung\",\"retroaktive Hemmung\"]},{\"id\":3,\"title\":\"Abruf und Enkodierspezifität\",\"difficulty\":\"mittel\",\"estimatedMinutes\":8,\"content\":\"Beim Zungenspitzenphänomen ist ein Wort gespeichert, aber gerade nicht abrufbar. Oft fällt der Anfangsbuchstabe trotzdem ein. Ein Hinweisreiz kann den Abruf auslösen. Tulving nannte das die »Enkodierspezifität«: Ein Reiz hilft beim Abruf, wenn er schon beim Lernen dabei war. Wer sagt, er habe etwas nie gewusst, irrt sich deshalb manchmal.\",\"subtopics\":[\"Zungenspitzenphänomen\",\"Hinweisreiz\",\"Enkodierspezifität\",\"Tulving\"]}],\"totalBlocks\":3,\"recommendedOrder\":[1,2,3],\"subject\":\"psychologie\"}",
+   "status": 200,
+   "data": {
+    "blocks": [
+     {
+      "id": 1,
+      "title": "Ebbinghaus: Vergessenskurve und Ersparnis",
+      "difficulty": "leicht",
+      "estimatedMinutes": 8,
+      "content": "Hermann Ebbinghaus untersuchte ab 1885 das Vergessen an sich selbst. Er lernte Reihen sinnloser Silben, damit Vorwissen keine Rolle spielt. Seine Vergessenskurve fällt zuerst steil und dann immer flacher ab. Als „Ersparnis“ bezeichnete er, wie viel weniger Zeit das erneute Lernen braucht. Die Ersparnis zeigt, dass auch scheinbar Vergessenes Spuren hinterlässt.",
+      "subtopics": [
+       "Ebbinghaus",
+       "Vergessenskurve",
+       "Ersparnis",
+       "sinnlose Silben"
+      ]
+     },
+     {
+      "id": 2,
+      "title": "Zerfall und Interferenz: Zwei Erklärungen für das Vergessen",
+      "difficulty": "mittel",
+      "estimatedMinutes": 10,
+      "content": "Für das Vergessen gibt es zwei Erklärungen. Nach der Zerfallstheorie verblasst eine Gedächtnisspur mit der Zeit. Nach der Interferenztheorie stören sich Inhalte gegenseitig. Stört Älteres das Neue, heißt das „proaktive Hemmung“. Stört Neues das Ältere, heißt es „retroaktive Hemmung“.",
+      "subtopics": [
+       "Zerfallstheorie",
+       "Interferenztheorie",
+       "proaktive Hemmung",
+       "retroaktive Hemmung"
+      ]
+     },
+     {
+      "id": 3,
+      "title": "Abruf und Enkodierspezifität",
+      "difficulty": "mittel",
+      "estimatedMinutes": 8,
+      "content": "Beim Zungenspitzenphänomen ist ein Wort gespeichert, aber gerade nicht abrufbar. Oft fällt der Anfangsbuchstabe trotzdem ein. Ein Hinweisreiz kann den Abruf auslösen. Tulving nannte das die „Enkodierspezifität“: Ein Reiz hilft beim Abruf, wenn er schon beim Lernen dabei war. Wer sagt, er habe etwas nie gewusst, irrt sich deshalb manchmal.",
+      "subtopics": [
+       "Zungenspitzenphänomen",
+       "Hinweisreiz",
+       "Enkodierspezifität",
+       "Tulving"
+      ]
+     }
+    ],
+    "totalBlocks": 3,
+    "recommendedOrder": [
+     1,
+     2,
+     3
+    ],
+    "subject": "psychologie"
+   },
+   "z1": [],
+   "z3": [],
+   "fields": 22,
+   "quotes": 4
+  },
+  {
+   "name": "Karten mathe",
+   "route": "generate-cards",
+   "called": true,
+   "body": {
+    "blockTitle": "Ableitungen und Kurvendiskussion",
+    "blockContent": "Die erste Ableitung f'(x) gibt die Steigung einer Funktion an. Die zweite Ableitung f''(x) gibt die Krümmung an. Für f(x) = x^3 - 3x gilt f'(x) = 3x^2 - 3 und f''(x) = 6x. An der Stelle x = 1 ist f'(1) = 0 und f''(1) = 6 > 0, dort liegt ein Tiefpunkt. An der Stelle x = -1 ist f''(-1) = -6 < 0, dort liegt ein Hochpunkt. Ist f''(x) = 0 und f'''(x) ≠ 0, liegt ein Wendepunkt vor.",
+    "difficulty": "leicht",
+    "goalType": "exam",
+    "mood": "okay"
+   },
+   "anfrage": "Block: Ableitungen und Kurvendiskussion\nSchwierigkeit: leicht\nInhalt, Satz für Satz nummeriert:\nS1: Die erste Ableitung f'(x) gibt die Steigung einer Funktion an.\nS2: Die zweite Ableitung f''(x) gibt die Krümmung an.\nS3: Für f(x) = x^3 - 3x gilt f'(x) = 3x^2 - 3 und f''(x) = 6x.\nS4: An der Stelle x = 1 ist f'(1) = 0 und f''(1) = 6 > 0, dort liegt ein Tiefpunkt.\nS5: An der Stelle x = -1 ist f''(-1) = -6 < 0, dort liegt ein Hochpunkt.\nS6: Ist f''(x) = 0 und f'''(x) ≠ 0, liegt ein Wendepunkt vor.",
+   "ms": 15908,
+   "input": 5594,
+   "output": 1049,
+   "cost": 0.032517,
+   "stop": "end_turn",
+   "rohtext": "{\"cards\":[{\"concept\":\"Überblick\",\"explanation\":\"Dieser Block zeigt, wie man mit **Ableitungen** die Form einer Funktion analysiert – Steigung, Krümmung und besondere Punkte. Die erste und zweite Ableitung arbeiten dabei zusammen, um Hoch-, Tief- und **Wendepunkte** zu finden.\",\"question_sources\":[],\"question\":\"Worum geht es in diesem Block?\",\"model_answer\":\"Der Block erklärt, wie erste und zweite Ableitung genutzt werden, um Steigung, Krümmung und besondere Punkte einer Funktion zu bestimmen.\",\"visual_type\":\"none\",\"keywords\":[\"Ableitungen\",\"Wendepunkte\"]},{\"concept\":\"Erste und zweite Ableitung\",\"explanation\":\"Die **erste Ableitung** f'(x) sagt dir, wie steil eine Funktion an einer Stelle ist. Die **zweite Ableitung** f''(x) sagt dir, ob die Kurve dort nach oben oder unten gekrümmt ist.\",\"question_sources\":[1,2],\"question\":\"Worin unterscheiden sich f'(x) und f''(x) in dem, was sie über eine Funktion aussagen?\",\"model_answer\":\"f'(x) gibt die Steigung an, f''(x) die Krümmung. Sie beschreiben also zwei verschiedene Eigenschaften der Funktion.\",\"visual_type\":\"comparison\",\"visual_data\":{\"left_label\":\"f'(x) – erste Ableitung\",\"right_label\":\"f''(x) – zweite Ableitung\",\"left_items\":[\"gibt die Steigung an\"],\"right_items\":[\"gibt die Krümmung an\"]},\"keywords\":[\"erste Ableitung\",\"zweite Ableitung\"],\"pretest_question\":\"Was glaubst du, was der Unterschied zwischen der ersten und zweiten Ableitung ist?\"},{\"concept\":\"Hoch- und Tiefpunkte\",\"explanation\":\"Ein **Tiefpunkt** liegt vor, wenn f'(x) = 0 und f''(x) > 0 ist. Ein **Hochpunkt** liegt vor, wenn f'(x) = 0 und f''(x) < 0 ist. Bei f(x) = x³ - 3x ist x = 1 ein Tiefpunkt und x = -1 ein Hochpunkt.\",\"question_sources\":[3,4,5],\"question\":\"Wie erkennst du anhand von f' und f'', ob an einer Stelle ein Hoch- oder Tiefpunkt liegt?\",\"model_answer\":\"An beiden Stellen ist f'(x) = 0. Ist f''(x) > 0, liegt ein Tiefpunkt vor. Ist f''(x) < 0, liegt ein Hochpunkt vor.\",\"visual_type\":\"comparison\",\"visual_data\":{\"left_label\":\"Tiefpunkt\",\"right_label\":\"Hochpunkt\",\"left_items\":[\"f'(x) = 0\",\"f''(x) > 0\",\"z. B. x = 1\"],\"right_items\":[\"f'(x) = 0\",\"f''(x) < 0\",\"z. B. x = -1\"]},\"keywords\":[\"Tiefpunkt\",\"Hochpunkt\"],\"pretest_question\":\"Stell dir eine Kurve vor – woran würdest du auf einem Graphen erkennen, dass du gerade an einem Tiefpunkt bist?\"},{\"concept\":\"Wendepunkt\",\"explanation\":\"Ein **Wendepunkt** ist die Stelle, an der eine Kurve ihre Krümmungsrichtung wechselt. Er liegt vor, wenn f''(x) = 0 und gleichzeitig f'''(x) ≠ 0 ist.\",\"question_sources\":[6],\"question\":\"Welche zwei Bedingungen müssen gleichzeitig erfüllt sein, damit ein Wendepunkt vorliegt?\",\"model_answer\":\"Es muss f''(x) = 0 sein und gleichzeitig f'''(x) ≠ 0.\",\"visual_type\":\"none\",\"keywords\":[\"Wendepunkt\"],\"pretest_question\":\"Was glaubst du, was an einem Wendepunkt einer Kurve passiert?\"}]}",
+   "status": 200,
+   "data": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block zeigt, wie man mit **Ableitungen** die Form einer Funktion analysiert – Steigung, Krümmung und besondere Punkte. Die erste und zweite Ableitung arbeiten dabei zusammen, um Hoch-, Tief- und **Wendepunkte** zu finden.",
+      "question": "Worum geht es in diesem Block?",
+      "model_answer": "Der Block erklärt, wie erste und zweite Ableitung genutzt werden, um Steigung, Krümmung und besondere Punkte einer Funktion zu bestimmen.",
+      "visual_type": "none",
+      "keywords": [
+       "Ableitungen",
+       "Wendepunkte"
+      ]
+     },
+     {
+      "concept": "Erste und zweite Ableitung",
+      "explanation": "Die **erste Ableitung** f'(x) sagt dir, wie steil eine Funktion an einer Stelle ist. Die **zweite Ableitung** f''(x) sagt dir, ob die Kurve dort nach oben oder unten gekrümmt ist.",
+      "question": "Worin unterscheiden sich f'(x) und f''(x) in dem, was sie über eine Funktion aussagen?",
+      "model_answer": "f'(x) gibt die Steigung an, f''(x) die Krümmung. Sie beschreiben also zwei verschiedene Eigenschaften der Funktion.",
+      "visual_type": "comparison",
+      "visual_data": {
+       "left_label": "f'(x) – erste Ableitung",
+       "right_label": "f''(x) – zweite Ableitung",
+       "left_items": [
+        "gibt die Steigung an"
+       ],
+       "right_items": [
+        "gibt die Krümmung an"
+       ]
+      },
+      "keywords": [
+       "erste Ableitung",
+       "zweite Ableitung"
+      ],
+      "pretest_question": "Was glaubst du, was der Unterschied zwischen der ersten und zweiten Ableitung ist?"
+     },
+     {
+      "concept": "Hoch- und Tiefpunkte",
+      "explanation": "Ein **Tiefpunkt** liegt vor, wenn f'(x) = 0 und f''(x) > 0 ist. Ein **Hochpunkt** liegt vor, wenn f'(x) = 0 und f''(x) < 0 ist. Bei f(x) = x³ - 3x ist x = 1 ein Tiefpunkt und x = -1 ein Hochpunkt.",
+      "question": "Wie erkennst du anhand von f' und f'', ob an einer Stelle ein Hoch- oder Tiefpunkt liegt?",
+      "model_answer": "An beiden Stellen ist f'(x) = 0. Ist f''(x) > 0, liegt ein Tiefpunkt vor. Ist f''(x) < 0, liegt ein Hochpunkt vor.",
+      "visual_type": "comparison",
+      "visual_data": {
+       "left_label": "Tiefpunkt",
+       "right_label": "Hochpunkt",
+       "left_items": [
+        "f'(x) = 0",
+        "f''(x) > 0",
+        "z. B. x = 1"
+       ],
+       "right_items": [
+        "f'(x) = 0",
+        "f''(x) < 0",
+        "z. B. x = -1"
+       ]
+      },
+      "keywords": [
+       "Tiefpunkt",
+       "Hochpunkt"
+      ],
+      "pretest_question": "Stell dir eine Kurve vor – woran würdest du auf einem Graphen erkennen, dass du gerade an einem Tiefpunkt bist?"
+     },
+     {
+      "concept": "Wendepunkt",
+      "explanation": "Ein **Wendepunkt** ist die Stelle, an der eine Kurve ihre Krümmungsrichtung wechselt. Er liegt vor, wenn f''(x) = 0 und gleichzeitig f'''(x) ≠ 0 ist.",
+      "question": "Welche zwei Bedingungen müssen gleichzeitig erfüllt sein, damit ein Wendepunkt vorliegt?",
+      "model_answer": "Es muss f''(x) = 0 sein und gleichzeitig f'''(x) ≠ 0.",
+      "visual_type": "none",
+      "keywords": [
+       "Wendepunkt"
+      ],
+      "pretest_question": "Was glaubst du, was an einem Wendepunkt einer Kurve passiert?"
+     }
+    ]
+   },
+   "z1": [],
+   "z3": [],
+   "fields": 42,
+   "quotes": 0
+  },
+  {
+   "name": "Karten informatik",
+   "route": "generate-cards",
+   "called": true,
+   "body": {
+    "blockTitle": "Escape-Sequenzen in Python",
+    "blockContent": "Ein Rückstrich leitet eine Escape-Sequenz ein. \\n steht für einen Zeilenumbruch, \\t für einen Tabulator. Der Befehl print(\"Zeile 1\\nZeile 2\") gibt zwei separate Zeilen aus. Ein Anführungszeichen im Text wird mit \\\" geschrieben: print(\"Sie sagt \\\"Hallo\\\"\") gibt Sie sagt „Hallo“ aus.",
+    "difficulty": "leicht",
+    "goalType": "exam",
+    "mood": "okay"
+   },
+   "anfrage": "Block: Escape-Sequenzen in Python\nSchwierigkeit: leicht\nInhalt, Satz für Satz nummeriert:\nS1: Ein Rückstrich leitet eine Escape-Sequenz ein.\nS2: \\n steht für einen Zeilenumbruch, \\t für einen Tabulator.\nS3: Der Befehl print(»Zeile 1\\nZeile 2«) gibt zwei separate Zeilen aus.\nS4: Ein Anführungszeichen im Text wird mit \\″ geschrieben: print(»Sie sagt \\″Hallo\\″«) gibt Sie sagt »Hallo« aus.",
+   "ms": 16291,
+   "input": 5507,
+   "output": 956,
+   "cost": 0.030861,
+   "stop": "end_turn",
+   "rohtext": "{\"cards\":[{\"concept\":\"Überblick\",\"explanation\":\"Dieser Block erklärt, wie **Escape-Sequenzen** in Python funktionieren. Sie beginnen mit einem Rückstrich und steuern die Ausgabe oder erlauben Sonderzeichen im Text.\",\"question_sources\":[],\"question\":\"Worum geht es in diesem Block?\",\"model_answer\":\"Escape-Sequenzen sind Zeichenkombinationen mit Rückstrich, die in Python Sonderzeichen oder Formatierungen wie Zeilenumbrüche darstellen.\",\"visual_type\":\"none\",\"keywords\":[\"Escape-Sequenzen\"]},{\"concept\":\"Rückstrich als Einleitung\",\"explanation\":\"Ein **Rückstrich** zeigt Python: Hier beginnt eine Escape-Sequenz. Das nächste Zeichen bekommt damit eine besondere Bedeutung.\",\"question_sources\":[1,2],\"question\":\"Worin unterscheiden sich \\\\n und \\\\t in ihrer Wirkung?\",\"model_answer\":\"\\\\n erzeugt einen Zeilenumbruch, \\\\t einen Tabulator – beide beginnen mit einem Rückstrich.\",\"visual_type\":\"comparison\",\"visual_data\":{\"left_label\":\"\\\\n\",\"right_label\":\"\\\\t\",\"left_items\":[\"Zeilenumbruch\",\"neue Zeile beginnt\"],\"right_items\":[\"Tabulator\",\"horizontaler Einzug\"]},\"keywords\":[\"Rückstrich\"],\"pretest_question\":\"Was glaubst du, wie Python weiß, dass ein Zeichen keine normale Buchstabe ist, sondern etwas Besonderes bedeutet?\"},{\"concept\":\"Escape-Sequenzen in der Ausgabe\",\"explanation\":\"**\\\\n** bricht den Text an dieser Stelle in eine neue Zeile. `print(»Zeile 1\\\\nZeile 2«)` gibt deshalb zwei getrennte Zeilen aus.\",\"question_sources\":[2,3],\"question\":\"Wie würdest du jemandem erklären, was `print(»Zeile 1\\\\nZeile 2«)` auf dem Bildschirm zeigt?\",\"model_answer\":\"Es erscheinen zwei Zeilen: zuerst »Zeile 1«, darunter »Zeile 2« – weil \\\\n einen Zeilenumbruch einfügt.\",\"visual_type\":\"process\",\"visual_data\":{\"steps\":[\"Code: print(»Zeile 1\\\\nZeile 2«)\",\"\\\\n wird als Zeilenumbruch gelesen\",\"Ausgabe: Zeile 1 / Zeile 2\"]},\"keywords\":[\"\\\\n\"],\"pretest_question\":\"Stell dir vor, du willst in einer print-Ausgabe zwei Zeilen erzeugen – wie würdest du das anstellen?\"},{\"concept\":\"Anführungszeichen im Text\",\"explanation\":\"Ein **\\\\\\\"** erlaubt es, ein Anführungszeichen innerhalb eines Textes zu schreiben, ohne den Text zu beenden. So gibt `print(»Sie sagt \\\\\\\"Hallo\\\\\\\"«)` den Satz Sie sagt »Hallo« aus.\",\"question_sources\":[4],\"question\":\"Was gibt `print(»Sie sagt \\\\\\\"Hallo\\\\\\\"«)` aus, und warum steht dort \\\\\\\" statt eines normalen Anführungszeichens?\",\"model_answer\":\"Die Ausgabe ist: Sie sagt »Hallo«. Das \\\\\\\" verhindert, dass Python das Anführungszeichen als Ende des Textes liest.\",\"visual_type\":\"none\",\"keywords\":[\"\\\\\\\"\"],\"pretest_question\":\"Hast du schon mal erlebt, dass ein Sonderzeichen in einem Programm einen Fehler ausgelöst hat, obwohl du es eigentlich nur als Text gemeint hast?\"}]}",
+   "status": 200,
+   "data": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block erklärt, wie **Escape-Sequenzen** in Python funktionieren. Sie beginnen mit einem Rückstrich und steuern die Ausgabe oder erlauben Sonderzeichen im Text.",
+      "question": "Worum geht es in diesem Block?",
+      "model_answer": "Escape-Sequenzen sind Zeichenkombinationen mit Rückstrich, die in Python Sonderzeichen oder Formatierungen wie Zeilenumbrüche darstellen.",
+      "visual_type": "none",
+      "keywords": [
+       "Escape-Sequenzen"
+      ]
+     },
+     {
+      "concept": "Rückstrich als Einleitung",
+      "explanation": "Ein **Rückstrich** zeigt Python: Hier beginnt eine Escape-Sequenz. Das nächste Zeichen bekommt damit eine besondere Bedeutung.",
+      "question": "Worin unterscheiden sich \\n und \\t in ihrer Wirkung?",
+      "model_answer": "\\n erzeugt einen Zeilenumbruch, \\t einen Tabulator – beide beginnen mit einem Rückstrich.",
+      "visual_type": "comparison",
+      "visual_data": {
+       "left_label": "\\n",
+       "right_label": "\\t",
+       "left_items": [
+        "Zeilenumbruch",
+        "neue Zeile beginnt"
+       ],
+       "right_items": [
+        "Tabulator",
+        "horizontaler Einzug"
+       ]
+      },
+      "keywords": [
+       "Rückstrich"
+      ],
+      "pretest_question": "Was glaubst du, wie Python weiß, dass ein Zeichen keine normale Buchstabe ist, sondern etwas Besonderes bedeutet?"
+     },
+     {
+      "concept": "Escape-Sequenzen in der Ausgabe",
+      "explanation": "**\\n** bricht den Text an dieser Stelle in eine neue Zeile. `print(\"Zeile 1\\nZeile 2\")` gibt deshalb zwei getrennte Zeilen aus.",
+      "question": "Wie würdest du jemandem erklären, was `print(\"Zeile 1\\nZeile 2\")` auf dem Bildschirm zeigt?",
+      "model_answer": "Es erscheinen zwei Zeilen: zuerst „Zeile 1“, darunter „Zeile 2“ – weil \\n einen Zeilenumbruch einfügt.",
+      "visual_type": "process",
+      "visual_data": {
+       "steps": [
+        "Code: print(\"Zeile 1\\nZeile 2\")",
+        "\\n wird als Zeilenumbruch gelesen",
+        "Ausgabe: Zeile 1 / Zeile 2"
+       ]
+      },
+      "keywords": [
+       "\\n"
+      ],
+      "pretest_question": "Stell dir vor, du willst in einer print-Ausgabe zwei Zeilen erzeugen – wie würdest du das anstellen?"
+     },
+     {
+      "concept": "Anführungszeichen im Text",
+      "explanation": "Ein **\\\"** erlaubt es, ein Anführungszeichen innerhalb eines Textes zu schreiben, ohne den Text zu beenden. So gibt `print(\"Sie sagt \\\"Hallo\\\"\")` den Satz Sie sagt „Hallo“ aus.",
+      "question": "Was gibt `print(\"Sie sagt \\\"Hallo\\\"\")` aus, und warum steht dort \\\" statt eines normalen Anführungszeichens?",
+      "model_answer": "Die Ausgabe ist: Sie sagt „Hallo“. Das \\\" verhindert, dass Python das Anführungszeichen als Ende des Textes liest.",
+      "visual_type": "none",
+      "keywords": [
+       "\\\""
+      ],
+      "pretest_question": "Hast du schon mal erlebt, dass ein Sonderzeichen in einem Programm einen Fehler ausgelöst hat, obwohl du es eigentlich nur als Text gemeint hast?"
+     }
+    ]
+   },
+   "z1": [],
+   "z3": [
+    [
+     "cards.2.explanation",
+     "**\\n** bricht den Text an dieser Stelle in eine neue Zeile. `print(\"Zeile 1\\nZeile 2\")` gibt deshalb zwei getrennte Zeilen aus."
+    ],
+    [
+     "cards.2.question",
+     "Wie würdest du jemandem erklären, was `print(\"Zeile 1\\nZeile 2\")` auf dem Bildschirm zeigt?"
+    ],
+    [
+     "cards.2.visual_data.steps.0",
+     "Code: print(\"Zeile 1\\nZeile 2\")"
+    ],
+    [
+     "cards.3.explanation",
+     "Ein **\\\"** erlaubt es, ein Anführungszeichen innerhalb eines Textes zu schreiben, ohne den Text zu beenden. So gibt `print(\"Sie sagt \\\"Hallo\\\"\")` den Satz Sie sagt „Hallo“ aus."
+    ],
+    [
+     "cards.3.question",
+     "Was gibt `print(\"Sie sagt \\\"Hallo\\\"\")` aus, und warum steht dort \\\" statt eines normalen Anführungszeichens?"
+    ],
+    [
+     "cards.3.model_answer",
+     "Die Ausgabe ist: Sie sagt „Hallo“. Das \\\" verhindert, dass Python das Anführungszeichen als Ende des Textes liest."
+    ],
+    [
+     "cards.3.keywords.0",
+     "\\\""
+    ]
+   ],
+   "fields": 36,
+   "quotes": 4
+  },
+  {
+   "name": "Bewertung mathe",
+   "route": "evaluate-understanding",
+   "called": true,
+   "body": {
+    "blockTitle": "Bedeutung von f' und f''",
+    "blockContent": "Die erste Ableitung f'(x) gibt die Steigung an, die zweite Ableitung f''(x) die Krümmung. Für f(x) = x^3 - 3x gilt f'(x) = 3x^2 - 3 und f''(x) = 6x. Bei x_1 = 1 ist f'(1) = 0 und f''(1) = 6 > 0, dort liegt ein Tiefpunkt. Bei x_2 = -1 ist f''(-1) = -6 < 0, dort liegt ein Hochpunkt.",
+    "userExplanation": "f'(x) ist die Steigung und f''(x) sagt was über die Krümmung. Bei x = 1 ist f'(1) = 0 und f''(1) = 6, also größer als 0, und deshalb ist da ein Hochpunkt."
+   },
+   "anfrage": "Block-Titel: Bedeutung von f' und f''\nInhalt des Blocks:\nDie erste Ableitung f'(x) gibt die Steigung an, die zweite Ableitung f''(x) die Krümmung. Für f(x) = x^3 - 3x gilt f'(x) = 3x^2 - 3 und f''(x) = 6x. Bei x_1 = 1 ist f'(1) = 0 und f''(1) = 6 > 0, dort liegt ein Tiefpunkt. Bei x_2 = -1 ist f''(-1) = -6 < 0, dort liegt ein Hochpunkt.\n\nErklärung des Nutzers in eigenen Worten:\nf'(x) ist die Steigung und f''(x) sagt was über die Krümmung. Bei x = 1 ist f'(1) = 0 und f''(1) = 6, also größer als 0, und deshalb ist da ein Hochpunkt.",
+   "ms": 7542,
+   "input": 3806,
+   "output": 370,
+   "cost": 0.016968,
+   "stop": "end_turn",
+   "rohtext": "{\"status\":\"unsicher\",\"goodPoints\":[\"Du hast den Unterschied zwischen f' als Steigung und f'' als Krümmung klar benannt – das ist die Grundlage des ganzen Blocks.\",\"Du hast den Rechenweg bei x = 1 richtig wiedergegeben: f'(1) = 0 und f''(1) = 6 > 0.\"],\"misconceptions\":[\"Du hast bei x = 1 einen Hochpunkt genannt. Tatsächlich liegt dort ein Tiefpunkt, weil f''(1) größer als 0 ist – eine positive zweite Ableitung zeigt eine Linkskrümmung, also einen Tiefpunkt.\"],\"uncertainPoints\":[\"Was bei x = -1 passiert, fehlt noch: f''(-1) = -6 < 0, und dort liegt der Hochpunkt.\"],\"summaryText\":\"Du hast die Kernidee durchdacht und den Rechenweg selbst nachvollzogen – bei der Deutung des Vorzeichens ist noch eine Verwechslung drin.\",\"sampleAnswer\":\"f'(x) gibt die Steigung an, f''(x) die Krümmung. Bei x = 1 ist f'(1) = 0 und f''(1) = 6 > 0 – das zeigt einen Tiefpunkt. Bei x = -1 ist f''(-1) = -6 < 0, dort liegt ein Hochpunkt.\"}",
+   "status": 200,
+   "data": {
+    "status": "unsicher",
+    "goodPoints": [
+     "Du hast den Unterschied zwischen f' als Steigung und f'' als Krümmung klar benannt – das ist die Grundlage des ganzen Blocks.",
+     "Du hast den Rechenweg bei x = 1 richtig wiedergegeben: f'(1) = 0 und f''(1) = 6 > 0."
+    ],
+    "misconceptions": [
+     "Du hast bei x = 1 einen Hochpunkt genannt. Tatsächlich liegt dort ein Tiefpunkt, weil f''(1) größer als 0 ist – eine positive zweite Ableitung zeigt eine Linkskrümmung, also einen Tiefpunkt."
+    ],
+    "uncertainPoints": [
+     "Was bei x = -1 passiert, fehlt noch: f''(-1) = -6 < 0, und dort liegt der Hochpunkt."
+    ],
+    "summaryText": "Du hast die Kernidee durchdacht und den Rechenweg selbst nachvollzogen – bei der Deutung des Vorzeichens ist noch eine Verwechslung drin.",
+    "sampleAnswer": "f'(x) gibt die Steigung an, f''(x) die Krümmung. Bei x = 1 ist f'(1) = 0 und f''(1) = 6 > 0 – das zeigt einen Tiefpunkt. Bei x = -1 ist f''(-1) = -6 < 0, dort liegt ein Hochpunkt."
+   },
+   "z1": [],
+   "z3": [],
+   "fields": 7,
+   "quotes": 0
+  },
+  {
+   "name": "Kartenbewertung informatik",
+   "route": "evaluate-card-answer",
+   "called": true,
+   "body": {
+    "concept": "Escape-Sequenz \\n",
+    "explanation": "Der Rückstrich leitet eine Escape-Sequenz ein. \\n steht für einen Zeilenumbruch, print(\"Zeile 1\\nZeile 2\") gibt also zwei Zeilen aus.",
+    "question": "Was gibt print(\"a\\nb\") aus?",
+    "modelAnswer": "Zwei Zeilen: erst a, dann b. \\n ist der Zeilenumbruch.",
+    "userAnswer": "Da steht \"a\\nb\" in einer Zeile"
+   },
+   "anfrage": "Konzept: Escape-Sequenz \\n\nErklärung: Escape-Sequenz \\n bedeutet: Der Rückstrich leitet eine Escape-Sequenz ein. \\n steht für einen Zeilenumbruch, print(»Zeile 1\\nZeile 2«) gibt also zwei Zeilen aus.\nFrage: Was gibt print(»a\\nb«) aus?\nMusterantwort: Zwei Zeilen: erst a, dann b. \\n ist der Zeilenumbruch.\nAntwort des Nutzers: Da steht »a\\nb« in einer Zeile",
+   "ms": 4272,
+   "input": 3759,
+   "output": 154,
+   "cost": 0.013587,
+   "stop": "end_turn",
+   "rohtext": "{\"unknownTerms\":[],\"verdict\":\"noch_nicht_ganz\",\"isGood\":false,\"feedback\":\"Fast – aber \\\\n ist keine normale Zeichenfolge, sondern eine Escape-Sequenz, die einen Zeilenumbruch einfügt. Die Ausgabe ist also a in der ersten Zeile und b in der zweiten.\",\"misconception\":\"Du hast angenommen, \\\\n wird als sichtbares Zeichen ausgegeben. Tatsächlich bewirkt \\\\n einen Zeilenumbruch, sodass a und b auf zwei getrennten Zeilen erscheinen.\"}",
+   "status": 200,
+   "data": {
+    "unknownTerms": [],
+    "verdict": "noch_nicht_ganz",
+    "isGood": false,
+    "feedback": "Fast – aber \\n ist keine normale Zeichenfolge, sondern eine Escape-Sequenz, die einen Zeilenumbruch einfügt. Die Ausgabe ist also a in der ersten Zeile und b in der zweiten.",
+    "misconception": "Du hast angenommen, \\n wird als sichtbares Zeichen ausgegeben. Tatsächlich bewirkt \\n einen Zeilenumbruch, sodass a und b auf zwei getrennten Zeilen erscheinen."
+   },
+   "z1": [],
+   "z3": [],
+   "fields": 3,
+   "quotes": 0
+  }
+ ]
+}

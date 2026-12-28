@@ -68,7 +68,7 @@ describe('Kartenurteil: Server-Normalisierung', () => {
     // Wortlaut des gemessenen Experiments (verdict-eval, 2026-12-06: „teilweise“ 90 %, keine Verwechslung); nicht ohne neue Messung ändern
     assert.match(EVALUATE_CARD_ANSWER_SYSTEM, /teilweise: Die Antwort trifft mindestens einen Kernpunkt der Erklärung, und mindestens ein weiterer Kernpunkt fehlt/);
     assert.match(EVALUATE_CARD_ANSWER_SYSTEM, /noch_nicht_ganz: Die Antwort trifft keinen Kernpunkt/);
-    assert.match(EVALUATE_CARD_ANSWER_SYSTEM, /isGood: true genau dann, wenn verdict „stimmt“ ist/);
+    assert.match(EVALUATE_CARD_ANSWER_SYSTEM, /isGood: true genau dann, wenn verdict »stimmt« ist/);
   });
 });
 

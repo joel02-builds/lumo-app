@@ -1,184 +1,725 @@
 {
- "stand": "2026-12-28T13:37:49.371Z",
+ "stand": "2026-12-28T14:53:25.397Z",
  "modell": "claude-sonnet-4-6",
+ "cost": 0.22866,
+ "calls": 12,
+ "aborted": null,
  "steps": [
   {
-   "block": {
-    "title": "Beteiligte Organe und Kompetenzverteilung",
-    "difficulty": "mittel",
-    "content": "An der Bundesgesetzgebung sind vier Verfassungsorgane beteiligt: Bundestag, Bundesrat, Bundesregierung und Bundespräsident. Der Bundestag wird alle vier Jahre gewählt und hat 630 Abgeordnete. Der Bundesrat besteht aus Mitgliedern der Landesregierungen und hat 69 Stimmen. Jedes Land hat mindestens drei Stimmen. Länder mit mehr als zwei Millionen Einwohnern haben vier, mit mehr als sechs Millionen fünf und mit mehr als sieben Millionen sechs Stimmen. Ein Land kann seine Stimmen nur einheitlich abgeben. Das Grundgesetz unterscheidet ausschließliche und konkurrierende Gesetzgebung. Zur ausschließlichen Gesetzgebung des Bundes gehören auswärtige Angelegenheiten, Verteidigung, Staatsangehörigkeit und Währung. Bei der konkurrierenden Gesetzgebung dürfen Länder Gesetze machen, solange und soweit der Bund es nicht getan hat; dazu zählen Strafrecht, Arbeitsrecht und Straßenverkehr. Was das Grundgesetz nicht dem Bund zuweist, ist Sache der Länder, etwa Schulwesen und große Teile des Polizeirechts.",
-    "woerter": 131
+   "name": "Analyse kommunikation",
+   "route": "analyze",
+   "called": true,
+   "body": {
+    "topic": "Modelle der Kommunikation",
+    "materialText": "Der Kommunikationsforscher Paul Watzlawick hat mehrere Grundsätze aufgestellt. Der bekannteste lautet: „Man kann nicht nicht kommunizieren.“ Auch wer schweigt oder wegschaut, teilt anderen etwas mit. Ein zweiter Grundsatz sagt, dass jede Kommunikation einen „Inhaltsaspekt“ und einen „Beziehungsaspekt“ hat, wobei der Beziehungsaspekt bestimmt, wie der Inhalt verstanden wird.\n\nDas Eisbergmodell zeigt diese beiden Ebenen als Bild. Die Sachebene liegt sichtbar „über Wasser“ und macht den kleineren Teil aus. Zu ihr gehören Zahlen, Daten und Fakten. Die Beziehungsebene liegt „unter Wasser“ und umfasst Gefühle, Erfahrungen und Werte. Störungen auf der Beziehungsebene wirken sich auf die Sachebene aus, auch wenn sie niemand anspricht.\n\nFriedemann Schulz von Thun unterscheidet vier Seiten einer Nachricht. Sein bekanntes Beispiel spielt im Auto. Der Beifahrer sagt: „Du, da vorne ist grün!“ Auf der Sachebene geht es um die Farbe der Ampel. Die Selbstkundgabe könnte lauten: „Ich habe es eilig“, der Beziehungshinweis: „Du brauchst meine Hilfe“, und der Appell: „Fahr los!“ Welche Seite gemeint war, kann nur der Sender auflösen.\n\nDem entsprechen auf der Seite des Empfängers „vier Ohren“, mit denen er dieselbe Nachricht unterschiedlich hören kann. Wer vor allem mit dem „Beziehungsohr“ hört, nimmt auch neutrale Sätze schnell persönlich. Missverständnisse entstehen, wenn Sender und Empfänger verschiedene Seiten betonen. Als Gegenmittel nennt Schulz von Thun die „Metakommunikation“, also das Gespräch darüber, wie man miteinander spricht. Sie setzt voraus, dass beide bereit sind, das eigene Verhalten zu betrachten.",
+    "goalType": "exam"
    },
-   "ms": 77873,
-   "maxTokens": 2500,
-   "input": 5614,
-   "output": 1101,
-   "cost": 0.033357,
+   "anfrage": [
+    {
+     "type": "text",
+     "text": "Thema/Titel: Modelle der Kommunikation\nDer Nutzer lernt für eine Prüfung.\n\n<lernmaterial>\nDer Kommunikationsforscher Paul Watzlawick hat mehrere Grundsätze aufgestellt. Der bekannteste lautet: »Man kann nicht nicht kommunizieren.« Auch wer schweigt oder wegschaut, teilt anderen etwas mit. Ein zweiter Grundsatz sagt, dass jede Kommunikation einen »Inhaltsaspekt« und einen »Beziehungsaspekt« hat, wobei der Beziehungsaspekt bestimmt, wie der Inhalt verstanden wird.\n\nDas Eisbergmodell zeigt diese beiden Ebenen als Bild. Die Sachebene liegt sichtbar »über Wasser« und macht den kleineren Teil aus. Zu ihr gehören Zahlen, Daten und Fakten. Die Beziehungsebene liegt »unter Wasser« und umfasst Gefühle, Erfahrungen und Werte. Störungen auf der Beziehungsebene wirken sich auf die Sachebene aus, auch wenn sie niemand anspricht.\n\nFriedemann Schulz von Thun unterscheidet vier Seiten einer Nachricht. Sein bekanntes Beispiel spielt im Auto. Der Beifahrer sagt: »Du, da vorne ist grün!« Auf der Sachebene geht es um die Farbe der Ampel. Die Selbstkundgabe könnte lauten: »Ich habe es eilig«, der Beziehungshinweis: »Du brauchst meine Hilfe«, und der Appell: »Fahr los!« Welche Seite gemeint war, kann nur der Sender auflösen.\n\nDem entsprechen auf der Seite des Empfängers »vier Ohren«, mit denen er dieselbe Nachricht unterschiedlich hören kann. Wer vor allem mit dem »Beziehungsohr« hört, nimmt auch neutrale Sätze schnell persönlich. Missverständnisse entstehen, wenn Sender und Empfänger verschiedene Seiten betonen. Als Gegenmittel nennt Schulz von Thun die »Metakommunikation«, also das Gespräch darüber, wie man miteinander spricht. Sie setzt voraus, dass beide bereit sind, das eigene Verhalten zu betrachten.\n</lernmaterial>"
+    }
+   ],
+   "ms": 11635,
+   "input": 4143,
+   "output": 831,
+   "cost": 0.024894,
    "stop": "end_turn",
-   "rohtext": "{\"cards\":[{\"concept\":\"Überblick\",\"explanation\":\"Dieser Block erklärt, welche vier Organe an der Bundesgesetzgebung beteiligt sind und wie das Grundgesetz die Gesetzgebungszuständigkeiten zwischen Bund und Ländern aufteilt.\",\"question_sources\":[],\"question\":\"Worum geht es in diesem Block?\",\"model_answer\":\"Der Block erklärt die vier an der Bundesgesetzgebung beteiligten Organe und wie das Grundgesetz Gesetzgebungskompetenzen zwischen Bund und Ländern verteilt.\",\"visual_type\":\"none\",\"keywords\":[]},{\"concept\":\"Die vier Verfassungsorgane\",\"explanation\":\"An der Bundesgesetzgebung sind vier **Verfassungsorgane** beteiligt: Bundestag, Bundesrat, Bundesregierung und Bundespräsident. Der Bundestag wird alle vier Jahre gewählt und hat 630 Abgeordnete. Der Bundesrat besteht aus Mitgliedern der Landesregierungen und hat 69 Stimmen.\",\"question_sources\":[1,2,3],\"question\":\"Worin unterscheiden sich Bundestag und Bundesrat in ihrer Zusammensetzung?\",\"model_answer\":\"Der Bundestag wird gewählt und hat 630 Abgeordnete. Der Bundesrat besteht aus Mitgliedern der Landesregierungen und hat 69 Stimmen.\",\"visual_type\":\"comparison\",\"visual_data\":{\"left_label\":\"Bundestag\",\"right_label\":\"Bundesrat\",\"left_items\":[\"630 Abgeordnete\",\"alle 4 Jahre gewählt\"],\"right_items\":[\"69 Stimmen\",\"Mitglieder der Landesregierungen\"]},\"keywords\":[\"Verfassungsorgane\"],\"pretest_question\":\"Was glaubst du, wer im Bundesrat sitzt – gewählte Abgeordnete oder jemand anderes?\"},{\"concept\":\"Stimmverteilung im Bundesrat\",\"explanation\":\"Jedes Land hat mindestens **drei Stimmen**, größere Länder bis zu sechs. Ein Land kann seine Stimmen nur **einheitlich** abgeben – also nicht aufteilen.\",\"question_sources\":[4,5,6],\"question\":\"Wie viele Stimmen hat ein Land mit acht Millionen Einwohnern, und was bedeutet es, dass Stimmen einheitlich abgegeben werden müssen?\",\"model_answer\":\"Ein Land mit acht Millionen Einwohnern hat sechs Stimmen. Einheitlich bedeutet, dass es seine Stimmen nicht aufteilen darf.\",\"visual_type\":\"none\",\"keywords\":[\"drei Stimmen\",\"einheitlich\"],\"pretest_question\":\"Stell dir vor, ein Bundesland hat drei Millionen Einwohner – glaubst du, es hat genauso viele Stimmen wie ein Land mit zehn Millionen?\"},{\"concept\":\"Kompetenzverteilung zwischen Bund und Ländern\",\"explanation\":\"Das Grundgesetz kennt drei Bereiche: **ausschließliche Bundesgesetzgebung** (z. B. Verteidigung, Währung), **konkurrierende Gesetzgebung** (Länder dürfen nur handeln, solange der Bund es nicht getan hat) und Ländersache (alles, was das Grundgesetz dem Bund nicht zuweist, z. B. Schulwesen).\",\"question_sources\":[7,8,9,10],\"question\":\"Was unterscheidet ausschließliche und konkurrierende Gesetzgebung?\",\"model_answer\":\"Bei ausschließlicher Gesetzgebung darf nur der Bund handeln. Bei konkurrierender Gesetzgebung dürfen Länder Gesetze machen, solange und soweit der Bund es nicht getan hat.\",\"visual_type\":\"list\",\"visual_data\":{\"title\":\"Drei Bereiche der Gesetzgebung\",\"items\":[\"Ausschließlich Bund: Verteidigung, Währung\",\"Konkurrierende Gesetzgebung: Strafrecht, Arbeitsrecht\",\"Ländersache: Schulwesen, Polizeirecht\"]},\"keywords\":[\"ausschließliche Bundesgesetzgebung\",\"konkurrierende Gesetzgebung\"],\"pretest_question\":\"Hast du schon mal erlebt, dass sich Schulregeln von Bundesland zu Bundesland unterscheiden – warum könnte das so sein?\"}]}",
+   "rohtext": "{\"blocks\":[{\"id\":1,\"title\":\"Watzlawicks Grundsätze\",\"difficulty\":\"leicht\",\"estimatedMinutes\":8,\"content\":\"Paul Watzlawick ist Kommunikationsforscher und hat mehrere Grundsätze der Kommunikation aufgestellt. Erster Grundsatz: »Man kann nicht nicht kommunizieren.« Auch Schweigen oder Wegschauen teilt anderen etwas mit. Zweiter Grundsatz: Jede Kommunikation hat einen Inhaltsaspekt und einen Beziehungsaspekt. Der Beziehungsaspekt bestimmt, wie der Inhalt verstanden wird.\",\"subtopics\":[\"Axiome Watzlawick\",\"Inhaltsaspekt\",\"Beziehungsaspekt\"]},{\"id\":2,\"title\":\"Das Eisbergmodell\",\"difficulty\":\"leicht\",\"estimatedMinutes\":8,\"content\":\"Das Eisbergmodell veranschaulicht die zwei Kommunikationsebenen als Bild. Die Sachebene liegt sichtbar über Wasser und macht den kleineren Teil aus. Zu ihr gehören Zahlen, Daten und Fakten. Die Beziehungsebene liegt unter Wasser und umfasst Gefühle, Erfahrungen und Werte. Störungen auf der Beziehungsebene wirken sich auf die Sachebene aus, auch wenn niemand sie anspricht.\",\"subtopics\":[\"Sachebene\",\"Beziehungsebene\",\"Störungen\"]},{\"id\":3,\"title\":\"Die vier Seiten einer Nachricht\",\"difficulty\":\"mittel\",\"estimatedMinutes\":10,\"content\":\"Friedemann Schulz von Thun unterscheidet vier Seiten einer Nachricht. Beispiel: Der Beifahrer sagt im Auto »Du, da vorne ist grün!«. Sachebene: die Farbe der Ampel. Selbstkundgabe: »Ich habe es eilig.« Beziehungshinweis: »Du brauchst meine Hilfe.« Appell: »Fahr los!« Welche Seite gemeint war, kann nur der Sender auflösen. Auf der Empfängerseite entsprechen den vier Seiten »vier Ohren«, mit denen dieselbe Nachricht unterschiedlich gehört werden kann. Wer vor allem mit dem Beziehungsohr hört, nimmt auch neutrale Sätze schnell persönlich.\",\"subtopics\":[\"Vier Seiten\",\"Sender und Empfänger\",\"Vier Ohren\"]},{\"id\":4,\"title\":\"Missverständnisse und Metakommunikation\",\"difficulty\":\"mittel\",\"estimatedMinutes\":8,\"content\":\"Missverständnisse entstehen, wenn Sender und Empfänger verschiedene Seiten einer Nachricht betonen. Als Gegenmittel nennt Schulz von Thun die Metakommunikation. Metakommunikation bedeutet das Gespräch darüber, wie man miteinander spricht. Sie setzt voraus, dass beide Seiten bereit sind, das eigene Verhalten zu betrachten.\",\"subtopics\":[\"Missverständnisse\",\"Metakommunikation\",\"Voraussetzungen\"]}],\"totalBlocks\":4,\"recommendedOrder\":[1,2,3,4],\"subject\":\"kommunikation\"}",
+   "status": 200,
    "data": {
-    "cards": [
+    "blocks": [
      {
-      "concept": "Überblick",
-      "explanation": "Dieser Block erklärt, welche vier Organe an der Bundesgesetzgebung beteiligt sind und wie das Grundgesetz die Gesetzgebungszuständigkeiten zwischen Bund und Ländern aufteilt.",
-      "question": "Worum geht es in diesem Block?",
-      "model_answer": "Der Block erklärt die vier an der Bundesgesetzgebung beteiligten Organe und wie das Grundgesetz Gesetzgebungskompetenzen zwischen Bund und Ländern verteilt.",
-      "visual_type": "none",
-      "keywords": []
-     },
-     {
-      "concept": "Die vier Verfassungsorgane",
-      "explanation": "An der Bundesgesetzgebung sind vier **Verfassungsorgane** beteiligt: Bundestag, Bundesrat, Bundesregierung und Bundespräsident. Der Bundestag wird alle vier Jahre gewählt und hat 630 Abgeordnete. Der Bundesrat besteht aus Mitgliedern der Landesregierungen und hat 69 Stimmen.",
-      "question": "Worin unterscheiden sich Bundestag und Bundesrat in ihrer Zusammensetzung?",
-      "model_answer": "Der Bundestag wird gewählt und hat 630 Abgeordnete. Der Bundesrat besteht aus Mitgliedern der Landesregierungen und hat 69 Stimmen.",
-      "visual_type": "comparison",
-      "visual_data": {
-       "left_label": "Bundestag",
-       "right_label": "Bundesrat",
-       "left_items": [
-        "630 Abgeordnete",
-        "alle 4 Jahre gewählt"
-       ],
-       "right_items": [
-        "69 Stimmen",
-        "Mitglieder der Landesregierungen"
-       ]
-      },
-      "keywords": [
-       "Verfassungsorgane"
-      ],
-      "pretest_question": "Was glaubst du, wer im Bundesrat sitzt – gewählte Abgeordnete oder jemand anderes?"
-     },
-     {
-      "concept": "Stimmverteilung im Bundesrat",
-      "explanation": "Jedes Land hat mindestens **drei Stimmen**, größere Länder bis zu sechs. Ein Land kann seine Stimmen nur **einheitlich** abgeben – also nicht aufteilen.",
-      "question": "Wie viele Stimmen hat ein Land mit acht Millionen Einwohnern, und was bedeutet es, dass Stimmen einheitlich abgegeben werden müssen?",
-      "model_answer": "Ein Land mit acht Millionen Einwohnern hat sechs Stimmen. Einheitlich bedeutet, dass es seine Stimmen nicht aufteilen darf.",
-      "visual_type": "none",
-      "keywords": [
-       "drei Stimmen",
-       "einheitlich"
-      ],
-      "pretest_question": "Stell dir vor, ein Bundesland hat drei Millionen Einwohner – glaubst du, es hat genauso viele Stimmen wie ein Land mit zehn Millionen?"
-     },
-     {
-      "concept": "Kompetenzverteilung zwischen Bund und Ländern",
-      "explanation": "Das Grundgesetz kennt drei Bereiche: **ausschließliche Bundesgesetzgebung** (z. B. Verteidigung, Währung), **konkurrierende Gesetzgebung** (Länder dürfen nur handeln, solange der Bund es nicht getan hat) und Ländersache (alles, was das Grundgesetz dem Bund nicht zuweist, z. B. Schulwesen).",
-      "question": "Was unterscheidet ausschließliche und konkurrierende Gesetzgebung?",
-      "model_answer": "Bei ausschließlicher Gesetzgebung darf nur der Bund handeln. Bei konkurrierender Gesetzgebung dürfen Länder Gesetze machen, solange und soweit der Bund es nicht getan hat.",
-      "visual_type": "list",
-      "visual_data": {
-       "title": "Drei Bereiche der Gesetzgebung",
-       "items": [
-        "Ausschließlich Bund: Verteidigung, Währung",
-        "Konkurrierende Gesetzgebung: Strafrecht, Arbeitsrecht",
-        "Ländersache: Schulwesen, Polizeirecht"
-       ]
-      },
-      "keywords": [
-       "ausschließliche Bundesgesetzgebung",
-       "konkurrierende Gesetzgebung"
-      ],
-      "pretest_question": "Hast du schon mal erlebt, dass sich Schulregeln von Bundesland zu Bundesland unterscheiden – warum könnte das so sein?"
-     }
-    ]
-   },
-   "log": {
-    "questions_replaced": 0,
-    "why_dropped": 0
-   }
-  },
-  {
-   "block": {
-    "title": "Von Schnee zu Gletschereis",
-    "difficulty": "leicht",
-    "content": "Ein Gletscher ist eine Eismasse, die aus Schnee entstanden ist und sich unter ihrem eigenen Gewicht bewegt. Gletscher und Eisschilde bedecken etwa zehn Prozent der Landfläche der Erde. Sie speichern knapp 70 Prozent des Süßwassers. Rund 99 Prozent des Gletschereises liegen in der Antarktis und in Grönland. Frischer Neuschnee enthält viel Luft, ein Kubikmeter wiegt meist weniger als 100 Kilogramm. Schnee, der mindestens einen Sommer überstanden hat, heißt Firn. Er wiegt mindestens etwa 400 Kilogramm je Kubikmeter. Neue Schneeschichten drücken den Firn weiter zusammen. Ab etwa 830 Kilogramm je Kubikmeter sind die Luftporen voneinander abgeschlossen, dann spricht man von Gletschereis. In den Alpen dauert diese Umwandlung meist zehn bis zwanzig Jahre. In der Antarktis dauert sie mehr als hundert Jahre, an manchen Stellen mehr als tausend.",
-    "woerter": 126
-   },
-   "ms": 18038,
-   "maxTokens": 2500,
-   "input": 5581,
-   "output": 1194,
-   "cost": 0.034653,
-   "stop": "end_turn",
-   "rohtext": "{\"cards\":[{\"concept\":\"Überblick\",\"explanation\":\"Dieser Block erklärt, wie aus Schnee über Jahrzehnte **Gletschereis** entsteht und wie bedeutend Gletscher für die Erde sind. Die Umwandlung läuft in Stufen ab: Neuschnee wird zu **Firn**, Firn wird zu Gletschereis.\",\"question_sources\":[],\"question\":\"Worum geht es in diesem Block?\",\"model_answer\":\"Der Block erklärt, wie Schnee sich in Gletschereis verwandelt und welche Rolle Gletscher auf der Erde spielen.\",\"visual_type\":\"none\",\"visual_data\":{},\"keywords\":[\"Gletschereis\",\"Firn\"]},{\"concept\":\"Gletscher auf der Erde\",\"explanation\":\"Ein **Gletscher** ist eine Eismasse aus Schnee, die sich unter ihrem Gewicht bewegt. Gletscher und Eisschilde bedecken etwa zehn Prozent der Landfläche und speichern knapp 70 Prozent des Süßwassers. Rund 99 Prozent des Gletschereises liegen in der Antarktis und in Grönland.\",\"question_sources\":[1,2,3,4],\"question\":\"Wie würdest du jemandem erklären, warum Gletscher für Süßwasser auf der Erde so bedeutend sind?\",\"model_answer\":\"Gletscher und Eisschilde speichern knapp 70 Prozent des weltweiten Süßwassers – der größte Teil davon in der Antarktis und in Grönland.\",\"visual_type\":\"none\",\"visual_data\":{},\"keywords\":[\"Gletscher\"],\"pretest_question\":\"Stell dir vor, du müsstest schätzen: Wie viel Prozent des Süßwassers auf der Erde ist deiner Meinung nach in Eis gespeichert?\"},{\"concept\":\"Von Neuschnee zu Firn zu Gletschereis\",\"explanation\":\"Frischer **Neuschnee** enthält viel Luft und wiegt meist weniger als 100 kg pro Kubikmeter. Schnee, der mindestens einen Sommer überstanden hat, heißt **Firn** und wiegt mindestens etwa 400 kg. Neue Schneeschichten drücken ihn weiter zusammen, bis ab etwa 830 kg die Luftporen geschlossen sind – dann entsteht Gletschereis.\",\"question_sources\":[5,6,7,8,9],\"question\":\"Worin unterscheiden sich Neuschnee, Firn und Gletschereis voneinander?\",\"model_answer\":\"Neuschnee ist leicht und luftig, Firn ist dichter und hat mindestens einen Sommer überstanden, Gletschereis entsteht, wenn der Druck die Luftporen schließt.\",\"visual_type\":\"process\",\"visual_data\":{\"steps\":[\"Neuschnee: unter 100 kg/m³\",\"Firn: ab 400 kg/m³\",\"Druck durch neue Schichten\",\"Gletschereis: ab 830 kg/m³\"]},\"keywords\":[\"Neuschnee\",\"Firn\"],\"pretest_question\":\"Was glaubst du, was passiert mit Schnee, der Jahr für Jahr liegen bleibt und immer mehr Schnee obendrauf bekommt?\"},{\"concept\":\"Dauer der Umwandlung\",\"explanation\":\"Wie lange die Umwandlung von Schnee zu Gletschereis dauert, hängt vom Ort ab. In den **Alpen** sind es meist zehn bis zwanzig Jahre, in der **Antarktis** mehr als hundert – an manchen Stellen mehr als tausend Jahre.\",\"question_sources\":[10,11],\"question\":\"Was geschieht in den Alpen und in der Antarktis unterschiedlich, wenn Schnee zu Gletschereis wird?\",\"model_answer\":\"In den Alpen dauert die Umwandlung meist zehn bis zwanzig Jahre, in der Antarktis mehr als hundert, manchmal sogar mehr als tausend Jahre.\",\"visual_type\":\"comparison\",\"visual_data\":{\"left_label\":\"Alpen\",\"right_label\":\"Antarktis\",\"left_items\":[\"10–20 Jahre Umwandlung\"],\"right_items\":[\"Über 100 Jahre\",\"Manchmal über 1000 Jahre\"]},\"keywords\":[\"Alpen\",\"Antarktis\"],\"pretest_question\":\"Hast du schon mal erlebt, wie unterschiedlich schnell etwas je nach Umgebung passiert – zum Beispiel, wie schnell Eis schmilzt, je nachdem wo du bist?\"}]}",
-   "data": {
-    "cards": [
-     {
-      "concept": "Überblick",
-      "explanation": "Dieser Block erklärt, wie aus Schnee über Jahrzehnte **Gletschereis** entsteht und wie bedeutend Gletscher für die Erde sind. Die Umwandlung läuft in Stufen ab: Neuschnee wird zu **Firn**, Firn wird zu Gletschereis.",
-      "question": "Worum geht es in diesem Block?",
-      "model_answer": "Der Block erklärt, wie Schnee sich in Gletschereis verwandelt und welche Rolle Gletscher auf der Erde spielen.",
-      "visual_type": "none",
-      "visual_data": {},
-      "keywords": [
-       "Gletschereis",
-       "Firn"
+      "id": 1,
+      "title": "Watzlawicks Grundsätze",
+      "difficulty": "leicht",
+      "estimatedMinutes": 8,
+      "content": "Paul Watzlawick ist Kommunikationsforscher und hat mehrere Grundsätze der Kommunikation aufgestellt. Erster Grundsatz: „Man kann nicht nicht kommunizieren.“ Auch Schweigen oder Wegschauen teilt anderen etwas mit. Zweiter Grundsatz: Jede Kommunikation hat einen Inhaltsaspekt und einen Beziehungsaspekt. Der Beziehungsaspekt bestimmt, wie der Inhalt verstanden wird.",
+      "subtopics": [
+       "Axiome Watzlawick",
+       "Inhaltsaspekt",
+       "Beziehungsaspekt"
       ]
      },
      {
-      "concept": "Gletscher auf der Erde",
-      "explanation": "Ein **Gletscher** ist eine Eismasse aus Schnee, die sich unter ihrem Gewicht bewegt. Gletscher und Eisschilde bedecken etwa zehn Prozent der Landfläche und speichern knapp 70 Prozent des Süßwassers. Rund 99 Prozent des Gletschereises liegen in der Antarktis und in Grönland.",
-      "question": "Wie würdest du jemandem erklären, warum Gletscher für Süßwasser auf der Erde so bedeutend sind?",
-      "model_answer": "Gletscher und Eisschilde speichern knapp 70 Prozent des weltweiten Süßwassers – der größte Teil davon in der Antarktis und in Grönland.",
+      "id": 2,
+      "title": "Das Eisbergmodell",
+      "difficulty": "leicht",
+      "estimatedMinutes": 8,
+      "content": "Das Eisbergmodell veranschaulicht die zwei Kommunikationsebenen als Bild. Die Sachebene liegt sichtbar über Wasser und macht den kleineren Teil aus. Zu ihr gehören Zahlen, Daten und Fakten. Die Beziehungsebene liegt unter Wasser und umfasst Gefühle, Erfahrungen und Werte. Störungen auf der Beziehungsebene wirken sich auf die Sachebene aus, auch wenn niemand sie anspricht.",
+      "subtopics": [
+       "Sachebene",
+       "Beziehungsebene",
+       "Störungen"
+      ]
+     },
+     {
+      "id": 3,
+      "title": "Die vier Seiten einer Nachricht",
+      "difficulty": "mittel",
+      "estimatedMinutes": 10,
+      "content": "Friedemann Schulz von Thun unterscheidet vier Seiten einer Nachricht. Beispiel: Der Beifahrer sagt im Auto „Du, da vorne ist grün!“. Sachebene: die Farbe der Ampel. Selbstkundgabe: „Ich habe es eilig.“ Beziehungshinweis: „Du brauchst meine Hilfe.“ Appell: „Fahr los!“ Welche Seite gemeint war, kann nur der Sender auflösen. Auf der Empfängerseite entsprechen den vier Seiten „vier Ohren“, mit denen dieselbe Nachricht unterschiedlich gehört werden kann. Wer vor allem mit dem Beziehungsohr hört, nimmt auch neutrale Sätze schnell persönlich.",
+      "subtopics": [
+       "Vier Seiten",
+       "Sender und Empfänger",
+       "Vier Ohren"
+      ]
+     },
+     {
+      "id": 4,
+      "title": "Missverständnisse und Metakommunikation",
+      "difficulty": "mittel",
+      "estimatedMinutes": 8,
+      "content": "Missverständnisse entstehen, wenn Sender und Empfänger verschiedene Seiten einer Nachricht betonen. Als Gegenmittel nennt Schulz von Thun die Metakommunikation. Metakommunikation bedeutet das Gespräch darüber, wie man miteinander spricht. Sie setzt voraus, dass beide Seiten bereit sind, das eigene Verhalten zu betrachten.",
+      "subtopics": [
+       "Missverständnisse",
+       "Metakommunikation",
+       "Voraussetzungen"
+      ]
+     }
+    ],
+    "totalBlocks": 4,
+    "recommendedOrder": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "subject": "kommunikation"
+   },
+   "z1": [],
+   "z3": [],
+   "fields": 25,
+   "quotes": 6
+  },
+  {
+   "name": "Analyse sprachwandel",
+   "route": "analyze",
+   "called": true,
+   "body": {
+    "topic": "Wie sich Wörter verändern",
+    "materialText": "Sprachen verändern sich ständig. In der Sprachwissenschaft heißt das \"Sprachwandel\", und er betrifft Laute, Wörter und Satzbau. Besonders gut sichtbar ist der Wandel bei den Bedeutungen von Wörtern.\n\nBei einer \"Bedeutungsverengung\" bezeichnet ein Wort später weniger als früher. Das mittelhochdeutsche \"hochzit\" stand für jedes hohe Fest, heute meint \"Hochzeit\" nur noch die Eheschließung. Bei einer \"Bedeutungserweiterung\" ist es umgekehrt. Das Wort \"Sache\" bezeichnete ursprünglich einen Rechtsstreit, heute kann es fast jeden Gegenstand meinen.\n\nWörter können auch auf- oder abgewertet werden. \"Marschall\" hieß im Althochdeutschen der Pferdeknecht, später wurde daraus ein hoher militärischer Rang. Das ist eine \"Bedeutungsverbesserung\", die seltener vorkommt als ihr Gegenstück. Das mittelhochdeutsche \"wip\" war eine neutrale Bezeichnung für eine Frau, während \"Weib\" heute meist abwertend klingt.\n\nNeue Wörter kommen oft aus anderen Sprachen. Ein \"Fremdwort\" behält Merkmale der Herkunftssprache, zum Beispiel in Aussprache oder Schreibung. Ein \"Lehnwort\" hat sich dagegen angepasst und fällt kaum noch auf. So stammt \"Fenster\" vom lateinischen \"fenestra\" ab, wird aber wie ein deutsches Wort gebeugt. Bei einer \"Lehnübersetzung\" wird ein fremdes Wort Teil für Teil übertragen, wie \"Wolkenkratzer\" nach dem englischen \"skyscraper\".\n\nRudi Keller erklärt den Wandel mit der \"unsichtbaren Hand\". Niemand plant ihn, er entsteht als Nebenfolge, wenn viele Menschen beim Sprechen ähnliche Ziele verfolgen. Keller vergleicht das mit einem Trampelpfad: Jeder nimmt nur die Abkürzung, und trotzdem entsteht ein Weg.",
+    "goalType": "exam"
+   },
+   "anfrage": [
+    {
+     "type": "text",
+     "text": "Thema/Titel: Wie sich Wörter verändern\nDer Nutzer lernt für eine Prüfung.\n\n<lernmaterial>\nSprachen verändern sich ständig. In der Sprachwissenschaft heißt das »Sprachwandel«, und er betrifft Laute, Wörter und Satzbau. Besonders gut sichtbar ist der Wandel bei den Bedeutungen von Wörtern.\n\nBei einer »Bedeutungsverengung« bezeichnet ein Wort später weniger als früher. Das mittelhochdeutsche »hochzit« stand für jedes hohe Fest, heute meint »Hochzeit« nur noch die Eheschließung. Bei einer »Bedeutungserweiterung« ist es umgekehrt. Das Wort »Sache« bezeichnete ursprünglich einen Rechtsstreit, heute kann es fast jeden Gegenstand meinen.\n\nWörter können auch auf- oder abgewertet werden. »Marschall« hieß im Althochdeutschen der Pferdeknecht, später wurde daraus ein hoher militärischer Rang. Das ist eine »Bedeutungsverbesserung«, die seltener vorkommt als ihr Gegenstück. Das mittelhochdeutsche »wip« war eine neutrale Bezeichnung für eine Frau, während »Weib« heute meist abwertend klingt.\n\nNeue Wörter kommen oft aus anderen Sprachen. Ein »Fremdwort« behält Merkmale der Herkunftssprache, zum Beispiel in Aussprache oder Schreibung. Ein »Lehnwort« hat sich dagegen angepasst und fällt kaum noch auf. So stammt »Fenster« vom lateinischen »fenestra« ab, wird aber wie ein deutsches Wort gebeugt. Bei einer »Lehnübersetzung« wird ein fremdes Wort Teil für Teil übertragen, wie »Wolkenkratzer« nach dem englischen »skyscraper«.\n\nRudi Keller erklärt den Wandel mit der »unsichtbaren Hand«. Niemand plant ihn, er entsteht als Nebenfolge, wenn viele Menschen beim Sprechen ähnliche Ziele verfolgen. Keller vergleicht das mit einem Trampelpfad: Jeder nimmt nur die Abkürzung, und trotzdem entsteht ein Weg.\n</lernmaterial>"
+    }
+   ],
+   "ms": 11195,
+   "input": 4135,
+   "output": 898,
+   "cost": 0.025875,
+   "stop": "end_turn",
+   "rohtext": "{\"blocks\":[{\"id\":1,\"title\":\"Bedeutungsverengung und Bedeutungserweiterung\",\"difficulty\":\"leicht\",\"estimatedMinutes\":8,\"content\":\"Sprachwandel betrifft Laute, Wörter und Satzbau. Besonders sichtbar ist er bei Wortbedeutungen. Bei einer Bedeutungsverengung bezeichnet ein Wort später weniger als früher. Das mittelhochdeutsche »hochzit« stand für jedes hohe Fest, heute meint »Hochzeit« nur noch die Eheschließung. Bei einer Bedeutungserweiterung ist es umgekehrt: Ein Wort bekommt einen weiteren Bedeutungsumfang. Das Wort »Sache« bezeichnete ursprünglich einen Rechtsstreit, heute kann es fast jeden Gegenstand meinen.\",\"subtopics\":[\"Bedeutungsverengung\",\"Bedeutungserweiterung\",\"Sprachwandel\"]},{\"id\":2,\"title\":\"Bedeutungsverbesserung und Bedeutungsverschlechterung\",\"difficulty\":\"leicht\",\"estimatedMinutes\":8,\"content\":\"Wörter können auf- oder abgewertet werden. Eine Bedeutungsverbesserung liegt vor, wenn ein Wort einen positiveren oder höherwertigen Sinn bekommt. »Marschall« hieß im Althochdeutschen der Pferdeknecht, später wurde daraus ein hoher militärischer Rang. Bedeutungsverbesserungen kommen seltener vor als Bedeutungsverschlechterungen. Eine Bedeutungsverschlechterung liegt vor, wenn ein Wort einen negativeren oder abwertenden Sinn bekommt. Das mittelhochdeutsche »wip« war eine neutrale Bezeichnung für eine Frau, während »Weib« heute meist abwertend klingt.\",\"subtopics\":[\"Bedeutungsverbesserung\",\"Bedeutungsverschlechterung\",\"Beispiele\"]},{\"id\":3,\"title\":\"Fremdwort, Lehnwort und Lehnübersetzung\",\"difficulty\":\"mittel\",\"estimatedMinutes\":10,\"content\":\"Neue Wörter kommen oft aus anderen Sprachen. Ein Fremdwort behält Merkmale der Herkunftssprache, zum Beispiel in Aussprache oder Schreibung. Ein Lehnwort hat sich dagegen angepasst und fällt kaum noch auf. »Fenster« stammt vom lateinischen »fenestra« ab, wird aber wie ein deutsches Wort gebeugt. Bei einer Lehnübersetzung wird ein fremdes Wort Teil für Teil übertragen. »Wolkenkratzer« ist eine Lehnübersetzung des englischen »skyscraper«.\",\"subtopics\":[\"Fremdwort\",\"Lehnwort\",\"Lehnübersetzung\"]},{\"id\":4,\"title\":\"Rudi Kellers Modell der unsichtbaren Hand\",\"difficulty\":\"mittel\",\"estimatedMinutes\":8,\"content\":\"Rudi Keller erklärt Sprachwandel mit der »unsichtbaren Hand«. Niemand plant den Wandel. Er entsteht als Nebenfolge, wenn viele Menschen beim Sprechen ähnliche Ziele verfolgen. Keller vergleicht das mit einem Trampelpfad: Jeder nimmt nur die Abkürzung, und trotzdem entsteht ein Weg.\",\"subtopics\":[\"unsichtbare Hand\",\"Trampelpfad-Vergleich\",\"Keller\"]}],\"totalBlocks\":4,\"recommendedOrder\":[1,2,3,4],\"subject\":\"sprachen\"}",
+   "status": 200,
+   "data": {
+    "blocks": [
+     {
+      "id": 1,
+      "title": "Bedeutungsverengung und Bedeutungserweiterung",
+      "difficulty": "leicht",
+      "estimatedMinutes": 8,
+      "content": "Sprachwandel betrifft Laute, Wörter und Satzbau. Besonders sichtbar ist er bei Wortbedeutungen. Bei einer Bedeutungsverengung bezeichnet ein Wort später weniger als früher. Das mittelhochdeutsche „hochzit“ stand für jedes hohe Fest, heute meint „Hochzeit“ nur noch die Eheschließung. Bei einer Bedeutungserweiterung ist es umgekehrt: Ein Wort bekommt einen weiteren Bedeutungsumfang. Das Wort „Sache“ bezeichnete ursprünglich einen Rechtsstreit, heute kann es fast jeden Gegenstand meinen.",
+      "subtopics": [
+       "Bedeutungsverengung",
+       "Bedeutungserweiterung",
+       "Sprachwandel"
+      ]
+     },
+     {
+      "id": 2,
+      "title": "Bedeutungsverbesserung und Bedeutungsverschlechterung",
+      "difficulty": "leicht",
+      "estimatedMinutes": 8,
+      "content": "Wörter können auf- oder abgewertet werden. Eine Bedeutungsverbesserung liegt vor, wenn ein Wort einen positiveren oder höherwertigen Sinn bekommt. „Marschall“ hieß im Althochdeutschen der Pferdeknecht, später wurde daraus ein hoher militärischer Rang. Bedeutungsverbesserungen kommen seltener vor als Bedeutungsverschlechterungen. Eine Bedeutungsverschlechterung liegt vor, wenn ein Wort einen negativeren oder abwertenden Sinn bekommt. Das mittelhochdeutsche „wip“ war eine neutrale Bezeichnung für eine Frau, während „Weib“ heute meist abwertend klingt.",
+      "subtopics": [
+       "Bedeutungsverbesserung",
+       "Bedeutungsverschlechterung",
+       "Beispiele"
+      ]
+     },
+     {
+      "id": 3,
+      "title": "Fremdwort, Lehnwort und Lehnübersetzung",
+      "difficulty": "mittel",
+      "estimatedMinutes": 10,
+      "content": "Neue Wörter kommen oft aus anderen Sprachen. Ein Fremdwort behält Merkmale der Herkunftssprache, zum Beispiel in Aussprache oder Schreibung. Ein Lehnwort hat sich dagegen angepasst und fällt kaum noch auf. „Fenster“ stammt vom lateinischen „fenestra“ ab, wird aber wie ein deutsches Wort gebeugt. Bei einer Lehnübersetzung wird ein fremdes Wort Teil für Teil übertragen. „Wolkenkratzer“ ist eine Lehnübersetzung des englischen „skyscraper“.",
+      "subtopics": [
+       "Fremdwort",
+       "Lehnwort",
+       "Lehnübersetzung"
+      ]
+     },
+     {
+      "id": 4,
+      "title": "Rudi Kellers Modell der unsichtbaren Hand",
+      "difficulty": "mittel",
+      "estimatedMinutes": 8,
+      "content": "Rudi Keller erklärt Sprachwandel mit der „unsichtbaren Hand“. Niemand plant den Wandel. Er entsteht als Nebenfolge, wenn viele Menschen beim Sprechen ähnliche Ziele verfolgen. Keller vergleicht das mit einem Trampelpfad: Jeder nimmt nur die Abkürzung, und trotzdem entsteht ein Weg.",
+      "subtopics": [
+       "unsichtbare Hand",
+       "Trampelpfad-Vergleich",
+       "Keller"
+      ]
+     }
+    ],
+    "totalBlocks": 4,
+    "recommendedOrder": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "subject": "sprachen"
+   },
+   "z1": [],
+   "z3": [],
+   "fields": 25,
+   "quotes": 11
+  },
+  {
+   "name": "Analyse gespraech",
+   "route": "analyze",
+   "called": true,
+   "body": {
+    "topic": "Aktives Zuhören im Beratungsgespräch",
+    "materialText": "Das aktive Zuhören geht auf den Psychologen Carl Rogers zurück. Er sprach von einer 'nicht-direktiven' Beratung, in der die beratende Person keine Lösungen vorgibt. Rogers nannte drei Haltungen: Empathie, Wertschätzung und \"Echtheit\", die auch Kongruenz heißt.\n\nEin Beispiel zeigt den Unterschied. Eine Studentin sagt: „Meine Mitbewohnerin meinte gestern: ‚Du bist nie da‘, und seitdem reden wir kaum noch.“ Der Berater könnte antworten: \"Dann sprich sie doch einfach an.\" Das wäre ein Ratschlag, und Ratschläge beenden das Erzählen oft zu früh. Beim aktiven Zuhören sagt er stattdessen: „Der Satz ‚Du bist nie da‘ hat dich getroffen.“ Damit gibt er das Gefühl wieder, das er herausgehört hat, und die Studentin kann es bestätigen oder berichtigen.\n\nDrei Techniken gehören zusammen. Beim „Paraphrasieren\" wiederholt man den Inhalt mit eigenen Worten, ohne ihn zu bewerten. Beim \"Verbalisieren\" spricht man das Gefühl hinter der Aussage an. Beim »Nachfragen« stellt man offene Fragen, die mit Wörtern wie ‚wie‘ oder ‚was‘ beginnen. Warum-Fragen gelten als heikel, weil sie leicht wie ein Vorwurf klingen.\n\nAuch das Schweigen hat eine Aufgabe. Eine Pause von einigen Sekunden gibt dem Gegenüber Zeit zum Nachdenken. „Hm“ oder „ja“ zeigen dabei, dass man noch zuhört, sie ersetzen aber keine Antwort. Wer nur nickt und \"verstehe\" murmelt, hört noch nicht aktiv zu. Das aktive Zuhören hat eine Grenze: In einer akuten Notlage braucht jemand zuerst konkrete Hilfe und erst danach ein klärendes Gespräch.",
+    "goalType": "exam"
+   },
+   "anfrage": [
+    {
+     "type": "text",
+     "text": "Thema/Titel: Aktives Zuhören im Beratungsgespräch\nDer Nutzer lernt für eine Prüfung.\n\n<lernmaterial>\nDas aktive Zuhören geht auf den Psychologen Carl Rogers zurück. Er sprach von einer ›nicht-direktiven‹ Beratung, in der die beratende Person keine Lösungen vorgibt. Rogers nannte drei Haltungen: Empathie, Wertschätzung und »Echtheit«, die auch Kongruenz heißt.\n\nEin Beispiel zeigt den Unterschied. Eine Studentin sagt: »Meine Mitbewohnerin meinte gestern: ›Du bist nie da‹, und seitdem reden wir kaum noch.« Der Berater könnte antworten: »Dann sprich sie doch einfach an.« Das wäre ein Ratschlag, und Ratschläge beenden das Erzählen oft zu früh. Beim aktiven Zuhören sagt er stattdessen: »Der Satz ›Du bist nie da‹ hat dich getroffen.« Damit gibt er das Gefühl wieder, das er herausgehört hat, und die Studentin kann es bestätigen oder berichtigen.\n\nDrei Techniken gehören zusammen. Beim »Paraphrasieren« wiederholt man den Inhalt mit eigenen Worten, ohne ihn zu bewerten. Beim »Verbalisieren« spricht man das Gefühl hinter der Aussage an. Beim »Nachfragen« stellt man offene Fragen, die mit Wörtern wie ›wie‹ oder ›was‹ beginnen. Warum-Fragen gelten als heikel, weil sie leicht wie ein Vorwurf klingen.\n\nAuch das Schweigen hat eine Aufgabe. Eine Pause von einigen Sekunden gibt dem Gegenüber Zeit zum Nachdenken. »Hm« oder »ja« zeigen dabei, dass man noch zuhört, sie ersetzen aber keine Antwort. Wer nur nickt und »verstehe« murmelt, hört noch nicht aktiv zu. Das aktive Zuhören hat eine Grenze: In einer akuten Notlage braucht jemand zuerst konkrete Hilfe und erst danach ein klärendes Gespräch.\n</lernmaterial>"
+    }
+   ],
+   "ms": 8890,
+   "input": 4131,
+   "output": 663,
+   "cost": 0.022338,
+   "stop": "end_turn",
+   "rohtext": "{\"blocks\":[{\"id\":1,\"title\":\"Grundlagen und Haltungen nach Rogers\",\"difficulty\":\"leicht\",\"estimatedMinutes\":8,\"content\":\"Das aktive Zuhören geht auf den Psychologen Carl Rogers zurück. Rogers sprach von einer nicht-direktiven Beratung, in der die beratende Person keine Lösungen vorgibt. Er nannte drei Haltungen: Empathie, Wertschätzung und Echtheit, die auch Kongruenz heißt. Ein Ratschlag wie »Dann sprich sie doch einfach an« beendet das Erzählen oft zu früh. Beim aktiven Zuhören gibt die beratende Person stattdessen das Gefühl wieder, das sie herausgehört hat, damit das Gegenüber es bestätigen oder berichtigen kann.\",\"subtopics\":[\"Carl Rogers\",\"Nicht-direktive Beratung\",\"Empathie, Wertschätzung, Kongruenz\"]},{\"id\":2,\"title\":\"Techniken: Paraphrasieren, Verbalisieren, Nachfragen\",\"difficulty\":\"mittel\",\"estimatedMinutes\":10,\"content\":\"Drei Techniken gehören zum aktiven Zuhören. Beim Paraphrasieren wiederholt man den Inhalt mit eigenen Worten, ohne ihn zu bewerten. Beim Verbalisieren spricht man das Gefühl hinter der Aussage an. Beim Nachfragen stellt man offene Fragen, die mit Wörtern wie »wie« oder »was« beginnen. Warum-Fragen gelten als heikel, weil sie leicht wie ein Vorwurf klingen.\",\"subtopics\":[\"Paraphrasieren\",\"Verbalisieren\",\"Offene Fragen\",\"Warum-Fragen\"]},{\"id\":3,\"title\":\"Schweigen, Grenzen und Fehlformen\",\"difficulty\":\"leicht\",\"estimatedMinutes\":7,\"content\":\"Eine Pause von einigen Sekunden gibt dem Gegenüber Zeit zum Nachdenken. »Hm« oder »ja« zeigen, dass man noch zuhört, ersetzen aber keine Antwort. Wer nur nickt und »verstehe« murmelt, hört noch nicht aktiv zu. Das aktive Zuhören hat eine Grenze: In einer akuten Notlage braucht jemand zuerst konkrete Hilfe und erst danach ein klärendes Gespräch.\",\"subtopics\":[\"Pausen und Schweigen\",\"Fehlformen\",\"Grenzen des aktiven Zuhörens\"]}],\"totalBlocks\":3,\"recommendedOrder\":[1,2,3],\"subject\":\"psychologie\"}",
+   "status": 200,
+   "data": {
+    "blocks": [
+     {
+      "id": 1,
+      "title": "Grundlagen und Haltungen nach Rogers",
+      "difficulty": "leicht",
+      "estimatedMinutes": 8,
+      "content": "Das aktive Zuhören geht auf den Psychologen Carl Rogers zurück. Rogers sprach von einer nicht-direktiven Beratung, in der die beratende Person keine Lösungen vorgibt. Er nannte drei Haltungen: Empathie, Wertschätzung und Echtheit, die auch Kongruenz heißt. Ein Ratschlag wie „Dann sprich sie doch einfach an“ beendet das Erzählen oft zu früh. Beim aktiven Zuhören gibt die beratende Person stattdessen das Gefühl wieder, das sie herausgehört hat, damit das Gegenüber es bestätigen oder berichtigen kann.",
+      "subtopics": [
+       "Carl Rogers",
+       "Nicht-direktive Beratung",
+       "Empathie, Wertschätzung, Kongruenz"
+      ]
+     },
+     {
+      "id": 2,
+      "title": "Techniken: Paraphrasieren, Verbalisieren, Nachfragen",
+      "difficulty": "mittel",
+      "estimatedMinutes": 10,
+      "content": "Drei Techniken gehören zum aktiven Zuhören. Beim Paraphrasieren wiederholt man den Inhalt mit eigenen Worten, ohne ihn zu bewerten. Beim Verbalisieren spricht man das Gefühl hinter der Aussage an. Beim Nachfragen stellt man offene Fragen, die mit Wörtern wie „wie“ oder „was“ beginnen. Warum-Fragen gelten als heikel, weil sie leicht wie ein Vorwurf klingen.",
+      "subtopics": [
+       "Paraphrasieren",
+       "Verbalisieren",
+       "Offene Fragen",
+       "Warum-Fragen"
+      ]
+     },
+     {
+      "id": 3,
+      "title": "Schweigen, Grenzen und Fehlformen",
+      "difficulty": "leicht",
+      "estimatedMinutes": 7,
+      "content": "Eine Pause von einigen Sekunden gibt dem Gegenüber Zeit zum Nachdenken. „Hm“ oder „ja“ zeigen, dass man noch zuhört, ersetzen aber keine Antwort. Wer nur nickt und „verstehe“ murmelt, hört noch nicht aktiv zu. Das aktive Zuhören hat eine Grenze: In einer akuten Notlage braucht jemand zuerst konkrete Hilfe und erst danach ein klärendes Gespräch.",
+      "subtopics": [
+       "Pausen und Schweigen",
+       "Fehlformen",
+       "Grenzen des aktiven Zuhörens"
+      ]
+     }
+    ],
+    "totalBlocks": 3,
+    "recommendedOrder": [
+     1,
+     2,
+     3
+    ],
+    "subject": "psychologie"
+   },
+   "z1": [],
+   "z3": [],
+   "fields": 20,
+   "quotes": 6
+  },
+  {
+   "name": "Karten kommunikation",
+   "route": "generate-cards",
+   "called": true,
+   "body": {
+    "blockTitle": "Die vier Seiten einer Nachricht",
+    "blockContent": "Friedemann Schulz von Thun unterscheidet vier Seiten einer Nachricht. Beispiel: Der Beifahrer sagt im Auto „Du, da vorne ist grün!“. Sachebene: die Farbe der Ampel. Selbstkundgabe: „Ich habe es eilig.“ Beziehungshinweis: „Du brauchst meine Hilfe.“ Appell: „Fahr los!“ Welche Seite gemeint war, kann nur der Sender auflösen. Auf der Empfängerseite entsprechen den vier Seiten „vier Ohren“, mit denen dieselbe Nachricht unterschiedlich gehört werden kann. Wer vor allem mit dem Beziehungsohr hört, nimmt auch neutrale Sätze schnell persönlich.",
+    "difficulty": "mittel",
+    "goalType": "exam",
+    "mood": "okay"
+   },
+   "anfrage": "Block: Die vier Seiten einer Nachricht\nSchwierigkeit: mittel\nInhalt, Satz für Satz nummeriert:\nS1: Friedemann Schulz von Thun unterscheidet vier Seiten einer Nachricht.\nS2: Beispiel: Der Beifahrer sagt im Auto »Du, da vorne ist grün!«.\nS3: Sachebene: die Farbe der Ampel.\nS4: Selbstkundgabe: »Ich habe es eilig.«\nS5: Beziehungshinweis: »Du brauchst meine Hilfe.«\nS6: Appell: »Fahr los!«\nS7: Welche Seite gemeint war, kann nur der Sender auflösen.\nS8: Auf der Empfängerseite entsprechen den vier Seiten »vier Ohren«, mit denen dieselbe Nachricht unterschiedlich gehört werden kann.\nS9: Wer vor allem mit dem Beziehungsohr hört, nimmt auch neutrale Sätze schnell persönlich.",
+   "ms": 18340,
+   "input": 5619,
+   "output": 1103,
+   "cost": 0.033402,
+   "stop": "end_turn",
+   "rohtext": "{\"cards\":[{\"concept\":\"Überblick\",\"explanation\":\"Dieser Block erklärt, wie eine Nachricht gleichzeitig vier verschiedene **Seiten** haben kann. Das Modell stammt von **Schulz von Thun** und zeigt, warum dieselbe Aussage so unterschiedlich ankommen kann.\",\"question_sources\":[],\"question\":\"Worum geht es in diesem Block?\",\"model_answer\":\"Jede Nachricht hat vier Seiten, die unterschiedlich gesendet und gehört werden können. Das Modell von Schulz von Thun erklärt, warum dieselbe Aussage verschiedenes auslösen kann.\",\"visual_type\":\"none\",\"visual_data\":{},\"keywords\":[\"Seiten\",\"Schulz von Thun\"]},{\"concept\":\"Die vier Seiten\",\"explanation\":\"Jede Nachricht enthält gleichzeitig vier **Seiten**: Sachebene, **Selbstkundgabe**, Beziehungshinweis und Appell. Das Beispiel »Du, da vorne ist grün!« zeigt das: sachlich die Ampelfarbe, als Selbstkundgabe Eile, als Beziehungshinweis mangelndes Vertrauen, als Appell die Aufforderung loszufahren.\",\"question_sources\":[2,3,4,5,6],\"question\":\"Welche vier Seiten stecken im Satz »Du, da vorne ist grün!« – und was bedeutet jede davon?\",\"model_answer\":\"Sachebene: die Ampel ist grün. Selbstkundgabe: ich habe es eilig. Beziehungshinweis: du brauchst meine Hilfe. Appell: fahr los.\",\"visual_type\":\"list\",\"visual_data\":{\"title\":\"»Du, da vorne ist grün!«\",\"items\":[\"Sachebene: Ampel ist grün\",\"Selbstkundgabe: Ich habe es eilig\",\"Beziehungshinweis: Du brauchst meine Hilfe\",\"Appell: Fahr los!\"]},\"keywords\":[\"Seiten\",\"Selbstkundgabe\"],\"pretest_question\":\"Stell dir vor, jemand sagt zu dir »Es zieht hier« – was glaubst du, meint die Person damit wirklich?\"},{\"concept\":\"Sender und Empfänger\",\"explanation\":\"Welche Seite **gemeint** war, kann nur der Sender auflösen. Auf der Empfängerseite gibt es vier **Ohren**, mit denen dieselbe Nachricht unterschiedlich gehört werden kann.\",\"question_sources\":[7,8],\"question\":\"Worin unterscheiden sich Sender und Empfänger, wenn es darum geht, welche Seite einer Nachricht zählt?\",\"model_answer\":\"Der Sender allein weiß, welche Seite er meinte. Der Empfänger hört dieselbe Nachricht mit vier Ohren und kann sie daher anders aufnehmen.\",\"visual_type\":\"comparison\",\"visual_data\":{\"left_label\":\"Sender\",\"right_label\":\"Empfänger\",\"left_items\":[\"Bestimmt, was gemeint war\",\"Kann die Seite auflösen\"],\"right_items\":[\"Hört mit vier Ohren\",\"Kann Nachricht anders verstehen\"]},\"keywords\":[\"gemeint\",\"Ohren\"],\"pretest_question\":\"Hast du schon mal erlebt, dass jemand etwas ganz anders verstanden hat, als du es gemeint hattest?\"},{\"concept\":\"Das Beziehungsohr\",\"explanation\":\"Wer vor allem mit dem **Beziehungsohr** hört, nimmt auch neutrale Sätze schnell persönlich. Das Beziehungsohr ist eines der vier Ohren auf der Empfängerseite.\",\"question_sources\":[8,9],\"question\":\"Was passiert, wenn jemand hauptsächlich mit dem Beziehungsohr hört?\",\"model_answer\":\"Dann nimmt diese Person auch neutrale Sätze schnell persönlich, weil sie die Nachricht vor allem auf der Beziehungsebene aufnimmt.\",\"visual_type\":\"none\",\"visual_data\":{},\"keywords\":[\"Beziehungsohr\"],\"pretest_question\":\"Was glaubst du: Gibt es Situationen, in denen du einen harmlosen Satz trotzdem als Kritik an dir empfindest?\"}]}",
+   "status": 200,
+   "data": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block erklärt, wie eine Nachricht gleichzeitig vier verschiedene **Seiten** haben kann. Das Modell stammt von **Schulz von Thun** und zeigt, warum dieselbe Aussage so unterschiedlich ankommen kann.",
+      "question": "Worum geht es in diesem Block?",
+      "model_answer": "Jede Nachricht hat vier Seiten, die unterschiedlich gesendet und gehört werden können. Das Modell von Schulz von Thun erklärt, warum dieselbe Aussage verschiedenes auslösen kann.",
       "visual_type": "none",
       "visual_data": {},
       "keywords": [
-       "Gletscher"
-      ],
-      "pretest_question": "Stell dir vor, du müsstest schätzen: Wie viel Prozent des Süßwassers auf der Erde ist deiner Meinung nach in Eis gespeichert?"
+       "Seiten",
+       "Schulz von Thun"
+      ]
      },
      {
-      "concept": "Von Neuschnee zu Firn zu Gletschereis",
-      "explanation": "Frischer **Neuschnee** enthält viel Luft und wiegt meist weniger als 100 kg pro Kubikmeter. Schnee, der mindestens einen Sommer überstanden hat, heißt **Firn** und wiegt mindestens etwa 400 kg. Neue Schneeschichten drücken ihn weiter zusammen, bis ab etwa 830 kg die Luftporen geschlossen sind – dann entsteht Gletschereis.",
-      "question": "Worin unterscheiden sich Neuschnee, Firn und Gletschereis voneinander?",
-      "model_answer": "Neuschnee ist leicht und luftig, Firn ist dichter und hat mindestens einen Sommer überstanden, Gletschereis entsteht, wenn der Druck die Luftporen schließt.",
-      "visual_type": "process",
+      "concept": "Die vier Seiten",
+      "explanation": "Jede Nachricht enthält gleichzeitig vier **Seiten**: Sachebene, **Selbstkundgabe**, Beziehungshinweis und Appell. Das Beispiel „Du, da vorne ist grün!“ zeigt das: sachlich die Ampelfarbe, als Selbstkundgabe Eile, als Beziehungshinweis mangelndes Vertrauen, als Appell die Aufforderung loszufahren.",
+      "question": "Welche vier Seiten stecken im Satz „Du, da vorne ist grün!“ – und was bedeutet jede davon?",
+      "model_answer": "Sachebene: die Ampel ist grün. Selbstkundgabe: ich habe es eilig. Beziehungshinweis: du brauchst meine Hilfe. Appell: fahr los.",
+      "visual_type": "list",
       "visual_data": {
-       "steps": [
-        "Neuschnee: unter 100 kg/m³",
-        "Firn: ab 400 kg/m³",
-        "Druck durch neue Schichten",
-        "Gletschereis: ab 830 kg/m³"
+       "title": "„Du, da vorne ist grün!“",
+       "items": [
+        "Sachebene: Ampel ist grün",
+        "Selbstkundgabe: Ich habe es eilig",
+        "Beziehungshinweis: Du brauchst meine Hilfe",
+        "Appell: Fahr los!"
        ]
       },
       "keywords": [
-       "Neuschnee",
-       "Firn"
+       "Seiten",
+       "Selbstkundgabe"
       ],
-      "pretest_question": "Was glaubst du, was passiert mit Schnee, der Jahr für Jahr liegen bleibt und immer mehr Schnee obendrauf bekommt?"
+      "pretest_question": "Stell dir vor, jemand sagt zu dir „Es zieht hier“ – was glaubst du, meint die Person damit wirklich?"
      },
      {
-      "concept": "Dauer der Umwandlung",
-      "explanation": "Wie lange die Umwandlung von Schnee zu Gletschereis dauert, hängt vom Ort ab. In den **Alpen** sind es meist zehn bis zwanzig Jahre, in der **Antarktis** mehr als hundert – an manchen Stellen mehr als tausend Jahre.",
-      "question": "Was geschieht in den Alpen und in der Antarktis unterschiedlich, wenn Schnee zu Gletschereis wird?",
-      "model_answer": "In den Alpen dauert die Umwandlung meist zehn bis zwanzig Jahre, in der Antarktis mehr als hundert, manchmal sogar mehr als tausend Jahre.",
+      "concept": "Sender und Empfänger",
+      "explanation": "Welche Seite **gemeint** war, kann nur der Sender auflösen. Auf der Empfängerseite gibt es vier **Ohren**, mit denen dieselbe Nachricht unterschiedlich gehört werden kann.",
+      "question": "Worin unterscheiden sich Sender und Empfänger, wenn es darum geht, welche Seite einer Nachricht zählt?",
+      "model_answer": "Der Sender allein weiß, welche Seite er meinte. Der Empfänger hört dieselbe Nachricht mit vier Ohren und kann sie daher anders aufnehmen.",
       "visual_type": "comparison",
       "visual_data": {
-       "left_label": "Alpen",
-       "right_label": "Antarktis",
+       "left_label": "Sender",
+       "right_label": "Empfänger",
        "left_items": [
-        "10–20 Jahre Umwandlung"
+        "Bestimmt, was gemeint war",
+        "Kann die Seite auflösen"
        ],
        "right_items": [
-        "Über 100 Jahre",
-        "Manchmal über 1000 Jahre"
+        "Hört mit vier Ohren",
+        "Kann Nachricht anders verstehen"
        ]
       },
       "keywords": [
-       "Alpen",
-       "Antarktis"
+       "gemeint",
+       "Ohren"
       ],
-      "pretest_question": "Hast du schon mal erlebt, wie unterschiedlich schnell etwas je nach Umgebung passiert – zum Beispiel, wie schnell Eis schmilzt, je nachdem wo du bist?"
+      "pretest_question": "Hast du schon mal erlebt, dass jemand etwas ganz anders verstanden hat, als du es gemeint hattest?"
+     },
+     {
+      "concept": "Das Beziehungsohr",
+      "explanation": "Wer vor allem mit dem **Beziehungsohr** hört, nimmt auch neutrale Sätze schnell persönlich. Das Beziehungsohr ist eines der vier Ohren auf der Empfängerseite.",
+      "question": "Was passiert, wenn jemand hauptsächlich mit dem Beziehungsohr hört?",
+      "model_answer": "Dann nimmt diese Person auch neutrale Sätze schnell persönlich, weil sie die Nachricht vor allem auf der Beziehungsebene aufnimmt.",
+      "visual_type": "none",
+      "visual_data": {},
+      "keywords": [
+       "Beziehungsohr"
+      ],
+      "pretest_question": "Was glaubst du: Gibt es Situationen, in denen du einen harmlosen Satz trotzdem als Kritik an dir empfindest?"
      }
     ]
    },
-   "log": {
-    "questions_replaced": 0,
-    "why_dropped": 0
-   }
+   "z1": [],
+   "z3": [],
+   "fields": 41,
+   "quotes": 4
+  },
+  {
+   "name": "Karten gespraech",
+   "route": "generate-cards",
+   "called": true,
+   "body": {
+    "blockTitle": "Grundlagen und Haltungen nach Rogers",
+    "blockContent": "Das aktive Zuhören geht auf den Psychologen Carl Rogers zurück. Rogers sprach von einer nicht-direktiven Beratung, in der die beratende Person keine Lösungen vorgibt. Er nannte drei Haltungen: Empathie, Wertschätzung und Echtheit, die auch Kongruenz heißt. Ein Ratschlag wie „Dann sprich sie doch einfach an“ beendet das Erzählen oft zu früh. Beim aktiven Zuhören gibt die beratende Person stattdessen das Gefühl wieder, das sie herausgehört hat, damit das Gegenüber es bestätigen oder berichtigen kann.",
+    "difficulty": "leicht",
+    "goalType": "exam",
+    "mood": "okay"
+   },
+   "anfrage": "Block: Grundlagen und Haltungen nach Rogers\nSchwierigkeit: leicht\nInhalt, Satz für Satz nummeriert:\nS1: Das aktive Zuhören geht auf den Psychologen Carl Rogers zurück.\nS2: Rogers sprach von einer nicht-direktiven Beratung, in der die beratende Person keine Lösungen vorgibt.\nS3: Er nannte drei Haltungen: Empathie, Wertschätzung und Echtheit, die auch Kongruenz heißt.\nS4: Ein Ratschlag wie »Dann sprich sie doch einfach an« beendet das Erzählen oft zu früh.\nS5: Beim aktiven Zuhören gibt die beratende Person stattdessen das Gefühl wieder, das sie herausgehört hat, damit das Gegenüber es bestätigen oder berichtigen kann.",
+   "ms": 14542,
+   "input": 5569,
+   "output": 860,
+   "cost": 0.029607,
+   "stop": "end_turn",
+   "rohtext": "{\"cards\":[{\"concept\":\"Überblick\",\"explanation\":\"Dieser Block erklärt, was **aktives Zuhören** ist und wie es auf Carl Rogers zurückgeht. Seine drei Haltungen und die Technik des Wiedergebens hängen dabei direkt zusammen.\",\"question_sources\":[],\"question\":\"Worum geht es in diesem Block?\",\"model_answer\":\"Der Block erklärt aktives Zuhören nach Carl Rogers, seine drei Haltungen und wie die Technik des Wiedergebens dabei funktioniert.\",\"visual_type\":\"none\",\"visual_data\":{},\"keywords\":[\"aktives Zuhören\"]},{\"concept\":\"Rogers und nicht-direktive Beratung\",\"explanation\":\"Das aktive Zuhören stammt vom Psychologen **Carl Rogers**. Er nannte seinen Ansatz **nicht-direktive Beratung** – die beratende Person gibt keine Lösungen vor. Als Grundlage dafür nannte er drei Haltungen: Empathie, Wertschätzung und Echtheit.\",\"question_sources\":[1,2,3],\"question\":\"Was unterscheidet Rogers' nicht-direktive Beratung von einem Ratschlag wie »Dann sprich sie doch einfach an«?\",\"model_answer\":\"Bei der nicht-direktiven Beratung gibt die beratende Person keine Lösungen vor. Ein Ratschlag tut genau das – und beendet das Erzählen dadurch oft zu früh.\",\"visual_type\":\"list\",\"visual_data\":{\"title\":\"Drei Haltungen nach Rogers\",\"items\":[\"Empathie\",\"Wertschätzung\",\"Echtheit (Kongruenz)\"]},\"keywords\":[\"Carl Rogers\",\"nicht-direktive Beratung\"],\"pretest_question\":\"Stell dir vor, du erzählst jemandem ein Problem – was macht der Unterschied zwischen einem guten Zuhörer und einem, der sofort einen Rat gibt?\"},{\"concept\":\"Aktives Zuhören als Technik\",\"explanation\":\"Beim **aktiven Zuhören** gibt die beratende Person das Gefühl wieder, das sie herausgehört hat. Das Gegenüber kann es dann bestätigen oder berichtigen. So bleibt der Erzählfluss offen, statt zu früh abzubrechen.\",\"question_sources\":[4,5],\"question\":\"Wie funktioniert aktives Zuhören nach Rogers – und was soll das beim Gegenüber bewirken?\",\"model_answer\":\"Die beratende Person gibt das gehörte Gefühl wieder. Das Gegenüber kann es bestätigen oder berichtigen – der Erzählfluss bleibt dadurch offen.\",\"visual_type\":\"comparison\",\"visual_data\":{\"left_label\":\"Ratschlag\",\"right_label\":\"Aktives Zuhören\",\"left_items\":[\"Gibt eine Lösung vor\",\"Beendet das Erzählen früh\"],\"right_items\":[\"Gibt Gefühl wieder\",\"Lässt bestätigen oder berichtigen\"]},\"keywords\":[\"aktives Zuhören\"],\"pretest_question\":\"Hast du schon mal erlebt, dass jemand genau das richtige Gefühl in Worte gefasst hat, das du hattest – wie hat sich das angefühlt?\",\"why_sources\":[4,5],\"why_question\":\"Warum gibt die beratende Person das Gefühl wieder, statt direkt eine Lösung anzubieten?\"}]}",
+   "status": 200,
+   "data": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block erklärt, was **aktives Zuhören** ist und wie es auf Carl Rogers zurückgeht. Seine drei Haltungen und die Technik des Wiedergebens hängen dabei direkt zusammen.",
+      "question": "Worum geht es in diesem Block?",
+      "model_answer": "Der Block erklärt aktives Zuhören nach Carl Rogers, seine drei Haltungen und wie die Technik des Wiedergebens dabei funktioniert.",
+      "visual_type": "none",
+      "visual_data": {},
+      "keywords": [
+       "aktives Zuhören"
+      ]
+     },
+     {
+      "concept": "Rogers und nicht-direktive Beratung",
+      "explanation": "Das aktive Zuhören stammt vom Psychologen **Carl Rogers**. Er nannte seinen Ansatz **nicht-direktive Beratung** – die beratende Person gibt keine Lösungen vor. Als Grundlage dafür nannte er drei Haltungen: Empathie, Wertschätzung und Echtheit.",
+      "question": "Was unterscheidet Rogers' nicht-direktive Beratung von einem Ratschlag wie „Dann sprich sie doch einfach an“?",
+      "model_answer": "Bei der nicht-direktiven Beratung gibt die beratende Person keine Lösungen vor. Ein Ratschlag tut genau das – und beendet das Erzählen dadurch oft zu früh.",
+      "visual_type": "list",
+      "visual_data": {
+       "title": "Drei Haltungen nach Rogers",
+       "items": [
+        "Empathie",
+        "Wertschätzung",
+        "Echtheit (Kongruenz)"
+       ]
+      },
+      "keywords": [
+       "Carl Rogers",
+       "nicht-direktive Beratung"
+      ],
+      "pretest_question": "Stell dir vor, du erzählst jemandem ein Problem – was macht der Unterschied zwischen einem guten Zuhörer und einem, der sofort einen Rat gibt?"
+     },
+     {
+      "concept": "Aktives Zuhören als Technik",
+      "explanation": "Beim **aktiven Zuhören** gibt die beratende Person das Gefühl wieder, das sie herausgehört hat. Das Gegenüber kann es dann bestätigen oder berichtigen. So bleibt der Erzählfluss offen, statt zu früh abzubrechen.",
+      "question": "Wie funktioniert aktives Zuhören nach Rogers – und was soll das beim Gegenüber bewirken?",
+      "model_answer": "Die beratende Person gibt das gehörte Gefühl wieder. Das Gegenüber kann es bestätigen oder berichtigen – der Erzählfluss bleibt dadurch offen.",
+      "visual_type": "comparison",
+      "visual_data": {
+       "left_label": "Ratschlag",
+       "right_label": "Aktives Zuhören",
+       "left_items": [
+        "Gibt eine Lösung vor",
+        "Beendet das Erzählen früh"
+       ],
+       "right_items": [
+        "Gibt Gefühl wieder",
+        "Lässt bestätigen oder berichtigen"
+       ]
+      },
+      "keywords": [
+       "aktives Zuhören"
+      ],
+      "pretest_question": "Hast du schon mal erlebt, dass jemand genau das richtige Gefühl in Worte gefasst hat, das du hattest – wie hat sich das angefühlt?",
+      "why_question": "Warum gibt die beratende Person das Gefühl wieder, statt direkt eine Lösung anzubieten?"
+     }
+    ]
+   },
+   "z1": [],
+   "z3": [],
+   "fields": 32,
+   "quotes": 1
+  },
+  {
+   "name": "Chat 1",
+   "route": "explain-chat",
+   "called": true,
+   "body": {
+    "blockTitle": "Das „Eisbergmodell“",
+    "blockContent": "Das Eisbergmodell zeigt zwei Ebenen der Kommunikation. Die Sachebene liegt sichtbar „über Wasser“ und macht den kleineren Teil aus. Zu ihr gehören Zahlen, Daten und Fakten. Die Beziehungsebene liegt „unter Wasser“ und umfasst Gefühle, Erfahrungen und Werte. Störungen auf der Beziehungsebene wirken sich auf die Sachebene aus, auch wenn sie niemand anspricht. Watzlawick sagt dazu: „Man kann nicht nicht kommunizieren.“ Auch wer schweigt, teilt etwas mit.",
+    "difficulty": "mittel",
+    "depth": "simple",
+    "history": []
+   },
+   "anfrage": "Block-Titel: Das »Eisbergmodell«\nSchwierigkeit: mittel\nInhalt:\nDas Eisbergmodell zeigt zwei Ebenen der Kommunikation. Die Sachebene liegt sichtbar »über Wasser« und macht den kleineren Teil aus. Zu ihr gehören Zahlen, Daten und Fakten. Die Beziehungsebene liegt »unter Wasser« und umfasst Gefühle, Erfahrungen und Werte. Störungen auf der Beziehungsebene wirken sich auf die Sachebene aus, auch wenn sie niemand anspricht. Watzlawick sagt dazu: »Man kann nicht nicht kommunizieren.« Auch wer schweigt, teilt etwas mit.\n\nGib jetzt deine Eröffnungserklärung.",
+   "ms": 3154,
+   "input": 2733,
+   "output": 61,
+   "cost": 0.009114,
+   "stop": "end_turn",
+   "rohtext": "{\"reply\":\"Hast du schon mal einen Streit miterlebt, bei dem es offiziell um etwas Sachliches ging – aber irgendwie fühlte sich das nicht nach dem eigentlichen Thema an?\"}",
+   "status": 200,
+   "data": {
+    "reply": "Hast du schon mal einen Streit miterlebt, bei dem es offiziell um etwas Sachliches ging – aber irgendwie fühlte sich das nicht nach dem eigentlichen Thema an?"
+   },
+   "z1": [],
+   "z3": [],
+   "fields": 1,
+   "quotes": 0
+  },
+  {
+   "name": "Chat 2",
+   "route": "explain-chat",
+   "called": true,
+   "body": {
+    "blockTitle": "„Fremdwort“ und „Lehnwort“",
+    "blockContent": "Neue Wörter kommen oft aus anderen Sprachen. Ein „Fremdwort“ behält Merkmale der Herkunftssprache, zum Beispiel in Aussprache oder Schreibung. Ein „Lehnwort“ hat sich angepasst und fällt kaum noch auf. So stammt „Fenster“ vom lateinischen „fenestra“ ab, wird aber wie ein deutsches Wort gebeugt. Bei einer „Lehnübersetzung“ wird ein fremdes Wort Teil für Teil übertragen, wie „Wolkenkratzer“ nach dem englischen „skyscraper“.",
+    "difficulty": "mittel",
+    "depth": "detailed",
+    "history": [
+     {
+      "role": "lumo",
+      "text": "Ein „Lehnwort“ fällt kaum noch auf. Fällt dir eins ein?"
+     },
+     {
+      "role": "user",
+      "text": "Vielleicht \"Fenster\"? Aber was ist dann „Wolkenkratzer\", ist das auch ein \"Lehnwort\"?"
+     }
+    ]
+   },
+   "anfrage": "Block-Titel: »Fremdwort« und »Lehnwort«\nSchwierigkeit: mittel\nInhalt:\nNeue Wörter kommen oft aus anderen Sprachen. Ein »Fremdwort« behält Merkmale der Herkunftssprache, zum Beispiel in Aussprache oder Schreibung. Ein »Lehnwort« hat sich angepasst und fällt kaum noch auf. So stammt »Fenster« vom lateinischen »fenestra« ab, wird aber wie ein deutsches Wort gebeugt. Bei einer »Lehnübersetzung« wird ein fremdes Wort Teil für Teil übertragen, wie »Wolkenkratzer« nach dem englischen »skyscraper«.\n\nBisheriger Chat-Verlauf:\nLumo: Ein »Lehnwort« fällt kaum noch auf. Fällt dir eins ein?\nNutzer: Vielleicht »Fenster«? Aber was ist dann »Wolkenkratzer«, ist das auch ein »Lehnwort«?\n\nGib jetzt deine Antwort auf die letzte Nutzer-Nachricht.",
+   "ms": 3326,
+   "input": 2804,
+   "output": 117,
+   "cost": 0.010167,
+   "stop": "end_turn",
+   "rohtext": "{\"reply\": \"Mit »Fenster« liegst du richtig. »Wolkenkratzer« ist etwas anderes: eine »Lehnübersetzung«, das heißt, das englische »skyscraper« wurde Teil für Teil ins Deutsche übertragen – »sky« wird zu »Wolken«, »scraper« zu »Kratzer«. Was ist dann der Unterschied zwischen einem Lehnwort und einer Lehnübersetzung?\"}",
+   "status": 200,
+   "data": {
+    "reply": "Mit „Fenster“ liegst du richtig. „Wolkenkratzer“ ist etwas anderes: eine „Lehnübersetzung“, das heißt, das englische „skyscraper“ wurde Teil für Teil ins Deutsche übertragen – „sky“ wird zu „Wolken“, „scraper“ zu „Kratzer“. Was ist dann der Unterschied zwischen einem Lehnwort und einer Lehnübersetzung?"
+   },
+   "z1": [],
+   "z3": [],
+   "fields": 1,
+   "quotes": 8
+  },
+  {
+   "name": "Bewertung eisberg",
+   "route": "evaluate-understanding",
+   "called": true,
+   "body": {
+    "blockTitle": "Das „Eisbergmodell“",
+    "blockContent": "Das Eisbergmodell zeigt zwei Ebenen der Kommunikation. Die Sachebene liegt sichtbar „über Wasser“ und macht den kleineren Teil aus. Zu ihr gehören Zahlen, Daten und Fakten. Die Beziehungsebene liegt „unter Wasser“ und umfasst Gefühle, Erfahrungen und Werte. Störungen auf der Beziehungsebene wirken sich auf die Sachebene aus, auch wenn sie niemand anspricht. Watzlawick sagt dazu: „Man kann nicht nicht kommunizieren.“ Auch wer schweigt, teilt etwas mit.",
+    "userExplanation": "Es gibt zwei Ebenen. Die Sachebene mit Zahlen und Fakten liegt \"über Wasser\" und ist der größere Teil. Die Beziehungsebene liegt „unter Wasser“, da sind Gefühle und Werte."
+   },
+   "anfrage": "Block-Titel: Das »Eisbergmodell«\nInhalt des Blocks:\nDas Eisbergmodell zeigt zwei Ebenen der Kommunikation. Die Sachebene liegt sichtbar »über Wasser« und macht den kleineren Teil aus. Zu ihr gehören Zahlen, Daten und Fakten. Die Beziehungsebene liegt »unter Wasser« und umfasst Gefühle, Erfahrungen und Werte. Störungen auf der Beziehungsebene wirken sich auf die Sachebene aus, auch wenn sie niemand anspricht. Watzlawick sagt dazu: »Man kann nicht nicht kommunizieren.« Auch wer schweigt, teilt etwas mit.\n\nErklärung des Nutzers in eigenen Worten:\nEs gibt zwei Ebenen. Die Sachebene mit Zahlen und Fakten liegt »über Wasser« und ist der größere Teil. Die Beziehungsebene liegt »unter Wasser«, da sind Gefühle und Werte.",
+   "ms": 9137,
+   "input": 3801,
+   "output": 348,
+   "cost": 0.016623,
+   "stop": "end_turn",
+   "rohtext": "{\"status\":\"unsicher\",\"goodPoints\":[\"Du hast beide Ebenen richtig benannt und dem richtigen Bereich zugeordnet – über und unter Wasser.\",\"Du hast konkrete Inhalte wie Gefühle, Werte und Fakten den Ebenen korrekt zugeordnet.\"],\"misconceptions\":[\"Du hast angenommen, die Sachebene sei der größere Teil. Tatsächlich ist sie der kleinere – die Beziehungsebene nimmt den größeren Raum ein.\"],\"uncertainPoints\":[\"Der Zusammenhang zwischen den Ebenen fehlt noch: Störungen auf der Beziehungsebene wirken sich auf die Sachebene aus, auch wenn niemand sie anspricht.\"],\"summaryText\":\"Du hast die Grundstruktur selbst herausgearbeitet und in eigenen Worten formuliert – das zeigt, dass du den Aufbau verstanden hast. Eine Sache dreht sich noch um.\",\"sampleAnswer\":\"Das Eisbergmodell beschreibt zwei Kommunikationsebenen: Die Sachebene mit Zahlen und Fakten liegt sichtbar über Wasser, macht aber den kleineren Teil aus. Die größere Beziehungsebene liegt darunter – mit Gefühlen, Erfahrungen und Werten – und beeinflusst die Sachebene, selbst wenn niemand sie anspricht.\"}",
+   "status": 200,
+   "data": {
+    "status": "unsicher",
+    "goodPoints": [
+     "Du hast beide Ebenen richtig benannt und dem richtigen Bereich zugeordnet – über und unter Wasser.",
+     "Du hast konkrete Inhalte wie Gefühle, Werte und Fakten den Ebenen korrekt zugeordnet."
+    ],
+    "misconceptions": [
+     "Du hast angenommen, die Sachebene sei der größere Teil. Tatsächlich ist sie der kleinere – die Beziehungsebene nimmt den größeren Raum ein."
+    ],
+    "uncertainPoints": [
+     "Der Zusammenhang zwischen den Ebenen fehlt noch: Störungen auf der Beziehungsebene wirken sich auf die Sachebene aus, auch wenn niemand sie anspricht."
+    ],
+    "summaryText": "Du hast die Grundstruktur selbst herausgearbeitet und in eigenen Worten formuliert – das zeigt, dass du den Aufbau verstanden hast. Eine Sache dreht sich noch um.",
+    "sampleAnswer": "Das Eisbergmodell beschreibt zwei Kommunikationsebenen: Die Sachebene mit Zahlen und Fakten liegt sichtbar über Wasser, macht aber den kleineren Teil aus. Die größere Beziehungsebene liegt darunter – mit Gefühlen, Erfahrungen und Werten – und beeinflusst die Sachebene, selbst wenn niemand sie anspricht."
+   },
+   "z1": [],
+   "z3": [],
+   "fields": 7,
+   "quotes": 0
+  },
+  {
+   "name": "Bewertung lehnwort",
+   "route": "evaluate-understanding",
+   "called": true,
+   "body": {
+    "blockTitle": "„Fremdwort“ und „Lehnwort“",
+    "blockContent": "Neue Wörter kommen oft aus anderen Sprachen. Ein „Fremdwort“ behält Merkmale der Herkunftssprache, zum Beispiel in Aussprache oder Schreibung. Ein „Lehnwort“ hat sich angepasst und fällt kaum noch auf. So stammt „Fenster“ vom lateinischen „fenestra“ ab, wird aber wie ein deutsches Wort gebeugt. Bei einer „Lehnübersetzung“ wird ein fremdes Wort Teil für Teil übertragen, wie „Wolkenkratzer“ nach dem englischen „skyscraper“.",
+    "userExplanation": "Ein \"Lehnwort\" behält die Aussprache aus der fremden Sprache, man merkt ihm also sofort an, dass es von woanders kommt. \"Fenster\" kommt vom lateinischen „fenestra\"."
+   },
+   "anfrage": "Block-Titel: »Fremdwort« und »Lehnwort«\nInhalt des Blocks:\nNeue Wörter kommen oft aus anderen Sprachen. Ein »Fremdwort« behält Merkmale der Herkunftssprache, zum Beispiel in Aussprache oder Schreibung. Ein »Lehnwort« hat sich angepasst und fällt kaum noch auf. So stammt »Fenster« vom lateinischen »fenestra« ab, wird aber wie ein deutsches Wort gebeugt. Bei einer »Lehnübersetzung« wird ein fremdes Wort Teil für Teil übertragen, wie »Wolkenkratzer« nach dem englischen »skyscraper«.\n\nErklärung des Nutzers in eigenen Worten:\nEin »Lehnwort« behält die Aussprache aus der fremden Sprache, man merkt ihm also sofort an, dass es von woanders kommt. »Fenster« kommt vom lateinischen »fenestra«.",
+   "ms": 8048,
+   "input": 3794,
+   "output": 457,
+   "cost": 0.018237,
+   "stop": "end_turn",
+   "rohtext": "{\"status\":\"grosse_luecken\",\"goodPoints\":[\"Du hast das Beispiel »Fenster« und seine lateinische Herkunft »fenestra« richtig benannt.\"],\"misconceptions\":[\"Du hast angenommen, dass ein »Lehnwort« die Aussprache der Herkunftssprache behält und fremd klingt. Tatsächlich ist es umgekehrt: Ein »Lehnwort« hat sich angepasst und fällt kaum noch auf – »Fenster« ist genau dafür das Beispiel.\"],\"uncertainPoints\":[\"Der Unterschied zwischen »Fremdwort« und »Lehnwort« fehlt noch: Das »Fremdwort« behält Merkmale der Herkunftssprache, das »Lehnwort« nicht.\",\"Das Konzept der »Lehnübersetzung« – also die Teil-für-Teil-Übertragung wie bei »Wolkenkratzer« – kam nicht vor.\"],\"summaryText\":\"Du hast das Beispiel »Fenster« richtig zugeordnet und bist drangeblieben. Die Kernunterscheidung zwischen den beiden Begriffen ist noch vertauscht – das lässt sich gezielt korrigieren.\",\"sampleAnswer\":\"Ein »Fremdwort« behält Merkmale der Herkunftssprache, zum Beispiel in Aussprache oder Schreibung. Ein »Lehnwort« hat sich dagegen so angepasst, dass es kaum noch auffällt – »Fenster« stammt vom lateinischen »fenestra«, wird aber wie ein deutsches Wort gebeugt. Bei einer »Lehnübersetzung« wird ein fremdes Wort Teil für Teil übertragen, wie »Wolkenkratzer« nach dem englischen »skyscraper«.\"}",
+   "status": 200,
+   "data": {
+    "status": "grosse_luecken",
+    "goodPoints": [
+     "Du hast das Beispiel „Fenster“ und seine lateinische Herkunft „fenestra“ richtig benannt."
+    ],
+    "misconceptions": [
+     "Du hast angenommen, dass ein „Lehnwort“ die Aussprache der Herkunftssprache behält und fremd klingt. Tatsächlich ist es umgekehrt: Ein „Lehnwort“ hat sich angepasst und fällt kaum noch auf – „Fenster“ ist genau dafür das Beispiel."
+    ],
+    "uncertainPoints": [
+     "Der Unterschied zwischen „Fremdwort“ und „Lehnwort“ fehlt noch: Das „Fremdwort“ behält Merkmale der Herkunftssprache, das „Lehnwort“ nicht.",
+     "Das Konzept der „Lehnübersetzung“ – also die Teil-für-Teil-Übertragung wie bei „Wolkenkratzer“ – kam nicht vor."
+    ],
+    "summaryText": "Du hast das Beispiel „Fenster“ richtig zugeordnet und bist drangeblieben. Die Kernunterscheidung zwischen den beiden Begriffen ist noch vertauscht – das lässt sich gezielt korrigieren.",
+    "sampleAnswer": "Ein „Fremdwort“ behält Merkmale der Herkunftssprache, zum Beispiel in Aussprache oder Schreibung. Ein „Lehnwort“ hat sich dagegen so angepasst, dass es kaum noch auffällt – „Fenster“ stammt vom lateinischen „fenestra“, wird aber wie ein deutsches Wort gebeugt. Bei einer „Lehnübersetzung“ wird ein fremdes Wort Teil für Teil übertragen, wie „Wolkenkratzer“ nach dem englischen „skyscraper“."
+   },
+   "z1": [],
+   "z3": [],
+   "fields": 7,
+   "quotes": 19
+  },
+  {
+   "name": "Kartenbewertung",
+   "route": "evaluate-card-answer",
+   "called": true,
+   "body": {
+    "concept": "„Lehnwort“",
+    "explanation": "Ein „Lehnwort“ hat sich angepasst und fällt kaum noch auf. So wird „Fenster“ wie ein deutsches Wort gebeugt.",
+    "question": "Worin unterscheidet sich ein „Lehnwort“ von einem „Fremdwort“?",
+    "modelAnswer": "Ein „Lehnwort“ hat sich angepasst, ein „Fremdwort“ behält Merkmale der Herkunftssprache.",
+    "userAnswer": "Ein \"Lehnwort\" merkt man nicht mehr, so wie „Fenster\"."
+   },
+   "anfrage": "Konzept: »Lehnwort«\nErklärung: »Lehnwort« bedeutet: Ein »Lehnwort« hat sich angepasst und fällt kaum noch auf. So wird »Fenster« wie ein deutsches Wort gebeugt.\nFrage: Worin unterscheidet sich ein »Lehnwort« von einem »Fremdwort«?\nMusterantwort: Ein »Lehnwort« hat sich angepasst, ein »Fremdwort« behält Merkmale der Herkunftssprache.\nAntwort des Nutzers: Ein »Lehnwort« merkt man nicht mehr, so wie »Fenster«.",
+   "ms": 4864,
+   "input": 3778,
+   "output": 86,
+   "cost": 0.012624,
+   "stop": "end_turn",
+   "rohtext": "{\"unknownTerms\":[],\"verdict\":\"teilweise\",\"isGood\":false,\"feedback\":\"Du hast die Seite des Lehnworts erkannt. Es fehlt noch, dass das Fremdwort Merkmale der Herkunftssprache behält – also genau das, was den Unterschied ausmacht.\",\"misconception\":\"\"}",
+   "status": 200,
+   "data": {
+    "unknownTerms": [],
+    "verdict": "teilweise",
+    "isGood": false,
+    "feedback": "Du hast die Seite des Lehnworts erkannt. Es fehlt noch, dass das Fremdwort Merkmale der Herkunftssprache behält – also genau das, was den Unterschied ausmacht.",
+    "misconception": ""
+   },
+   "z1": [],
+   "z3": [],
+   "fields": 3,
+   "quotes": 0
+  },
+  {
+   "name": "Lernzettel",
+   "route": "generate-lernzettel",
+   "called": true,
+   "body": {
+    "blockTitle": "Die vier Seiten einer Nachricht",
+    "blockContent": "Friedemann Schulz von Thun unterscheidet vier Seiten einer Nachricht. Beispiel: Der Beifahrer sagt im Auto „Du, da vorne ist grün!“. Sachebene: die Farbe der Ampel. Selbstkundgabe: „Ich habe es eilig.“ Beziehungshinweis: „Du brauchst meine Hilfe.“ Appell: „Fahr los!“ Welche Seite gemeint war, kann nur der Sender auflösen. Auf der Empfängerseite entsprechen den vier Seiten „vier Ohren“, mit denen dieselbe Nachricht unterschiedlich gehört werden kann. Wer vor allem mit dem Beziehungsohr hört, nimmt auch neutrale Sätze schnell persönlich.",
+    "goalType": "exam",
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block erklärt, wie eine Nachricht gleichzeitig vier verschiedene **Seiten** haben kann. Das Modell stammt von **Schulz von Thun** und zeigt, warum dieselbe Aussage so unterschiedlich ankommen kann."
+     },
+     {
+      "concept": "Die vier Seiten",
+      "explanation": "Jede Nachricht enthält gleichzeitig vier **Seiten**: Sachebene, **Selbstkundgabe**, Beziehungshinweis und Appell. Das Beispiel „Du, da vorne ist grün!“ zeigt das: sachlich die Ampelfarbe, als Selbstkundgabe Eile, als Beziehungshinweis mangelndes Vertrauen, als Appell die Aufforderung loszufahren."
+     },
+     {
+      "concept": "Sender und Empfänger",
+      "explanation": "Welche Seite **gemeint** war, kann nur der Sender auflösen. Auf der Empfängerseite gibt es vier **Ohren**, mit denen dieselbe Nachricht unterschiedlich gehört werden kann."
+     },
+     {
+      "concept": "Das Beziehungsohr",
+      "explanation": "Wer vor allem mit dem **Beziehungsohr** hört, nimmt auch neutrale Sätze schnell persönlich. Das Beziehungsohr ist eines der vier Ohren auf der Empfängerseite."
+     }
+    ]
+   },
+   "anfrage": "Block: Die vier Seiten einer Nachricht\nInhalt: Friedemann Schulz von Thun unterscheidet vier Seiten einer Nachricht. Beispiel: Der Beifahrer sagt im Auto »Du, da vorne ist grün!«. Sachebene: die Farbe der Ampel. Selbstkundgabe: »Ich habe es eilig.« Beziehungshinweis: »Du brauchst meine Hilfe.« Appell: »Fahr los!« Welche Seite gemeint war, kann nur der Sender auflösen. Auf der Empfängerseite entsprechen den vier Seiten »vier Ohren«, mit denen dieselbe Nachricht unterschiedlich gehört werden kann. Wer vor allem mit dem Beziehungsohr hört, nimmt auch neutrale Sätze schnell persönlich.\nGelernte Konzepte: Überblick: Dieser Block erklärt, wie eine Nachricht gleichzeitig vier verschiedene **Seiten** haben kann. Das Modell stammt von **Schulz von Thun** und zeigt, warum dieselbe Aussage so unterschiedlich ankommen kann.\nDie vier Seiten: Jede Nachricht enthält gleichzeitig vier **Seiten**: Sachebene, **Selbstkundgabe**, Beziehungshinweis und Appell. Das Beispiel »Du, da vorne ist grün!« zeigt das: sachlich die Ampelfarbe, als Selbstkundgabe Eile, als Beziehungshinweis mangelndes Vertrauen, als Appell die Aufforderung loszufahren.\nSender und Empfänger: Welche Seite **gemeint** war, kann nur der Sender auflösen. Auf der Empfängerseite gibt es vier **Ohren**, mit denen dieselbe Nachricht unterschiedlich gehört werden kann.\nDas Beziehungsohr: Wer vor allem mit dem **Beziehungsohr** hört, nimmt auch neutrale Sätze schnell persönlich. Das Beziehungsohr ist eines der vier Ohren auf der Empfängerseite.",
+   "ms": 6258,
+   "input": 2634,
+   "output": 249,
+   "cost": 0.011637,
+   "stop": "end_turn",
+   "rohtext": "{\"title\":\"Die vier Seiten einer Nachricht\",\"points\":[{\"keyword\":\"Vier Seiten\",\"explanation\":\"Jede Nachricht enthält gleichzeitig Sachebene, Selbstkundgabe, Beziehungshinweis und Appell.\"},{\"keyword\":\"Schulz von Thun\",\"explanation\":\"Sein Modell erklärt, warum dieselbe Aussage so unterschiedlich ankommen kann.\"},{\"keyword\":\"Sender vs. Empfänger\",\"explanation\":\"Welche Seite gemeint war, kann nur der Sender auflösen – der Empfänger hört mit vier Ohren.\"},{\"keyword\":\"Beziehungsohr\",\"explanation\":\"Wer vor allem damit hört, nimmt auch neutrale Sätze schnell persönlich.\"}],\"merksatz\":\"Eine Nachricht hat vier Seiten – welche gemeint war, weiß nur der Sender, aber der Empfänger hört mit dem Ohr, das er gerade benutzt.\"}",
+   "status": 200,
+   "data": {
+    "title": "Die vier Seiten einer Nachricht",
+    "points": [
+     {
+      "keyword": "Vier Seiten",
+      "explanation": "Jede Nachricht enthält gleichzeitig Sachebene, Selbstkundgabe, Beziehungshinweis und Appell."
+     },
+     {
+      "keyword": "Schulz von Thun",
+      "explanation": "Sein Modell erklärt, warum dieselbe Aussage so unterschiedlich ankommen kann."
+     },
+     {
+      "keyword": "Sender vs. Empfänger",
+      "explanation": "Welche Seite gemeint war, kann nur der Sender auflösen – der Empfänger hört mit vier Ohren."
+     },
+     {
+      "keyword": "Beziehungsohr",
+      "explanation": "Wer vor allem damit hört, nimmt auch neutrale Sätze schnell persönlich."
+     }
+    ],
+    "merksatz": "Eine Nachricht hat vier Seiten – welche gemeint war, weiß nur der Sender, aber der Empfänger hört mit dem Ohr, das er gerade benutzt."
+   },
+   "z1": [],
+   "z3": [],
+   "fields": 10,
+   "quotes": 0
+  },
+  {
+   "name": "Karteikarten",
+   "route": "generate-flashcards",
+   "called": true,
+   "body": {
+    "blockTitle": "Das „Eisbergmodell“",
+    "blockContent": "Das Eisbergmodell zeigt zwei Ebenen der Kommunikation. Die Sachebene liegt sichtbar „über Wasser“ und macht den kleineren Teil aus. Zu ihr gehören Zahlen, Daten und Fakten. Die Beziehungsebene liegt „unter Wasser“ und umfasst Gefühle, Erfahrungen und Werte. Störungen auf der Beziehungsebene wirken sich auf die Sachebene aus, auch wenn sie niemand anspricht. Watzlawick sagt dazu: „Man kann nicht nicht kommunizieren.“ Auch wer schweigt, teilt etwas mit.",
+    "uncertainConcepts": [
+     "Der Zusammenhang zwischen den Ebenen fehlt noch: Störungen auf der Beziehungsebene wirken sich auf die Sachebene aus, auch wenn niemand sie anspricht.",
+     "Du hast angenommen, die Sachebene sei der größere Teil. Tatsächlich ist sie der kleinere – die Beziehungsebene nimmt den größeren Raum ein."
+    ],
+    "existingCards": []
+   },
+   "anfrage": "Block: Das »Eisbergmodell«\nNoch unsichere Konzepte:\n1. Der Zusammenhang zwischen den Ebenen fehlt noch: Störungen auf der Beziehungsebene wirken sich auf die Sachebene aus, auch wenn niemand sie anspricht.\n2. Du hast angenommen, die Sachebene sei der größere Teil. Tatsächlich ist sie der kleinere – die Beziehungsebene nimmt den größeren Raum ein.\nKontext: Das Eisbergmodell zeigt zwei Ebenen der Kommunikation. Die Sachebene liegt sichtbar »über Wasser« und macht den kleineren Teil aus. Zu ihr gehören Zahlen, Daten und Fakten. Die Beziehungsebene liegt »unter Wasser« und umfasst Gefühle, Erfahrungen und Werte. Störungen auf der Beziehungsebene wirken sich auf die Sachebene aus, auch wenn sie niemand anspricht. Watzlawick sagt dazu: »Man kann nicht nicht kommunizieren.« Auch wer schweigt, teilt etwas mit.",
+   "ms": 9983,
+   "input": 2864,
+   "output": 370,
+   "cost": 0.014142,
+   "stop": "end_turn",
+   "rohtext": "{\"flashcards\":[{\"id\":\"card-001\",\"concept\":\"Beziehungsebene\",\"question\":\"Was passiert mit der Sachebene, wenn es auf der Beziehungsebene eine Störung gibt?\",\"answer\":\"Die Störung wirkt sich auf die Sachebene aus, auch wenn niemand sie anspricht.\",\"hint\":\"Denk daran, was »unter Wasser« liegt und was das mit dem sichtbaren Teil macht.\",\"difficulty\":\"mittel\",\"aspect\":\"verstehen\"},{\"id\":\"card-002\",\"concept\":\"Sachebene\",\"question\":\"Welcher Teil des Eisbergmodells ist kleiner – die Sach- oder die Beziehungsebene?\",\"answer\":\"Die Sachebene ist der kleinere Teil, sie liegt sichtbar über Wasser.\",\"hint\":\"Stell dir einen echten Eisberg vor: Was siehst du, und was bleibt verborgen?\",\"difficulty\":\"leicht\",\"aspect\":\"verstehen\"},{\"id\":\"card-003\",\"concept\":\"Beziehungsebene\",\"question\":\"Zwei Kollegen streiten sich wortlos – einer ignoriert den anderen. Auf welcher Ebene liegt das, und was kann das mit einer sachlichen Besprechung machen?\",\"answer\":\"Das liegt auf der Beziehungsebene und kann die Sachebene stören, auch wenn der Konflikt nie ausgesprochen wird.\",\"hint\":\"Schweigen ist laut Watzlawick keine Ausnahme von Kommunikation.\",\"difficulty\":\"schwer\",\"aspect\":\"anwenden\"}]}",
+   "status": 200,
+   "data": {
+    "flashcards": [
+     {
+      "id": "card-001",
+      "concept": "Beziehungsebene",
+      "question": "Was passiert mit der Sachebene, wenn es auf der Beziehungsebene eine Störung gibt?",
+      "answer": "Die Störung wirkt sich auf die Sachebene aus, auch wenn niemand sie anspricht.",
+      "hint": "Denk daran, was „unter Wasser“ liegt und was das mit dem sichtbaren Teil macht.",
+      "difficulty": "mittel",
+      "aspect": "verstehen"
+     },
+     {
+      "id": "card-002",
+      "concept": "Sachebene",
+      "question": "Welcher Teil des Eisbergmodells ist kleiner – die Sach- oder die Beziehungsebene?",
+      "answer": "Die Sachebene ist der kleinere Teil, sie liegt sichtbar über Wasser.",
+      "hint": "Stell dir einen echten Eisberg vor: Was siehst du, und was bleibt verborgen?",
+      "difficulty": "leicht",
+      "aspect": "verstehen"
+     },
+     {
+      "id": "card-003",
+      "concept": "Beziehungsebene",
+      "question": "Zwei Kollegen streiten sich wortlos – einer ignoriert den anderen. Auf welcher Ebene liegt das, und was kann das mit einer sachlichen Besprechung machen?",
+      "answer": "Das liegt auf der Beziehungsebene und kann die Sachebene stören, auch wenn der Konflikt nie ausgesprochen wird.",
+      "hint": "Schweigen ist laut Watzlawick keine Ausnahme von Kommunikation.",
+      "difficulty": "schwer",
+      "aspect": "anwenden"
+     }
+    ]
+   },
+   "z1": [],
+   "z3": [],
+   "fields": 21,
+   "quotes": 1
   }
- ],
- "cost": 0.06801,
- "aborted": null
+ ]
 }

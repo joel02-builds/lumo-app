@@ -149,7 +149,7 @@ describe('Echte App in zwei Tabs', { concurrency: false }, () => {
     await learned();
     const [one] = world.tabs; const old = one.page; world.net.mode = 'langsam';
     const calls = () => world.requests.filter((r) => r.path === '/api/analyze').length;
-    await run('fach', { m: 3, n: 2, then: 'nichts', cut: 5 }); // bricht nach „Jetzt loslegen“ ab: Die Antwort steht noch aus
+    await run('fach', { m: 3, n: 2, then: 'nichts', cut: 4 }); // bricht nach „Jetzt loslegen“ ab: Die Antwort steht noch aus
     assert.equal(calls(), 2); assert.doesNotMatch(text(one), /M3 Block/);
     const two = u.openTab(); await world.advance(300);
     two.close(); await takeOver(one); world.net.mode = 'ok'; await world.advance(30000);
@@ -163,7 +163,7 @@ describe('Echte App in zwei Tabs', { concurrency: false }, () => {
   it('AT-07b die Antwort kommt an, während der Tab abgelöst ist: „Hier weitermachen“ sichert sie nach', async () => {
     await learned();
     const [one] = world.tabs; const old = one.page; world.net.mode = 'langsam';
-    await run('fach', { m: 3, n: 2, then: 'nichts', cut: 5 }); world.net.mode = 'ok';
+    await run('fach', { m: 3, n: 2, then: 'nichts', cut: 4 }); world.net.mode = 'ok';
     const two = u.openTab(); await world.advance(30000);
     assert.equal(project().blocks.length, 0, 'der abgelöste Tab schreibt nichts');
     two.close(); await takeOver(one);
@@ -188,7 +188,7 @@ describe('Echte App in zwei Tabs', { concurrency: false }, () => {
   it('AT-07d dasselbe, und im ersten kommt inzwischen die Analyse an: Sie wird nicht vom Stand des zweiten verdrängt', async () => {
     await run('einwilligung', { an: true }); await run('fach', { m: 1, n: 1, then: 'neu' }); await world.advance(8000);
     const [one] = world.tabs; const old = one.page; world.net.mode = 'langsam';
-    await run('fach', { m: 3, n: 2, then: 'nichts', cut: 4 }); world.net.mode = 'ok';
+    await run('fach', { m: 3, n: 2, then: 'nichts', cut: 3 }); world.net.mode = 'ok';
     assert.equal(world.requests.filter((r) => r.path === '/api/analyze').length, 3); assert.equal(project().blocks.length, 0, 'die Antwort steht noch aus');
     const counted = project().blocksAnalyzedTotal;
     u.openTab(); await world.advance(30000);

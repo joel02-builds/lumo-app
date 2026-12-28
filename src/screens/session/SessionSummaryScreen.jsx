@@ -5,6 +5,7 @@ import { getBlockColor } from '../../utils/subjectColors.js';
 import { blocksOf } from '../../utils/countTexts.js';
 import { reviewNotice } from '../../utils/reviewText.js';
 import { cardsOfBlock } from '../../utils/cardsOfSubject.js';
+import { subjectLabel } from '../../utils/topic.js';
 
 // Sleep-Consolidation Hinweise – Walker 2009, Stickgold 2005
 // Hippocampus konsolidiert Gedächtnisspuren während des Schlafs.
@@ -66,14 +67,12 @@ export default function SessionSummaryScreen({ block, evaluation, onContinue, on
             border: `1px solid ${subjectColor}`,
             borderRadius: '20px',
             padding: '4px 14px',
-            fontSize: '11px',
+            fontSize: '13px',
             fontWeight: '700',
             color: subjectColor,
-            letterSpacing: '1px',
-            textTransform: 'uppercase',
             marginBottom: '12px',
           }}>
-            {block?.subject || 'Block'}
+            {subjectLabel(block?.subject) || 'Block'}
           </div>
           <h1 style={{ fontSize: '26px', marginBottom: '8px', lineHeight: '1.2' }}>
             {isGood ? 'Block verstanden.' : 'Block abgeschlossen.'}

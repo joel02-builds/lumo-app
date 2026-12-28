@@ -282,6 +282,12 @@ export default function CheckUnderstandingPhase({ block, onDone, onExit, onRevie
         <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '0 0 4px' }}>
           {onReviewCards ? 'Du machst da weiter, wo du aufgehört hast.' : 'Lumo hört zu. Kein Zurückschauen.'}
         </p>
+        {/* Worum geht es? Nach den Karten (oder einer Pause) steht das sonst nirgends auf dem Bildschirm. */}
+        {block?.title && (
+          <p style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)', margin: 0, textAlign: 'center', overflowWrap: 'anywhere', hyphens: 'auto' }}>
+            {block.title}
+          </p>
+        )}
         <h1 style={{ fontSize: '22px', lineHeight: '1.3' }}>
           Stell dir vor, du erklärst es deinem besten Freund.<br />Was würdest du sagen?
         </h1>
@@ -308,6 +314,7 @@ export default function CheckUnderstandingPhase({ block, onDone, onExit, onRevie
               onClick={isListening ? stopListening : startListening}
               disabled={submitting || hintLoading}
               title={isListening ? 'Aufnahme stoppen' : 'Antwort einsprechen'}
+              aria-label={isListening ? 'Aufnahme stoppen' : 'Antwort einsprechen'}
               style={{
                 position: 'absolute',
                 right: '10px',

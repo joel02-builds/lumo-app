@@ -618,7 +618,7 @@ export default function DashboardScreen({ blocks, recommendedOrder, goalType, go
                       {b.title}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                      {/* „Jetzt" steht in der Meta-Zeile statt neben dem Titel:
+                      {/* „Jetzt“ steht in der Meta-Zeile statt neben dem Titel:
                           rechts neben dem Titel nahm das Badge ihm auf dem Handy
                           so viel Breite, dass fast jeder Titel umbrach. */}
                       {isNext ? (
@@ -1064,7 +1064,7 @@ export default function DashboardScreen({ blocks, recommendedOrder, goalType, go
             style={{ width: '100%', maxWidth: '560px', boxShadow: '0 4px 24px rgba(0,0,0,0.35)' }}
           >
             {/* Der Blocktitel passte auf dem Handy nie in den Button und wurde
-                abgeschnitten. Welcher Block gemeint ist, zeigt das „Jetzt"-Badge
+                abgeschnitten. Welcher Block gemeint ist, zeigt das „Jetzt“-Badge
                 in der Liste; Screenreader bekommen den Titel per aria-label. */}
             Weiter lernen →
           </Button>

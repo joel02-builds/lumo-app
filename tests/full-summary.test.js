@@ -37,13 +37,13 @@ describe('Vollständige Kurzfassung', () => {
   it('VK-03 Sprint', () => {
     for (const g of GOALS) {
       const text = prompts.getAnalyzeSystem(g, true); assert.match(text, /nur die 3-4 wichtigsten Kernaussagen/); assert.match(text, /gelten im Sprint nicht/);
-      assert.match(text, /Jede davon steht mit ihrer Bedingung, ihrer Ausnahme und ihrer Zahl da/); assert.match(text, /Auch im Sprint steht in "content" nur Stoff/);
+      assert.match(text, /Jede davon steht mit ihrer Bedingung, ihrer Ausnahme und ihrer Zahl da/); assert.match(text, /Auch im Sprint steht in 'content' nur Stoff/);
       assert.doesNotMatch(prompts.getAnalyzeSystem(g), /SPRINT|Sprint/);
     }
   });
   it('VK-04 Inhaltsregeln', () => {
     const r = prompts.CONTENT_RULES;
-    assert.match(r, /Aus „wenig“ wird nicht „kein“, aus „meist“ nicht „immer“/); assert.match(r, /Zeitspannen behalten ihren Anfang und ihr Ende/); assert.match(r, /Keine Wertungen/);
+    assert.match(r, /Aus »wenig« wird nicht »kein«, aus »meist« nicht »immer«/); assert.match(r, /Zeitspannen behalten ihren Anfang und ihr Ende/); assert.match(r, /Keine Wertungen/);
     assert.match(r, /in einem Halbsatz sagen, was das Wort bedeutet: nur die gesicherte, übliche Bedeutung, sonst nichts/); assert.doesNotMatch(prompts.LUMO_PERSONA, /Ursache → Wirkung/);
   });
   it('VK-05 Karten', () => {

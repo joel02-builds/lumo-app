@@ -66,7 +66,7 @@ export function classifyAiError(err) {
   // Vor „network“: Der Timeout des SDK ist eine Unterklasse des Verbindungsfehlers.
   if (err instanceof Anthropic.APIConnectionTimeoutError || TIMEOUT_RE.test(err.name || '') || TIMEOUT_RE.test(err.message || '')) return 'timeout';
   if (err.message === 'ai_refusal') return 'refused';
-  if (err.message === 'json_parse_error' || err.message === 'empty_response') return 'parse';
+  if (err.message === 'json_parse_error' || err.message === 'broken_quote' || err.message === 'empty_response') return 'parse';
 
   const status = err.status;
   const type = err?.error?.error?.type ?? err?.error?.type ?? '';

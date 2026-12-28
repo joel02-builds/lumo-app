@@ -73,7 +73,7 @@ describe('Schema und Prompt', () => {
 
   it('CM-02 Prompt trennt Lücke von Fehlvorstellung', () => {
     assert.match(EVALUATE_CARD_ANSWER_SYSTEM, /Lücke ist KEINE Fehlvorstellung/);
-    assert.match(EVALUATE_CARD_ANSWER_SYSTEM, /leere String "" ist der NORMALFALL/);
+    assert.match(EVALUATE_CARD_ANSWER_SYSTEM, /Ein leeres Feld ist der NORMALFALL/);
     assert.match(EVALUATE_CARD_ANSWER_SYSTEM, /Erfinde niemals/);
   });
 });

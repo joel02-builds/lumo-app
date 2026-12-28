@@ -81,7 +81,7 @@ export default function YoutubePanel({ concept, blockTitle, onClose, subjectColo
       {!loading && !selectedVideo && data && !data.fallback && data.videos?.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: '0' }}>
-            Lumo schlägt vor: <strong>„{data.query}"</strong>
+            Lumo schlägt vor: <strong>„{data.query}“</strong>
           </p>
           {data.videos.map(video => (
             <button
@@ -132,7 +132,7 @@ export default function YoutubePanel({ concept, blockTitle, onClose, subjectColo
       {!loading && (data?.fallback || !data?.videos?.length) && (
         <>
           <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '0' }}>
-            Suche nach: <strong style={{ color: 'var(--text-primary)' }}>„{data?.query || concept}"</strong>
+            Suche nach: <strong style={{ color: 'var(--text-primary)' }}>„{data?.query || concept}“</strong>
           </p>
           <a
             href={data?.searchUrl || `https://www.youtube.com/results?search_query=${encodeURIComponent(concept)}`}

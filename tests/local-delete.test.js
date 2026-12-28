@@ -169,5 +169,5 @@ it('LD-09 Verdrahtung', () => {
   const effect = app.slice(app.indexOf('if (areStorageWritesBlocked()) return;'));
   assert.ok(effect.indexOf('areStorageWritesBlocked') < effect.indexOf('buildSnapshot(state)'));
   assert.match(read('src/utils/storage.js'), /db\.onversionchange = \(\) => db\.close\(\);/);
-  assert.match(read('src/screens/LegalScreen.jsx'), /Einstellungen → „Daten auf diesem Gerät löschen"/);
+  assert.match(read('src/screens/LegalScreen.jsx'), /Einstellungen → „Daten auf diesem Gerät löschen“/);
 });

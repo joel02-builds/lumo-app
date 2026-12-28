@@ -228,7 +228,6 @@ export default function LumoMascot({
           fontWeight: '700',
           letterSpacing: '0.8px',
           color: 'var(--gold)',
-          textTransform: 'uppercase',
           opacity: 0.8,
         }}>
           {label}

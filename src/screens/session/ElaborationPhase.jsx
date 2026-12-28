@@ -33,10 +33,10 @@ function getElaborationQuestion(blockTitle) {
 
   // Fragen-Vorlagen: aktivieren Vorwissen ohne Druck
   const templates = [
-    `Was fällt dir spontan zu „${blockTitle}" ein?`,
-    `Was glaubst du, worum es bei „${blockTitle}" geht?`,
-    `Was verbindest du mit dem Thema „${blockTitle}"?`,
-    `Was weißt du schon über „${blockTitle}"?`,
+    `Was fällt dir spontan zu „${blockTitle}“ ein?`,
+    `Was glaubst du, worum es bei „${blockTitle}“ geht?`,
+    `Was verbindest du mit dem Thema „${blockTitle}“?`,
+    `Was weißt du schon über „${blockTitle}“?`,
   ];
 
   // Einfache Heuristik: nimm erste Frage, die nicht "Was weißt du schon" ist,
