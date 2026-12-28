@@ -119,7 +119,10 @@ export function cutAt(text, sourceKnown = true) {
   const open = lone[0] ?? (single < 0 ? -1 : single + Number(!/[‚›]/.test(last[single])));
   const rest = open >= 0 ? last.slice(open) : '';
   if (open >= 0 && (sourceKnown || splitSentences(rest).length < 2)) return { at: from + open, sure: sourceKnown || !/[.!?…]\s*$/.test(rest) };
-  return { at: /(?:[\p{L}\p{N},:;–-] |\()$/u.test(text) && text.trim().split(/\s+/).length > 2 ? text.length : -1, sure: true };
+  // Leerraum am Ende kam in 917 gespeicherten Texten nie vor: Hier wollte das Modell weiterschreiben. Nach einem ganzen Satz oder einer
+  // neuen Zeile ist das kein Beweis: einmal neu fragen, den Text aber behalten.
+  if (!/(?:\s|\()$/.test(text) || text.trim().split(/\s+/).length <= 2) return { at: -1, sure: true };
+  return { at: text.length, sure: !/(?:\n\s*|[.!?…]["“”»«‹›‘)*]*\s+)$/.test(text) };
 }
 // Wie tidy, aber ohne die Länge zu ändern: cutAt braucht Stellen im echten Text.
 const tidyLength = (text) => text.replace(/''/g, '””');

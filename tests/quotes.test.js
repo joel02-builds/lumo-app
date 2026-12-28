@@ -97,7 +97,15 @@ describe('Anführungszeichen: Umwandlung', () => {
       ['Satz eins. Man nennt das ', 'Satz eins.'], ['Satz eins. Das Modell (', 'Satz eins.'],
       ['Er sagt „ja“. Sie sagt ‚nein', 'Er sagt „ja“.'], ['Er sagte: »Gut.« Dann kam »das', 'Er sagte: „Gut.“'],
     ]) { assert.notEqual(cutAt(text).at, -1, text); assert.equal(back(text), rest); }
-    for (const text of ['Alles »gut«.', 'Monitor 24″', '- Punkt eins\n- Punkt zwei', 'Ohne Punkt am Ende', 'Begriff ', "Hans' ", 'Er sagt ‚ja‘', 'Was meinst du? ', '']) assert.equal(cutAt(text).at, -1, text);
+    for (const text of ['Alles »gut«.', 'Monitor 24″', '- Punkt eins\n- Punkt zwei', 'Ohne Punkt am Ende', 'Begriff ', "Hans' ", 'Er sagt ‚ja‘', '']) assert.equal(cutAt(text).at, -1, text);
+    // Leerraum am Ende: Das Modell wollte weiterschreiben, und ein gerades " hat das Feld beendet
+    for (const [text, rest] of [['Satz eins. Das Wort »Weib« ', 'Satz eins.'], ['Satz eins. Die Ebene (oben) ', 'Satz eins.'], ['Satz eins. Das ist **wichtig** ', 'Satz eins.']]) {
+      assert.deepEqual([cutAt(text).at, cutAt(text).sure], [text.length, true], text); assert.equal(back(text), rest);
+    }
+    // Nach einem ganzen Satz oder einer neuen Zeile kann es harmlos sein: einmal neu fragen, den Text aber behalten
+    for (const text of ['Wörter werden abgewertet. ', 'Er sagte: »Gut.« ', 'Was meinst du? ', '- Punkt eins\n- Punkt zwei\n']) {
+      assert.deepEqual([cutAt(text).at, cutAt(text).sure], [text.length, false], text); assert.equal(back(text).trim(), back(text.trim()), text);
+    }
     assert.equal(withoutCut('Am 19. Jahrhundert, z. B. »das', 27), '', 'eine Abkürzung ist kein Satzende');
     assert.deepEqual(fromModel({ points: ['Ganz.', 'Das »Halbe'] }).data, { points: ['Ganz.'] }, 'ein leerer Punkt fällt aus der Liste');
   });

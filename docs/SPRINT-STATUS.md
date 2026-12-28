@@ -49,7 +49,7 @@ Benutzte Startwerte (nicht mehr neu): 1 bis 33000, 100001 bis 115000, 200001 bis
 
 | Teil | Stand |
 |---|---|
-| 1 Schutz für alle Routen | gebaut: `server/quotes.js`, in `askLumo` eingehängt; Tests `tests/quotes.test.js` |
+| 1 Schutz für alle Routen | gebaut (das Sicherheitsnetz nach der Messung noch verschärft, ohne KI): `server/quotes.js`, in `askLumo` eingehängt; Tests `tests/quotes.test.js` |
 | 2 Kleine Funde (8) | gebaut; Tests `tests/live-findings-2.test.js`, `tests/session-flow.test.js`, `tests/privacy-text.test.js`. Dazu schließen Zitate in der Oberfläche jetzt überall mit “ |
 | 3 Messung | gelaufen, `docs/MESSUNG-2026-12-28-2.md`: 12 Aufrufe, 0,2287 $. Z1, Z2 und Z3 erfüllt, Z4 verfehlt (eine von zwei Bewertungen nennt einen Punkt doppelt). Nicht nachbessern, nicht nachmessen |
 | Browser bei 375 px, KI nachgestellt | Neues Fach aus Übersicht, Startbildschirm und Liste, Zurück, Analyse mit einem abgebrochenen ersten Versuch, Karten, Schlussrunde, Blockende, Lernzettel, Chat mit zweimal abgebrochener Antwort, Datenschutztext, Dämmerung |
