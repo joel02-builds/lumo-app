@@ -61,13 +61,14 @@ Branch `fix/vollstaendige-kurzfassung`, Basis `main` (`8dda4f2`). Entwurf-PR geg
 | 7 Entscheidung des Eigentümers (28.12.) | Kartenregel nicht ergänzen, Prompts sonst nicht mehr ändern. #145 darf gemergt werden, wenn Tests, Build, Zufallstester und CI auf dem letzten Commit grün sind (Merge-Commit, `[skip render]`) |
 | 8 Vergleichsbilder | gebaut: `left_items` und `right_items`, Ursache belegt (`docs/MESSUNG-2026-12-28-2.md`). Im Browser bei 375 px geprüft, auch in der Dämmerung: lange Wörter, alte Karte mit `items`, fehlende Seite |
 | 9 Prozent im Lernstand | zählt höchstens 2 offene Punkte, die Listen zeigen alle. Im Browser: 4 Konzepte, 4 offene Punkte, 50 % |
-| 10 Echte KI für Vergleichsbilder | **offen.** 2 von höchstens 3 Aufrufen gestartet, beide abgelehnt, 0 $: der erste mit ungeklärtem Grund, der zweite mit „invalid x-api-key“ (Schlüssel …ygAA) |
-| 11 Merge von #145 | **wartet.** Nicht belegt ist, dass die API das geänderte Kartenschema annimmt. Täte sie es nicht, scheiterten alle neuen Lernkarten. Nötig: ein gültiger Test-Schlüssel und ein Aufruf, oder die Entscheidung des Eigentümers |
+| 10 Echte KI für Vergleichsbilder | erledigt: 2 Läufe, 2 gefüllte Vergleiche, 0,0680 $, neuer Test-Schlüssel …jwAA (vom Eigentümer am 28.12. eingetragen). Davor 2 abgelehnte Aufrufe mit …ygAA, 0 $. Keine weiteren Aufrufe freigegeben |
+| 11 Merge von #145 | freigegeben, sobald Tests, Build, Zufallstester und CI auf dem letzten Commit grün sind. Die API nimmt das geänderte Kartenschema an |
 
 | Offene Liste, für das Tester-Feedback | |
 |---|---|
 | Karten | Karten lassen Einschränkungen teilweise weg |
 | Langes Material | Bei sehr langem Material passt nicht alles in 6 Blöcke |
+| Erster Kartenaufruf | Nach einer Änderung am Schema oder 24 h Pause dauerte er 78 s, die Grenze ist 90 s. Nach dem Ausliefern einmal selbst Karten erzeugen |
 
 Gerechnet: 867 Wörter Material ergaben 1.717 Ausgabe-Tokens bei 467 Wörtern Kurzfassung, vollständig also etwa 3.300. Bei 32 bis 58 Tokens je Sekunde (Messung vom 27.12.) sind das 57 bis 103 s. Darum Analyse: Server 90 s, Client 120 s, mit 25 s Warteschlange unter Cloudflares 125 s.
 

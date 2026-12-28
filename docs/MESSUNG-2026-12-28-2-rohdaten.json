@@ -1,0 +1,184 @@
+{
+ "stand": "2026-12-28T13:37:49.371Z",
+ "modell": "claude-sonnet-4-6",
+ "steps": [
+  {
+   "block": {
+    "title": "Beteiligte Organe und Kompetenzverteilung",
+    "difficulty": "mittel",
+    "content": "An der Bundesgesetzgebung sind vier Verfassungsorgane beteiligt: Bundestag, Bundesrat, Bundesregierung und Bundespräsident. Der Bundestag wird alle vier Jahre gewählt und hat 630 Abgeordnete. Der Bundesrat besteht aus Mitgliedern der Landesregierungen und hat 69 Stimmen. Jedes Land hat mindestens drei Stimmen. Länder mit mehr als zwei Millionen Einwohnern haben vier, mit mehr als sechs Millionen fünf und mit mehr als sieben Millionen sechs Stimmen. Ein Land kann seine Stimmen nur einheitlich abgeben. Das Grundgesetz unterscheidet ausschließliche und konkurrierende Gesetzgebung. Zur ausschließlichen Gesetzgebung des Bundes gehören auswärtige Angelegenheiten, Verteidigung, Staatsangehörigkeit und Währung. Bei der konkurrierenden Gesetzgebung dürfen Länder Gesetze machen, solange und soweit der Bund es nicht getan hat; dazu zählen Strafrecht, Arbeitsrecht und Straßenverkehr. Was das Grundgesetz nicht dem Bund zuweist, ist Sache der Länder, etwa Schulwesen und große Teile des Polizeirechts.",
+    "woerter": 131
+   },
+   "ms": 77873,
+   "maxTokens": 2500,
+   "input": 5614,
+   "output": 1101,
+   "cost": 0.033357,
+   "stop": "end_turn",
+   "rohtext": "{\"cards\":[{\"concept\":\"Überblick\",\"explanation\":\"Dieser Block erklärt, welche vier Organe an der Bundesgesetzgebung beteiligt sind und wie das Grundgesetz die Gesetzgebungszuständigkeiten zwischen Bund und Ländern aufteilt.\",\"question_sources\":[],\"question\":\"Worum geht es in diesem Block?\",\"model_answer\":\"Der Block erklärt die vier an der Bundesgesetzgebung beteiligten Organe und wie das Grundgesetz Gesetzgebungskompetenzen zwischen Bund und Ländern verteilt.\",\"visual_type\":\"none\",\"keywords\":[]},{\"concept\":\"Die vier Verfassungsorgane\",\"explanation\":\"An der Bundesgesetzgebung sind vier **Verfassungsorgane** beteiligt: Bundestag, Bundesrat, Bundesregierung und Bundespräsident. Der Bundestag wird alle vier Jahre gewählt und hat 630 Abgeordnete. Der Bundesrat besteht aus Mitgliedern der Landesregierungen und hat 69 Stimmen.\",\"question_sources\":[1,2,3],\"question\":\"Worin unterscheiden sich Bundestag und Bundesrat in ihrer Zusammensetzung?\",\"model_answer\":\"Der Bundestag wird gewählt und hat 630 Abgeordnete. Der Bundesrat besteht aus Mitgliedern der Landesregierungen und hat 69 Stimmen.\",\"visual_type\":\"comparison\",\"visual_data\":{\"left_label\":\"Bundestag\",\"right_label\":\"Bundesrat\",\"left_items\":[\"630 Abgeordnete\",\"alle 4 Jahre gewählt\"],\"right_items\":[\"69 Stimmen\",\"Mitglieder der Landesregierungen\"]},\"keywords\":[\"Verfassungsorgane\"],\"pretest_question\":\"Was glaubst du, wer im Bundesrat sitzt – gewählte Abgeordnete oder jemand anderes?\"},{\"concept\":\"Stimmverteilung im Bundesrat\",\"explanation\":\"Jedes Land hat mindestens **drei Stimmen**, größere Länder bis zu sechs. Ein Land kann seine Stimmen nur **einheitlich** abgeben – also nicht aufteilen.\",\"question_sources\":[4,5,6],\"question\":\"Wie viele Stimmen hat ein Land mit acht Millionen Einwohnern, und was bedeutet es, dass Stimmen einheitlich abgegeben werden müssen?\",\"model_answer\":\"Ein Land mit acht Millionen Einwohnern hat sechs Stimmen. Einheitlich bedeutet, dass es seine Stimmen nicht aufteilen darf.\",\"visual_type\":\"none\",\"keywords\":[\"drei Stimmen\",\"einheitlich\"],\"pretest_question\":\"Stell dir vor, ein Bundesland hat drei Millionen Einwohner – glaubst du, es hat genauso viele Stimmen wie ein Land mit zehn Millionen?\"},{\"concept\":\"Kompetenzverteilung zwischen Bund und Ländern\",\"explanation\":\"Das Grundgesetz kennt drei Bereiche: **ausschließliche Bundesgesetzgebung** (z. B. Verteidigung, Währung), **konkurrierende Gesetzgebung** (Länder dürfen nur handeln, solange der Bund es nicht getan hat) und Ländersache (alles, was das Grundgesetz dem Bund nicht zuweist, z. B. Schulwesen).\",\"question_sources\":[7,8,9,10],\"question\":\"Was unterscheidet ausschließliche und konkurrierende Gesetzgebung?\",\"model_answer\":\"Bei ausschließlicher Gesetzgebung darf nur der Bund handeln. Bei konkurrierender Gesetzgebung dürfen Länder Gesetze machen, solange und soweit der Bund es nicht getan hat.\",\"visual_type\":\"list\",\"visual_data\":{\"title\":\"Drei Bereiche der Gesetzgebung\",\"items\":[\"Ausschließlich Bund: Verteidigung, Währung\",\"Konkurrierende Gesetzgebung: Strafrecht, Arbeitsrecht\",\"Ländersache: Schulwesen, Polizeirecht\"]},\"keywords\":[\"ausschließliche Bundesgesetzgebung\",\"konkurrierende Gesetzgebung\"],\"pretest_question\":\"Hast du schon mal erlebt, dass sich Schulregeln von Bundesland zu Bundesland unterscheiden – warum könnte das so sein?\"}]}",
+   "data": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block erklärt, welche vier Organe an der Bundesgesetzgebung beteiligt sind und wie das Grundgesetz die Gesetzgebungszuständigkeiten zwischen Bund und Ländern aufteilt.",
+      "question": "Worum geht es in diesem Block?",
+      "model_answer": "Der Block erklärt die vier an der Bundesgesetzgebung beteiligten Organe und wie das Grundgesetz Gesetzgebungskompetenzen zwischen Bund und Ländern verteilt.",
+      "visual_type": "none",
+      "keywords": []
+     },
+     {
+      "concept": "Die vier Verfassungsorgane",
+      "explanation": "An der Bundesgesetzgebung sind vier **Verfassungsorgane** beteiligt: Bundestag, Bundesrat, Bundesregierung und Bundespräsident. Der Bundestag wird alle vier Jahre gewählt und hat 630 Abgeordnete. Der Bundesrat besteht aus Mitgliedern der Landesregierungen und hat 69 Stimmen.",
+      "question": "Worin unterscheiden sich Bundestag und Bundesrat in ihrer Zusammensetzung?",
+      "model_answer": "Der Bundestag wird gewählt und hat 630 Abgeordnete. Der Bundesrat besteht aus Mitgliedern der Landesregierungen und hat 69 Stimmen.",
+      "visual_type": "comparison",
+      "visual_data": {
+       "left_label": "Bundestag",
+       "right_label": "Bundesrat",
+       "left_items": [
+        "630 Abgeordnete",
+        "alle 4 Jahre gewählt"
+       ],
+       "right_items": [
+        "69 Stimmen",
+        "Mitglieder der Landesregierungen"
+       ]
+      },
+      "keywords": [
+       "Verfassungsorgane"
+      ],
+      "pretest_question": "Was glaubst du, wer im Bundesrat sitzt – gewählte Abgeordnete oder jemand anderes?"
+     },
+     {
+      "concept": "Stimmverteilung im Bundesrat",
+      "explanation": "Jedes Land hat mindestens **drei Stimmen**, größere Länder bis zu sechs. Ein Land kann seine Stimmen nur **einheitlich** abgeben – also nicht aufteilen.",
+      "question": "Wie viele Stimmen hat ein Land mit acht Millionen Einwohnern, und was bedeutet es, dass Stimmen einheitlich abgegeben werden müssen?",
+      "model_answer": "Ein Land mit acht Millionen Einwohnern hat sechs Stimmen. Einheitlich bedeutet, dass es seine Stimmen nicht aufteilen darf.",
+      "visual_type": "none",
+      "keywords": [
+       "drei Stimmen",
+       "einheitlich"
+      ],
+      "pretest_question": "Stell dir vor, ein Bundesland hat drei Millionen Einwohner – glaubst du, es hat genauso viele Stimmen wie ein Land mit zehn Millionen?"
+     },
+     {
+      "concept": "Kompetenzverteilung zwischen Bund und Ländern",
+      "explanation": "Das Grundgesetz kennt drei Bereiche: **ausschließliche Bundesgesetzgebung** (z. B. Verteidigung, Währung), **konkurrierende Gesetzgebung** (Länder dürfen nur handeln, solange der Bund es nicht getan hat) und Ländersache (alles, was das Grundgesetz dem Bund nicht zuweist, z. B. Schulwesen).",
+      "question": "Was unterscheidet ausschließliche und konkurrierende Gesetzgebung?",
+      "model_answer": "Bei ausschließlicher Gesetzgebung darf nur der Bund handeln. Bei konkurrierender Gesetzgebung dürfen Länder Gesetze machen, solange und soweit der Bund es nicht getan hat.",
+      "visual_type": "list",
+      "visual_data": {
+       "title": "Drei Bereiche der Gesetzgebung",
+       "items": [
+        "Ausschließlich Bund: Verteidigung, Währung",
+        "Konkurrierende Gesetzgebung: Strafrecht, Arbeitsrecht",
+        "Ländersache: Schulwesen, Polizeirecht"
+       ]
+      },
+      "keywords": [
+       "ausschließliche Bundesgesetzgebung",
+       "konkurrierende Gesetzgebung"
+      ],
+      "pretest_question": "Hast du schon mal erlebt, dass sich Schulregeln von Bundesland zu Bundesland unterscheiden – warum könnte das so sein?"
+     }
+    ]
+   },
+   "log": {
+    "questions_replaced": 0,
+    "why_dropped": 0
+   }
+  },
+  {
+   "block": {
+    "title": "Von Schnee zu Gletschereis",
+    "difficulty": "leicht",
+    "content": "Ein Gletscher ist eine Eismasse, die aus Schnee entstanden ist und sich unter ihrem eigenen Gewicht bewegt. Gletscher und Eisschilde bedecken etwa zehn Prozent der Landfläche der Erde. Sie speichern knapp 70 Prozent des Süßwassers. Rund 99 Prozent des Gletschereises liegen in der Antarktis und in Grönland. Frischer Neuschnee enthält viel Luft, ein Kubikmeter wiegt meist weniger als 100 Kilogramm. Schnee, der mindestens einen Sommer überstanden hat, heißt Firn. Er wiegt mindestens etwa 400 Kilogramm je Kubikmeter. Neue Schneeschichten drücken den Firn weiter zusammen. Ab etwa 830 Kilogramm je Kubikmeter sind die Luftporen voneinander abgeschlossen, dann spricht man von Gletschereis. In den Alpen dauert diese Umwandlung meist zehn bis zwanzig Jahre. In der Antarktis dauert sie mehr als hundert Jahre, an manchen Stellen mehr als tausend.",
+    "woerter": 126
+   },
+   "ms": 18038,
+   "maxTokens": 2500,
+   "input": 5581,
+   "output": 1194,
+   "cost": 0.034653,
+   "stop": "end_turn",
+   "rohtext": "{\"cards\":[{\"concept\":\"Überblick\",\"explanation\":\"Dieser Block erklärt, wie aus Schnee über Jahrzehnte **Gletschereis** entsteht und wie bedeutend Gletscher für die Erde sind. Die Umwandlung läuft in Stufen ab: Neuschnee wird zu **Firn**, Firn wird zu Gletschereis.\",\"question_sources\":[],\"question\":\"Worum geht es in diesem Block?\",\"model_answer\":\"Der Block erklärt, wie Schnee sich in Gletschereis verwandelt und welche Rolle Gletscher auf der Erde spielen.\",\"visual_type\":\"none\",\"visual_data\":{},\"keywords\":[\"Gletschereis\",\"Firn\"]},{\"concept\":\"Gletscher auf der Erde\",\"explanation\":\"Ein **Gletscher** ist eine Eismasse aus Schnee, die sich unter ihrem Gewicht bewegt. Gletscher und Eisschilde bedecken etwa zehn Prozent der Landfläche und speichern knapp 70 Prozent des Süßwassers. Rund 99 Prozent des Gletschereises liegen in der Antarktis und in Grönland.\",\"question_sources\":[1,2,3,4],\"question\":\"Wie würdest du jemandem erklären, warum Gletscher für Süßwasser auf der Erde so bedeutend sind?\",\"model_answer\":\"Gletscher und Eisschilde speichern knapp 70 Prozent des weltweiten Süßwassers – der größte Teil davon in der Antarktis und in Grönland.\",\"visual_type\":\"none\",\"visual_data\":{},\"keywords\":[\"Gletscher\"],\"pretest_question\":\"Stell dir vor, du müsstest schätzen: Wie viel Prozent des Süßwassers auf der Erde ist deiner Meinung nach in Eis gespeichert?\"},{\"concept\":\"Von Neuschnee zu Firn zu Gletschereis\",\"explanation\":\"Frischer **Neuschnee** enthält viel Luft und wiegt meist weniger als 100 kg pro Kubikmeter. Schnee, der mindestens einen Sommer überstanden hat, heißt **Firn** und wiegt mindestens etwa 400 kg. Neue Schneeschichten drücken ihn weiter zusammen, bis ab etwa 830 kg die Luftporen geschlossen sind – dann entsteht Gletschereis.\",\"question_sources\":[5,6,7,8,9],\"question\":\"Worin unterscheiden sich Neuschnee, Firn und Gletschereis voneinander?\",\"model_answer\":\"Neuschnee ist leicht und luftig, Firn ist dichter und hat mindestens einen Sommer überstanden, Gletschereis entsteht, wenn der Druck die Luftporen schließt.\",\"visual_type\":\"process\",\"visual_data\":{\"steps\":[\"Neuschnee: unter 100 kg/m³\",\"Firn: ab 400 kg/m³\",\"Druck durch neue Schichten\",\"Gletschereis: ab 830 kg/m³\"]},\"keywords\":[\"Neuschnee\",\"Firn\"],\"pretest_question\":\"Was glaubst du, was passiert mit Schnee, der Jahr für Jahr liegen bleibt und immer mehr Schnee obendrauf bekommt?\"},{\"concept\":\"Dauer der Umwandlung\",\"explanation\":\"Wie lange die Umwandlung von Schnee zu Gletschereis dauert, hängt vom Ort ab. In den **Alpen** sind es meist zehn bis zwanzig Jahre, in der **Antarktis** mehr als hundert – an manchen Stellen mehr als tausend Jahre.\",\"question_sources\":[10,11],\"question\":\"Was geschieht in den Alpen und in der Antarktis unterschiedlich, wenn Schnee zu Gletschereis wird?\",\"model_answer\":\"In den Alpen dauert die Umwandlung meist zehn bis zwanzig Jahre, in der Antarktis mehr als hundert, manchmal sogar mehr als tausend Jahre.\",\"visual_type\":\"comparison\",\"visual_data\":{\"left_label\":\"Alpen\",\"right_label\":\"Antarktis\",\"left_items\":[\"10–20 Jahre Umwandlung\"],\"right_items\":[\"Über 100 Jahre\",\"Manchmal über 1000 Jahre\"]},\"keywords\":[\"Alpen\",\"Antarktis\"],\"pretest_question\":\"Hast du schon mal erlebt, wie unterschiedlich schnell etwas je nach Umgebung passiert – zum Beispiel, wie schnell Eis schmilzt, je nachdem wo du bist?\"}]}",
+   "data": {
+    "cards": [
+     {
+      "concept": "Überblick",
+      "explanation": "Dieser Block erklärt, wie aus Schnee über Jahrzehnte **Gletschereis** entsteht und wie bedeutend Gletscher für die Erde sind. Die Umwandlung läuft in Stufen ab: Neuschnee wird zu **Firn**, Firn wird zu Gletschereis.",
+      "question": "Worum geht es in diesem Block?",
+      "model_answer": "Der Block erklärt, wie Schnee sich in Gletschereis verwandelt und welche Rolle Gletscher auf der Erde spielen.",
+      "visual_type": "none",
+      "visual_data": {},
+      "keywords": [
+       "Gletschereis",
+       "Firn"
+      ]
+     },
+     {
+      "concept": "Gletscher auf der Erde",
+      "explanation": "Ein **Gletscher** ist eine Eismasse aus Schnee, die sich unter ihrem Gewicht bewegt. Gletscher und Eisschilde bedecken etwa zehn Prozent der Landfläche und speichern knapp 70 Prozent des Süßwassers. Rund 99 Prozent des Gletschereises liegen in der Antarktis und in Grönland.",
+      "question": "Wie würdest du jemandem erklären, warum Gletscher für Süßwasser auf der Erde so bedeutend sind?",
+      "model_answer": "Gletscher und Eisschilde speichern knapp 70 Prozent des weltweiten Süßwassers – der größte Teil davon in der Antarktis und in Grönland.",
+      "visual_type": "none",
+      "visual_data": {},
+      "keywords": [
+       "Gletscher"
+      ],
+      "pretest_question": "Stell dir vor, du müsstest schätzen: Wie viel Prozent des Süßwassers auf der Erde ist deiner Meinung nach in Eis gespeichert?"
+     },
+     {
+      "concept": "Von Neuschnee zu Firn zu Gletschereis",
+      "explanation": "Frischer **Neuschnee** enthält viel Luft und wiegt meist weniger als 100 kg pro Kubikmeter. Schnee, der mindestens einen Sommer überstanden hat, heißt **Firn** und wiegt mindestens etwa 400 kg. Neue Schneeschichten drücken ihn weiter zusammen, bis ab etwa 830 kg die Luftporen geschlossen sind – dann entsteht Gletschereis.",
+      "question": "Worin unterscheiden sich Neuschnee, Firn und Gletschereis voneinander?",
+      "model_answer": "Neuschnee ist leicht und luftig, Firn ist dichter und hat mindestens einen Sommer überstanden, Gletschereis entsteht, wenn der Druck die Luftporen schließt.",
+      "visual_type": "process",
+      "visual_data": {
+       "steps": [
+        "Neuschnee: unter 100 kg/m³",
+        "Firn: ab 400 kg/m³",
+        "Druck durch neue Schichten",
+        "Gletschereis: ab 830 kg/m³"
+       ]
+      },
+      "keywords": [
+       "Neuschnee",
+       "Firn"
+      ],
+      "pretest_question": "Was glaubst du, was passiert mit Schnee, der Jahr für Jahr liegen bleibt und immer mehr Schnee obendrauf bekommt?"
+     },
+     {
+      "concept": "Dauer der Umwandlung",
+      "explanation": "Wie lange die Umwandlung von Schnee zu Gletschereis dauert, hängt vom Ort ab. In den **Alpen** sind es meist zehn bis zwanzig Jahre, in der **Antarktis** mehr als hundert – an manchen Stellen mehr als tausend Jahre.",
+      "question": "Was geschieht in den Alpen und in der Antarktis unterschiedlich, wenn Schnee zu Gletschereis wird?",
+      "model_answer": "In den Alpen dauert die Umwandlung meist zehn bis zwanzig Jahre, in der Antarktis mehr als hundert, manchmal sogar mehr als tausend Jahre.",
+      "visual_type": "comparison",
+      "visual_data": {
+       "left_label": "Alpen",
+       "right_label": "Antarktis",
+       "left_items": [
+        "10–20 Jahre Umwandlung"
+       ],
+       "right_items": [
+        "Über 100 Jahre",
+        "Manchmal über 1000 Jahre"
+       ]
+      },
+      "keywords": [
+       "Alpen",
+       "Antarktis"
+      ],
+      "pretest_question": "Hast du schon mal erlebt, wie unterschiedlich schnell etwas je nach Umgebung passiert – zum Beispiel, wie schnell Eis schmilzt, je nachdem wo du bist?"
+     }
+    ]
+   },
+   "log": {
+    "questions_replaced": 0,
+    "why_dropped": 0
+   }
+  }
+ ],
+ "cost": 0.06801,
+ "aborted": null
+}
