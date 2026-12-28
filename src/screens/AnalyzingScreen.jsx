@@ -112,14 +112,14 @@ export default function AnalyzingScreen({ blockCount, onLeave, leaveLabel = 'Zur
             >
               {slow && (
                 <span style={{ animation: 'fadeIn 0.4s ease' }}>
-                  Lumo arbeitet noch, das dauert manchmal 20–30 Sekunden.
+                  Lumo arbeitet noch, das dauert manchmal bis zu einer Minute.
                 </span>
               )}
             </p>
           )}
         </div>
 
-        {/* Ausweg von Anfang an (nie einsperren): Eine Analyse kann bis zu einer Minute dauern. */}
+        {/* Ausweg von Anfang an (nie einsperren): Eine Analyse kann länger als eine Minute dauern. */}
         {onLeave && (
           <button type="button" className="text-link" onClick={onLeave}>
             {leaveLabel}

@@ -127,7 +127,7 @@ describe('Routen (Attrappe)', () => {
     assert.deepEqual([PLAN.length, MAX_CALLS, n((s) => s.kind === 'analyse'), n((s) => s.source === 'voll'), n((s) => s.source === 'kurz'), n((s) => s.kind === 'bewertung')], [14, 14, 3, 3, 4, 4]);
     for (const { title, content } of Object.values(BLOCKS)) assert.equal(mentionsTopic(title + content), false);
     const same = (r) => { const s = sent.at(-1); assert.equal(s.system, r.system); assert.deepEqual(s.messages[0].content, r.content); assert.equal(s.max_tokens, r.maxTokens); assert.deepEqual(s.output_config.format.schema, r.schema); };
-    // Je Antwort etwas zum Wegräumen: ADHS-Satz, Platzhalter-Block, falsche Belegstelle, eine Karte zu viel, leere Fehlvorstellung
+    // Je Antwort etwas zum Wegräumen: ADHS-Satz, Platzhalter-Block, falsche Belegstelle, eine Karte zu viel (sie bleibt), leere Fehlvorstellung
     const made = [1, 2, 3, 4, 5].map((i) => ({ ...card, concept: `K${i}`, explanation: LIVE, question_sources: i === 2 ? [99] : [1], model_answer: 'M', why_sources: [], why_question: 'Warum?', visual_type: 'none', keywords: [] }));
     const blocks = [{ id: 1, title: 'A', difficulty: 'leicht', estimatedMinutes: 5, content: 'Kurz.', subtopics: [] }, { id: 2, title: 'B', difficulty: 'mittel', estimatedMinutes: 5, content: 'Etwas mehr Stoff hier.', subtopics: [] }, { id: 3, title: 'C', difficulty: 'mittel', estimatedMinutes: 5, content: 'Platzhalter', subtopics: [] }];
     const replies = { analyse: { blocks, totalBlocks: 3, recommendedOrder: [1, 2, 3], subject: 'geschichte', subject_color: '#8FB8A8' }, karten: { cards: made }, bewertung: { status: 'sicher', summaryText: 'Gut.', goodPoints: ['A'], uncertainPoints: [], misconceptions: ['', ' X '], sampleAnswer: 'S' } };
@@ -143,7 +143,7 @@ describe('Routen (Attrappe)', () => {
     const kindOf = (p) => (p.output_config.format.schema.properties.blocks ? 'analyse' : p.output_config.format.schema.properties.cards ? 'karten' : 'bewertung');
     const client = (reply) => ({ messages: { stream: (p) => { calls += 1; return { finalMessage: async () => reply(kindOf(p), calls, p) }; } } }); const good = (kind) => text(replies[kind]);
     const full = await run(client(good), { limit: 9 }); assert.equal(calls, 14); assert.equal(full.steps.filter((s) => s.rohtext).length, 14);
-    assert.match(full.steps[8].block.content, /^Kurz\.$/, 'Kurzfassung aus der Analyse, erster Block'); const counted = count(full.steps); assert.deepEqual([counted.ersatzfragen, counted.warumGestrichen, counted.M6.mindestens, counted.M6.tokens], [7, 35, 4, 1000]);
+    assert.match(full.steps[8].block.content, /^Kurz\.$/, 'Kurzfassung aus der Analyse, erster Block'); const counted = count(full.steps); assert.deepEqual([counted.ersatzfragen, counted.warumGestrichen, counted.M6.mindestens, counted.M6.tokens], [7, 35, 5, 1000]);
     calls = 0; const limited = await run(client(good), { limit: 0.2 }); assert.match(limited.aborted, /Kostengrenze/); assert.ok(limited.cost < 0.2);
     // Unlesbare Analyse: Rohtext bleibt, die Karten mit ihrer Kurzfassung entfallen, kein Aufruf wird wiederholt
     calls = 0; const odd = await run(client((kind, i) => (i === 3 ? text('{"blocks": [') : good(kind))), { limit: 9 }); assert.equal(calls, 12); assert.equal(odd.steps[2].rohtext, '{"blocks": [');

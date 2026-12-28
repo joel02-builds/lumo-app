@@ -30,7 +30,7 @@ Dunkler Hintergrund, ein warmer Goldakzent, große Schrift (≥18px), maximal ei
 
 ## Deployment (Render)
 
-Der Live-Stand läuft auf Render (Auto-Deploy von `main`). Im Render-Dashboard unter "Environment" müssen gesetzt sein:
+Der Live-Stand läuft auf Render. Auto-Deploy ist laut Eigentümer ausgeschaltet (Stand 28.12.2026): Ein Push auf `main` geht nicht von selbst live, ausgeliefert wird von Hand im Dashboard. Merge-Commits tragen zur Sicherheit trotzdem `[skip render]`. Im Render-Dashboard unter "Environment" müssen gesetzt sein:
 
 | Variable | Wert | Wozu |
 |---|---|---|

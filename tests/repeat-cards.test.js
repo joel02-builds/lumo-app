@@ -104,6 +104,12 @@ describe('Wiederholung: Karten erst auf Knopfdruck', () => {
     assert.equal(s.link(), undefined);
     assert.equal(calls.length, 0);
   });
+  it('nur falsch Genanntes, keine Lücke: auch dafür gibt es Karten, beim ersten Mal von selbst', async () => {
+    const wrong = 'Du hast angenommen, X. Tatsächlich ist es Y.'; const result = { status: 'grosse_luecken', uncertainPoints: [], misconceptions: [wrong], goodPoints: [] };
+    const s = screen({ isRepeat: true, result }); s.tap(); await settle();
+    assert.deepEqual(calls.map((c) => c.body.uncertainConcepts), [[wrong]]);
+    screen({ isRepeat: false, result }); await settle(); assert.equal(calls.length, 2);
+  });
   it('0 neue, weil die Sperre alles hält: „Dazu hast du schon Karten.“', async () => {
     const s = screen({ isRepeat: true, cards: [stored('a', 'A'), stored('b', 'B')] });
     s.tap(); await settle();

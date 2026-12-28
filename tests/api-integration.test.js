@@ -335,8 +335,8 @@ it('Timeout während Streaming → TIMEOUT_ERROR', async () => {
     // Warten bis Mock den Aufruf empfangen hat (setTimeout im Server bereits gesetzt)
     await reqRcvd;
 
-    // Fake-Timer um 56 Sekunden vorspulen → feuert setTimeout in askLumo
-    mock.timers.tick(56_000);
+    // Fake-Timer um 91 Sekunden vorspulen → feuert setTimeout in askLumo (analyze: 90 s)
+    mock.timers.tick(91_000);
 
     // Microtasks/Event-Loop yielden damit Abort-Signal-Kette durchläuft
     await new Promise(r => setImmediate(r));

@@ -11,8 +11,8 @@ const OFFLINE_ERROR = 'Du bist gerade offline. Lumo braucht eine Verbindung zum 
 const TIMEOUT_MS = 60000; // H-02: auf 60s erhöht (server-seitig 55s)
 const CARDS_TIMEOUT_MS = 95000; // nur generate-cards (server-seitig 90s)
 // Nur /api/analyze: der Server lässt Analysen bis zu 25 s warten (server/analyzeGate.js), danach
-// bis zu 55 s analysieren. 25 + 55 + 5 s Reserve; unter Cloudflares 125 s Lesezeitgrenze.
-const ANALYZE_TIMEOUT_MS = 85000;
+// bis zu 90 s analysieren. 25 + 90 + 5 s Reserve; unter Cloudflares 125 s Lesezeitgrenze.
+const ANALYZE_TIMEOUT_MS = 120000;
 
 // check: prüft die Form der Antwort (utils/aiResponse.js). Leer oder fehlerhaft → ruhige Standardmeldung.
 async function post(path, body, timeoutMs = TIMEOUT_MS, externalSignal, check) {

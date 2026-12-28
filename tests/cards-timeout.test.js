@@ -7,7 +7,7 @@
  *   CT-02  andere Routen unverändert: eigene max_tokens, 55 s
  *   CT-03  Der 90-s-Wecker bricht wirklich ab → Klasse timeout, ruhige Meldung
  *   CT-04  Abgeschnittene Antwort bleibt output_too_long, ohne zweiten (bezahlten) Versuch
- *   CT-05  App: 95 s für generate-cards, 85 s für analyze (mit Warteschlange), sonst 60 s
+ *   CT-05  App: 95 s für generate-cards, 120 s für analyze (mit Warteschlange), sonst 60 s
  *   CT-06  Reihenfolge: Server < App und Server unter Cloudflares 125 s
  */
 import { it, before, after } from 'node:test';
@@ -142,8 +142,8 @@ it('CT-05 App-Timeouts je Route', async () => {
     // Die leere Attrappen-Antwort lehnt der Client inzwischen ab (utils/aiResponse.js); hier zählt nur der Wecker.
     const timerFor = async (fn) => { longTimers.length = 0; await fn().catch(() => {}); return [...longTimers]; };
     assert.deepEqual(await timerFor(() => lumoApi.generateCards(cardsBody('good'))), [95_000]);
-    // analyze: 25 s Warteschlange (server/analyzeGate.js) + 55 s Analyse + 5 s Reserve
-    assert.deepEqual(await timerFor(() => lumoApi.analyzeMaterial({})), [85_000]);
+    // analyze: 25 s Warteschlange (server/analyzeGate.js) + 90 s Analyse + 5 s Reserve
+    assert.deepEqual(await timerFor(() => lumoApi.analyzeMaterial({})), [120_000]);
     for (const name of ['evaluateCardAnswer', 'explainChat', 'evaluateUnderstanding', 'reexplain', 'getUnderstandingHint']) {
       assert.deepEqual(await timerFor(() => lumoApi[name]({})), [60_000], name);
     }
