@@ -17,6 +17,12 @@ export function userTopic(topic) {
   return typeof topic === 'string' ? topic.trim() : '';
 }
 
+/** Fach der KI zum Anzeigen („biologie“ → „Biologie“): ein einziges Wort, kleingeschrieben (ANALYZE_SYSTEM). '' wenn keins. */
+export function subjectLabel(subject) {
+  const s = typeof subject === 'string' ? subject.trim() : '';
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 /** Dateiname ohne Endung aus `files` (oder dem alten Einzeldatei-Feld). */
 function fileTopic(files, fileName) {
   const name = (Array.isArray(files) ? files.find((f) => f?.name)?.name : null) || fileName || '';
@@ -36,7 +42,5 @@ export function resolveTopic(topic, files, fileName) {
 export function topicAfterAnalysis(topic, files, fileName, subject) {
   const own = userTopic(topic) || fileTopic(files, fileName);
   if (own) return own.slice(0, TOPIC_MAX_CHARS);
-  const s = typeof subject === 'string' ? subject.trim() : '';
-  if (s) return (s.charAt(0).toUpperCase() + s.slice(1)).slice(0, TOPIC_MAX_CHARS);
-  return FALLBACK_TOPIC;
+  return subjectLabel(subject).slice(0, TOPIC_MAX_CHARS) || FALLBACK_TOPIC;
 }

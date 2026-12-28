@@ -14,6 +14,7 @@ import { displayDifficulty, difficultyRank } from '../utils/cardDifficulty.js';
 import { formatUntil } from '../utils/reviewPreview.js';
 import { dueTodayText, dueTomorrowText } from '../utils/countTexts.js';
 import { canSpeak, stopSpeaking } from '../utils/speechOutput.js';
+import { subjectLabel } from '../utils/topic.js';
 
 const DIFFICULTY_COLORS = {
   leicht: '#3D9E6E',
@@ -831,7 +832,7 @@ export default function FlashcardScreen({ flashcards, onUpdateFlashcard, onRemov
                 >
                   <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: color, display: 'inline-block' }} />
                   <span style={{ fontSize: '12px', color, fontWeight: '600' }}>
-                    {subject.charAt(0).toUpperCase() + subject.slice(1)}
+                    {subjectLabel(subject)}
                   </span>
                   {count > 0 && (
                     <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>({count})</span>

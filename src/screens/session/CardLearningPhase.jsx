@@ -773,10 +773,9 @@ export default function CardLearningPhase({ block, projectId, goalType, mood, le
             border: '1px solid var(--border)',
           }}>
             <p style={{
-              fontSize: '11px',
+              fontSize: '13px',
               fontWeight: '700',
-              letterSpacing: '1px',
-              textTransform: 'uppercase',
+              lineHeight: '1.35',
               color: `${subjectColor}`,
               margin: '0 0 10px',
             }}>
@@ -968,12 +967,11 @@ export default function CardLearningPhase({ block, projectId, goalType, mood, le
         }} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="card-header-title" role="heading" aria-level={1} style={{
-            fontSize: '11px',
+            fontSize: '13px',
             fontWeight: '600',
-            letterSpacing: '1.5px',
-            textTransform: 'uppercase',
+            lineHeight: '1.35',
             color: 'var(--gold)',
-            marginBottom: '2px',
+            marginBottom: '4px',
             display: '-webkit-box',
             WebkitLineClamp: 2,
             WebkitBoxOrient: 'vertical',
@@ -1167,10 +1165,9 @@ export default function CardLearningPhase({ block, projectId, goalType, mood, le
 
           {/* Konzept-Label */}
           <div style={{
-            fontSize: '11px',
+            fontSize: '13px',
             fontWeight: '600',
-            letterSpacing: '0.06em',
-            textTransform: 'uppercase',
+            lineHeight: '1.35',
             color: subjectColor,
             marginBottom: '20px',
             display: 'flex',
@@ -1326,12 +1323,11 @@ export default function CardLearningPhase({ block, projectId, goalType, mood, le
               <LumoMascot state={termLoading ? 'thinking' : 'learning'} size="small" />
               <div style={{ flex: 1 }}>
                 <p style={{
-                  fontSize: '12px',
+                  fontSize: '13px',
                   fontWeight: '700',
                   color: subjectColor,
                   margin: '0 0 4px',
-                  textTransform: 'uppercase',
-                  letterSpacing: '1px',
+                  lineHeight: '1.35',
                 }}>
                   {activeTerm}
                 </p>

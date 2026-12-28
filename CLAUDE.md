@@ -133,7 +133,7 @@ npm ci                 # install exactly what package-lock.json says (needs Node
 npm run dev            # frontend http://localhost:5173 + backend http://localhost:3001
 npm run build          # production build into dist/
 npm start              # run the server only (production mode needs NODE_ENV, DB_PATH, FRONTEND_URL)
-npm test               # 1845 tests in 134 files, no network, no API cost (Anthropic client is mocked)
+npm test               # 1848 tests in 135 files, no network, no API cost (Anthropic client is mocked)
 npm run test:random    # long random run (4000 sequences, 2000 of the targeted series, 2000 with a wrong clock, 2000 with failing storage, 1500 with both stores down at once, 5-6 minutes, no API cost); see "Random tester" below
 node --test tests/input-validation.test.js    # run one test file
                        # a new test file must be added to the list in package.json ("test"), otherwise npm test and CI skip it
@@ -234,7 +234,7 @@ node scripts/card-content-eval.mjs   # dry run; with --yes 9 REAL calls (~33 cen
 
 **Styling method.** The codebase styles almost everything with inline `style={{ … }}` objects plus a few shared classes. Follow the file you are in. Shared classes worth knowing: `.screen` + `.screen-content` (every full screen), `.lumo-btn--primary|secondary|waiting|ready` (or `<Button variant>`), `.text-link`, `.back-link`, `.error-banner`, `.lumo-card-reveal`, `.lumo-mood-tile`.
 
-**Type.** Body is 16px system sans. `h1` inside `.screen-content` is Instrument Serif italic 28px (emotional moments). Nunito is for the wordmark. The sizes actually used: 11–12px uppercase labels with letter-spacing, 13–14px secondary text, 15–16px body, 17–22px emphasis. Common radii: 8, 10, 12, 14, 20.
+**Type.** Text from the material, the AI or the user is never set in capitals (f'(x) became F'(X), \n became \N): no `textTransform: 'uppercase'` on it, only on fixed labels; the subject word goes through `subjectLabel()` (`src/utils/topic.js`). `tests/no-uppercase-content.test.js` checks every element. Body is 16px system sans. `h1` inside `.screen-content` is Instrument Serif italic 28px (emotional moments). Nunito is for the wordmark. The sizes actually used: 11–12px uppercase labels with letter-spacing, 13–14px secondary text, 15–16px body, 17–22px emphasis. Common radii: 8, 10, 12, 14, 20.
 
 **Layout.**
 - Mobile first. Under 600px, `index.css` forces `h1` 22px, `h2` 18px and `.screen-content` gap 16px with `!important`; your inline values lose there.

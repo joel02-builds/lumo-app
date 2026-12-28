@@ -12,6 +12,7 @@ function comparisonSides(d) {
   const half = Math.ceil(d.items.length / 2);
   return [d.items.slice(0, half), d.items.slice(half)];
 }
+// Beschriftungen der KI nie in Großbuchstaben: Aus f'(x) wurde F'(X), aus \n wurde \N (tests/no-uppercase-content.test.js)
 // Lange deutsche Wörter dürfen die Spalte nicht sprengen (375 px): trennen, zur Not umbrechen
 const WRAP = { minWidth: 0, overflowWrap: 'anywhere', hyphens: 'auto' };
 function hasContent(type, d) {
@@ -44,7 +45,7 @@ export default function CardVisual({ visual_type, visual_data, subjectColor }) {
       <div style={baseStyle}>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
           <div style={wrap}>
-            <p style={{ fontSize: '11px', fontWeight: '700', color: color, margin: '0 0 8px', textTransform: 'uppercase', letterSpacing: '1px' }}>
+            <p style={{ fontSize: '13px', fontWeight: '700', color: color, margin: '0 0 8px', lineHeight: '1.35' }}>
               {visual_data.left_label || 'A'}
             </p>
             {leftItems.map((item, i) => (
@@ -54,7 +55,7 @@ export default function CardVisual({ visual_type, visual_data, subjectColor }) {
             ))}
           </div>
           <div style={{ ...wrap, borderLeft: `1px solid ${color}44`, paddingLeft: '12px' }}>
-            <p style={{ fontSize: '11px', fontWeight: '700', color: 'var(--text-secondary)', margin: '0 0 8px', textTransform: 'uppercase', letterSpacing: '1px' }}>
+            <p style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-secondary)', margin: '0 0 8px', lineHeight: '1.35' }}>
               {visual_data.right_label || 'B'}
             </p>
             {rightItems.map((item, i) => (
@@ -112,7 +113,7 @@ export default function CardVisual({ visual_type, visual_data, subjectColor }) {
     return (
       <div style={baseStyle}>
         {visual_data.title && (
-          <p style={{ fontSize: '12px', fontWeight: '700', color: color, margin: '0 0 8px', textTransform: 'uppercase', letterSpacing: '1px' }}>
+          <p style={{ fontSize: '13px', fontWeight: '700', color: color, margin: '0 0 8px', lineHeight: '1.35' }}>
             {visual_data.title}
           </p>
         )}
@@ -157,10 +158,10 @@ export default function CardVisual({ visual_type, visual_data, subjectColor }) {
       <div style={{ ...baseStyle, padding: '0' }}>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr' }}>
           {/* Konzept-Seite */}
-          <div style={{ padding: '14px 16px' }}>
+          <div style={{ ...WRAP, padding: '14px 16px' }}>
             <p style={{
-              fontSize: '10px', fontWeight: '700', color: color,
-              margin: '0 0 6px', textTransform: 'uppercase', letterSpacing: '1.2px',
+              fontSize: '13px', fontWeight: '700', color: color,
+              margin: '0 0 6px', lineHeight: '1.35',
             }}>
               {visual_data.concept_label || 'Konzept'}
             </p>
@@ -181,10 +182,10 @@ export default function CardVisual({ visual_type, visual_data, subjectColor }) {
             }}>≈</span>
           </div>
           {/* Analogie-Seite */}
-          <div style={{ padding: '14px 16px', background: `${color}08`, borderRadius: '0 9px 9px 0' }}>
+          <div style={{ ...WRAP, padding: '14px 16px', background: `${color}08`, borderRadius: '0 9px 9px 0' }}>
             <p style={{
-              fontSize: '10px', fontWeight: '700', color: 'var(--text-secondary)',
-              margin: '0 0 6px', textTransform: 'uppercase', letterSpacing: '1.2px',
+              fontSize: '13px', fontWeight: '700', color: 'var(--text-secondary)',
+              margin: '0 0 6px', lineHeight: '1.35',
             }}>
               {visual_data.analogy_label || 'Stell dir vor …'}
             </p>
