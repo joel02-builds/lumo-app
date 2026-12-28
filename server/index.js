@@ -524,7 +524,7 @@ async function askOnce({ route, system, userContent, schema, maxTokens = 2048, s
     clearTimeout(timeoutId);
     settle(costUsd(response?.usage));
     // finish: Nachbearbeitung einer Route vor der Logzeile, damit es bei EINER [AI]-Zeile je Antwort bleibt.
-    const parsed = fromModel(processLumoResponse(response), !hasFile);
+    const parsed = fromModel(processLumoResponse(response), !hasFile, userContent);
     // material: der Stoff dieser Anfrage. Sätze über ADHS, die darin kein Gegenstück haben, entfallen (materialGuard.js).
     const checked = keepToMaterial(parsed.data, material);
     const { data, log } = finish ? finish(checked.data) : { data: checked.data };

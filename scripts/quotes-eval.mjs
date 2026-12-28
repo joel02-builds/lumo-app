@@ -15,7 +15,7 @@ import { join } from 'node:path';
 import { cutAt } from '../server/quotes.js';
 import * as prompts from '../server/prompts.js';
 import { openPoints } from '../src/utils/openPoints.js';
-import { AFTER, BLOCK, EXPLANATIONS, TEXTS } from './quotes-texts.mjs';
+import { BLOCK, EXPLANATIONS, TEXTS } from './quotes-texts.mjs';
 
 export const MAX_CALLS = 12; export const LIMIT = 0.35;
 const PRICE = { input: 3, output: 15 }; // $ je Million Tokens, claude-sonnet-4-6
@@ -55,7 +55,9 @@ export function wrongMarks(data) {
   });
 }
 
-async function main() {
+/** Führt einen Plan mit echten Aufrufen aus (auch scripts/formulas-eval.mjs). PDFs stehen im Protokoll nur mit ihrer Größe. */
+export async function run({ PLAN, MAX_CALLS, LIMIT }) {
+  const noFiles = (v) => JSON.parse(JSON.stringify(v, (k, x) => (typeof x === 'string' && x.length > 400 && (k === 'base64' || k === 'data') ? `(PDF, ${x.length} Zeichen base64)` : x)));
   const args = process.argv.slice(2); const opt = (name) => { const i = args.indexOf(name); return i === -1 ? null : args[i + 1]; };
   const env = readFileSync(new URL('../.env', import.meta.url), 'utf8'); const key = /^ANTHROPIC_API_KEY=(.*?)\r?$/m.exec(env)?.[1]?.trim() ?? '';
   const systems = { analyze: prompts.getAnalyzeSystem('exam', false), 'generate-cards': prompts.getCardSystem('exam', 'okay', null) };
@@ -72,9 +74,10 @@ async function main() {
   let cost = 0; let calls = 0; let current = null; let aborted = null; const steps = [];
   __setClientForTesting({ messages: { stream(params, options) {
     if (current.called) { current.secondTryWanted = true; throw new Error('kein zweiter Aufruf in der Messung'); }
-    const worst = usd((params.system.length + JSON.stringify(params.output_config).length + JSON.stringify(params.messages).length) / 3, params.max_tokens);
+    const files = JSON.stringify(noFiles(params.messages)) === JSON.stringify(params.messages) ? 0 : 2500; // Tokens einer PDF-Seite
+    const worst = usd((params.system.length + JSON.stringify(params.output_config).length + JSON.stringify(noFiles(params.messages)).length) / 3 + files, params.max_tokens);
     if (calls >= MAX_CALLS || cost + worst > LIMIT) { aborted = `Grenze erreicht vor ${current.name}`; throw new Error(aborted); }
-    calls += 1; Object.assign(current, { called: true, anfrage: params.messages[0].content }); const startedAt = Date.now(); const stream = real.messages.stream(params, options); const step = current;
+    calls += 1; Object.assign(current, { called: true, anfrage: noFiles(params.messages[0].content) }); const startedAt = Date.now(); const stream = real.messages.stream(params, options); const step = current;
     return { on: (...x) => stream.on(...x), async finalMessage() {
       try {
         const msg = await stream.finalMessage(); const { input_tokens: input = 0, output_tokens: output = 0 } = msg.usage ?? {}; cost += usd(input, output);
@@ -89,7 +92,7 @@ async function main() {
     current = { name: plan.name, route: plan.route, called: false }; steps.push(current);
     try { current.body = plan.body(steps); } catch (err) { current.error = err.message; continue; }
     const res = await fetch(`http://127.0.0.1:${server.address().port}/api/${plan.route}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(current.body) });
-    const answer = await res.json(); current.status = res.status; if (answer.data) current.data = answer.data; else current.error = answer.error;
+    current.body = noFiles(current.body); const answer = await res.json(); current.status = res.status; if (answer.data) current.data = answer.data; else current.error = answer.error;
     let raw = null; try { raw = JSON.parse(current.rohtext); } catch { current.unreadable = Boolean(current.rohtext); }
     current.z1 = raw ? brokenIn(raw) : null; current.z3 = current.data ? wrongMarks(current.data) : null; current.fields = raw ? textsOf(raw).length : 0;
     current.quotes = (JSON.stringify(current.data ?? '').match(/„/g) ?? []).length;
@@ -97,7 +100,7 @@ async function main() {
   }
   server.close(); server.closeAllConnections?.();
   for (const s of steps) console.log(`${s.name}: ${s.error ?? 'ok'}, ${s.fields ?? 0} Textfelder, ${s.quotes ?? 0} Zitate, Z1 abgebrochen: ${s.z1?.length ?? '-'}, Z3 falsch: ${s.z3?.length ?? '-'}${s.secondTryWanted ? ', zweiter Versuch wäre nötig' : ''}, ${Math.round((s.ms ?? 0) / 100) / 10} s, ${(s.cost ?? 0).toFixed(4)} $`);
-  console.log(`Aufrufe ${calls}, Kosten ${cost.toFixed(4)} $${aborted ? ` (abgebrochen: ${aborted})` : ''}; Kernaussagen zu prüfen: ${Object.values(AFTER).flat().length}`);
+  console.log(`Aufrufe ${calls}, Kosten ${cost.toFixed(4)} $${aborted ? ` (abgebrochen: ${aborted})` : ''}`);
   save(); process.exit(0);
 }
-if (process.argv[1]?.replaceAll('\\', '/').endsWith('scripts/quotes-eval.mjs')) await main();
+if (process.argv[1]?.replaceAll('\\', '/').endsWith('scripts/quotes-eval.mjs')) await run({ PLAN, MAX_CALLS, LIMIT });

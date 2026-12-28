@@ -7,10 +7,24 @@
 // Eine Obergrenze je Block gibt es bewusst nicht: Ohne Messung am echten Modell ist offen, ob sie nötig ist.
 export const MAX_NEW_CARDS_PER_COMPLETION = 5;
 
-/** Frage zum Vergleichen: Kleinbuchstaben, ohne Satzzeichen, Leerraum zusammengezogen. */
+const START = '(?<=^|[\\s([{*–\\u2014-])';
+const QUOTED = [new RegExp(`${START}["„“”‟«»]+([^"„“”‟«»]+)["“”«»]+(?![\\p{L}\\p{N}(])`, 'gu'), new RegExp(`${START}['‚‘’›‹]([^'‚‘’›‹]+)['‘’‹›](?![\\p{L}\\p{N}('‘’])`, 'gu')];
+// Striche hinter einem Formelzeichen oder vor einer Klammer: f', f''(x), sin'(x), 24". Ein Apostroph (geht's, Hans') ist keiner.
+const PRIMES = /(?:(?<=(?<![\p{L}\p{N}])\p{L}[\p{N}₀-₉]*|\p{N}|[)\]}])['’‘´′″"“”]+(?!\p{L}{2})|(?<=\p{L})['’‘´′″"“”]+(?=\()|(?<=\p{L})(?:''|’’|´´|‘‘|′′|″)['’´′]*)/gu;
+
+/**
+ * Zitatzeichen weg, Striche einer Formel einheitlich als ′: f'(x) und f''(x) sind verschieden, f''(x), f’’(x) und f"(x) dasselbe.
+ * Nur zum Vergleichen, gespeichert wird das nie.
+ */
+export function plainMarks(text) {
+  const unquoted = QUOTED.reduce((t, re) => t.replace(re, '$1'), String(text ?? ''));
+  return unquoted.replace(PRIMES, (marks) => [...marks].map((m) => (/[″"“”]/.test(m) ? '′′' : '′')).join(''));
+}
+
+/** Frage zum Vergleichen: Kleinbuchstaben, ohne Satzzeichen, Leerraum zusammengezogen. Striche und + = < > # zählen (n + 1, C++). */
 export function normalizeQuestion(question) {
   if (typeof question !== 'string') return '';
-  return question.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+  return plainMarks(question).toLowerCase().replace(/[+=<>≤≥≠±#]/g, ' $& ').replace(/[^\p{L}\p{N}′+=<>≤≥≠±#\s]/gu, ' ').replace(/\s+/g, ' ').trim();
 }
 
 // Derselbe Block: gleiche Blocknummer und gleicher Titel. Die Nummer allein reicht nicht, jedes Fach

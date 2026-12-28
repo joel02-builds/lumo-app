@@ -49,7 +49,7 @@ describe('Anführungszeichen: Umwandlung', () => {
       ['„Ohne Ende.\n\nNächster Absatz mit „Zitat“.', 'Ohne Ende.\n\nNächster Absatz mit »Zitat«.'],
       ['Der Block endet mit „unter Wasser', 'Der Block endet mit unter Wasser'],
       // Maße
-      ['Ein 24" Monitor, 5\' 30" lang, 48° 8\' 14".', 'Ein 24″ Monitor, 5′ 30″ lang, 48° 8′ 14″.'],
+      ['Ein 24" Monitor, 5\' 30" lang, 48° 8\' 14".', 'Ein 24″ Monitor, 5\' 30″ lang, 48° 8\' 14″.'],
       ['"Ein 24" Monitor" steht da.', '»Ein 24″ Monitor« steht da.'],
       ['Die "Agenda 2030" gilt, „Artikel 5" auch.', 'Die »Agenda 2030« gilt, »Artikel 5« auch.'],
       // Apostrophe

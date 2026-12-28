@@ -1,4 +1,4 @@
-import { aspectOf } from './cardLimits.js';
+import { aspectOf, plainMarks } from './cardLimits.js';
 
 // Welche Karteikarte bekommt die Bewertung der Sitzung? (docs/PLAN-KARTEN-IDENTITAET.md, Schritt 1)
 // Vorher: die erste Karte mit gleichem Begriff, egal in welchem Fach, Block, welcher Art oder welchem Status.
@@ -6,7 +6,8 @@ import { aspectOf } from './cardLimits.js';
 // bleibt normal fällig. Karten der Art „anwenden“ trifft die Sitzung nie, gemeisterte auch nicht.
 
 // Groß- und Kleinschreibung und Anführungszeichen zählen nicht: Ältere Karten können gerade " oder »…« haben, neue haben immer „…“.
-const sameAs = (text) => String(text ?? '').replace(/["„“”‟«»‚‘›‹]/g, '').replace(/\s+/g, ' ').toLowerCase().trim();
+// Striche in Formeln zählen: f'(x) ist nicht f''(x) (plainMarks).
+const sameAs = (text) => plainMarks(text).replace(/["„“”‟«»‚‘›‹]/g, '').replace(/\s+/g, ' ').toLowerCase().trim();
 const conceptKey = (c) => sameAs(c?.concept || c?.front);
 
 /**
