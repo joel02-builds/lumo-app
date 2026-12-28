@@ -45,7 +45,7 @@ Benutzte Startwerte (nicht mehr neu): 1 bis 33000, 100001 bis 115000, 200001 bis
 
 ## Phase 15: Schneller anfangen (28.12.2026)
 
-#146 ist in `main` (`2cf12e3`), noch nicht deployt. Branch `feat/schneller-anfangen`, Entwurf-PR [#147](https://github.com/joel02-builds/lumo-app/pull/147) gegen `main`, **nicht mergen** (Entscheidung des Eigentümers). Keine echten KI-Aufrufe, Prompts und Server unverändert, gespeicherte Daten unverändert.
+#146 ist in `main` (`2cf12e3`), seit dem 28.12.2026 live und im Nachtest bestätigt. Branch `feat/schneller-anfangen`, Entwurf-PR [#147](https://github.com/joel02-builds/lumo-app/pull/147) gegen `main`, **nicht mergen** (Entscheidung des Eigentümers). Keine echten KI-Aufrufe, Prompts und Server unverändert, gespeicherte Daten unverändert.
 
 | Teil | Stand |
 |---|---|
@@ -63,7 +63,7 @@ Für die offene Liste: Ein Bild auf der Überblickskarte wird in der Einleitung 
 
 ## Phase 14: Texte brechen an Zitaten ab (28.12.2026)
 
-**`main` (`4c5c330`) ist seit dem 28.12.2026 live**, vom Eigentümer deployt. Sein Live-Test fand abgebrochene Texte. Branch `fix/zitate-brechen-ab`, Entwurf-PR [#146](https://github.com/joel02-builds/lumo-app/pull/146) gegen `main`. Z4 (derselbe Punkt doppelt) hat der Eigentümer als bekannten Punkt akzeptiert. Die Messung zu Formeln und Code fand eine Stelle, die `quotes.js` selbst verändert (unten); auch sie ist akzeptiert.
+**#146 ist gemergt (`2cf12e3`), seit dem 28.12.2026 live und im Nachtest bestätigt.** Anlass war der Live-Test des Eigentümers mit `4c5c330`: Er fand abgebrochene Texte. Branch `fix/zitate-brechen-ab`, Entwurf-PR [#146](https://github.com/joel02-builds/lumo-app/pull/146) gegen `main`. Z4 (derselbe Punkt doppelt) hat der Eigentümer als bekannten Punkt akzeptiert. Die Messung zu Formeln und Code fand eine Stelle, die `quotes.js` selbst verändert (unten); auch sie ist akzeptiert.
 
 | Teil | Stand |
 |---|---|
@@ -76,7 +76,7 @@ Für die offene Liste: Ein Bild auf der Überblickskarte wird in der Einleitung 
 
 **Fund, vom Eigentümer akzeptiert (28.12.):** Das Modell schrieb `gibt Sie sagt "Hallo" aus`, `quotes.js` machte daraus „Hallo“. Formeln und Codezeilen selbst hat `quotes.js` nicht verändert (0 von 37).
 
-**Nächster Schritt:** #146 ist zum Merge freigegeben (F1, F4 und Z4 sind bekannte Punkte), sobald Tests, Build und CI auf dem letzten Commit grün sind. Vorher behoben: dynamischer Text steht nirgends mehr in Großbuchstaben (`tests/no-uppercase-content.test.js`).
+**Erledigt:** #146 ist gemergt und live (F1, F4 und Z4 sind bekannte Punkte). Vorher behoben: dynamischer Text steht nirgends mehr in Großbuchstaben (`tests/no-uppercase-content.test.js`).
 
 Für die Auswahl der ersten Tester: **Mathe und Informatik: KI verändert einzelne Formeln und verkürzt Codezeilen.**
 
