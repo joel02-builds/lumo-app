@@ -9,6 +9,9 @@
  *   AB-06  Abgebrochene Aufrufe werden geschätzt; abgelehnte (HTTP-Fehler) kosten nichts
  *   AB-07  Parallele Aufrufe können das Budget nicht gemeinsam überrennen
  *   AB-08  Jede KI-Route ist erfasst
+ *   AB-09  Nur reserviert, nicht ausgegeben → „gerade viel los“ mit neuem Versuch (429), keine Tagespause
+ *   AB-10  Kostet kein Aufruf mehr als geschätzt, wird das Tageslimit nie überschritten (2.000 zufällige Tage)
+ *   AB-11  Analyse: „gerade viel los“ zählt nicht aufs Analyse-Limit, die Warteseite der Karten versucht es von selbst neu
  */
 import { it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -44,6 +47,7 @@ const mockClient = {
           if (behaviour === 'ok') return Promise.resolve(answer());
           if (behaviour === 'rejected') return Promise.reject(Object.assign(new Error('400 x'), { status: 400 }));
           if (behaviour === 'wait') return new Promise((resolve) => releases.push(() => resolve(answer())));
+          if (behaviour === 'cheap') return new Promise((resolve) => releases.push(() => resolve({ ...answer(), usage: { input_tokens: 1, output_tokens: 1 } })));
           // hängt bis zum Abbruch; 'hang-started': das Modell hat schon angefangen
           return new Promise((_res, reject) => {
             if (behaviour === 'hang-started') {
@@ -215,20 +219,30 @@ it('AB-06 Abbrüche werden geschätzt, abgelehnte Aufrufe nicht', async () => {
   assert.equal(pdf(20_000_000), 200_000);
 });
 
+/** Budget, in das genau `n` gleichzeitige Karten-Bewertungen passen. */
+async function budgetFor(n) {
+  let estimate = 0;
+  mod.__setAiBudgetForTesting({ reserve(usd) { estimate = usd; throw new budgetMod.AiBudgetError(); }, snapshot: () => ({}) });
+  await captureLog(() => ask());
+  assert.ok(estimate > 0);
+  return { ...useBudget(estimate * (n + 0.5)), estimate };
+}
+
 it('AB-07 parallele Aufrufe überrennen das Budget nicht', async () => {
-  behaviour = 'wait';
-  const { budget } = useBudget(0.001); // kleiner als die Reservierung eines Aufrufs
-  calls = 0;
+  const { budget, estimate } = await budgetFor(1);
+  behaviour = 'wait'; calls = 0;
   const first = ask();
   for (let i = 0; i < 100 && calls === 0; i++) await sleep(10);
-  assert.ok(budget.snapshot().reservedUsd > 0);
+  assert.equal(budget.snapshot().reservedUsd, estimate);
   const [second, third] = await Promise.all([ask(), ask()]);
-  assert.equal(second.status, 503);
-  assert.equal(third.status, 503);
+  assert.deepEqual([second.status, third.status], [429, 429]);
   assert.equal(calls, 1);
   releases.splice(0).forEach((release) => release());
   assert.equal((await first).status, 200);
   assert.equal(budget.snapshot().reservedUsd, 0);
+  // Ein Aufruf, dessen Höchstpreis allein nicht mehr hineinpasst, startet gar nicht erst
+  useBudget(estimate * 0.9); calls = 0;
+  assert.equal((await ask()).status, 503); assert.equal(calls, 0);
 });
 
 it('AB-08 alle KI-Aufrufe laufen durch askLumo', () => {
@@ -236,4 +250,50 @@ it('AB-08 alle KI-Aufrufe laufen durch askLumo', () => {
   assert.equal(src.match(/_client\.messages\./g).length, 1, 'ein weiterer direkter Aufruf umgeht das Budget');
   assert.match(src, /aiBudget\.reserve\(/);
   assert.match(src, /createAiBudget\(\{ limitUsd: limitFromEnv\(process\.env\.DAILY_AI_BUDGET_USD\) \}\)/);
+});
+
+it('AB-09 nur reserviert, nicht ausgegeben: „gerade viel los“ statt Tagespause', async () => {
+  const { budget } = await budgetFor(2);
+  behaviour = 'cheap'; calls = 0; // antwortet erst später und kostet viel weniger als reserviert
+  const open = [ask(), ask()];
+  for (let i = 0; i < 100 && calls < 2; i++) await sleep(10);
+  let res, body;
+  const log = await captureLog(async () => { res = await ask(); body = await res.json(); });
+  assert.equal(res.status, 429); assert.equal(res.headers.get('retry-after'), '10');
+  assert.deepEqual(body, { error: 'Gerade ist viel los. Versuch es in ein paar Sekunden noch einmal.', retryAfter: 10 });
+  assert.equal(calls, 2, 'der dritte Aufruf ging nicht hinaus');
+  assert.equal(JSON.parse(log.find((l) => l.startsWith('[AI] ')).slice(5)).klass, 'budget_busy');
+  const { isCalmNotice, offersRetry } = await import('../src/utils/calmNotice.js'); // die App zeigt es ruhig und mit „Nochmal versuchen“
+  assert.ok(isCalmNotice(body.error) && offersRetry(body.error));
+  // Die beiden ersten sind fertig: Der neue Versuch geht durch
+  releases.splice(0).forEach((release) => release()); await Promise.all(open);
+  assert.equal(budget.snapshot().reservedUsd, 0);
+  behaviour = 'ok'; assert.equal((await ask()).status, 200);
+  // Jetzt ist wirklich alles ausgegeben: Tagespause
+  assert.equal((await ask()).status, 503);
+});
+
+it('AB-10 das Tageslimit wird nie überschritten, solange kein Aufruf mehr kostet als geschätzt', () => {
+  let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const seen = { AiBudgetError: 0, AiBudgetBusyError: 0 };
+  for (let day = 0; day < 2000; day++) {
+    const limitUsd = 0.5 + rnd() * 3; const budget = budgetMod.createAiBudget({ limitUsd, now: () => new Date('2026-12-01T10:00:00Z'), log() {} });
+    const open = [];
+    for (let i = 0; i < 40; i++) {
+      if (open.length && rnd() < 0.5) { const [settle, estimate] = open.splice(Math.floor(rnd() * open.length), 1)[0]; settle(estimate * (rnd() < 0.3 ? 1 : rnd())); }
+      else { const estimate = rnd() < 0.2 ? 0.57 : rnd() * 0.2; try { open.push([budget.reserve(estimate), estimate]); } catch (e) { seen[e.name] += 1; } }
+      const { spentUsd, reservedUsd } = budget.snapshot();
+      assert.ok(spentUsd + reservedUsd <= limitUsd + 1e-9, `Tag ${day}: ${spentUsd} + ${reservedUsd} von ${limitUsd}`);
+    }
+    for (const [settle, estimate] of open) settle(estimate);
+    assert.ok(budget.snapshot().spentUsd <= limitUsd + 1e-9);
+  }
+  assert.ok(seen.AiBudgetError > 100 && seen.AiBudgetBusyError > 100, JSON.stringify(seen));
+});
+
+it('AB-11 ein neuer Versuch ist überall möglich', async () => {
+  const src = readFileSync(new URL('../server/index.js', import.meta.url), 'utf8');
+  assert.match(src, /if \(err\?\.name === 'AiBudgetBusyError'\) refundAnalyzeAttempt\(req\);/);
+  const hook = readFileSync(new URL('../src/hooks/useBlockCards.js', import.meta.url), 'utf8');
+  assert.ok(Number(/SHORT_RETRY_MAX_S = (\d+)/.exec(hook)[1]) >= Number(/BUDGET_BUSY_RETRY_S = (\d+)/.exec(src)[1]));
 });

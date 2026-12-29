@@ -39,6 +39,8 @@ const MAX_INFLATED_TOTAL = 48 * 1024 * 1024;
 const HEADER_WINDOW = 1024;
 
 export const PDF_TOO_MANY_PAGES_TEXT = `Dieses PDF hat mehr als ${MAX_PDF_PAGES} Seiten. Wähle einen Abschnitt oder teile die Datei auf.`;
+/** Alle PDFs zusammen. */
+export const PDF_TOTAL_PAGES_TEXT = `Deine PDFs haben zusammen mehr als ${MAX_PDF_PAGES} Seiten. Nimm eine Datei weniger oder wähle einen Abschnitt.`;
 export const PDF_UNREADABLE_TEXT = 'Dieses PDF kann ich nicht öffnen. Wenn es mit einem Passwort geschützt ist, speichere es ohne Passwort neu oder füge den Text direkt ein.';
 
 const PAGE_RE = /\/Type\s*\/Page(?![A-Za-z])/g;

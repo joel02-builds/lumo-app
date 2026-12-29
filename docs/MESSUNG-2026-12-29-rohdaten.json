@@ -1,0 +1,506 @@
+{
+ "stand": "2026-12-29T12:55:28.595Z",
+ "kosten": 0.35790299999999997,
+ "abgebrochen": null,
+ "ergebnisse": [
+  {
+   "name": "leere Seiten 1",
+   "status": 422,
+   "meldung": "In dieser Datei konnte ich keinen Lernstoff lesen. Probier eine andere Datei oder füge den Text direkt ein.",
+   "sekunden": 3.6,
+   "aufrufe": 1,
+   "bloecke": 0
+  },
+  {
+   "name": "leere Seiten 2",
+   "status": 422,
+   "meldung": "In dieser Datei konnte ich keinen Lernstoff lesen. Probier eine andere Datei oder füge den Text direkt ein.",
+   "sekunden": 2,
+   "aufrufe": 1,
+   "bloecke": 0
+  },
+  {
+   "name": "bekannter Text 1",
+   "status": 200,
+   "sekunden": 37.8,
+   "aufrufe": 1,
+   "bloecke": 6,
+   "woerter": [
+    124,
+    160,
+    202,
+    121,
+    150,
+    53
+   ],
+   "data": {
+    "blocks": [
+     {
+      "id": 1,
+      "title": "Von Schnee zu Gletschereis",
+      "difficulty": "leicht",
+      "estimatedMinutes": 15,
+      "content": "Ein Gletscher ist eine Eismasse, die aus Schnee entstanden ist und sich unter ihrem eigenen Gewicht bewegt. Gletscher und Eisschilde bedecken etwa zehn Prozent der Landfläche der Erde. Sie speichern knapp 70 Prozent des Süßwassers. Rund 99 Prozent des Gletschereises liegen in der Antarktis und in Grönland.\n\nFrischer Neuschnee wiegt meist weniger als 100 Kilogramm je Kubikmeter. Schnee, der mindestens einen Sommer überstanden hat, heißt Firn und wiegt mindestens etwa 400 Kilogramm je Kubikmeter. Neue Schneeschichten drücken den Firn weiter zusammen. Ab etwa 830 Kilogramm je Kubikmeter sind die Luftporen voneinander abgeschlossen – dann spricht man von Gletschereis. In den Alpen dauert diese Umwandlung meist zehn bis zwanzig Jahre. In der Antarktis dauert sie mehr als hundert Jahre, an manchen Stellen mehr als tausend.",
+      "subtopics": [
+       "Firn",
+       "Gletschereis",
+       "Dichte & Umwandlung"
+      ]
+     },
+     {
+      "id": 2,
+      "title": "Nährgebiet, Zehrgebiet und Massenbilanz",
+      "difficulty": "mittel",
+      "estimatedMinutes": 15,
+      "content": "Im Nährgebiet kommt über das Jahr mehr Schnee dazu, als verloren geht. Im Zehrgebiet geht mehr verloren, als dazukommt. Zwischen beiden liegt die Gleichgewichtslinie, dort halten sich Gewinn und Verlust die Waage. Die Massenbilanz ist der Unterschied zwischen Gewinn und Verlust des ganzen Gletschers in einem Haushaltsjahr. Auf der Nordhalbkugel dauert dieses Jahr vom 1. Oktober bis zum 30. September. Als Faustregel gilt: Ein Alpengletscher ist ungefähr im Gleichgewicht, wenn etwa zwei Drittel seiner Fläche zum Nährgebiet gehören.\n\nGletscher verlieren Eis vor allem durch Schmelzen an der Oberfläche. Endet ein Gletscher in einem See oder im Meer, brechen dort Eisstücke ab – das nennt man Kalben. In der Antarktis geht das meiste Eis durch Kalben und durch Schmelzen an der Unterseite des Schelfeises verloren. Schmelzwasser fließt durch senkrechte Schächte ins Innere, die Gletschermühlen heißen. Unter dem Eis sammelt es sich und tritt am Gletschertor aus. Trennt sich ein Stück Eis vom Gletscher und bewegt sich nicht mehr, heißt es Toteis.",
+      "subtopics": [
+       "Nährgebiet & Zehrgebiet",
+       "Massenbilanz",
+       "Kalben & Toteis",
+       "Gletschermühlen"
+      ]
+     },
+     {
+      "id": 3,
+      "title": "Bewegung und Fließverhalten",
+      "difficulty": "schwer",
+      "estimatedMinutes": 20,
+      "content": "Gletscher bewegen sich auf zwei Arten. Bei der inneren Verformung verschieben sich die Eiskristalle gegeneinander. Sie setzt ein, wenn das Eis etwa 30 Meter dick ist, und kommt bei allen Gletschern vor. Beim basalen Gleiten rutscht der Gletscher auf einem dünnen Wasserfilm über den Untergrund. Das ist nur möglich, wenn das Eis an der Sohle seinen Schmelzpunkt erreicht. Unter Druck sinkt der Schmelzpunkt um etwa 0,7 Grad je 1.000 Meter Eis. Ist ein Gletscher am Untergrund festgefroren, bewegt er sich fast nur durch innere Verformung.\n\nDie meisten Alpengletscher legen im Jahr zwischen 30 und 150 Metern zurück. Einzelne Gletscher in Grönland schaffen mehr als zehn Kilometer. In der Mitte fließt ein Gletscher schneller als am Rand, an der Oberfläche schneller als an der Sohle. Einige Gletscher stoßen plötzlich vor; ein solcher Vorstoß heißt Surge und dauert einige Monate bis wenige Jahre. Danach folgt eine Ruhephase, die meist mehrere Jahrzehnte dauert.\n\nDie obersten 30 Meter des Eises sind spröde. Wird das Eis dort gedehnt, bilden sich Gletscherspalten, die meist nicht tiefer als 30 Meter sind. Querspalten entstehen, wo das Gelände steiler wird. Längsspalten entstehen, wo sich das Tal weitet. Randspalten entstehen an den Seiten, wo das Eis langsamer fließt als in der Mitte.",
+      "subtopics": [
+       "Innere Verformung",
+       "Basales Gleiten",
+       "Surge",
+       "Gletscherspalten"
+      ]
+     },
+     {
+      "id": 4,
+      "title": "Gletschertypen und Landschaftsformen",
+      "difficulty": "leicht",
+      "estimatedMinutes": 15,
+      "content": "Ein Eisschild bedeckt mehr als 50.000 Quadratkilometer. Heute gibt es zwei davon, in der Antarktis und auf Grönland. Eine Eiskappe hat dieselbe Form, ist aber kleiner. Ein Talgletscher fließt als Eisstrom in einem Tal und hat ein deutliches Nährgebiet und Zehrgebiet. Ein Kargletscher liegt in einer Mulde am Berghang und reicht nicht ins Tal. Schelfeis ist die schwimmende Fortsetzung eines Eisschildes auf dem Meer.\n\nEin Flusstal ist im Querschnitt meist V-förmig. Ein Gletscher weitet es zu einem U-förmigen Trogtal. Gesteinsschutt, den der Gletscher mitführt und ablagert, heißt Moräne. Seitenmoränen liegen an den Rändern. Fließen zwei Gletscher zusammen, wird aus den beiden inneren Seitenmoränen eine Mittelmoräne. Die Endmoräne zeigt, wie weit der Gletscher einmal gereicht hat. Die Grundmoräne liegt unter dem Eis.",
+      "subtopics": [
+       "Gletschertypen",
+       "Trogtal",
+       "Moränen"
+      ]
+     },
+     {
+      "id": 5,
+      "title": "Gletschergeschichte und Messmethoden",
+      "difficulty": "mittel",
+      "estimatedMinutes": 20,
+      "content": "Die letzte Kaltzeit begann vor etwa 115.000 Jahren und endete vor etwa 11.700 Jahren. In den Alpen heißt sie Würm-Kaltzeit, in Norddeutschland Weichsel-Kaltzeit. Ihre größte Ausdehnung hatten die Alpengletscher vor etwa 24.000 Jahren. Vom 15. Jahrhundert bis zur Mitte des 19. Jahrhunderts dauerte die Kleine Eiszeit. In dieser Zeit stießen viele Alpengletscher mehrmals vor, zuletzt um 1850. Seitdem sind sie insgesamt kleiner geworden. Von etwa 1965 bis 1985 wuchsen viele Alpengletscher vorübergehend wieder. In den Jahren 2022 und 2023 verloren die Gletscher der Schweiz zusammen rund zehn Prozent ihres Eisvolumens.\n\nBei der glaziologischen Methode bohren Fachleute Stangen ins Eis und lesen ab, wie viel an der Oberfläche geschmolzen ist. Im Nährgebiet graben sie Schächte und bestimmen Höhe und Dichte des Schnees. Bei der geodätischen Methode vergleichen sie Höhenmodelle der Oberfläche aus verschiedenen Jahren. Sie erfasst den ganzen Gletscher, zeigt aber nur die Veränderung über mehrere Jahre und keine einzelnen Jahreszeiten.",
+      "subtopics": [
+       "Würm- & Weichsel-Kaltzeit",
+       "Kleine Eiszeit",
+       "Glaziologische Methode",
+       "Geodätische Methode"
+      ]
+     },
+     {
+      "id": 6,
+      "title": "Gletscher und Meeresspiegel",
+      "difficulty": "leicht",
+      "estimatedMinutes": 10,
+      "content": "Schmilzt Eis, das auf dem Land liegt, steigt der Meeresspiegel. Schmilzt schwimmendes Schelfeis, steigt er dadurch kaum, denn es verdrängt bereits Wasser. Würde das gesamte Eis Grönlands schmelzen, stiege der Meeresspiegel um etwa sieben Meter. Bei der Antarktis wären es etwa 58 Meter. Bei allen übrigen Gletschern zusammen wären es etwa 0,3 Meter.",
+      "subtopics": [
+       "Landeis vs. Schelfeis",
+       "Meeresspiegelanstieg",
+       "Grönland & Antarktis"
+      ]
+     }
+    ],
+    "totalBlocks": 6,
+    "recommendedOrder": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "subject": "geographie"
+   }
+  },
+  {
+   "name": "bekannter Text 2",
+   "status": 200,
+   "sekunden": 37.8,
+   "aufrufe": 1,
+   "bloecke": 6,
+   "woerter": [
+    127,
+    167,
+    206,
+    126,
+    150,
+    53
+   ],
+   "data": {
+    "blocks": [
+     {
+      "id": 1,
+      "title": "Von Schnee zu Gletschereis",
+      "difficulty": "leicht",
+      "estimatedMinutes": 15,
+      "content": "Ein Gletscher ist eine Eismasse, die aus Schnee entstanden ist und sich unter ihrem eigenen Gewicht bewegt. Gletscher und Eisschilde bedecken etwa zehn Prozent der Landfläche der Erde. Sie speichern knapp 70 Prozent des Süßwassers. Rund 99 Prozent des Gletschereises liegen in der Antarktis und in Grönland.\n\nFrischer Neuschnee enthält viel Luft, ein Kubikmeter wiegt meist weniger als 100 Kilogramm. Schnee, der mindestens einen Sommer überstanden hat, heißt Firn. Er wiegt mindestens etwa 400 Kilogramm je Kubikmeter. Neue Schneeschichten drücken den Firn weiter zusammen. Ab etwa 830 Kilogramm je Kubikmeter sind die Luftporen voneinander abgeschlossen – dann spricht man von Gletschereis. In den Alpen dauert diese Umwandlung meist zehn bis zwanzig Jahre. In der Antarktis dauert sie mehr als hundert Jahre, an manchen Stellen mehr als tausend.",
+      "subtopics": [
+       "Firn",
+       "Gletschereis",
+       "Dichte & Gewicht",
+       "Umwandlungsdauer"
+      ]
+     },
+     {
+      "id": 2,
+      "title": "Nährgebiet, Zehrgebiet und Massenbilanz",
+      "difficulty": "mittel",
+      "estimatedMinutes": 15,
+      "content": "Ein Gletscher hat zwei Bereiche. Im Nährgebiet kommt über das Jahr mehr Schnee dazu, als verloren geht. Im Zehrgebiet geht mehr verloren, als dazukommt. Zwischen beiden liegt die Gleichgewichtslinie, dort halten sich Gewinn und Verlust die Waage. Die Massenbilanz ist der Unterschied zwischen Gewinn und Verlust des ganzen Gletschers in einem Haushaltsjahr. Auf der Nordhalbkugel dauert dieses Jahr vom 1. Oktober bis zum 30. September. Als Faustregel gilt: Ein Alpengletscher ist ungefähr im Gleichgewicht, wenn etwa zwei Drittel seiner Fläche zum Nährgebiet gehören.\n\nGletscher verlieren Eis vor allem durch Schmelzen an der Oberfläche. Endet ein Gletscher in einem See oder im Meer, brechen dort auch Eisstücke ab – das nennt man Kalben. In der Antarktis geht das meiste Eis durch Kalben und durch Schmelzen an der Unterseite des Schelfeises verloren. Schmelzwasser fließt oft durch senkrechte Schächte ins Innere, die Gletschermühlen heißen. Unter dem Eis sammelt es sich und tritt am Gletschertor aus. Trennt sich ein Stück Eis vom Gletscher und bewegt sich nicht mehr, heißt es Toteis.",
+      "subtopics": [
+       "Nährgebiet & Zehrgebiet",
+       "Gleichgewichtslinie",
+       "Massenbilanz",
+       "Kalben & Toteis"
+      ]
+     },
+     {
+      "id": 3,
+      "title": "Wie Gletscher sich bewegen",
+      "difficulty": "mittel",
+      "estimatedMinutes": 15,
+      "content": "Gletscher bewegen sich auf zwei Arten. Bei der inneren Verformung verschieben sich die Eiskristalle gegeneinander. Sie setzt ein, wenn das Eis etwa 30 Meter dick ist, und kommt bei allen Gletschern vor. Beim basalen Gleiten rutscht der Gletscher auf einem dünnen Wasserfilm über den Untergrund. Das ist nur möglich, wenn das Eis an der Sohle seinen Schmelzpunkt erreicht. Unter Druck sinkt der Schmelzpunkt um etwa 0,7 Grad je 1.000 Meter Eis. Ist ein Gletscher am Untergrund festgefroren, bewegt er sich fast nur durch innere Verformung.\n\nDie meisten Alpengletscher legen im Jahr zwischen 30 und 150 Meter zurück. Einzelne Gletscher in Grönland schaffen mehr als zehn Kilometer. In der Mitte fließt ein Gletscher schneller als am Rand, an der Oberfläche schneller als an der Sohle. Einige Gletscher stoßen plötzlich vor – ein solcher Vorstoß heißt Surge und dauert einige Monate bis wenige Jahre. Danach folgt eine Ruhephase, die meist mehrere Jahrzehnte dauert.\n\nDie obersten 30 Meter des Eises sind spröde. Wird das Eis dort gedehnt, reißt es auf und es bilden sich Gletscherspalten, meist nicht tiefer als 30 Meter. Querspalten entstehen, wo das Gelände steiler wird. Längsspalten entstehen, wo sich das Tal weitet. Randspalten entstehen an den Seiten, wo das Eis langsamer fließt als in der Mitte.",
+      "subtopics": [
+       "Innere Verformung",
+       "Basales Gleiten",
+       "Surge",
+       "Gletscherspalten"
+      ]
+     },
+     {
+      "id": 4,
+      "title": "Gletschertypen und Landschaftsformung",
+      "difficulty": "leicht",
+      "estimatedMinutes": 10,
+      "content": "Ein Eisschild bedeckt mehr als 50.000 Quadratkilometer. Heute gibt es zwei davon, in der Antarktis und auf Grönland. Eine Eiskappe hat dieselbe Form, ist aber kleiner. Ein Talgletscher fließt als Eisstrom in einem Tal und hat ein deutliches Nährgebiet und Zehrgebiet. Ein Kargletscher liegt in einer Mulde am Berghang und reicht nicht ins Tal. Schelfeis ist die schwimmende Fortsetzung eines Eisschildes auf dem Meer.\n\nEin Tal, das ein Fluss eingeschnitten hat, ist im Querschnitt meist V-förmig. Ein Gletscher weitet es zu einem U-förmigen Trogtal. Gesteinsschutt, den der Gletscher mitführt und ablagert, heißt Moräne. Seitenmoränen liegen an den Rändern. Fließen zwei Gletscher zusammen, wird aus den beiden inneren Seitenmoränen eine Mittelmoräne. Die Endmoräne zeigt, wie weit der Gletscher einmal gereicht hat. Die Grundmoräne liegt unter dem Eis.",
+      "subtopics": [
+       "Gletschertypen",
+       "Trogtal",
+       "Moränen"
+      ]
+     },
+     {
+      "id": 5,
+      "title": "Gletschergeschichte und Messmethoden",
+      "difficulty": "mittel",
+      "estimatedMinutes": 15,
+      "content": "Die letzte Kaltzeit begann vor etwa 115.000 Jahren und endete vor etwa 11.700 Jahren. In den Alpen heißt sie Würm-Kaltzeit, in Norddeutschland Weichsel-Kaltzeit. Ihre größte Ausdehnung hatten die Alpengletscher vor etwa 24.000 Jahren. Vom 15. Jahrhundert bis zur Mitte des 19. Jahrhunderts dauerte die Kleine Eiszeit. In dieser Zeit stießen viele Alpengletscher mehrmals vor, zuletzt um 1850. Seitdem sind sie insgesamt kleiner geworden. Von etwa 1965 bis 1985 wuchsen viele Alpengletscher vorübergehend wieder. In den Jahren 2022 und 2023 verloren die Gletscher der Schweiz zusammen rund zehn Prozent ihres Eisvolumens.\n\nBei der glaziologischen Methode bohren Fachleute Stangen ins Eis und lesen ab, wie viel an der Oberfläche geschmolzen ist. Im Nährgebiet graben sie Schächte und bestimmen Höhe und Dichte des Schnees. Bei der geodätischen Methode vergleichen sie Höhenmodelle der Oberfläche aus verschiedenen Jahren. Sie erfasst den ganzen Gletscher, zeigt aber nur die Veränderung über mehrere Jahre und keine einzelnen Jahreszeiten.",
+      "subtopics": [
+       "Würm- & Weichsel-Kaltzeit",
+       "Kleine Eiszeit",
+       "Glaziologische Methode",
+       "Geodätische Methode"
+      ]
+     },
+     {
+      "id": 6,
+      "title": "Gletscher und Meeresspiegel",
+      "difficulty": "leicht",
+      "estimatedMinutes": 8,
+      "content": "Schmilzt Eis, das auf dem Land liegt, steigt der Meeresspiegel. Schmilzt schwimmendes Schelfeis, steigt er dadurch kaum, denn es verdrängt bereits Wasser. Würde das gesamte Eis Grönlands schmelzen, stiege der Meeresspiegel um etwa sieben Meter. Bei der Antarktis wären es etwa 58 Meter. Bei allen übrigen Gletschern zusammen wären es etwa 0,3 Meter.",
+      "subtopics": [
+       "Meeresspiegel",
+       "Schelfeis",
+       "Grönland & Antarktis"
+      ]
+     }
+    ],
+    "totalBlocks": 6,
+    "recommendedOrder": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "subject": "geographie"
+   }
+  },
+  {
+   "name": "Scan 1",
+   "status": 200,
+   "sekunden": 13.1,
+   "aufrufe": 1,
+   "bloecke": 2,
+   "woerter": [
+    85,
+    64
+   ],
+   "data": {
+    "blocks": [
+     {
+      "id": 1,
+      "title": "Grundlagen der Photosynthese",
+      "difficulty": "leicht",
+      "estimatedMinutes": 10,
+      "content": "Pflanzen stellen mithilfe von Licht Zucker her. Dieser Vorgang heißt Photosynthese. Er findet in den Chloroplasten statt. Chloroplasten sitzen vor allem in den Zellen der Blätter. Die Pflanze braucht dafür Wasser und Kohlenstoffdioxid. Das Wasser nimmt sie meist über die Wurzeln auf. Das Kohlenstoffdioxid gelangt durch kleine Öffnungen ins Blatt, die Spaltöffnungen. Sie liegen bei den meisten Landpflanzen auf der Unterseite des Blattes. Bei der Photosynthese entsteht auch Sauerstoff. Die Pflanze gibt ihn zum größten Teil ab. Einen Teil des Zuckers speichert sie als Stärke.",
+      "subtopics": [
+       "Chloroplasten",
+       "Spaltöffnungen",
+       "Zucker und Stärke"
+      ]
+     },
+     {
+      "id": 2,
+      "title": "Einflussfaktoren auf die Photosynthese",
+      "difficulty": "mittel",
+      "estimatedMinutes": 10,
+      "content": "Licht: Mehr Licht beschleunigt die Photosynthese, aber nur bis zu einer Grenze. Danach bringt zusätzliches Licht nichts mehr. Temperatur: Bei vielen heimischen Pflanzen läuft die Photosynthese zwischen 20 und 30 Grad am schnellsten. Bei großer Hitze schließen viele Pflanzen ihre Spaltöffnungen, um Wasser zu sparen. Dann gelangt weniger Kohlenstoffdioxid ins Blatt. Kohlenstoffdioxid: In Gewächshäusern wird der Gehalt manchmal erhöht, damit die Pflanzen schneller wachsen.",
+      "subtopics": [
+       "Lichtgrenze",
+       "Temperaturoptimum",
+       "CO₂-Gehalt"
+      ]
+     }
+    ],
+    "totalBlocks": 2,
+    "recommendedOrder": [
+     1,
+     2
+    ],
+    "subject": "biologie"
+   }
+  },
+  {
+   "name": "Scan 2",
+   "status": 200,
+   "sekunden": 11.8,
+   "aufrufe": 1,
+   "bloecke": 2,
+   "woerter": [
+    85,
+    61
+   ],
+   "data": {
+    "blocks": [
+     {
+      "id": 1,
+      "title": "Grundlagen der Photosynthese",
+      "difficulty": "leicht",
+      "estimatedMinutes": 10,
+      "content": "Pflanzen stellen mithilfe von Licht Zucker her. Dieser Vorgang heißt Photosynthese. Er findet in den Chloroplasten statt. Chloroplasten sitzen vor allem in den Zellen der Blätter. Die Pflanze braucht dafür Wasser und Kohlenstoffdioxid. Das Wasser nimmt sie meist über die Wurzeln auf. Das Kohlenstoffdioxid gelangt durch kleine Öffnungen ins Blatt, die Spaltöffnungen. Spaltöffnungen liegen bei den meisten Landpflanzen auf der Unterseite des Blattes. Bei der Photosynthese entsteht auch Sauerstoff. Die Pflanze gibt ihn zum größten Teil ab. Einen Teil des Zuckers speichert sie als Stärke.",
+      "subtopics": [
+       "Chloroplasten",
+       "Spaltöffnungen",
+       "Zucker und Stärke"
+      ]
+     },
+     {
+      "id": 2,
+      "title": "Einflussfaktoren auf die Photosynthese",
+      "difficulty": "mittel",
+      "estimatedMinutes": 10,
+      "content": "Mehr Licht beschleunigt die Photosynthese, aber nur bis zu einer Grenze. Danach bringt zusätzliches Licht nichts mehr. Bei vielen heimischen Pflanzen läuft die Photosynthese zwischen 20 und 30 Grad am schnellsten. Bei großer Hitze schließen viele Pflanzen ihre Spaltöffnungen, um Wasser zu sparen. Dann gelangt weniger Kohlenstoffdioxid ins Blatt. In Gewächshäusern wird der Kohlenstoffdioxid-Gehalt manchmal erhöht, damit die Pflanzen schneller wachsen.",
+      "subtopics": [
+       "Lichtintensität",
+       "Temperatur",
+       "Kohlenstoffdioxid-Gehalt"
+      ]
+     }
+    ],
+    "totalBlocks": 2,
+    "recommendedOrder": [
+     1,
+     2
+    ],
+    "subject": "biologie"
+   }
+  },
+  {
+   "name": "Text-PDF, 15 Seiten",
+   "status": 200,
+   "sekunden": 84.3,
+   "aufrufe": 1,
+   "bloecke": 6,
+   "woerter": [
+    214,
+    159,
+    207,
+    199,
+    139,
+    178
+   ],
+   "data": {
+    "blocks": [
+     {
+      "id": 1,
+      "title": "Was Boden ist und wie er entsteht",
+      "difficulty": "leicht",
+      "estimatedMinutes": 15,
+      "content": "Boden ist die oberste, belebte Schicht der Erdkruste. Er entsteht, wo Gestein, Wasser, Luft und Lebewesen aufeinandertreffen. Nach unten wird er vom Ausgangsgestein begrenzt, nach oben von der Pflanzendecke oder der Luft. Die Wissenschaft vom Boden heißt Bodenkunde oder Pedologie. Ein Boden besteht aus vier Bestandteilen: mineralischer Substanz, organischer Substanz, Wasser und Luft. In einem typischen Grünlandboden macht die mineralische Substanz etwa 45 Prozent des Volumens aus, die organische etwa 5 Prozent. Die übrige Hälfte sind Poren, je nach Wetter unterschiedlich mit Wasser oder Luft gefüllt. In Mitteleuropa dauert es im Mittel etwa 100 bis 300 Jahre, bis ein Zentimeter Boden entsteht. Zerstört werden kann er in wenigen Stunden. Deshalb gilt Boden nach menschlichen Maßstäben als nicht erneuerbar. Fünf Faktoren bestimmen, welcher Boden sich entwickelt: Ausgangsgestein, Klima, Relief, Lebewesen und Zeit. Der Mensch wird oft als sechster Faktor genannt. Am Anfang steht die Verwitterung. Physikalische Verwitterung: Gestein zerfällt in kleinere Stücke, Minerale verändern sich nicht (Beispiel: Frostsprengung – Wasser dehnt sich beim Gefrieren um etwa neun Prozent aus). Chemische Verwitterung: Minerale verändern sich selbst (Beispiel: Kohlensäure löst Kalkstein). Biologische Verwitterung: Lebewesen wirken mit (Wurzeln drücken Spalten auf, Flechten geben Säuren ab). Wärme und Feuchtigkeit beschleunigen die chemische Verwitterung. Böden in den feuchten Tropen sind oft viele Meter tief verwittert, in kalten Gebieten meist flach.",
+      "subtopics": [
+       "Bodenbestandteile",
+       "Pedologie",
+       "Verwitterungsarten",
+       "Bodenbildungsfaktoren"
+      ]
+     },
+     {
+      "id": 2,
+      "title": "Korngrößen, Bodenart und Gefüge",
+      "difficulty": "mittel",
+      "estimatedMinutes": 20,
+      "content": "Mineralische Teilchen werden nach Größe eingeteilt. Größer als zwei Millimeter: Bodenskelett (Kies, Steine). Alles Kleinere: Feinboden. Feinboden besteht aus drei Gruppen: Sand (2–0,063 mm, Körner spürbar), Schluff (0,063–0,002 mm, mehlig), Ton (kleiner als 0,002 mm, feucht formbar). Die Mischung heißt Bodenart. Lehm ist eine Mischung mit ähnlich großen Anteilen aller drei Gruppen. Fingerprobe im Gelände: feuchte Probe zu einer Wurst ausrollen. Gelingt das nicht: sandig. Lässt sie sich dünner als ein Bleistift ausrollen: viel Ton. Die einzelnen Teilchen sind meist zu Aggregaten verbunden. Die Anordnung der Teilchen heißt Bodengefüge. Einzelkorngefüge: Körner liegen unverbunden nebeneinander (wie Dünensand). Krümelgefüge: Körner zu lockeren, rundlichen Krümeln verklebt, entsteht vor allem durch Regenwürmer und Bodentiere, für Pflanzen besonders günstig. Plattengefüge: flache Schichten übereinander, entsteht häufig durch Druck schwerer Maschinen. Poren liegen zwischen den Teilchen. Grobporen: weiter als 0,01 mm, Wasser versickert schnell, danach Luft. Mittelporen: halten Wasser gegen Schwerkraft fest, Pflanzen können es aufnehmen. Feinporen: enger als 0,0002 mm, Wasser für Pflanzen nicht nutzbar.",
+      "subtopics": [
+       "Korngrößen",
+       "Fingerprobe",
+       "Bodengefüge",
+       "Porenarten"
+      ]
+     },
+     {
+      "id": 3,
+      "title": "Wasser im Boden und Humus",
+      "difficulty": "mittel",
+      "estimatedMinutes": 20,
+      "content": "Nach starkem Regen sind fast alle Poren gefüllt. Innerhalb von zwei bis drei Tagen versickert Wasser aus den Grobporen. Was der Boden dann noch gegen die Schwerkraft hält, heißt Feldkapazität. Trocknet der Boden weiter aus, erreicht er den permanenten Welkepunkt: Nur noch Wasser übrig, das die meisten Pflanzen nicht aufnehmen können. Pflanzen welken und erholen sich auch nachts nicht mehr. Das Wasser zwischen Feldkapazität und Welkepunkt heißt nutzbare Feldkapazität. Sandböden: viele Grobporen, leiten Wasser schnell ab, trocknen rasch. Tonböden: viel Wasser gespeichert, großer Teil in Feinporen, für Pflanzen nicht nutzbar. Schluffreiche Böden (z. B. aus Löss) speichern am meisten nutzbares Wasser. Humus ist die gesamte abgestorbene organische Substanz im Boden. Er entsteht aus Blättern, Wurzeln, Ernteresten und toten Bodentieren. Humus färbt den Boden dunkel. Ackerböden in Deutschland: meist 1–4 Prozent Humus; Moorböden: mehr als 30 Prozent. Beim Abbau laufen zwei Vorgänge ab: Mineralisierung (Mikroorganismen zersetzen vollständig, CO₂ und Nährstoffe werden frei) und Humifizierung (neue, schwer zersetzbare Verbindungen entstehen, bleiben lange im Boden). Humus speichert das Drei- bis Fünffache seines Gewichts an Wasser, hält Nährstoffe fest, verklebt Teilchen zu Krümeln und ernährt Bodenlebewesen. Weltweit steckt in Böden mehr Kohlenstoff als in der Atmosphäre und allen Pflanzen zusammen. Wird Grünland zu Acker umgebrochen, geht ein Teil als CO₂ verloren.",
+      "subtopics": [
+       "Feldkapazität",
+       "Welkepunkt",
+       "Humusabbau",
+       "Kohlenstoffspeicher"
+      ]
+     },
+     {
+      "id": 4,
+      "title": "Leben im Boden, pH-Wert und Nährstoffe",
+      "difficulty": "schwer",
+      "estimatedMinutes": 25,
+      "content": "In einer Handvoll fruchtbarem Boden leben mehr Organismen als Menschen auf der Erde. Die meisten sind Bakterien und Pilze. Bodentiere werden nach Größe eingeteilt: Mikrofauna, Mesofauna (Springschwänze, Milben), Makrofauna (Regenwürmer, Asseln), Megafauna (Maulwürfe). Regenwürmer ziehen Pflanzenreste in den Boden, vermischen sie mit mineralischen Teilchen, durchlüften den Boden und lassen Regen versickern. Das Durchmischen durch Tiere heißt Bioturbation. Mykorrhiza: Gemeinschaft von Pflanzen und Pilzen. Pilz liefert Wasser und Phosphat, Pflanze gibt Zucker. Knöllchenbakterien an Wurzeln von Hülsenfrüchtlern (Klee, Erbse) binden Stickstoff aus der Luft. pH-Wert unter 7: sauer; über 7: basisch. Für die meisten Kulturpflanzen günstig: 5,5–7. Waldböden oft 3–5. Versauerungsursachen: Kohlensäure im Regen, Säureabgabe durch Wurzeln, Auswaschung basischer Stoffe wie Kalzium durch Sickerwasser, saurer Regen, Ammonium-Dünger. pH unter etwa 5: Aluminiumionen lösen sich aus Tonmineralen, schädigen Wurzeln, Schwermetalle werden beweglicher. Gegenmittel: Kalkausbringung. Böden mit natürlichem Kalk sind gut gepuffert. Hauptnährstoffe: Stickstoff, Phosphor, Kalium, Kalzium, Magnesium, Schwefel. Spurennährstoffe: Eisen, Mangan, Zink, Kupfer, Bor. Tonminerale und Humus tragen negative Ladungen, lagern positiv geladene Ionen an (Kalium, Kalzium, Magnesium), schützen vor Auswaschen. Wurzeln geben Wasserstoffionen ab und erhalten Nährstoffe. Kationenaustauschkapazität: in Sandböden klein, in Tonböden und humusreichen Böden groß. Nitrat ist negativ geladen, wird kaum festgehalten, gelangt bei Regen leicht ins Grundwasser.",
+      "subtopics": [
+       "Bodenleben",
+       "pH-Versauerung",
+       "Nährstoffkreislauf",
+       "Kationenaustausch"
+      ]
+     },
+     {
+      "id": 5,
+      "title": "Horizonte, Bodenprofile und Vorgänge",
+      "difficulty": "schwer",
+      "estimatedMinutes": 25,
+      "content": "Horizonte sind waagerechte Lagen im Boden, die sich in Farbe und Aufbau unterscheiden. Die Abfolge aller Horizonte heißt Bodenprofil. Haupthorizonte: O (Streuauflage, vor allem im Wald), A (mineralischer Oberboden, durch Humus dunkel), B (Unterboden, Mineralumwandlung oder Stoffanreicherung aus Oberboden), C (kaum verändertes Ausgangsgestein). Kleinbuchstaben ergänzen: Ah (humoser Oberboden), Ap (gepflügt), Ae (gebleicht, Stoffe ausgewaschen), Bv (verbraunt). Verbraunung: eisenhaltige Minerale verwittern, Eisen oxidiert, Unterboden braun. Oft entstehen gleichzeitig neue Tonminerale (Verlehmung). Lessivierung: Tonteilchen werden mit Sickerwasser nach unten verlagert, ohne chemische Veränderung; vor allem bei pH 5–6,5; Oberboden verarmt an Ton, Unterboden reichert sich an. Podsolierung: stark saure Verhältnisse; organische Säuren lösen Eisen, Aluminium und Humus aus dem Oberboden; im Unterboden fallen Stoffe aus, können harte Schicht bilden (Ortstein). Vergleyung: Grundwasser im Boden; unter Sauerstoffmangel wird Eisen gelöst, Bereich färbt sich grau oder blaugrün; wo Luft hinzukommt, entstehen rostfarbene Flecken.",
+      "subtopics": [
+       "Bodenhorizonte",
+       "Lessivierung",
+       "Podsolierung",
+       "Vergleyung"
+      ]
+     },
+     {
+      "id": 6,
+      "title": "Bodentypen, Funktionen und Schutz",
+      "difficulty": "mittel",
+      "estimatedMinutes": 20,
+      "content": "Böden mit gleicher Horizontabfolge bilden einen Bodentyp. Braunerde (Ah, Bv, C): in Deutschland am weitesten verbreitet, entsteht auf vielen kalkarmen Gesteinen. Parabraunerde: häufig aus Löss, Tonverlagerung kennzeichnend, ertragreicher Ackerboden. Schwarzerde: mächtiger A-Horizont bis 80 cm, gebildet unter Steppe mit kalten Wintern und trockenen Sommern, in Deutschland z. B. Magdeburger Börde. Podsol: auf Sand unter Nadelwald oder Heide, aschgraue gebleichte Schicht unter dem Humus, nährstoffarm. Rendzina: flacher Boden auf Kalkstein, Abfolge Ah, C. Gley: vom Grundwasser geprägt, meist als Grünland genutzt. Bodenfunktionen: Lebensraum, Grundlage für etwa 95 Prozent der Nahrungsmittel, Wasserregulation (verringert Hochwasser), Filter und Puffer (begrenzte Kapazität: bei vollen Bindungsplätzen gelangen Schadstoffe ins Grundwasser), Archivfunktion. Bundes-Bodenschutzgesetz 1998 schützt Bodenfunktionen. Schäden: Erosion durch Wasser (schluffreiche Böden gefährdet) oder Wind (feiner Sand); Verdichtung durch schwere Maschinen (Schäden im Unterboden oft jahrzehntelang); Versiegelung (in Deutschland etwa die Hälfte der Siedlungs- und Verkehrsfläche, fast alle Funktionen verloren); Versalzung in trockenen Gebieten mit Bewässerung. Schutzmaßnahmen: Pflanzendecke, Zwischenfrüchte, Querpflügen, Hecken; konservierende Bodenbearbeitung (lockern statt wenden, Mulch); Felder nur bei trockenem Boden befahren, breite Reifen; Humusaufbau durch Kompost, Mist, Erntereste, Hülsenfrüchte; Entsiegelung (Rasengittersteine als Alternative).",
+      "subtopics": [
+       "Bodentypen",
+       "Bodenfunktionen",
+       "Bodenschäden",
+       "Schutzmaßnahmen"
+      ]
+     }
+    ],
+    "totalBlocks": 6,
+    "recommendedOrder": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "subject": "geographie"
+   }
+  }
+ ],
+ "aufrufe": [
+  {
+   "name": "leere Seiten 1",
+   "model": "claude-sonnet-4-6",
+   "ms": 3507,
+   "input": 6850,
+   "output": 26,
+   "cost": 0.02094,
+   "stop": "end_turn",
+   "rohtext": "{\"blocks\":[],\"totalBlocks\":0,\"recommendedOrder\":[],\"subject\":\"unbekannt\"}"
+  },
+  {
+   "name": "leere Seiten 2",
+   "model": "claude-sonnet-4-6",
+   "ms": 1964,
+   "input": 6850,
+   "output": 26,
+   "cost": 0.02094,
+   "stop": "end_turn",
+   "rohtext": "{\"blocks\":[],\"totalBlocks\":0,\"recommendedOrder\":[],\"subject\":\"unbekannt\"}"
+  },
+  {
+   "name": "bekannter Text 1",
+   "model": "claude-sonnet-4-6",
+   "ms": 37826,
+   "input": 5777,
+   "output": 2381,
+   "cost": 0.053046,
+   "stop": "end_turn",
+   "rohtext": "{\"blocks\":[{\"id\":1,\"title\":\"Von Schnee zu Gletschereis\",\"difficulty\":\"leicht\",\"estimatedMinutes\":15,\"content\":\"Ein Gletscher ist eine Eismasse, die aus Schnee entstanden ist und sich unter ihrem eigenen Gewicht bewegt. Gletscher und Eisschilde bedecken etwa zehn Prozent der Landfläche der Erde. Sie speichern knapp 70 Prozent des Süßwassers. Rund 99 Prozent des Gletschereises liegen in der Antarktis und in Grönland.\\n\\nFrischer Neuschnee wiegt meist weniger als 100 Kilogramm je Kubikmeter. Schnee, der mindestens einen Sommer überstanden hat, heißt Firn und wiegt mindestens etwa 400 Kilogramm je Kubikmeter. Neue Schneeschichten drücken den Firn weiter zusammen. Ab etwa 830 Kilogramm je Kubikmeter sind die Luftporen voneinander abgeschlossen – dann spricht man von Gletschereis. In den Alpen dauert diese Umwandlung meist zehn bis zwanzig Jahre. In der Antarktis dauert sie mehr als hundert Jahre, an manchen Stellen mehr als tausend.\",\"subtopics\":[\"Firn\",\"Gletschereis\",\"Dichte & Umwandlung\"]},{\"id\":2,\"title\":\"Nährgebiet, Zehrgebiet und Massenbilanz\",\"difficulty\":\"mittel\",\"estimatedMinutes\":15,\"content\":\"Im Nährgebiet kommt über das Jahr mehr Schnee dazu, als verloren geht. Im Zehrgebiet geht mehr verloren, als dazukommt. Zwischen beiden liegt die Gleichgewichtslinie, dort halten sich Gewinn und Verlust die Waage. Die Massenbilanz ist der Unterschied zwischen Gewinn und Verlust des ganzen Gletschers in einem Haushaltsjahr. Auf der Nordhalbkugel dauert dieses Jahr vom 1. Oktober bis zum 30. September. Als Faustregel gilt: Ein Alpengletscher ist ungefähr im Gleichgewicht, wenn etwa zwei Drittel seiner Fläche zum Nährgebiet gehören.\\n\\nGletscher verlieren Eis vor allem durch Schmelzen an der Oberfläche. Endet ein Gletscher in einem See oder im Meer, brechen dort Eisstücke ab – das nennt man Kalben. In der Antarktis geht das meiste Eis durch Kalben und durch Schmelzen an der Unterseite des Schelfeises verloren. Schmelzwasser fließt durch senkrechte Schächte ins Innere, die Gletschermühlen heißen. Unter dem Eis sammelt es sich und tritt am Gletschertor aus. Trennt sich ein Stück Eis vom Gletscher und bewegt sich nicht mehr, heißt es Toteis.\",\"subtopics\":[\"Nährgebiet & Zehrgebiet\",\"Massenbilanz\",\"Kalben & Toteis\",\"Gletschermühlen\"]},{\"id\":3,\"title\":\"Bewegung und Fließverhalten\",\"difficulty\":\"schwer\",\"estimatedMinutes\":20,\"content\":\"Gletscher bewegen sich auf zwei Arten. Bei der inneren Verformung verschieben sich die Eiskristalle gegeneinander. Sie setzt ein, wenn das Eis etwa 30 Meter dick ist, und kommt bei allen Gletschern vor. Beim basalen Gleiten rutscht der Gletscher auf einem dünnen Wasserfilm über den Untergrund. Das ist nur möglich, wenn das Eis an der Sohle seinen Schmelzpunkt erreicht. Unter Druck sinkt der Schmelzpunkt um etwa 0,7 Grad je 1.000 Meter Eis. Ist ein Gletscher am Untergrund festgefroren, bewegt er sich fast nur durch innere Verformung.\\n\\nDie meisten Alpengletscher legen im Jahr zwischen 30 und 150 Metern zurück. Einzelne Gletscher in Grönland schaffen mehr als zehn Kilometer. In der Mitte fließt ein Gletscher schneller als am Rand, an der Oberfläche schneller als an der Sohle. Einige Gletscher stoßen plötzlich vor; ein solcher Vorstoß heißt Surge und dauert einige Monate bis wenige Jahre. Danach folgt eine Ruhephase, die meist mehrere Jahrzehnte dauert.\\n\\nDie obersten 30 Meter des Eises sind spröde. Wird das Eis dort gedehnt, bilden sich Gletscherspalten, die meist nicht tiefer als 30 Meter sind. Querspalten entstehen, wo das Gelände steiler wird. Längsspalten entstehen, wo sich das Tal weitet. Randspalten entstehen an den Seiten, wo das Eis langsamer fließt als in der Mitte.\",\"subtopics\":[\"Innere Verformung\",\"Basales Gleiten\",\"Surge\",\"Gletscherspalten\"]},{\"id\":4,\"title\":\"Gletschertypen und Landschaftsformen\",\"difficulty\":\"leicht\",\"estimatedMinutes\":15,\"content\":\"Ein Eisschild bedeckt mehr als 50.000 Quadratkilometer. Heute gibt es zwei davon, in der Antarktis und auf Grönland. Eine Eiskappe hat dieselbe Form, ist aber kleiner. Ein Talgletscher fließt als Eisstrom in einem Tal und hat ein deutliches Nährgebiet und Zehrgebiet. Ein Kargletscher liegt in einer Mulde am Berghang und reicht nicht ins Tal. Schelfeis ist die schwimmende Fortsetzung eines Eisschildes auf dem Meer.\\n\\nEin Flusstal ist im Querschnitt meist V-förmig. Ein Gletscher weitet es zu einem U-förmigen Trogtal. Gesteinsschutt, den der Gletscher mitführt und ablagert, heißt Moräne. Seitenmoränen liegen an den Rändern. Fließen zwei Gletscher zusammen, wird aus den beiden inneren Seitenmoränen eine Mittelmoräne. Die Endmoräne zeigt, wie weit der Gletscher einmal gereicht hat. Die Grundmoräne liegt unter dem Eis.\",\"subtopics\":[\"Gletschertypen\",\"Trogtal\",\"Moränen\"]},{\"id\":5,\"title\":\"Gletschergeschichte und Messmethoden\",\"difficulty\":\"mittel\",\"estimatedMinutes\":20,\"content\":\"Die letzte Kaltzeit begann vor etwa 115.000 Jahren und endete vor etwa 11.700 Jahren. In den Alpen heißt sie Würm-Kaltzeit, in Norddeutschland Weichsel-Kaltzeit. Ihre größte Ausdehnung hatten die Alpengletscher vor etwa 24.000 Jahren. Vom 15. Jahrhundert bis zur Mitte des 19. Jahrhunderts dauerte die Kleine Eiszeit. In dieser Zeit stießen viele Alpengletscher mehrmals vor, zuletzt um 1850. Seitdem sind sie insgesamt kleiner geworden. Von etwa 1965 bis 1985 wuchsen viele Alpengletscher vorübergehend wieder. In den Jahren 2022 und 2023 verloren die Gletscher der Schweiz zusammen rund zehn Prozent ihres Eisvolumens.\\n\\nBei der glaziologischen Methode bohren Fachleute Stangen ins Eis und lesen ab, wie viel an der Oberfläche geschmolzen ist. Im Nährgebiet graben sie Schächte und bestimmen Höhe und Dichte des Schnees. Bei der geodätischen Methode vergleichen sie Höhenmodelle der Oberfläche aus verschiedenen Jahren. Sie erfasst den ganzen Gletscher, zeigt aber nur die Veränderung über mehrere Jahre und keine einzelnen Jahreszeiten.\",\"subtopics\":[\"Würm- & Weichsel-Kaltzeit\",\"Kleine Eiszeit\",\"Glaziologische Methode\",\"Geodätische Methode\"]},{\"id\":6,\"title\":\"Gletscher und Meeresspiegel\",\"difficulty\":\"leicht\",\"estimatedMinutes\":10,\"content\":\"Schmilzt Eis, das auf dem Land liegt, steigt der Meeresspiegel. Schmilzt schwimmendes Schelfeis, steigt er dadurch kaum, denn es verdrängt bereits Wasser. Würde das gesamte Eis Grönlands schmelzen, stiege der Meeresspiegel um etwa sieben Meter. Bei der Antarktis wären es etwa 58 Meter. Bei allen übrigen Gletschern zusammen wären es etwa 0,3 Meter.\",\"subtopics\":[\"Landeis vs. Schelfeis\",\"Meeresspiegelanstieg\",\"Grönland & Antarktis\"]}],\"totalBlocks\":6,\"recommendedOrder\":[1,2,3,4,5,6],\"subject\":\"geographie\"}"
+  },
+  {
+   "name": "bekannter Text 2",
+   "model": "claude-sonnet-4-6",
+   "ms": 37807,
+   "input": 5777,
+   "output": 2416,
+   "cost": 0.053571,
+   "stop": "end_turn",
+   "rohtext": "{\"blocks\":[{\"id\":1,\"title\":\"Von Schnee zu Gletschereis\",\"difficulty\":\"leicht\",\"estimatedMinutes\":15,\"content\":\"Ein Gletscher ist eine Eismasse, die aus Schnee entstanden ist und sich unter ihrem eigenen Gewicht bewegt. Gletscher und Eisschilde bedecken etwa zehn Prozent der Landfläche der Erde. Sie speichern knapp 70 Prozent des Süßwassers. Rund 99 Prozent des Gletschereises liegen in der Antarktis und in Grönland.\\n\\nFrischer Neuschnee enthält viel Luft, ein Kubikmeter wiegt meist weniger als 100 Kilogramm. Schnee, der mindestens einen Sommer überstanden hat, heißt Firn. Er wiegt mindestens etwa 400 Kilogramm je Kubikmeter. Neue Schneeschichten drücken den Firn weiter zusammen. Ab etwa 830 Kilogramm je Kubikmeter sind die Luftporen voneinander abgeschlossen – dann spricht man von Gletschereis. In den Alpen dauert diese Umwandlung meist zehn bis zwanzig Jahre. In der Antarktis dauert sie mehr als hundert Jahre, an manchen Stellen mehr als tausend.\",\"subtopics\":[\"Firn\",\"Gletschereis\",\"Dichte & Gewicht\",\"Umwandlungsdauer\"]},{\"id\":2,\"title\":\"Nährgebiet, Zehrgebiet und Massenbilanz\",\"difficulty\":\"mittel\",\"estimatedMinutes\":15,\"content\":\"Ein Gletscher hat zwei Bereiche. Im Nährgebiet kommt über das Jahr mehr Schnee dazu, als verloren geht. Im Zehrgebiet geht mehr verloren, als dazukommt. Zwischen beiden liegt die Gleichgewichtslinie, dort halten sich Gewinn und Verlust die Waage. Die Massenbilanz ist der Unterschied zwischen Gewinn und Verlust des ganzen Gletschers in einem Haushaltsjahr. Auf der Nordhalbkugel dauert dieses Jahr vom 1. Oktober bis zum 30. September. Als Faustregel gilt: Ein Alpengletscher ist ungefähr im Gleichgewicht, wenn etwa zwei Drittel seiner Fläche zum Nährgebiet gehören.\\n\\nGletscher verlieren Eis vor allem durch Schmelzen an der Oberfläche. Endet ein Gletscher in einem See oder im Meer, brechen dort auch Eisstücke ab – das nennt man Kalben. In der Antarktis geht das meiste Eis durch Kalben und durch Schmelzen an der Unterseite des Schelfeises verloren. Schmelzwasser fließt oft durch senkrechte Schächte ins Innere, die Gletschermühlen heißen. Unter dem Eis sammelt es sich und tritt am Gletschertor aus. Trennt sich ein Stück Eis vom Gletscher und bewegt sich nicht mehr, heißt es Toteis.\",\"subtopics\":[\"Nährgebiet & Zehrgebiet\",\"Gleichgewichtslinie\",\"Massenbilanz\",\"Kalben & Toteis\"]},{\"id\":3,\"title\":\"Wie Gletscher sich bewegen\",\"difficulty\":\"mittel\",\"estimatedMinutes\":15,\"content\":\"Gletscher bewegen sich auf zwei Arten. Bei der inneren Verformung verschieben sich die Eiskristalle gegeneinander. Sie setzt ein, wenn das Eis etwa 30 Meter dick ist, und kommt bei allen Gletschern vor. Beim basalen Gleiten rutscht der Gletscher auf einem dünnen Wasserfilm über den Untergrund. Das ist nur möglich, wenn das Eis an der Sohle seinen Schmelzpunkt erreicht. Unter Druck sinkt der Schmelzpunkt um etwa 0,7 Grad je 1.000 Meter Eis. Ist ein Gletscher am Untergrund festgefroren, bewegt er sich fast nur durch innere Verformung.\\n\\nDie meisten Alpengletscher legen im Jahr zwischen 30 und 150 Meter zurück. Einzelne Gletscher in Grönland schaffen mehr als zehn Kilometer. In der Mitte fließt ein Gletscher schneller als am Rand, an der Oberfläche schneller als an der Sohle. Einige Gletscher stoßen plötzlich vor – ein solcher Vorstoß heißt Surge und dauert einige Monate bis wenige Jahre. Danach folgt eine Ruhephase, die meist mehrere Jahrzehnte dauert.\\n\\nDie obersten 30 Meter des Eises sind spröde. Wird das Eis dort gedehnt, reißt es auf und es bilden sich Gletscherspalten, meist nicht tiefer als 30 Meter. Querspalten entstehen, wo das Gelände steiler wird. Längsspalten entstehen, wo sich das Tal weitet. Randspalten entstehen an den Seiten, wo das Eis langsamer fließt als in der Mitte.\",\"subtopics\":[\"Innere Verformung\",\"Basales Gleiten\",\"Surge\",\"Gletscherspalten\"]},{\"id\":4,\"title\":\"Gletschertypen und Landschaftsformung\",\"difficulty\":\"leicht\",\"estimatedMinutes\":10,\"content\":\"Ein Eisschild bedeckt mehr als 50.000 Quadratkilometer. Heute gibt es zwei davon, in der Antarktis und auf Grönland. Eine Eiskappe hat dieselbe Form, ist aber kleiner. Ein Talgletscher fließt als Eisstrom in einem Tal und hat ein deutliches Nährgebiet und Zehrgebiet. Ein Kargletscher liegt in einer Mulde am Berghang und reicht nicht ins Tal. Schelfeis ist die schwimmende Fortsetzung eines Eisschildes auf dem Meer.\\n\\nEin Tal, das ein Fluss eingeschnitten hat, ist im Querschnitt meist V-förmig. Ein Gletscher weitet es zu einem U-förmigen Trogtal. Gesteinsschutt, den der Gletscher mitführt und ablagert, heißt Moräne. Seitenmoränen liegen an den Rändern. Fließen zwei Gletscher zusammen, wird aus den beiden inneren Seitenmoränen eine Mittelmoräne. Die Endmoräne zeigt, wie weit der Gletscher einmal gereicht hat. Die Grundmoräne liegt unter dem Eis.\",\"subtopics\":[\"Gletschertypen\",\"Trogtal\",\"Moränen\"]},{\"id\":5,\"title\":\"Gletschergeschichte und Messmethoden\",\"difficulty\":\"mittel\",\"estimatedMinutes\":15,\"content\":\"Die letzte Kaltzeit begann vor etwa 115.000 Jahren und endete vor etwa 11.700 Jahren. In den Alpen heißt sie Würm-Kaltzeit, in Norddeutschland Weichsel-Kaltzeit. Ihre größte Ausdehnung hatten die Alpengletscher vor etwa 24.000 Jahren. Vom 15. Jahrhundert bis zur Mitte des 19. Jahrhunderts dauerte die Kleine Eiszeit. In dieser Zeit stießen viele Alpengletscher mehrmals vor, zuletzt um 1850. Seitdem sind sie insgesamt kleiner geworden. Von etwa 1965 bis 1985 wuchsen viele Alpengletscher vorübergehend wieder. In den Jahren 2022 und 2023 verloren die Gletscher der Schweiz zusammen rund zehn Prozent ihres Eisvolumens.\\n\\nBei der glaziologischen Methode bohren Fachleute Stangen ins Eis und lesen ab, wie viel an der Oberfläche geschmolzen ist. Im Nährgebiet graben sie Schächte und bestimmen Höhe und Dichte des Schnees. Bei der geodätischen Methode vergleichen sie Höhenmodelle der Oberfläche aus verschiedenen Jahren. Sie erfasst den ganzen Gletscher, zeigt aber nur die Veränderung über mehrere Jahre und keine einzelnen Jahreszeiten.\",\"subtopics\":[\"Würm- & Weichsel-Kaltzeit\",\"Kleine Eiszeit\",\"Glaziologische Methode\",\"Geodätische Methode\"]},{\"id\":6,\"title\":\"Gletscher und Meeresspiegel\",\"difficulty\":\"leicht\",\"estimatedMinutes\":8,\"content\":\"Schmilzt Eis, das auf dem Land liegt, steigt der Meeresspiegel. Schmilzt schwimmendes Schelfeis, steigt er dadurch kaum, denn es verdrängt bereits Wasser. Würde das gesamte Eis Grönlands schmelzen, stiege der Meeresspiegel um etwa sieben Meter. Bei der Antarktis wären es etwa 58 Meter. Bei allen übrigen Gletschern zusammen wären es etwa 0,3 Meter.\",\"subtopics\":[\"Meeresspiegel\",\"Schelfeis\",\"Grönland & Antarktis\"]}],\"totalBlocks\":6,\"recommendedOrder\":[1,2,3,4,5,6],\"subject\":\"geographie\"}"
+  },
+  {
+   "name": "Scan 1",
+   "model": "claude-sonnet-4-6",
+   "error": "Fehler der Schnittstelle bei „Scan 1“ (Error)"
+  },
+  {
+   "name": "Scan 1",
+   "model": "claude-sonnet-4-6",
+   "ms": 12912,
+   "input": 6851,
+   "output": 542,
+   "cost": 0.028683,
+   "stop": "end_turn",
+   "rohtext": "{\"blocks\":[{\"id\":1,\"title\":\"Grundlagen der Photosynthese\",\"difficulty\":\"leicht\",\"estimatedMinutes\":10,\"content\":\"Pflanzen stellen mithilfe von Licht Zucker her. Dieser Vorgang heißt Photosynthese. Er findet in den Chloroplasten statt. Chloroplasten sitzen vor allem in den Zellen der Blätter. Die Pflanze braucht dafür Wasser und Kohlenstoffdioxid. Das Wasser nimmt sie meist über die Wurzeln auf. Das Kohlenstoffdioxid gelangt durch kleine Öffnungen ins Blatt, die Spaltöffnungen. Sie liegen bei den meisten Landpflanzen auf der Unterseite des Blattes. Bei der Photosynthese entsteht auch Sauerstoff. Die Pflanze gibt ihn zum größten Teil ab. Einen Teil des Zuckers speichert sie als Stärke.\",\"subtopics\":[\"Chloroplasten\",\"Spaltöffnungen\",\"Zucker und Stärke\"]},{\"id\":2,\"title\":\"Einflussfaktoren auf die Photosynthese\",\"difficulty\":\"mittel\",\"estimatedMinutes\":10,\"content\":\"Licht: Mehr Licht beschleunigt die Photosynthese, aber nur bis zu einer Grenze. Danach bringt zusätzliches Licht nichts mehr. Temperatur: Bei vielen heimischen Pflanzen läuft die Photosynthese zwischen 20 und 30 Grad am schnellsten. Bei großer Hitze schließen viele Pflanzen ihre Spaltöffnungen, um Wasser zu sparen. Dann gelangt weniger Kohlenstoffdioxid ins Blatt. Kohlenstoffdioxid: In Gewächshäusern wird der Gehalt manchmal erhöht, damit die Pflanzen schneller wachsen.\",\"subtopics\":[\"Lichtgrenze\",\"Temperaturoptimum\",\"CO₂-Gehalt\"]}],\"totalBlocks\":2,\"recommendedOrder\":[1,2],\"subject\":\"biologie\"}"
+  },
+  {
+   "name": "Scan 2",
+   "model": "claude-sonnet-4-6",
+   "ms": 11758,
+   "input": 6851,
+   "output": 543,
+   "cost": 0.028698,
+   "stop": "end_turn",
+   "rohtext": "{\"blocks\":[{\"id\":1,\"title\":\"Grundlagen der Photosynthese\",\"difficulty\":\"leicht\",\"estimatedMinutes\":10,\"content\":\"Pflanzen stellen mithilfe von Licht Zucker her. Dieser Vorgang heißt Photosynthese. Er findet in den Chloroplasten statt. Chloroplasten sitzen vor allem in den Zellen der Blätter. Die Pflanze braucht dafür Wasser und Kohlenstoffdioxid. Das Wasser nimmt sie meist über die Wurzeln auf. Das Kohlenstoffdioxid gelangt durch kleine Öffnungen ins Blatt, die Spaltöffnungen. Spaltöffnungen liegen bei den meisten Landpflanzen auf der Unterseite des Blattes. Bei der Photosynthese entsteht auch Sauerstoff. Die Pflanze gibt ihn zum größten Teil ab. Einen Teil des Zuckers speichert sie als Stärke.\",\"subtopics\":[\"Chloroplasten\",\"Spaltöffnungen\",\"Zucker und Stärke\"]},{\"id\":2,\"title\":\"Einflussfaktoren auf die Photosynthese\",\"difficulty\":\"mittel\",\"estimatedMinutes\":10,\"content\":\"Mehr Licht beschleunigt die Photosynthese, aber nur bis zu einer Grenze. Danach bringt zusätzliches Licht nichts mehr. Bei vielen heimischen Pflanzen läuft die Photosynthese zwischen 20 und 30 Grad am schnellsten. Bei großer Hitze schließen viele Pflanzen ihre Spaltöffnungen, um Wasser zu sparen. Dann gelangt weniger Kohlenstoffdioxid ins Blatt. In Gewächshäusern wird der Kohlenstoffdioxid-Gehalt manchmal erhöht, damit die Pflanzen schneller wachsen.\",\"subtopics\":[\"Lichtintensität\",\"Temperatur\",\"Kohlenstoffdioxid-Gehalt\"]}],\"totalBlocks\":2,\"recommendedOrder\":[1,2],\"subject\":\"biologie\"}"
+  },
+  {
+   "name": "Text-PDF, 15 Seiten",
+   "model": "claude-sonnet-4-6",
+   "ms": 84280,
+   "input": 32330,
+   "output": 3669,
+   "cost": 0.152025,
+   "stop": "end_turn",
+   "rohtext": "{\"blocks\":[{\"id\":1,\"title\":\"Was Boden ist und wie er entsteht\",\"difficulty\":\"leicht\",\"estimatedMinutes\":15,\"content\":\"Boden ist die oberste, belebte Schicht der Erdkruste. Er entsteht, wo Gestein, Wasser, Luft und Lebewesen aufeinandertreffen. Nach unten wird er vom Ausgangsgestein begrenzt, nach oben von der Pflanzendecke oder der Luft. Die Wissenschaft vom Boden heißt Bodenkunde oder Pedologie. Ein Boden besteht aus vier Bestandteilen: mineralischer Substanz, organischer Substanz, Wasser und Luft. In einem typischen Grünlandboden macht die mineralische Substanz etwa 45 Prozent des Volumens aus, die organische etwa 5 Prozent. Die übrige Hälfte sind Poren, je nach Wetter unterschiedlich mit Wasser oder Luft gefüllt. In Mitteleuropa dauert es im Mittel etwa 100 bis 300 Jahre, bis ein Zentimeter Boden entsteht. Zerstört werden kann er in wenigen Stunden. Deshalb gilt Boden nach menschlichen Maßstäben als nicht erneuerbar. Fünf Faktoren bestimmen, welcher Boden sich entwickelt: Ausgangsgestein, Klima, Relief, Lebewesen und Zeit. Der Mensch wird oft als sechster Faktor genannt. Am Anfang steht die Verwitterung. Physikalische Verwitterung: Gestein zerfällt in kleinere Stücke, Minerale verändern sich nicht (Beispiel: Frostsprengung – Wasser dehnt sich beim Gefrieren um etwa neun Prozent aus). Chemische Verwitterung: Minerale verändern sich selbst (Beispiel: Kohlensäure löst Kalkstein). Biologische Verwitterung: Lebewesen wirken mit (Wurzeln drücken Spalten auf, Flechten geben Säuren ab). Wärme und Feuchtigkeit beschleunigen die chemische Verwitterung. Böden in den feuchten Tropen sind oft viele Meter tief verwittert, in kalten Gebieten meist flach.\",\"subtopics\":[\"Bodenbestandteile\",\"Pedologie\",\"Verwitterungsarten\",\"Bodenbildungsfaktoren\"]},{\"id\":2,\"title\":\"Korngrößen, Bodenart und Gefüge\",\"difficulty\":\"mittel\",\"estimatedMinutes\":20,\"content\":\"Mineralische Teilchen werden nach Größe eingeteilt. Größer als zwei Millimeter: Bodenskelett (Kies, Steine). Alles Kleinere: Feinboden. Feinboden besteht aus drei Gruppen: Sand (2–0,063 mm, Körner spürbar), Schluff (0,063–0,002 mm, mehlig), Ton (kleiner als 0,002 mm, feucht formbar). Die Mischung heißt Bodenart. Lehm ist eine Mischung mit ähnlich großen Anteilen aller drei Gruppen. Fingerprobe im Gelände: feuchte Probe zu einer Wurst ausrollen. Gelingt das nicht: sandig. Lässt sie sich dünner als ein Bleistift ausrollen: viel Ton. Die einzelnen Teilchen sind meist zu Aggregaten verbunden. Die Anordnung der Teilchen heißt Bodengefüge. Einzelkorngefüge: Körner liegen unverbunden nebeneinander (wie Dünensand). Krümelgefüge: Körner zu lockeren, rundlichen Krümeln verklebt, entsteht vor allem durch Regenwürmer und Bodentiere, für Pflanzen besonders günstig. Plattengefüge: flache Schichten übereinander, entsteht häufig durch Druck schwerer Maschinen. Poren liegen zwischen den Teilchen. Grobporen: weiter als 0,01 mm, Wasser versickert schnell, danach Luft. Mittelporen: halten Wasser gegen Schwerkraft fest, Pflanzen können es aufnehmen. Feinporen: enger als 0,0002 mm, Wasser für Pflanzen nicht nutzbar.\",\"subtopics\":[\"Korngrößen\",\"Fingerprobe\",\"Bodengefüge\",\"Porenarten\"]},{\"id\":3,\"title\":\"Wasser im Boden und Humus\",\"difficulty\":\"mittel\",\"estimatedMinutes\":20,\"content\":\"Nach starkem Regen sind fast alle Poren gefüllt. Innerhalb von zwei bis drei Tagen versickert Wasser aus den Grobporen. Was der Boden dann noch gegen die Schwerkraft hält, heißt Feldkapazität. Trocknet der Boden weiter aus, erreicht er den permanenten Welkepunkt: Nur noch Wasser übrig, das die meisten Pflanzen nicht aufnehmen können. Pflanzen welken und erholen sich auch nachts nicht mehr. Das Wasser zwischen Feldkapazität und Welkepunkt heißt nutzbare Feldkapazität. Sandböden: viele Grobporen, leiten Wasser schnell ab, trocknen rasch. Tonböden: viel Wasser gespeichert, großer Teil in Feinporen, für Pflanzen nicht nutzbar. Schluffreiche Böden (z. B. aus Löss) speichern am meisten nutzbares Wasser. Humus ist die gesamte abgestorbene organische Substanz im Boden. Er entsteht aus Blättern, Wurzeln, Ernteresten und toten Bodentieren. Humus färbt den Boden dunkel. Ackerböden in Deutschland: meist 1–4 Prozent Humus; Moorböden: mehr als 30 Prozent. Beim Abbau laufen zwei Vorgänge ab: Mineralisierung (Mikroorganismen zersetzen vollständig, CO₂ und Nährstoffe werden frei) und Humifizierung (neue, schwer zersetzbare Verbindungen entstehen, bleiben lange im Boden). Humus speichert das Drei- bis Fünffache seines Gewichts an Wasser, hält Nährstoffe fest, verklebt Teilchen zu Krümeln und ernährt Bodenlebewesen. Weltweit steckt in Böden mehr Kohlenstoff als in der Atmosphäre und allen Pflanzen zusammen. Wird Grünland zu Acker umgebrochen, geht ein Teil als CO₂ verloren.\",\"subtopics\":[\"Feldkapazität\",\"Welkepunkt\",\"Humusabbau\",\"Kohlenstoffspeicher\"]},{\"id\":4,\"title\":\"Leben im Boden, pH-Wert und Nährstoffe\",\"difficulty\":\"schwer\",\"estimatedMinutes\":25,\"content\":\"In einer Handvoll fruchtbarem Boden leben mehr Organismen als Menschen auf der Erde. Die meisten sind Bakterien und Pilze. Bodentiere werden nach Größe eingeteilt: Mikrofauna, Mesofauna (Springschwänze, Milben), Makrofauna (Regenwürmer, Asseln), Megafauna (Maulwürfe). Regenwürmer ziehen Pflanzenreste in den Boden, vermischen sie mit mineralischen Teilchen, durchlüften den Boden und lassen Regen versickern. Das Durchmischen durch Tiere heißt Bioturbation. Mykorrhiza: Gemeinschaft von Pflanzen und Pilzen. Pilz liefert Wasser und Phosphat, Pflanze gibt Zucker. Knöllchenbakterien an Wurzeln von Hülsenfrüchtlern (Klee, Erbse) binden Stickstoff aus der Luft. pH-Wert unter 7: sauer; über 7: basisch. Für die meisten Kulturpflanzen günstig: 5,5–7. Waldböden oft 3–5. Versauerungsursachen: Kohlensäure im Regen, Säureabgabe durch Wurzeln, Auswaschung basischer Stoffe wie Kalzium durch Sickerwasser, saurer Regen, Ammonium-Dünger. pH unter etwa 5: Aluminiumionen lösen sich aus Tonmineralen, schädigen Wurzeln, Schwermetalle werden beweglicher. Gegenmittel: Kalkausbringung. Böden mit natürlichem Kalk sind gut gepuffert. Hauptnährstoffe: Stickstoff, Phosphor, Kalium, Kalzium, Magnesium, Schwefel. Spurennährstoffe: Eisen, Mangan, Zink, Kupfer, Bor. Tonminerale und Humus tragen negative Ladungen, lagern positiv geladene Ionen an (Kalium, Kalzium, Magnesium), schützen vor Auswaschen. Wurzeln geben Wasserstoffionen ab und erhalten Nährstoffe. Kationenaustauschkapazität: in Sandböden klein, in Tonböden und humusreichen Böden groß. Nitrat ist negativ geladen, wird kaum festgehalten, gelangt bei Regen leicht ins Grundwasser.\",\"subtopics\":[\"Bodenleben\",\"pH-Versauerung\",\"Nährstoffkreislauf\",\"Kationenaustausch\"]},{\"id\":5,\"title\":\"Horizonte, Bodenprofile und Vorgänge\",\"difficulty\":\"schwer\",\"estimatedMinutes\":25,\"content\":\"Horizonte sind waagerechte Lagen im Boden, die sich in Farbe und Aufbau unterscheiden. Die Abfolge aller Horizonte heißt Bodenprofil. Haupthorizonte: O (Streuauflage, vor allem im Wald), A (mineralischer Oberboden, durch Humus dunkel), B (Unterboden, Mineralumwandlung oder Stoffanreicherung aus Oberboden), C (kaum verändertes Ausgangsgestein). Kleinbuchstaben ergänzen: Ah (humoser Oberboden), Ap (gepflügt), Ae (gebleicht, Stoffe ausgewaschen), Bv (verbraunt). Verbraunung: eisenhaltige Minerale verwittern, Eisen oxidiert, Unterboden braun. Oft entstehen gleichzeitig neue Tonminerale (Verlehmung). Lessivierung: Tonteilchen werden mit Sickerwasser nach unten verlagert, ohne chemische Veränderung; vor allem bei pH 5–6,5; Oberboden verarmt an Ton, Unterboden reichert sich an. Podsolierung: stark saure Verhältnisse; organische Säuren lösen Eisen, Aluminium und Humus aus dem Oberboden; im Unterboden fallen Stoffe aus, können harte Schicht bilden (Ortstein). Vergleyung: Grundwasser im Boden; unter Sauerstoffmangel wird Eisen gelöst, Bereich färbt sich grau oder blaugrün; wo Luft hinzukommt, entstehen rostfarbene Flecken.\",\"subtopics\":[\"Bodenhorizonte\",\"Lessivierung\",\"Podsolierung\",\"Vergleyung\"]},{\"id\":6,\"title\":\"Bodentypen, Funktionen und Schutz\",\"difficulty\":\"mittel\",\"estimatedMinutes\":20,\"content\":\"Böden mit gleicher Horizontabfolge bilden einen Bodentyp. Braunerde (Ah, Bv, C): in Deutschland am weitesten verbreitet, entsteht auf vielen kalkarmen Gesteinen. Parabraunerde: häufig aus Löss, Tonverlagerung kennzeichnend, ertragreicher Ackerboden. Schwarzerde: mächtiger A-Horizont bis 80 cm, gebildet unter Steppe mit kalten Wintern und trockenen Sommern, in Deutschland z. B. Magdeburger Börde. Podsol: auf Sand unter Nadelwald oder Heide, aschgraue gebleichte Schicht unter dem Humus, nährstoffarm. Rendzina: flacher Boden auf Kalkstein, Abfolge Ah, C. Gley: vom Grundwasser geprägt, meist als Grünland genutzt. Bodenfunktionen: Lebensraum, Grundlage für etwa 95 Prozent der Nahrungsmittel, Wasserregulation (verringert Hochwasser), Filter und Puffer (begrenzte Kapazität: bei vollen Bindungsplätzen gelangen Schadstoffe ins Grundwasser), Archivfunktion. Bundes-Bodenschutzgesetz 1998 schützt Bodenfunktionen. Schäden: Erosion durch Wasser (schluffreiche Böden gefährdet) oder Wind (feiner Sand); Verdichtung durch schwere Maschinen (Schäden im Unterboden oft jahrzehntelang); Versiegelung (in Deutschland etwa die Hälfte der Siedlungs- und Verkehrsfläche, fast alle Funktionen verloren); Versalzung in trockenen Gebieten mit Bewässerung. Schutzmaßnahmen: Pflanzendecke, Zwischenfrüchte, Querpflügen, Hecken; konservierende Bodenbearbeitung (lockern statt wenden, Mulch); Felder nur bei trockenem Boden befahren, breite Reifen; Humusaufbau durch Kompost, Mist, Erntereste, Hülsenfrüchte; Entsiegelung (Rasengittersteine als Alternative).\",\"subtopics\":[\"Bodentypen\",\"Bodenfunktionen\",\"Bodenschäden\",\"Schutzmaßnahmen\"]}],\"totalBlocks\":6,\"recommendedOrder\":[1,2,3,4,5,6],\"subject\":\"geographie\"}"
+  }
+ ]
+}

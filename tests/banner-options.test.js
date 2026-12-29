@@ -105,7 +105,8 @@ it('BO-04 400 zählt nicht, 200 und 500 schon', async () => {
   const route = read('server/index.js');
   // ab dem Body-Parser: das Zugangstor davor (Warteschlange) erstattet „gerade voll“ eigens (tests/analyze-queue.test.js, AQ-06)
   const seg = route.slice(route.indexOf('// 2. Route-spezifischer Body-Parser'), route.indexOf("); // end app.post('/api/analyze')"));
-  assert.equal((seg.match(/return res\.status\(400\)/g) || []).length, (seg.match(/refundAnalyzeAttempt\(req\);/g) || []).length);
+  // + 2: „gerade viel los“, wenn das Tagesbudget nur reserviert ist (429, tests/ai-budget.test.js), und kein lesbarer Lernstoff (422, MU-06)
+  assert.equal((seg.match(/return res\.status\(400\)/g) || []).length + 2, (seg.match(/refundAnalyzeAttempt\(req\);/g) || []).length);
 });
 
 it('BO-05 kein Countdown-Versprechen', () => {

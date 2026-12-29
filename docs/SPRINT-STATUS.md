@@ -1,6 +1,6 @@
 # Stand des Datensicherheits-Sprints
 
-Auftrag: Prompt 48 vom 2026-12-23 (Phasen 0 bis 6), Prompt 49 vom 2026-12-24 (Phasen 7 und 8), Prompt 50 vom 2026-12-27 (Phase 9), Prompt 51 vom 2026-12-27 (Phasen 10 und 11), danach Phase 12 (Merge der Karten-PRs) und Phase 13 (vollständige Kurzfassung, 28.12.2026). **Aktueller Stand und nächster Schritt: Abschnitt „Phase 15“.** Plan: `docs/PLAN-DATENSICHERHEIT.md`. Eine neue Sitzung macht beim Punkt „Nächster Schritt“ weiter.
+Auftrag: Prompt 48 vom 2026-12-23 (Phasen 0 bis 6), Prompt 49 vom 2026-12-24 (Phasen 7 und 8), Prompt 50 vom 2026-12-27 (Phase 9), Prompt 51 vom 2026-12-27 (Phasen 10 und 11), danach Phase 12 (Merge der Karten-PRs) und Phase 13 (vollständige Kurzfassung, 28.12.2026). **Aktueller Stand und nächster Schritt: Abschnitt „Phase 16“.** Plan: `docs/PLAN-DATENSICHERHEIT.md`. Eine neue Sitzung macht beim Punkt „Nächster Schritt“ weiter.
 
 | Freigabe des Eigentümers (Prompt 49) | |
 |---|---|
@@ -42,6 +42,23 @@ Benutzte Startwerte (nicht mehr neu): 1 bis 33000, 100001 bis 115000, 200001 bis
 **Mergen (erledigt):** Reihenfolge war #134, #135, #136, #137, #138, #139, #140. Jeder baut auf dem vorigen auf, deshalb vor jedem Merge die Basis auf `main` umstellen (`gh pr edit <Nr> --base main`), „bereit“ setzen und prüfen, dass die CI auf dem letzten Commit grün ist (umstellen startet keinen neuen Lauf). `[skip render]` an den Anfang der ersten Zeile jedes Merge-Commits: Auto-Deploy ist laut Eigentümer aus (28.12.2026); der Zusatz bleibt zur Sicherheit.
 
 **In einem Zug mergen und erst danach deployen.** PR 3 und PR 4 bringen Fehler mit, die erst PR 6 und PR 7 beheben (F2, F4, F5, F14, F20), und machen einen alten schlimmer: F1 ist mit PR 4 leichter auszulösen und mit PR 3 kann es danach auch vom Server verschwinden (Fächer ohne erledigten Block, wenn der Server beim nächsten Öffnen nicht erreichbar ist und dann ein neues Fach entsteht).
+
+## Phase 16: Funde aus der Prüfung vor den Testern (29.12.2026)
+
+#147 ist in `main` (`41e0193`), nicht deployt. Danach hat eine Prüfung aus Sicht eines fremden Studenten 15 Funde ergeben. Behoben werden sie in zwei getrennten Entwurf-PRs gegen `main`, **nicht mergen** (Entscheidung des Eigentümers): PR A mit den Funden 1 bis 5, PR B mit 6, 7, 8, 12, 13 und 15. Reihenfolge: erst A, dann B. Die Funde 9, 10, 11 und 14 kommen mit PR B in die offene Liste. Keine echten KI-Aufrufe.
+
+| PR A, Branch `fix/material-und-budget` | Stand |
+|---|---|
+| 1 PDFs nur einmal senden | gebaut: PDFs gehen nur als Datei hinaus, nicht zusätzlich als Text. Vorher scheiterten sie ab etwa 2,7 MB am Server-Limit von 10 MB. Das Limit ist unverändert |
+| 2 Text erst beim Absenden | gebaut: `src/utils/material.js`. Textfeld und alle noch gelisteten TXT; was nicht in 32.000 Zeichen passt, steht vorher beim Namen da |
+| 3 50 Seiten zusammen, Budget | gebaut: Summe auf beiden Seiten geprüft. Ist das Tagesbudget nur reserviert, heißt es „gerade viel los“ (429, neuer Versuch), Tagespause nur, wenn es wirklich ausgegeben ist |
+| 4 Nur lesbares Material | gebaut: leere TXT abgelehnt, Windows-Zeichensatz und UTF-16 gelesen. Der Server fragt die KI nicht ohne lesbaren Text oder ein PDF. Ein PDF ohne erkennbaren Text (leere Seiten) geht an die KI. Dort sind Thema und Dateiname nie Material (`ANALYZE_SYSTEM`): Ohne lesbaren Lernstoff kommt eine leere Blockliste, Lumo sagt es ruhig (422), nichts zählt aufs Analyse-Limit (MU-06). Mit echter KI gemessen: leere Seiten 2 von 2 richtig, Scan 2 von 2 ohne erfundenen Stoff, bekannter Text nicht schlechter, 15 Seiten ergeben Blöcke (`docs/MESSUNG-2026-12-29.md`). **Offen:** Die 15 Seiten brauchten 84 von erlaubten 90 Sekunden, dichtere Skripte könnten scheitern |
+| 5 Gefülltes Formular | gebaut: „Zurück“ und jeder Fehler führen dorthin, nach Neuladen ein Hinweis. Dateien und Text liegen nie auf dem Gerät |
+| Tests | `tests/material-upload.test.js` (39, davon 38 ohne die Änderung rot), `tests/ai-budget.test.js` AB-07 und AB-09 bis AB-11, Zufallstester mit eigener Reihe ab 7.000.001 und fünf eingebauten Fehlern |
+| Zufallstester lang | 19.000 Abläufe ohne Verstoß: 1 bis 4000, 1000001 bis 1002000, 2000001 bis 2002000, 4000001 bis 4002000, 5000001 bis 5001500, 6000001 bis 6001500, 7000001 bis 7006000. Zwei frühere Läufe meldeten vier Verstöße. Drei waren Fehler im neuen Testschritt. Der vierte kommt auf dem unveränderten `main` genauso vor: Lädt man neu, bevor ein noch nicht analysiertes Formular gesichert ist, steht auf dem Server bis zur nächsten Sicherung sein alter Name. Es geht kein Fach verloren; der Tester vergleicht Name und Ziel deshalb erst, wenn es Blöcke gibt |
+| Browser bei 375 × 667, KI nachgestellt | PDF mit 1, 3 und 6,9 MB, drei PDFs mit 6 MB, zwei TXT und eine davon entfernt, Windows-TXT, Zurück aus Zielwahl und Analyse, KI-Fehler, Tagespause, Neuladen während der Analyse |
+
+**Nächster Schritt:** Der Eigentümer sieht sich beide Entwürfe an und entscheidet über den Merge.
 
 ## Phase 15: Schneller anfangen (28.12.2026)
 

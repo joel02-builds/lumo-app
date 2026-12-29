@@ -16,6 +16,8 @@ import { IMPORT_PENDING_KEY, areStorageWritesBlocked } from './utils/storage.js'
 import { claimTab, continueHere, isActiveTab, markChanged, watchActiveTab } from './utils/activeTab.js';
 import { listenForLocalDelete } from './utils/localDataDelete.js';
 import { resolveTopic } from './utils/topic.js';
+import { composeMaterial } from './utils/material.js';
+import { markAnalysis, wasInterrupted } from './utils/analysisMark.js';
 import { deleteNotesOf } from './utils/notesStorage.js';
 import { startKeepAlive } from './utils/keepAlive.js';
 import { startCardRequest } from './utils/cardRequest.js';
@@ -23,6 +25,7 @@ import { createDoubleTapGuard } from './utils/doubleTap.js';
 import StorageWarningBanner from './components/StorageWarningBanner.jsx';
 import StorageBlockedNotice from './components/StorageBlockedNotice.jsx';
 import InactiveTabNotice from './components/InactiveTabNotice.jsx';
+import InterruptedNotice from './components/InterruptedNotice.jsx';
 import UpdatePrompt from './components/UpdatePrompt.jsx';
 // P-FE-11: Code Splitting — Screens in zwei Kategorien:
 //
@@ -61,7 +64,6 @@ const LegalScreen                = lazy(() => import('./screens/LegalScreen.jsx'
 const loadSessionScreen = () => import('./screens/session/SessionScreen.jsx');
 const SessionScreen = lazy(loadSessionScreen);
 
-import ErrorBanner from './components/ErrorBanner.jsx';
 import { SkeletonCard } from './components/SkeletonLoader.jsx';
 import LumoWordmark from './components/LumoWordmark.jsx';
 import OfflineBanner from './components/OfflineBanner.jsx';
@@ -131,7 +133,8 @@ function buildSnapshot(state) {
 const CALM_SCREENS = [SCREENS.DASHBOARD, SCREENS.WELCOME_BACK, SCREENS.PROJECTS, SCREENS.SETTINGS, SCREENS.WEAK_SPOTS];
 function canApplyServerState(s) {
   if (CALM_SCREENS.includes(s.screen)) return true;
-  return s.screen === SCREENS.ONBOARDING && !s.blocks?.length && !s.projects?.length && !s.flashcards?.length;
+  // Nur ganz vorn: Ab der Zielwahl und im gefüllten Formular liegt Material im Arbeitsspeicher, das sonst weg wäre
+  return s.screen === SCREENS.ONBOARDING && s.onboardingStep === 1 && !s.formFilled && !s.blocks?.length && !s.projects?.length && !s.flashcards?.length;
 }
 
 export default function App() {
@@ -191,6 +194,10 @@ export default function App() {
   // „Onboarding neu starten“: das Intro trotz gespeicherter Fächer noch einmal zeigen (wird nicht gespeichert).
   const [replayIntro, setReplayIntro] = useState(false);
   useEffect(() => { if (state.screen !== SCREENS.ONBOARDING) setReplayIntro(false); }, [state.screen]);
+
+  // Neu geladen, während eine Analyse lief: einmal sagen, was war (utils/analysisMark.js)
+  const [interrupted, setInterrupted] = useState(wasInterrupted);
+  useEffect(() => { markAnalysis('done'); }, []);
 
   // Impressum/Datenschutz — overlay über allem anderen, kein eigener Screen-State nötig
   const [showLegal, setShowLegal] = useState(false);
@@ -463,6 +470,7 @@ export default function App() {
   // onboardingStep → 3 (überspringt den alten Screen 2).
   const handleMaterial = useCallback((payload) => {
     setReplayIntro(false);
+    setInterrupted(false);
     dispatch({ type: 'SET_MATERIAL', ...payload });
   }, []);
 
@@ -483,35 +491,35 @@ export default function App() {
       analysisRef.current.cancel(); // eine ältere, noch laufende Analyse verwerfen
       const prev = { goalType: state.goalType, goalDate: state.goalDate, sprintMode: state.sprintMode };
       dispatch({ type: 'START_ANALYSIS', goalType, goalDate, sprintMode });
+      markAnalysis('running');
+      // Erst jetzt entsteht der Text: aus dem Textfeld und allen TXT, die noch in der Liste stehen (utils/material.js)
+      const { materialText, pdfs } = composeMaterial(state.materialText, state.files);
       const cancel = startCardRequest({
         payload: {
           // Nr. 26: Thema ist optional, der Server verlangt eins → Ersatz (utils/topic.js)
           topic: resolveTopic(state.topic, state.files, state.fileName),
-          materialText: state.materialText,
-          // Multi-file: send files array; server handles multiple PDFs.
-          // Legacy single-file kept as fallback for older state shape.
-          files: state.files?.length ? state.files : undefined,
-          fileBase64: !state.files?.length ? state.fileBase64 : undefined,
-          fileMediaType: !state.files?.length ? state.fileMediaType : undefined,
+          materialText,
+          files: pdfs.length ? pdfs : undefined,
           goalType,
           goalDate,
           sprintMode,
         },
         request: lumoApi.analyzeMaterial,
-        onCards: (data) => dispatch({ type: 'ANALYSIS_SUCCESS', data }),
-        onError: (err) => dispatch({ type: 'ANALYSIS_ERROR', message: err.message }),
+        onCards: (data) => { markAnalysis('done'); dispatch({ type: 'ANALYSIS_SUCCESS', data }); },
+        onError: (err) => { markAnalysis('failed'); dispatch({ type: 'ANALYSIS_ERROR', message: err.message }); },
       });
       analysisRef.current = { cancel, prev };
     },
-    [state.topic, state.materialText, state.files, state.fileBase64, state.fileMediaType, state.goalType, state.goalDate, state.sprintMode]
+    [state.topic, state.materialText, state.files, state.fileName, state.goalType, state.goalDate, state.sprintMode]
   );
 
   // Ausweg im Analyse-Warte-Bildschirm: zuerst abbrechen (der Server beendet dann den KI-Aufruf und zählt
   // keine Blöcke), dann wechseln. Eine späte Antwort ändert danach nichts mehr (startCardRequest).
-  const handleLeaveAnalysis = useCallback(() => {
+  const handleLeaveAnalysis = useCallback((toOverview = false) => {
     const { cancel, prev } = analysisRef.current;
     cancel();
-    dispatch({ type: 'ANALYSIS_CANCELLED', prev });
+    markAnalysis('done');
+    dispatch({ type: 'ANALYSIS_CANCELLED', prev, toOverview });
   }, []);
 
   const handleGoalConfirm = useCallback(
@@ -704,14 +712,19 @@ export default function App() {
         />
       )}
 
+      {/* Im Formular steht der Hinweis über den Feldern, auf den Startansichten unten; wer weitergeht, braucht ihn nicht mehr */}
+      {interrupted && [SCREENS.PROJECTS, SCREENS.WELCOME_BACK].includes(state.screen) && (
+        <div className="error-toast"><InterruptedNotice onClose={() => setInterrupted(false)} /></div>
+      )}
+
       {/* F017: Navigations-Landmark. Die Wordmark ist position: fixed, die nav selbst
           nimmt keinen Platz ein; bei ausgeblendeter Wordmark ist auch die nav weg. */}
       {!isWelcomeScreen && (
         <nav aria-label="Lumo Startseite" hidden={state.screen === SCREENS.SESSION && sessionHasOwnHeader}>
           <LumoWordmark
-            // Während der Analyse derselbe Ausweg wie „Zurück zur Übersicht“: Ohne Abbruch legte die späte Antwort
+            // Während der Analyse führt er zur Übersicht und bricht wie „Zurück“ die Anfrage ab: Ohne Abbruch legte die späte Antwort
             // ihre Blöcke unter das inzwischen geöffnete Fach (tests/leave-analysis.test.js).
-            onClick={() => (state.screen === SCREENS.ANALYZING ? handleLeaveAnalysis() : dispatch({ type: 'RETURN_TO_DASHBOARD' }))}
+            onClick={() => (state.screen === SCREENS.ANALYZING ? handleLeaveAnalysis(true) : dispatch({ type: 'RETURN_TO_DASHBOARD' }))}
             hidden={state.screen === SCREENS.SESSION && sessionHasOwnHeader}
           />
         </nav>
@@ -749,30 +762,24 @@ export default function App() {
         <OnboardingScreen1
           onNext={handleMaterial}
           onShowLegal={() => setShowLegal(true)}
-          skipIntro={state.projects.length > 0 && !replayIntro}
-          onBack={state.projects.length > 0 ? () => dispatch({ type: 'BACK_TO_STEP2' }) : null}
+          skipIntro={(state.projects.length > 0 && !replayIntro) || state.formFilled || interrupted}
+          onBack={state.projects.length > 0 || state.blocks.length > 0 ? () => dispatch({ type: 'BACK_TO_STEP2' }) : null}
+          initial={state.formFilled ? state : null}
+          error={state.error}
+          onRetry={() => runAnalysis(state.goalType, state.goalDate, state.sprintMode)}
+          onClearError={() => dispatch({ type: 'CLEAR_ERROR' })}
+          notice={interrupted ? <InterruptedNotice onClose={() => setInterrupted(false)} /> : null}
         />
       )}
 
       {state.screen === SCREENS.ONBOARDING && state.onboardingStep === 3 && (
-        <>
-          <OnboardingScreen3
-            onConfirm={handleGoalConfirm}
-            onBack={() => dispatch({ type: 'BACK_TO_STEP2' })}
-          />
-          {state.error && (
-            <div className="error-toast">
-              <ErrorBanner
-                message={state.error}
-                onRetry={() => runAnalysis(state.goalType, state.goalDate, state.sprintMode)}
-                onClose={() => dispatch({ type: 'CLEAR_ERROR' })}
-              />
-            </div>
-          )}
-        </>
+        <OnboardingScreen3
+          onConfirm={handleGoalConfirm}
+          onBack={() => dispatch({ type: 'BACK_TO_STEP2' })}
+        />
       )}
 
-      {state.screen === SCREENS.ANALYZING && <AnalyzingScreen onLeave={handleLeaveAnalysis} leaveLabel={state.projects.length > 0 ? 'Zurück zur Übersicht' : 'Zurück'} />}
+      {state.screen === SCREENS.ANALYZING && <AnalyzingScreen onLeave={() => handleLeaveAnalysis()} leaveLabel={state.projects.length > 0 && state.blocks.length > 0 ? 'Zurück zur Übersicht' : 'Zurück'} />}
 
       {state.screen === SCREENS.MATERIAL_CONFIRMATION && (
         <MaterialConfirmationScreen

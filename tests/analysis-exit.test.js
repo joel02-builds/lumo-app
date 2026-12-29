@@ -32,7 +32,7 @@ it('AN-01 Ausweg von Anfang an', () => {
   const button = s.slice(at, s.indexOf(')}', at));
   assert.match(button, /<button type="button" className="text-link" onClick=\{onLeave\}/);
   assert.doesNotMatch(button, /slow|disabled|--red|--amber|Abbrechen/);
-  assert.match(read('src/App.jsx'), /<AnalyzingScreen onLeave=\{handleLeaveAnalysis\} leaveLabel=\{state\.projects\.length > 0 \? 'Zurück zur Übersicht' : 'Zurück'\} \/>/);
+  assert.match(read('src/App.jsx'), /<AnalyzingScreen onLeave=\{\(\) => handleLeaveAnalysis\(\)\} leaveLabel=\{state\.projects\.length > 0 && state\.blocks\.length > 0 \? 'Zurück zur Übersicht' : 'Zurück'\} \/>/);
 });
 
 it('AN-02 Verlassen stellt den alten Stand her, ohne Blöcke', () => {
@@ -49,9 +49,10 @@ it('AN-02 Verlassen stellt den alten Stand her, ohne Blöcke', () => {
   assert.equal(left.blocksAnalyzedTotal, before.blocksAnalyzedTotal);
   assert.equal(left.error, null);
   assert.equal(left.screen, 'onboarding');
-  assert.equal(left.onboardingStep, 3);
+  assert.deepEqual([left.onboardingStep, left.formFilled], [1, true], 'ins gefüllte Formular');
   const withProjects = appReducer({ ...analyzing, projects: [{ id: 'p' }] }, { type: 'ANALYSIS_CANCELLED', prev });
   assert.equal(withProjects.screen, 'projects');
+  assert.equal(withProjects.formFilled, false);
   // zweimal ausgeführt: gleiches Ergebnis
   assert.deepEqual(appReducer(left, { type: 'ANALYSIS_CANCELLED', prev }), left);
 });
@@ -59,7 +60,7 @@ it('AN-02 Verlassen stellt den alten Stand her, ohne Blöcke', () => {
 it('AN-03 App: erst abbrechen, dann wechseln; späte Antwort ignoriert', async () => {
   const app = read('src/App.jsx');
   assert.match(app, /const cancel = startCardRequest\(\{[\s\S]*?request: lumoApi\.analyzeMaterial,[\s\S]*?\}\);\n\s*analysisRef\.current = \{ cancel, prev \};/);
-  assert.match(app, /const handleLeaveAnalysis = useCallback\(\(\) => \{\n\s*const \{ cancel, prev \} = analysisRef\.current;\n\s*cancel\(\);\n\s*dispatch\(\{ type: 'ANALYSIS_CANCELLED', prev \}\);/);
+  assert.match(app, /const handleLeaveAnalysis = useCallback\(\(toOverview = false\) => \{\n\s*const \{ cancel, prev \} = analysisRef\.current;\n\s*cancel\(\);\n\s*markAnalysis\('done'\);\n\s*dispatch\(\{ type: 'ANALYSIS_CANCELLED', prev, toOverview \}\);/);
   assert.match(app, /dispatch\(\{ type: 'ANALYSIS_ERROR', message: err\.message \}\)/);
   // späte Antwort nach dem Verlassen: kein ANALYSIS_SUCCESS
   const events = [];

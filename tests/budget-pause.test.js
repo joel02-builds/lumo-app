@@ -65,7 +65,8 @@ it('BP-05 Wege mit Fehleranzeige', () => {
   assert.match(read('src/hooks/useBlockCards.js'), /setLoad\(\{ status: 'error', error: err\.message \}\);/);
   assert.match(read('src/screens/session/SessionScreen.jsx'), /error=\{cardLoad\.error\}/);
   assert.match(read('src/App.jsx'), /dispatch\(\{ type: 'ANALYSIS_ERROR', message: err\.message \}\)/);
-  assert.match(read('src/App.jsx'), /message=\{state\.error\}/);
+  assert.match(read('src/App.jsx'), /error=\{state\.error\}/);
+  assert.match(read('src/screens/onboarding/OnboardingScreen1.jsx'), /<ErrorBanner message=\{error\}/);
 });
 
 it('BP-06 alle KI-Aufrufe der App sind erfasst', () => {

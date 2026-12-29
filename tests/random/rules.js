@@ -3,7 +3,7 @@
  * Namen; cases.js nennt die Regeln, die beim jeweiligen Stand der App noch verletzt werden dürfen.
  */
 import { CONSENT } from './browser.js';
-import { numberOf, repsOf, TAKE_OVER } from './steps.js';
+import { MARK, numberOf, repsOf, TAKE_OVER } from './steps.js';
 import { questionOf } from './server.js';
 
 /** Felder, die absichtlich nur auf einer Seite stehen: Zähler, Serie und Nummer der Sicherung gehören dem Server, offene Bewertungen dem Gerät. */
@@ -13,6 +13,9 @@ const comparable = (p) => sorted(Object.fromEntries(Object.entries(p ?? {}).filt
 /** Namen der Felder, in denen sich zwei Stände unterscheiden ('' = gleich). */
 const differing = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k])).join(', ');
 const list = (v) => (Array.isArray(v) ? v.filter(Boolean) : []);
+/** Ohne Blöcke sind Name und Ziel nur Eingaben eines Formulars, noch kein Fach. Lädt man neu, bevor sie gesichert sind, zieht erst die nächste Sicherung nach. */
+const FORM_FIELDS = ['projectName', 'materialName', 'goalType', 'goalDate', 'sprintMode'];
+const withoutForm = (p) => Object.fromEntries(Object.entries(p).filter(([k]) => !FORM_FIELDS.includes(k)));
 
 /** Alle Regeln. Zu jeder gehört ein eingebauter Fehler in cases.js (FAULTS), bei dem sie anschlagen muss. */
 export const RULES = [
@@ -20,7 +23,7 @@ export const RULES = [
   'fach-weg', 'fach-zurueck', 'termin', 'ergebnis', 'zaehler', 'reihenfolge',
   'block-fremd', 'block-offen', 'block-veraendert', 'fortschritt-fremd', 'naechster-block',
   'karte-weg', 'karte-zurueck', 'karte-des-fachs-zurueck', 'karte-doppelt', 'karte-falsches-fach', 'karte-veraendert',
-  'bewertung-verloren', 'bewertung-doppelt', 'notiz-verloren', 'notiz-fremd', 'lernkarte',
+  'bewertung-verloren', 'bewertung-doppelt', 'notiz-verloren', 'notiz-fremd', 'lernkarte', 'material',
 ];
 
 /** Alles am Block, was nur der Nutzer ändern darf. */
@@ -61,6 +64,8 @@ export function check(u, { final = false } = {}) {
   // Der neueste Stand steht nirgends, weil beide Speicher ausgefallen sind: Dann muss die App es sagen.
   if (NO_STORE.test(page.document.body.textContent)) page.told = true;
   if (page.unsaved && !page.dead && world.owner === page && world.now - page.unsaved.since > SAVE_MS && !page.told) add('stumm', 'Der neueste Stand steht nirgends, und die App sagt es nicht');
+  // Dateien und Text liegen nur im Arbeitsspeicher. Was hinausgeht und was im Formular steht, prüft der Schritt „material“.
+  for (const [where, map] of [['localStorage', world.store], ['IndexedDB', world.idb], ['sessionStorage', u.front.session]]) for (const [key, value] of map) if (String(value).includes(MARK)) add('material', `${where} ${key} enthält Material`);
   // Bei gesperrtem Speicher kann nichts bleiben: Dann zählt nur, dass die App bedienbar ist.
   // War localStorage voll, kommt der neueste Stand erst verzögert in IndexedDB an; geprüft wird dann am Ende.
   if (world.locked) return out;
@@ -150,7 +155,8 @@ export function check(u, { final = false } = {}) {
   if (world.store.has('lumo_idb_unread')) add('geraet-uneins', 'Es wird noch Buch geführt, obwohl beide Speicher gelesen sind');
   if (states.some((x) => x && ['pendingRounds', '_newerThanLs', '_counted', '_doneSeen'].some((k) => k in x))) add('server-ungleich', 'Auf dem Server liegt etwas, das nur das Gerät angeht');
   if (world.store.get(CONSENT) === 'accepted') {
-    const other = states.length === 1 ? differing(comparable(states[0]), mine) : `${states.length} Stände auf dem Server`;
+    const isForm = states.length === 1 && !list(states[0]?.blocks).length && !list(p.blocks).length; const part = isForm ? withoutForm : (x) => x;
+    const other = states.length === 1 ? differing(part(comparable(states[0])), part(mine)) : `${states.length} Stände auf dem Server`;
     if (other) add('server-ungleich', other);
   } else if (u.serverDeleted && states.length > 0) add('server-nach-loeschen', 'Der Server hat nach „Serverdaten löschen“ wieder einen Stand');
   return out;
