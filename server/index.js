@@ -643,8 +643,11 @@ const ANALYZE_BUSY_RETRY_S = 60;
 const ANALYZE_BUSY = { status: 429, body: {
   error: 'Gerade analysiere ich schon mehrere Unterlagen. Versuch es in ein paar Minuten nochmal.', retryAfter: ANALYZE_BUSY_RETRY_S,
 } };
-/** Eine App-Version von vor den Aufträgen: Sie könnte das Ergebnis nicht abholen, also startet auch keine Analyse. */
-const RELOAD_TEXT = 'Es gibt eine neue Version von Lumo. Lade die Seite neu, dann kannst du dein Material hochladen.';
+/**
+ * Eine App-Version von vor den Aufträgen: Sie könnte das Ergebnis nicht abholen, also startet auch keine Analyse. Neu laden allein reicht oft
+ * nicht: Der Service Worker liefert wieder die alte Seite, bis man in der Leiste (UpdatePrompt.jsx) auf „Neu laden“ tippt.
+ */
+const RELOAD_TEXT = 'Es gibt eine neue Version von Lumo. Lade die Seite neu und tippe auf „Neu laden“, falls oben eine Leiste erscheint. Dann kannst du dein Material hochladen.';
 
 // P-BE-07: Globales Limit paralleler KI-Aufrufe über alle Endpunkte.
 // Ergänzt P-BE-05 (das nur /api/analyze schützt) um einen gemeinsamen Zähler für alle

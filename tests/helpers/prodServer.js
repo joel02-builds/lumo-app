@@ -54,10 +54,13 @@ export function runProd({ frontendUrl = 'https://erlaubt.example', distDir }, pr
       // cache: 'no-cache' = Revalidierung wie im Browser (Cache-Control: max-age=0). Ohne das hängt Nodes fetch bei
       // eigenem If-None-Match "Cache-Control: no-cache" an, und Express antwortet darauf bewusst mit 200 statt 304.
       const res = await fetch(base + p.path, { method: p.method || 'GET', headers, body: p.body, redirect: 'manual', cache: 'no-cache' });
-      // Analyse-Auftrag: erst weiter, wenn er fertig ist
-      if (p.follow && res.status === 202) for (let state = ''; state !== 'done';) {
+      // Analyse-Auftrag: erst weiter, wenn er fertig ist. Mit Pause, sonst greift auf einem langsamen Rechner das Limit für Nachfragen;
+      // jede andere Antwort beendet den Lauf, statt endlos weiterzufragen.
+      if (p.follow && res.status === 202) for (let state = ''; !['done', 'unknown'].includes(state);) {
+        await new Promise((r) => setTimeout(r, 20));
         const r = await fetch(base + '/api/analysis/status', { method: 'POST', headers, body: JSON.stringify({ jobId: p.follow }) });
-        state = (await r.json()).data?.state; if (state === 'unknown') break;
+        state = (await r.json()).data?.state;
+        if (!state) { console.log('Nachfrage abgelehnt: ' + r.status); process.exit(1); }
       }
       out.push({ ...p, body: undefined, text: (await res.text()).slice(0, 300), status: res.status, cc: res.headers.get('cache-control'), etag: res.headers.get('etag'), ct: res.headers.get('content-type'), acao: res.headers.get('access-control-allow-origin'), acac: res.headers.get('access-control-allow-credentials') });
     }

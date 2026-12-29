@@ -6,7 +6,7 @@ import { BUDGET_PAUSE_MESSAGE } from './budgetPause.js';
 /** Der Server kennt die Analyse nicht mehr (Neustart, oder das Handy lag zu lange weg), das Material steht aber noch im Formular. */
 export const ANALYSIS_GONE_TEXT = 'Diese Analyse ist leider nicht mehr da. Dein Material steht noch hier, du kannst sie gleich noch einmal starten.';
 /** Diese Seite ist älter als der Server (RELOAD_TEXT in server/index.js): Ein neuer Versuch bringt nichts, neu laden schon. */
-const RELOAD_TEXT = 'Es gibt eine neue Version von Lumo. Lade die Seite neu, dann kannst du dein Material hochladen.';
+const RELOAD_TEXT = 'Es gibt eine neue Version von Lumo. Lade die Seite neu und tippe auf „Neu laden“, falls oben eine Leiste erscheint. Dann kannst du dein Material hochladen.';
 
 const CALM = new Set([
   BUDGET_PAUSE_MESSAGE,

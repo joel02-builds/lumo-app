@@ -56,7 +56,9 @@ Auftrag: Die Analyse bricht bei langem Material und bei Verbindungsabbrüchen ni
 | Alte App-Version | bekommt einen ruhigen Hinweis zum Neuladen, kein KI-Aufruf |
 | Datenschutztext | neuer Abschnitt 2c, **rechtlich zu prüfen** (`docs/ENTWURF-datenschutz-F006-F007.md`, Frage 27) |
 | Tests | `tests/analyze-jobs.test.js`, `tests/analysis-resume.test.js`; 16 Änderungen einzeln zurückgebaut, jede wird gefunden. Der Zufallstester stört die laufende Analyse (Reihe ab 8.000.001, Regel `analyse`, vier eingebaute Fehler) und fand dabei mehrere Fehler im neuen Code, alle behoben |
-| Browser, KI nachgestellt | 5 s, 90 s, 200 s; ohne Netz, Neuladen, „Zurück“, zwei Nutzer zugleich, echter Neustart des Servers, Server 12 s nicht erreichbar, alte App-Version |
+| Browser, KI nachgestellt, 375 × 667, Endstand | 5 s, 90 s, 200 s; 40 s ohne Netz, Neuladen, „Zurück“, zwei getrennte Browser zugleich, echter Neustart des Servers (mit und ohne Neuladen), 30 s eingefrorene Seite (wie gesperrt). Je Fall ein KI-Aufruf, keine Fehler in der Konsole, keine Nummer im Server-Log |
+| Alte App mit Service Worker | im Browser geprüft: Einfaches Neuladen zeigt wieder die alte Seite, erst „Neu laden“ in der Leiste holt die neue. Darum nennt die Meldung die Leiste |
+| Zufallstester, langer Lauf | 20.500 Abläufe, 0 Verstöße (Startwerte 1–4000, 1.000.001–1.002.000, 2.000.001–2.002.000, 4.000.001–4.002.000, 5.000.001–5.001.500, 6.000.001–6.001.500, 7.010.001–7.011.500, 8.010.001–8.016.000) |
 
 Bekannt und nicht geändert:
 
@@ -65,17 +67,27 @@ Bekannt und nicht geändert:
 | Deploy oder Neustart | verwirft laufende Analysen, der KI-Aufruf ist dann bezahlt und verloren. Lumo sagt es |
 | Plätze | Drei lange Analysen belegen minutenlang drei der fünf KI-Plätze für alle |
 | „Zurück“ ohne Netz | Der KI-Aufruf endet erst, wenn die App den Server wieder erreicht |
+| Wortmarke ohne Netz | Die Leiste „Du bist gerade offline“ liegt darüber, das war schon vorher so. „Zurück“ bleibt frei |
+| Warteschlange | 8 Minuten warten und 4 Minuten Analyse lassen im schlimmsten Fall rund 3 Minuten zum Abholen |
 | Unlesbare Antwort | Der eine zweite Versuch von `askLumo` bleibt: dann zwei bezahlte Aufrufe für einen Tipp |
 
-Schätzung, was langes Material **ganz** kostet (abschnittsweise, mehr als 6 Blöcke; gerechnet aus den Messungen vom 28. und 29.12.2026, nicht gemessen). Annahme: 900 Wörter je Abschnitt und Aufruf, daraus rund 6 Blöcke; 46 Tokens je Sekunde; drei Abschnitte zugleich.
+Schätzung, was langes Material **ganz** kostet (abschnittsweise, mehr als 6 Blöcke; gerechnet aus den Messungen vom 28. und 29.12.2026, nicht gemessen). Annahme: 900 Wörter je Abschnitt und Aufruf, daraus rund 6 Blöcke; 46 Tokens je Sekunde; drei Abschnitte zugleich. Der Preis bei PDFs hängt daran, ob man sie zerlegen kann: Dafür fehlt eine Bibliothek. Ohne sie geht das ganze PDF in jeden Aufruf.
 
-| Material | Blöcke heute → ganz | Aufrufe | Kosten heute → ganz | Dauer heute → ganz |
-|---|---|---|---|---|
-| Text, 32.000 Zeichen (rund 4.400 Wörter) | 6 → 30 | 5 | 0,09 → 0,27 $ | 1¼ → 2 min |
-| PDF, 15 Seiten, wenig Text (gemessen: 1.900 Wörter) | 6 → 13 | 3 | 0,15 → 0,20 $ | 1½ → 1 min |
-| PDF, 15 Seiten, dicht (6.000 Wörter) | 6 → 40 | 7 | 0,18 → 0,44 $ | 1½ → 2½ min |
-| PDF, 50 Seiten Folien (6.400 Wörter) | 6 → 43 | 8 | 0,35 → 0,64 $ | 1½ → 2½ min |
-| PDF, 50 Seiten, dicht (20.000 Wörter) | 6 → 134 | 23 | 0,44 → 1,47 $ | 1½ → 7 min |
+| Material | Blöcke heute → ganz | Aufrufe | Kosten heute | ganz, PDF zerlegt | ganz, volles PDF je Aufruf (mit Zwischenspeicher der KI) | Dauer heute → ganz |
+|---|---|---|---|---|---|---|
+| Text, 32.000 Zeichen (rund 4.400 Wörter) | 6 → 30 | 5 | 0,09 $ | 0,27 $ | – | 1¼ → 2 min |
+| PDF, 15 Seiten, wenig Text (gemessen: 1.900 Wörter) | 6 → 13 | 3 | 0,15 $ | 0,20 $ | 0,37 $ (0,22 $) | 1½ → 1 min |
+| PDF, 15 Seiten, dicht (6.000 Wörter) | 6 → 40 | 7 | 0,18 $ | 0,44 $ | 1,12 $ (0,48 $) | 1½ → 2½ min |
+| PDF, 50 Seiten Folien (6.400 Wörter) | 6 → 43 | 8 | 0,35 $ | 0,64 $ | 2,64 $ (0,84 $) | 1½ → 2½ min |
+| PDF, 50 Seiten, dicht (20.000 Wörter) | 6 → 134 | 23 | 0,44 $ | 1,47 $ | 9,72 $ (2,15 $) | 1½ → 7 min |
+
+| Folge | Was das heißt |
+|---|---|
+| 60-Block-Grenze | Ein Text mit 32.000 Zeichen braucht die Hälfte auf, ein dichtes 50-Seiten-Skript sprengt sie allein (134). Der Server prüft nur vor dem Start, ob die Grenze schon erreicht ist; er müsste vorher schätzen und sagen, was passt |
+| Übersicht | 30 bis 134 Blöcke in einer Liste überfordern. Nötig: Kapitel als Ebene darüber, eine Reihenfolge über alle Abschnitte und fortlaufende Block-Nummern (jeder Abschnitt fängt sonst wieder bei 1 an, daran hängen Karten und Abgleich) |
+| Folgekosten | Lernkarten kosten rund 0,03 $ je begonnenem Block, bei 40 Blöcken also 1,30 $ zusätzlich |
+| Tagesbudget von 3 $ | reicht für 6 bis 7 dichte 15-Seiten-Skripte am Tag, ohne Karten und Bewertungen |
+| Nötiger Umbau | Zerlegen nach Überschriften oder Seiten (bei PDFs eine neue Bibliothek), Auftrag mit Teilen, Fortschritt und neuem Versuch je Teil, faire Verteilung der drei Plätze, Prompt für Abschnitte und doppelte Inhalte, neue Messung, eigene Blockgrenze |
 
 **Nächster Schritt:** Der Eigentümer sieht sich den Entwurf an und entscheidet über den Merge.
 

@@ -185,7 +185,7 @@ describe('Route', () => {
   it('AJ-10 alte App-Version: ruhiger Hinweis zum Neuladen, kein KI-Aufruf', async () => {
     for (const jobId of [undefined, '1', 'A'.repeat(64)]) {
       const res = await start(jobId); assert.equal(res.status, 409);
-      assert.equal(res.json.error, 'Es gibt eine neue Version von Lumo. Lade die Seite neu, dann kannst du dein Material hochladen.'); assert.equal(res.json.data, undefined);
+      assert.equal(res.json.error, 'Es gibt eine neue Version von Lumo. Lade die Seite neu und tippe auf „Neu laden“, falls oben eine Leiste erscheint. Dann kannst du dein Material hochladen.'); assert.equal(res.json.data, undefined);
     }
     assert.equal(ai.calls.length, 0);
   });
