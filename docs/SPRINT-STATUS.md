@@ -75,6 +75,7 @@ Zweiter Teil der Funde aus der Prüfung vom 29.12.2026 (15 Funde aus Sicht eines
 | 13 Nächster Block, Nachtsätze | gebaut: Der Knopf startet den Block, der darüber steht. Sätze zu Nacht und Schlaf nur von 18 bis 5 Uhr |
 | 15 „Weiter“ neben dem Cookie-Hinweis | gebaut: Die Beispielkarte gibt nach und lässt sich rollen. Gemessen bei 375 × 667: Knopf vorher bei 515 bis 568 px, der Hinweis beginnt bei 476; jetzt 375 bis 428 |
 | Tests | `tests/live-findings.test.js` LF-06, `tests/repeat-cards.test.js`, `tests/local-delete.test.js` LD-12, `tests/banner-options.test.js` BO-05, alle vorher rot. Zufallstester kennt die neuen Knöpfe und nimmt den Haken bei jedem zweiten Löschen weg |
+| Zufallstester lang | 13.000 Abläufe ohne Verstoß: 1 bis 4000, 1000001 bis 1002000, 2000001 bis 2002000, 4000001 bis 4002000, 5000001 bis 5001500, 6000001 bis 6001500. Ein früherer Lauf meldete einen Verstoß (3033): Der Testschritt wartete nur 9 s auf das Löschen der Serverdaten, bei langsamem Netz dauert es länger. Die App sagt solange „Lumo löscht …“ |
 | Browser bei 375 × 667, KI nachgestellt | Einstieg mit Cookie-Hinweis, Bewertung mit Lücken, Kartenfehler und neuer Versuch, beide Lernzettel, nächster Block, Kachel am nächsten Tag, Gerätedaten löschen, Terminseite, Sprint-Seite |
 
 ## Phase 14: Texte brechen an Zitaten ab (28.12.2026)

@@ -344,7 +344,8 @@ export function createUser(world, server) {
         if (box && !box.checked) world.problems.push({ rule: 'server-nach-loeschen', detail: '„Auch meine Serverdaten löschen“ ist nicht vorausgewählt' });
         if (box && !withServer) { box.checked = false; await press(box, 100); }
         const old = page(); left = Infinity; noteNew(); await tap('Ja, löschen', 100);
-        await until(() => page() !== old, 9000); if (page() === old) return; // ging nicht, die App sagt es: Alles bleibt, wie es war
+        await until(() => page() !== old || has(/^(Ja, löschen|Nochmal versuchen)$/), 60000); // mit den Serverdaten dauert es bei langsamem Netz, solange steht da „löscht …“
+        if (page() === old) return; // ging nicht, die App sagt es: Alles bleibt, wie es war
         u.serverDeleted = withServer;
       } else { noteNew(); for (const tab of [...world.tabs]) tab.close(); }
       await wait(20000); // was noch unterwegs war, kommt an
