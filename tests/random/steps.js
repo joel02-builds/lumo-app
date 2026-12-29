@@ -3,7 +3,7 @@
  * Mensch und schreibt mit, was der Nutzer getan hat. rules.js vergleicht danach Merkbuch und gespeicherten Stand.
  * Ein Schritt, der gerade nicht geht, tut nichts. So bleibt ein gekürzter Ablauf immer ausführbar.
  */
-import { screenOf, prng, CONSENT } from './browser.js';
+import { fileOf, screenOf, prng, CONSENT } from './browser.js';
 import { materialText } from './server.js';
 import { oldState, OLD_FORMS } from './old-data.js';
 
@@ -16,6 +16,8 @@ const NEXT = /^(Weiter →|Fertig ✓)$/;
 const SEND = /^(Abschicken|Antworten)$/; // „Antworten“ heißt der Knopf in der Schlussrunde
 const DOUBLE_TAP_MS = 60;
 const HALF_BACKUP = /konnte gerade nicht alles auf diesem Gerät lesen/; // backupText in projectExport.js
+/** Kennzeichen in jedem Stück Material: Es steht nie im Speicher (rules.js) und genau einmal in der Anfrage. */
+export const MARK = 'Teilx';
 export const TAKE_OVER = 'Hier weitermachen'; // der Hinweis im Tab, den ein anderer abgelöst hat
 /** Knöpfe, die am Gelernten nichts ändern: für den Schritt „stoebern“. */
 const HARMLESS = /^(← ?)?Zurück( zur Übersicht)?$|^\+ Neues Fach$|^Neues Fach( starten)?$|^lumo$|^Andere Fächer$|^Alle Blöcke( ansehen →)?$|Mein Lernstand|^Einstellungen öffnen$|^Blöcke anpassen$|^Fachfarbe ändern$|^Neu analysieren$|^Nochmal versuchen$|^Abbrechen$|^Schließen$|^Fertig$|^Karteikarten ansehen|^Kurz durchatmen$|^Zurück zur Frage$/;
@@ -228,6 +230,52 @@ export function createUser(world, server) {
       if (then === 'neu' && await tap('Neu analysieren', 100)) await until(ready);
       if (!has('Alle Blöcke ansehen →')) return;
       if (then === 'starten') await startBlock(0); else if (then !== 'nichts') await tap('Alle Blöcke ansehen →');
+    },
+    /**
+     * Ein Fach aus mehreren Teilen: Textfeld, TXT (UTF-8 oder „ANSI“), PDF, dazu Dateien, die nicht gehen. `weg`: Eine davon wird wieder entfernt.
+     * Hinaus geht genau, was zuletzt dastand. „Zurück“ und Fehler führen ins gefüllte Formular, Neuladen sagt, dass das Material weg ist.
+     */
+    async material({ m, n, teile, weg, dann }) {
+      if (!at.form()) { await subjects(); await tap(/^(\+ Neues Fach|Erstes Fach starten →|Projekt starten)$/); }
+      if (!at.form()) return;
+      await wait(400); // ein abgebrochener Schritt davor endet mit einem Tipp: So schnell danach gilt der nächste als Doppeltippen
+      const wrong = (detail) => world.problems.push({ rule: 'material', detail });
+      const k = u.nextSubject; u.nextSubject += 1; const topic = `Fach M${m} #${k}.`; const typed = `${materialText(m, n)} ${MARK}${k}-0;`;
+      u.planned[k] = { m, n, date: '', goal: 'understand', sprint: false, done: [], deleted: false };
+      const names = () => page().document.querySelectorAll('span').filter((e) => e.attrs.class === 'ob-file-name').map((e) => e.textContent);
+      while (has('Datei entfernen')) await tap('Datei entfernen'); // im gefüllten Formular liegt noch etwas von vorher
+      await write(topic, (f) => f.localName === 'input' && f.type === 'text'); await write(typed);
+      const listed = [];
+      for (const [i, kind] of teile.entries()) {
+        const mark = `${MARK}${k}-${i + 1};`; const isPdf = kind === 'pdf'; const name = { pdf: `t${i}.pdf`, docx: `t${i}.docx` }[kind] ?? `t${i}.txt`;
+        const file = kind === 'gleich' && listed.length ? listed.at(-1).file : fileOf(name, { ansi: Buffer.from(`${mark} Übung für Größen`, 'latin1'), leer: ' \n', pdf: `%PDF-1.4\n1 0 obj\n<< /Type /Page >>\nendobj\n${mark}` }[kind] ?? `${mark} Übung für Größen`);
+        s().change(s().fields().filter((f) => f.type === 'file').at(-1), { files: [file] }); await wait(60);
+        if (['leer', 'docx'].includes(kind) || (kind === 'gleich' && listed.length)) { if (!/ist leer|DOCX-Dateien werden nicht|ist schon dabei/.test(s().text())) wrong(`„${file.name}“ (${kind}) fällt ohne ein Wort weg`); } else listed.push({ file, mark, isPdf });
+      }
+      const remove = async (i) => { if (!listed.length) return; const at = i % listed.length; await press(s().find('Datei entfernen')[at], 400); listed.splice(at, 1); };
+      if (weg !== undefined) await remove(weg);
+      const filled = (when) => {
+        const now = [at.form(), s().fields().filter((f) => f.localName === 'input' && f.type === 'text').at(-1)?.value, s().fields().filter((f) => f.localName === 'textarea').at(-1)?.value, ...names()];
+        const want = [true, topic, typed, ...listed.map((x) => x.file.name)]; if (now.join('|') !== want.join('|')) wrong(`${when}: Formular ${JSON.stringify(now).slice(0, 200)} statt ${JSON.stringify(want).slice(0, 200)}`);
+      };
+      filled('ausgefüllt');
+      const send = async (button) => {
+        if (button) await tap(button, 100); else { await tap('Jetzt analysieren →'); page().k = k; await tap('Jetzt loslegen →', 100); }
+        const { materialText: text = '', files = [] } = JSON.parse(world.requests.findLast((r) => r.path === '/api/analyze')?.body ?? '{}');
+        const found = [...text.matchAll(new RegExp(`${MARK}\\d+-\\d+;`, 'g'))].map(([x]) => x); const want = [`${MARK}${k}-0;`, ...listed.filter((x) => !x.isPdf).map((x) => x.mark)];
+        const pdfs = files.map((f) => `${f.name} ${Buffer.from(f.base64, 'base64')}`); const wantPdfs = listed.filter((x) => x.isPdf).map((x) => `${x.file.name} ${x.file.text}`);
+        if (found.join() !== want.join() || pdfs.join('|') !== wantPdfs.join('|')) wrong(`gesendet ${found.join()} und ${files.map((f) => f.name)}, dagestanden hat ${want.join()} und ${listed.filter((x) => x.isPdf).map((x) => x.file.name)}`);
+        if (listed.some((x) => !x.isPdf) && !text.includes('Übung für Größen')) wrong('Umlaute aus einer TXT sind kaputt');
+      };
+      if (dann === 'zurueck') { await tap('Jetzt analysieren →'); await tap('← Zurück'); filled('aus der Zielwahl zurück'); await remove(0); }
+      if (dann === 'waehrend') { await send(); if (!at.form()) await tap(/^Zurück/); filled('Analyse verlassen'); } // ohne Netz ist das Formular sofort wieder da
+      if (dann === 'fehler') server.ai.mode = 'fehler';
+      await send();
+      if (dann === 'neuladen') { load(); await wait(2500); if (!/neu geladen/.test(s().text())) wrong('Neu geladen, und Lumo sagt nichts'); return; }
+      const ended = () => has('Alle Blöcke ansehen →') || at.form();
+      await until(ended);
+      if (dann === 'fehler') { filled('nach einem Fehler'); server.ai.mode = 'ok'; if (has('Nochmal versuchen')) { await send('Nochmal versuchen'); await until(ended); } }
+      if (has('Alle Blöcke ansehen →')) await tap('Alle Blöcke ansehen →'); else filled('nach der Analyse');
     },
     async wechseln({ i }) {
       if (!await subjects() || !has('+ Neues Fach')) return; // antwortet ein langsamer Speicher genau jetzt, steht dort „Willkommen zurück“
@@ -564,7 +612,25 @@ function withWaiting(seed, options) {
   return list;
 }
 
+/** Dieselben Abläufe wie unter 1, dazwischen mehrmals ein Fach aus mehreren Teilen: Dateien, die nicht gehen, entfernt, zurück, Fehler, neu geladen. */
+export const MATERIAL_FROM = 7_000_000;
+function withMaterial(seed, options) {
+  const r = prng(seed); const list = randomSteps(seed - MATERIAL_FROM, options);
+  for (let i = 0; i < 3; i++) {
+    const step = (op, params) => ({ op, seed: Math.floor(r() * 1e9), ...params });
+    const more = [step('material', {
+      m: 1 + Math.floor(r() * 3), n: 1 + Math.floor(r() * 2), teile: Array.from({ length: Math.floor(r() * 5) }, () => pick(r, ['txt', 'txt', 'ansi', 'pdf', 'pdf', 'leer', 'docx', 'gleich'])),
+      ...(r() < 0.4 ? { weg: Math.floor(r() * 5) } : {}), dann: pick(r, ['senden', 'zurueck', 'waehrend', 'fehler', 'neuladen']), ...(r() < 0.08 ? { cut: 1 + Math.floor(r() * 8) } : {}), ...(r() < 0.06 ? { doppelt: true } : {}),
+    })];
+    if (r() < 0.25) more.unshift(step('netz', { mode: pick(r, ['langsam', 'offline', '429']) }));
+    if (r() < 0.2) more.unshift(step('ki', { mode: pick(r, ['fehler', 'pause']) }));
+    list.splice(1 + Math.floor(r() * list.length), 0, ...more);
+  }
+  return list;
+}
+
 export function randomSteps(seed, { without = [] } = {}) {
+  if (seed >= MATERIAL_FROM) return withMaterial(seed, { without });
   if (seed >= WAIT_FROM) return withWaiting(seed, { without });
   if (seed >= BOTH_FROM) return withBothLost(seed, { without });
   if (seed >= STORAGE_FROM) return withStorageLoss(seed, { without });

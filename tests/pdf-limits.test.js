@@ -162,8 +162,7 @@ describe('Route', () => {
   });
 
   it('PL-08b Reservierung: 50 Seiten viel, 5 Seiten wenig, unbekannt vorsichtig', async () => {
-    // Das Budget sperrt erst, wenn es schon erreicht ist (ein Aufruf darf drüber gehen); darum wird
-    // hier die RESERVIERTE Summe vor dem Aufruf aufgezeichnet.
+    // Hier zählt die RESERVIERTE Summe vor dem Aufruf.
     const reserved = [];
     setBudget({ reserve(usd) { reserved.push(usd); return () => {}; }, snapshot: () => ({}) });
     const small = plainPdf(MAX_PDF_PAGES); // wenige KB, aber 50 Seiten
@@ -217,7 +216,7 @@ describe('Browser', () => {
     assert.match(src, /if \(!pdf\.ok\) \{\n\s*refundAnalyzeAttempt\(req\);/);
     assert.match(src, /pdf\.pages > MAX_PDF_PAGES\) \{\n\s*refundAnalyzeAttempt\(req\);/);
     const ui = read('src/screens/onboarding/OnboardingScreen1.jsx');
-    assert.match(ui, /import \{ pdfProblemText \} from '..\/..\/utils\/pdfPages\.js'/);
-    assert.match(ui, /setFileError\(problem\)/);
+    assert.match(src, /pdfPageSum > MAX_PDF_PAGES\) \{\n\s*refundAnalyzeAttempt\(req\);/);
+    assert.match(ui, /const problem = pdfProblemText\(bytes, pdf\);\n\s*if \(problem\) return \{ problem \};/);
   });
 });

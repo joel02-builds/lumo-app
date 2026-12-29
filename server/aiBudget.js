@@ -9,8 +9,12 @@
  * deshalb die letzte Grenze. Ein "Tag" ist ein UTC-Tag (Wechsel um 01:00 bzw. 02:00 deutscher Zeit).
  *
  * Vor jedem Aufruf wird sein geschätzter Höchstpreis reserviert und danach durch die echten Kosten
- * ersetzt. Sonst könnten parallele Aufrufe die Grenze gemeinsam überrennen. Gesperrt wird, sobald
- * verbraucht + reserviert das Budget erreicht; überschritten wird es höchstens um einen Aufruf.
+ * ersetzt. Sonst könnten parallele Aufrufe die Grenze gemeinsam überrennen. Ein Aufruf startet nur, wenn
+ * verbraucht + reserviert + sein Höchstpreis ins Budget passt. Überschritten wird es also nur, wenn eine Schätzung
+ * zu niedrig war (z. B. ein PDF ohne zählbare Seiten).
+ *
+ * Passt er allein wegen der Reservierungen nicht, ist der Tag nicht zu Ende: Laufende Aufrufe kosten meist viel weniger als
+ * ihr Höchstpreis (acht geschätzte Analysen belegten 3 $, ausgegeben war fast nichts). Dafür gibt es AiBudgetBusyError.
  */
 
 // Preise in $ je 1 Mio. Tokens – gelten nur für dieses Modell (MODEL in server/index.js).
@@ -74,6 +78,14 @@ export class AiBudgetError extends Error {
   }
 }
 
+/** Nur zurückgelegt, noch nicht ausgegeben: Ein neuer Versuch in ein paar Sekunden kann gelingen. */
+export class AiBudgetBusyError extends Error {
+  constructor() {
+    super('ai_budget_reserved');
+    this.name = 'AiBudgetBusyError';
+  }
+}
+
 export function createAiBudget({ limitUsd, now = () => new Date(), log = console.log }) {
   let day = null;
   let spentUsd = 0;
@@ -90,10 +102,11 @@ export function createAiBudget({ limitUsd, now = () => new Date(), log = console
   }
 
   return {
-    /** Wirft AiBudgetError, wenn das Budget erreicht ist. Gibt settle(echteKosten) zurück. */
+    /** Wirft AiBudgetError (Budget erreicht) oder AiBudgetBusyError (nur reserviert). Gibt settle(echteKosten) zurück. */
     reserve(estimateUsd) {
       rollDay();
-      if (spentUsd + reservedUsd >= limitUsd) throw new AiBudgetError();
+      if (limitUsd <= 0 || spentUsd + estimateUsd > limitUsd) throw new AiBudgetError();
+      if (spentUsd + reservedUsd + estimateUsd > limitUsd) throw new AiBudgetBusyError();
       reservedUsd += estimateUsd;
       openCalls++;
       let settled = false;

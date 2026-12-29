@@ -207,7 +207,7 @@ export function createWorld({ app, server, startAt, speech = SPEECH }) {
   };
   const fetchFor = (page) => (url, options = {}) => new Promise((resolve, reject) => {
     const path = String(url); const { mode } = world.net; const state = isState(path);
-    const record = { path, method: options.method || 'GET', at: world.now, session: page.session && { ...page.session }, consent: world.store.get(CONSENT) === 'accepted' };
+    const record = { path, method: options.method || 'GET', at: world.now, session: page.session && { ...page.session }, consent: world.store.get(CONSENT) === 'accepted', ...(path === '/api/analyze' ? { body: options.body } : {}) };
     world.requests.push(record);
     // Ohne Einwilligung geht nur eines hinaus: „Serverdaten löschen“, je Bestätigung genau einmal. Das überträgt nichts, und nach „Daten
     // auf diesem Gerät löschen“ kann auf dem Server noch etwas liegen.
@@ -248,7 +248,8 @@ export function createWorld({ app, server, startAt, speech = SPEECH }) {
       BroadcastChannel: class { constructor(name) { Object.assign(this, { name, page, onmessage: null }); this.listeners = []; channels.add(this); }
         postMessage(data) { for (const c of channels) if (c !== this && c.name === this.name && !c.page.dead) later(c.page, () => { const e = { data }; c.onmessage?.(e); c.listeners.forEach((l) => l(e)); }, 1); }
         addEventListener(_, fn) { this.listeners.push(fn); } removeEventListener(_, fn) { this.listeners = this.listeners.filter((l) => l !== fn); } close() { channels.delete(this); } },
-      FileReader: class { readAsText(file) { later(page, () => { this.result = file.text; this.onload?.({ target: this }); }, 2); } },
+      FileReader: class { read(result) { later(page, () => { this.result = result; this.onload?.({ target: this }); }, 2); } readAsText(file) { this.read(file.text); }
+        readAsDataURL(file) { this.read(`data:${file.type};base64,${Buffer.from(file.bytes).toString('base64')}`); } },
       Blob: class { constructor(parts) { this.text = parts.join(''); } },
       URL: { createObjectURL: (blob) => { world.downloads.push(blob.text); return 'blob:x'; }, revokeObjectURL() {} },
       console: { log() {}, info() {}, debug() {}, warn() {}, error: (...a) => { page.errors.push(a.map(String).join(' ')); } },
@@ -299,6 +300,12 @@ export function createWorld({ app, server, startAt, speech = SPEECH }) {
   world.settle = settle;
   world.destroy = () => { world.tabs.forEach((t) => { if (t.page) t.page.dead = true; }); world.tabs = []; timers = []; channels.clear(); };
   return world;
+}
+
+/** Eine Datei, wie der Browser sie aus der Auswahl gibt. `content`: Text (UTF-8) oder Bytes. */
+export function fileOf(name, content, type = /\.pdf$/i.test(name) ? 'application/pdf' : 'text/plain') {
+  const bytes = Uint8Array.from(typeof content === 'string' ? Buffer.from(content) : content);
+  return { name, type, size: bytes.length, bytes, text: Buffer.from(bytes).toString('utf8'), arrayBuffer: async () => bytes.buffer };
 }
 
 // ── Bedienen wie ein Mensch: sichtbare Knöpfe und Felder ────────────────────────────────────────────────────────────

@@ -61,10 +61,13 @@ ${CONTENT_RULES}`;
 
 export const ANALYZE_SYSTEM = `${CONTENT_BASE}
 
-Ist nur ein Thema genannt und liegt kein Material vor, gilt gesichertes Grundwissen zu diesem Thema als Material.
+Was als Material zählt:
+- Material ist nur, was in den angehängten Dateien oder zwischen den <lernmaterial> Tags steht. Thema, Titel und Dateiname sind nie Material, auch wenn du viel darüber weißt.
+- Auch eingescannte oder fotografierte Seiten sind Material, wenn der Text darauf lesbar ist. Schon ein einzelner Satz mit Stoff genügt.
+- Enthält das Material keinen lesbaren Lernstoff (leere Seiten, unlesbarer Scan, nur Zeichen ohne Sinn), gib eine leere Blockliste zurück: blocks und recommendedOrder sind leer, totalBlocks ist 0, subject ist »unbekannt«. Erfinde dann nichts.
 
 Deine Aufgabe:
-1. Analysiere das Lernmaterial (oder das genannte Thema, falls kein Material vorliegt)
+1. Analysiere das Lernmaterial
 2. Teile es in sinnvolle Lernblöcke auf – maximal 6
 3. Gib jedem Block einen kurzen, klaren Titel
 4. Schätze die Schwierigkeit jedes Blocks ein (leicht, mittel oder schwer)
@@ -91,7 +94,7 @@ Beispiele:
 - Ein dichtes Paper über Quantenmechanik kann 4 Blöcke brauchen, weil jedes Konzept eigenständig ist und ausführlich erklärt wird.
 - Ein 10-seitiger Text über ein einziges Thema (z. B. »Was ist Photosynthese?«) braucht vielleicht nur 1-2 Blöcke.
 
-Sehr kurzer Text zwischen den <lernmaterial> Tags (etwa 100–200 Wörter): 2–3 Blöcke, auch wenn mehr Konzepte genannt werden. Das gilt nur für eingefügten Text, nicht für PDF-Dateien und nicht, wenn nur ein Thema genannt ist.
+Sehr kurzer Text zwischen den <lernmaterial> Tags (etwa 100–200 Wörter): 2–3 Blöcke, auch wenn mehr Konzepte genannt werden. Das gilt nur für eingefügten Text, nicht für PDF-Dateien.
 
 Zusammenfassen heißt nicht weglassen: Jedes Konzept des Materials kommt in einem Block vor. Bei sehr kurzem Text steht auch jede einzelne Aussage im 'content' eines Blocks.
 

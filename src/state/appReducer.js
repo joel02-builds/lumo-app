@@ -26,7 +26,8 @@ export const initialState = {
   onboardingStep: 1,
   topic: '',
   materialText: '',
-  files: [],       // [{ name, base64, mediaType, text }]
+  files: [],       // Dateien des Formulars (utils/material.js), nur im Arbeitsspeicher
+  formFilled: false, // Das Formular öffnet mit topic, materialText und files (nach „Zurück“ oder einem Fehler); wird nicht gespeichert
   fileName: '',    // legacy – keep for backwards compat display
   goalType: null,
   goalDate: '',
@@ -172,7 +173,7 @@ function stayInSubject(next, before) {
  * dort offen war, kommt in die Übersicht. Sonst setzte die Antwort der KI ihre Blöcke auf das Fach aus dem Speicher.
  */
 const makesSubject = (state) => state.screen === SCREENS.ANALYZING
-  || (state.screen === SCREENS.ONBOARDING && (state.onboardingStep !== 1 || state.projects.length > 0));
+  || (state.screen === SCREENS.ONBOARDING && (state.onboardingStep !== 1 || state.formFilled || state.projects.length > 0));
 function stayInForm(next, before) {
   const { projects, flashcards, pendingRounds, ratingLog, blocksAnalyzedTotal, sessionsTotal, subjectHistory, deletions, restoredAt } = saveUnsavedWork(next);
   return { ...before, projects, flashcards, pendingRounds, ratingLog, blocksAnalyzedTotal, sessionsTotal, subjectHistory, deletions, restoredAt };
@@ -189,6 +190,11 @@ function saveUnsavedWork(state) {
   return entry(saved) === entry(state) ? state : saved;
 }
 
+/** Das Formular ist verlassen: Was darin stand, gehört zu nichts mehr. */
+const withoutMaterial = (state) => ({ ...state, materialText: '', files: [], formFilled: false });
+/** Zurück ins Formular, so wie es abgeschickt wurde. Woher man kam (formOrigin), bleibt für das nächste „Zurück“. */
+const filledForm = (state, error = null) => ({ ...state, screen: SCREENS.ONBOARDING, onboardingStep: 1, formFilled: true, error });
+
 /**
  * Aus dem Formular zurück, woher man kam: dasselbe Fach, dieselbe Ansicht. null, wenn „+ Neues Fach“ in „Meine Fächer“ getippt wurde,
  * wenn hier schon neue Blöcke entstanden sind oder wenn es das Fach nicht mehr gibt (in einem anderen Tab gelöscht).
@@ -196,8 +202,8 @@ function saveUnsavedWork(state) {
 function backToOrigin(state) {
   const { screen, projectId, subjectHistory, fileName } = state.formOrigin || {};
   if (!projectId || (state.blocks || []).some(Boolean) || !state.projects.some((p) => p?.id === projectId)) return null;
-  const { topic, materialText, files, fileBase64, fileMediaType } = initialState; // was im Formular stand, gehört nicht zu diesem Fach
-  return { ...appReducer({ ...state, topic, materialText, files, fileBase64, fileMediaType }, { type: 'LOAD_PROJECT', payload: projectId }), subjectHistory, fileName, error: null, screen };
+  // Was im Formular stand, gehört nicht zu diesem Fach
+  return { ...appReducer({ ...withoutMaterial(state), topic: '' }, { type: 'LOAD_PROJECT', payload: projectId }), subjectHistory, fileName, error: null, screen };
 }
 
 export function appReducer(state, action) {
@@ -301,29 +307,25 @@ export function appReducer(state, action) {
         materialText: action.materialText,
         files: action.files || [],
         // Legacy: first file's name for display in downstream components
-        fileName: (action.files?.length > 0 ? action.files[0].name : null) || action.fileName || '',
-        fileBase64: action.files?.[0]?.base64 || action.fileBase64 || null,
-        fileMediaType: action.files?.[0]?.mediaType || action.fileMediaType || null,
+        fileName: action.files?.[0]?.name || '',
+        formFilled: false,
+        error: null,
         onboardingStep: 3,
       };
     }
 
-    // P2-BUG-02: BACK_TO_STEP2 wird von onboardingStep===3 dispatcht.
-    // Seit Screen 2 mit Screen 1 zusammengeführt wurde (Step 2 existiert nicht mehr
-    // als eigene Render-Kondition in App.jsx), ist die korrekte Ziel-Step hier 1.
-    // Der Action-Name ist historisch.
-    //
-    // Bug-Fix: Rückkehrende Nutzer (bereits mind. 1 Projekt) kamen über den
-    // Projects-Screen hierher. Für sie geht "Zurück" zur Projektliste, nicht
-    // zum Welcome-Screen, den sie schon kennen.
+    // „Zurück“ aus der Zielwahl (Schritt 3) und aus dem Formular (Schritt 1). Der Name ist historisch.
+    // Aus der Zielwahl geht es ins gefüllte Formular: Vorher war dort alles leer, oder es ging gleich in die Übersicht.
+    // Aus dem Formular geht es mit Fächern in die Übersicht, nicht zur Einführung, die man schon kennt.
     //
     // Ist „Neu analysieren“ gescheitert, steht die erste Analyse hier noch ungespeichert im Arbeitsstand (wie bei
     // ANALYSIS_CANCELLED): erst sichern, sonst verwirft sie der nächste Tipp in der Übersicht.
     //
     // Wer „Neues Fach“ in der Übersicht oder auf dem Startbildschirm getippt hat, kommt dorthin zurück (backToOrigin).
     case 'BACK_TO_STEP2':
-      return backToOrigin(state) || (state.projects.length > 0
-        ? { ...saveUnsavedWork(state), screen: SCREENS.PROJECTS, formOrigin: null }
+      if (state.onboardingStep === 3) return filledForm(state);
+      return backToOrigin(state) || (state.projects.length > 0 || (state.blocks || []).some(Boolean)
+        ? { ...withoutMaterial(saveUnsavedWork(state)), screen: SCREENS.PROJECTS, formOrigin: null, error: null }
         : { ...state, onboardingStep: 1 });
 
     case 'START_ANALYSIS':
@@ -332,13 +334,15 @@ export function appReducer(state, action) {
         goalType: action.goalType,
         goalDate: action.goalDate,
         sprintMode: action.sprintMode || false,
+        formFilled: false,
         screen: SCREENS.ANALYZING,
         error: null,
       };
 
     // Analyse verlassen (Ausweg im Warte-Bildschirm): Die Anfrage ist schon abgebrochen. Ziel, Datum und
     // Sprint-Modus gelten erst mit einer fertigen Analyse – daher die Werte von vorher zurück. Blöcke und
-    // Zähler bleiben unberührt. Mit Fächern geht es zur Fächer-Übersicht, sonst zurück zur Zielwahl.
+    // Zähler bleiben unberührt. „Zurück“ führt ins gefüllte Formular. Zur Fächer-Übersicht geht es nur mit Fächern: über den
+    // Schriftzug (toOverview) und nach „Neu analysieren“, wenn die erste Analyse schon da ist.
     case 'ANALYSIS_CANCELLED': {
       const back = {
         ...state,
@@ -347,10 +351,10 @@ export function appReducer(state, action) {
         sprintMode: Boolean(action.prev?.sprintMode),
         error: null,
       };
-      if (state.projects.length === 0) return { ...back, screen: SCREENS.ONBOARDING, onboardingStep: 3 };
+      if (state.projects.length === 0 || (!action.toOverview && !(state.blocks || []).some(Boolean))) return filledForm(back);
       // Nach „Neu analysieren“ steht die erste Analyse noch ungespeichert im Arbeitsstand. Sie gehört mit in die
       // Übersicht, sonst verwirft „+ Neues Fach“ sie ohne ein Wort.
-      return { ...saveUnsavedWork(back), screen: SCREENS.PROJECTS, formOrigin: null };
+      return { ...withoutMaterial(saveUnsavedWork(back)), screen: SCREENS.PROJECTS, formOrigin: null };
     }
 
     case 'ANALYSIS_SUCCESS': {
@@ -405,8 +409,6 @@ export function appReducer(state, action) {
         screen: SCREENS.DASHBOARD,
         blocksAnalyzedTotal: (state.blocksAnalyzedTotal || 0) + state.blocks.length,
         files: [],
-        fileBase64: null,
-        fileMediaType: null,
         materialText: '',
       };
     }
@@ -441,7 +443,7 @@ export function appReducer(state, action) {
       };
 
     case 'ANALYSIS_ERROR':
-      return { ...state, screen: SCREENS.ONBOARDING, onboardingStep: 3, error: action.message };
+      return filledForm(state, action.message);
 
     case 'CLEAR_ERROR':
       return { ...state, error: null };

@@ -163,7 +163,9 @@ describe('Fach-Schutz', () => {
     assert.deepEqual(projects.map((p) => [p.id, p.topic, p.blocks.length]), [['p1', 'Fach p1', 2], ['p2', 'Neu', 1]]);
     assert.equal(projects[1].goalDate, '2027-03-01');
     const none = appReducer({ ...running, blocks: [] }, { type: 'ANALYSIS_CANCELLED', prev: {} }); // neues Fach, noch nichts analysiert
-    assert.deepEqual([none.screen, none.projects], [SCREENS.PROJECTS, [stored]]);
+    assert.deepEqual([none.screen, none.formFilled, none.projects], [SCREENS.ONBOARDING, true, [stored]], 'zurück ins Formular');
+    const over = appReducer({ ...running, blocks: [] }, { type: 'ANALYSIS_CANCELLED', prev: {}, toOverview: true }); // über den Schriftzug
+    assert.deepEqual([over.screen, over.formFilled, over.projects], [SCREENS.PROJECTS, false, [stored]]);
   });
 
   it('AF-06b allererstes Fach: „Neu analysieren“ verlassen oder gescheitert, zurück ins Formular, anderes Material: beide Fächer bleiben', () => {
@@ -172,7 +174,8 @@ describe('Fach-Schutz', () => {
     const first = { ...analysed(start(createInitialState({}), 'Bio'), 'Zelle'), flashcards: [card('c', null)], blocksAnalyzedTotal: 4 };
     const again = appReducer(first, { type: 'START_ANALYSIS', goalType: 'exam', goalDate: '2027-03-01' });
     for (const leave of [{ type: 'ANALYSIS_CANCELLED', prev: { goalType: 'exam', goalDate: '2027-03-01' } }, { type: 'ANALYSIS_ERROR', message: 'x' }]) {
-      const form = appReducer(appReducer(again, leave), { type: 'BACK_TO_STEP2' });
+      const form = appReducer(again, leave); assert.deepEqual([form.screen, form.formFilled], [SCREENS.ONBOARDING, true]);
+      const list = appReducer(form, { type: 'BACK_TO_STEP2' }); assert.deepEqual([list.screen, list.projects.map((p) => p.topic)], [SCREENS.PROJECTS, ['Bio']], 'aus dem Formular geht es zu den Fächern, die erste Analyse steht dort');
       const next = start(form, 'Chemie');
       assert.deepEqual([next.blocks, next.topic, next.activeProjectId], [[], 'Chemie', null], leave.type);
       const saved = appReducer(analysed(next, 'Atom'), { type: 'SAVE_CURRENT_PROJECT' });

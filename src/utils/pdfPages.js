@@ -9,6 +9,8 @@
  */
 export const MAX_PDF_PAGES = 50;
 export const PDF_TOO_MANY_PAGES_TEXT = `Dieses PDF hat mehr als ${MAX_PDF_PAGES} Seiten. Wähle einen Abschnitt oder teile die Datei auf.`;
+/** Alle PDFs zusammen; hängt die App an, was darum nicht dabei ist. */
+export const PDF_TOTAL_PAGES_TEXT = `Deine PDFs haben zusammen mehr als ${MAX_PDF_PAGES} Seiten. Nimm eine Datei weniger oder wähle einen Abschnitt.`;
 export const PDF_UNREADABLE_TEXT = 'Dieses PDF kann ich nicht öffnen. Wenn es mit einem Passwort geschützt ist, speichere es ohne Passwort neu oder füge den Text direkt ein.';
 
 const HEADER_WINDOW = 1024;
@@ -35,8 +37,7 @@ export function inspectPdfLight(bytes) {
 }
 
 /** Ruhiger Hinweistext, wenn das PDF sicher nicht geht; sonst null (dann entscheidet der Server). */
-export function pdfProblemText(bytes) {
-  const r = inspectPdfLight(bytes);
+export function pdfProblemText(bytes, r = inspectPdfLight(bytes)) {
   if (!r.ok) return PDF_UNREADABLE_TEXT;
   if (r.pages !== null && r.pages > MAX_PDF_PAGES) return PDF_TOO_MANY_PAGES_TEXT;
   return null;

@@ -13,6 +13,7 @@
  *   config           401 / 403 / 404 (Schlüssel, Rechte, Modellname) – Betreiberproblem
  *   billing          Guthaben leer, Nutzungslimit erreicht oder Zahlungsproblem (400, 402) – Betreiberproblem
  *   budget           unser eigenes Tagesbudget ist erreicht (server/aiBudget.js), kein API-Aufruf
+ *   budget_busy      der Rest des Tagesbudgets ist nur für laufende Aufrufe reserviert, kein API-Aufruf; gleich noch einmal
  *   timeout          unser 55-s-Timer oder SDK-Timeout
  *   parse            leere oder nicht lesbare Antwort
  *   refused          das Modell hat die Antwort verweigert (stop_reason refusal): Inhalt, kein Serverfehler
@@ -44,6 +45,9 @@ const INPUT_TOO_LONG_RE = /prompt is too long|too long|too large|maximum of \d+ 
 const TIMEOUT_RE = /timeout|timed out/i;
 // Auch das selbst gesetzte Konto-/Workspace-Limit (HTTP 400): Zugriff kommt erst Tage später zurück.
 const BILLING_RE = /credit balance|billing|reached your specified (workspace )?API usage limits/i;
+// Dieselben Absagen erst im laufenden Datenstrom: Die Antwort begann mit 200, das SDK kennt dann keinen Status.
+// Ohne Status zählt nur der volle Wortlaut am Anfang der Meldung (29.12.2026 mit echter KI gesehen).
+const STREAM_BILLING_RE = /^(Your credit balance is too low to access the Anthropic API|You have reached your specified (workspace )?API usage limits)/;
 // Abriss nach Antwortbeginn: Dafür hat das SDK keine eigene Klasse, nur diese Meldungen (Version 0.117.1,
 // tests/ai-network.test.js wird rot, wenn sie sich ändern).
 const STREAM_CUT_RE = /^(terminated$|stream ended without producing a Message|request ended without sending any chunks)/;
@@ -54,10 +58,11 @@ function apiText(err) {
   return `${err?.message ?? ''} ${body}`;
 }
 
-/** @returns {'input_too_long'|'output_too_long'|'overloaded'|'config'|'billing'|'budget'|'timeout'|'parse'|'refused'|'client_abort'|'network'|'other'} */
+/** @returns {'input_too_long'|'output_too_long'|'overloaded'|'config'|'billing'|'budget'|'budget_busy'|'timeout'|'parse'|'refused'|'client_abort'|'network'|'other'} */
 export function classifyAiError(err) {
   if (!err) return 'other';
   if (err.name === 'AiBudgetError') return 'budget';
+  if (err.name === 'AiBudgetBusyError') return 'budget_busy';
   // Verlassen (Ausweg im Warte-Bildschirm): Ob der Nutzer gegangen ist, weiß askLumo am Abbruch-Signal und
   // meldet ClientAbortError. Am SDK-Fehler selbst ist es nicht zu erkennen (name „Error“).
   // Unser eigener Timeout kommt vorher als request_timeout an und bleibt „timeout“.
@@ -71,6 +76,7 @@ export function classifyAiError(err) {
   const status = err.status;
   const type = err?.error?.error?.type ?? err?.error?.type ?? '';
   if (status === 402 || type === 'billing_error' || (status === 400 && BILLING_RE.test(apiText(err)))) return 'billing';
+  if (err instanceof Anthropic.APIError && status === undefined && type === 'invalid_request_error' && STREAM_BILLING_RE.test(err.error?.error?.message ?? '')) return 'billing';
   if (status === 413) return 'input_too_long';
   if (status === 400 && INPUT_TOO_LONG_RE.test(apiText(err))) return 'input_too_long';
   if (status === 429 || status === 529 || type === 'overloaded_error' || type === 'rate_limit_error') return 'overloaded';
@@ -88,7 +94,8 @@ export function userMessageFor(klass, err, { isProd }) {
   switch (klass) {
     case 'input_too_long': return INPUT_TOO_LONG_ERROR;
     case 'output_too_long': return OUTPUT_TOO_LONG_ERROR;
-    case 'overloaded': return OVERLOADED_ERROR;
+    case 'overloaded':
+    case 'budget_busy': return OVERLOADED_ERROR;
     case 'timeout': return TIMEOUT_ERROR;
     case 'refused': return REFUSED_ERROR;
     case 'billing': return UNAVAILABLE_ERROR;

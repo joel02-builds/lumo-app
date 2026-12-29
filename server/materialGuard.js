@@ -7,7 +7,7 @@
  * Ein Satz mit ADHS oder Neurodivergenz ohne Gegenstück im Material entfällt, wenn danach noch ein Satz übrig bleibt.
  *
  * Absichtlich einfach: Geprüft wird nur dieses eine Thema, kein anderer erfundener Inhalt. Kennt der Server das Material nicht
- * (PDF, nur ein Thema), prüft er nichts, sonst fiele echter Stoff weg.
+ * (PDF), prüft er nichts, sonst fiele echter Stoff weg.
  */
 const LETTER = '[\\p{L}\\p{N}]';
 // „ADS“ nur in Großbuchstaben: „Google Ads“ ist etwas anderes.

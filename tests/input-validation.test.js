@@ -154,7 +154,7 @@ describe('/api/analyze', () => {
   });
 
   it('IV-analyze-valid: gültiger Body → Claude aufgerufen', async () => {
-    await expectValidBodyCallsClaude('/api/analyze', { topic: 'Photosynthese' });
+    await expectValidBodyCallsClaude('/api/analyze', { topic: 'Photosynthese', materialText: 'Pflanzen wandeln Licht in Zucker um.' });
   });
 });
 

@@ -135,8 +135,8 @@ it('TO-05 weitere optionale Eingaben', async () => {
 it('TO-06 Client-Grenzen', () => {
   const ob = read('src/screens/onboarding/OnboardingScreen1.jsx');
   assert.match(ob, /maxLength=\{TOPIC_MAX_CHARS\}/);
-  assert.match(ob, /if \(wc < MIN_WORDS && !hasFiles\)/, '100 Wörter reichen genau');
-  assert.match(ob, /const BACKEND_LIMIT = 32000;/);
+  assert.match(ob, /if \(countWords\(materialText\) < MIN_WORDS && !hasFiles\)/, '100 Wörter reichen genau');
+  assert.match(read('src/utils/material.js'), /export const MAX_MATERIAL_CHARS = 32000;/);
   assert.match(read('server/materialUtils.js'), /export const MAX_MATERIAL_CHARS = 32000;/);
   assert.match(read('server/validation.js'), /topic: \{ type: 'string', required: true, nonEmpty: true, maxLength: 500 \}/, 'Server unverändert streng');
   assert.equal(TOPIC_MAX_CHARS, 500);

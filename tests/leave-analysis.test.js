@@ -50,7 +50,8 @@ after(async () => {
   for (const n of NAMES) { if (saved[n]) Object.defineProperty(globalThis, n, saved[n]); else delete globalThis[n]; }
 });
 beforeEach(() => { store = new Map([['lumo_cookie_consent', 'declined']]); calls = []; view = mount(App, {}); });
-afterEach(() => { view.unmount(); });
+// Offene Anfragen beantworten: Sonst wartet der Testlauf am Ende auf ihre Zeitgrenze (120 s)
+afterEach(async () => { for (const call of calls) call.answer(); await tick(); view.unmount(); });
 
 /** Props einer Ansicht, wie App.jsx sie gerade zeichnet; undefined, wenn sie nicht zu sehen ist. */
 const screen = (name) => elements(view.tree).find((e) => typeof e.type === 'function' && (e.type.name === name || e.type.path?.endsWith(`/${name}.jsx`)))?.props;
@@ -101,12 +102,13 @@ it('LA-03 Schriftzug während der Analyse bricht sie ab; das geöffnete Fach beh
   assert.deepEqual(screen('WelcomeBackScreen').blocks.map((b) => b.title), ['Block Chemie']);
 });
 
-it('LA-03b ohne gespeichertes Fach führt der Schriftzug zurück zur Zielwahl, das Material bleibt', async () => {
+it('LA-03b ohne gespeichertes Fach führt der Schriftzug zurück ins gefüllte Formular, das Material bleibt', async () => {
   await analyze('Physik', { files: [pdf('physik.pdf')] });
   screen('LumoWordmark').onClick();
   assert.equal(calls[0].signal.aborted, true);
-  screen('OnboardingScreen3').onConfirm({ goalType: 'understand', goalDate: '' }); await tick();
-  assert.deepEqual(calls[1].body.files, calls[0].body.files);
+  const { topic, materialText, files } = screen('OnboardingScreen1').initial;
+  await analyze(topic, { materialText, files });
+  assert.deepEqual(calls[1].body, calls[0].body);
 });
 
 it('LA-03c sonst führt der Schriftzug wie bisher zur Übersicht', async () => {
