@@ -145,6 +145,8 @@ export const FAULTS = [
     patch: [['src/utils/cardRequest.js', 'return function cancel() {', 'return function cancel() { return;']] },
   { rules: ['lernkarte'], steps: seeded(1, [subject(1), { op: 'warteseite', b: 0, mood: 'Überspringen – einfach starten', dann: 'tippen', ms: 60 }]), // springt weiter, obwohl jemand tippt
     patch: [['src/screens/session/WarmupPhase.jsx', 'if (!touchedRef.current && ', 'if (']] },
+  { rules: ['naechster-block'], steps: [subject(1, 2), finish(0)].map((step) => ({ ...step, seed: 2 })), // „Nächsten Block starten“ führt nur in die Übersicht. Startwert 2: Der Schritt geht bis zum Abschluss weiter
+    patch: [['src/screens/session/SessionSummaryScreen.jsx', 'onClick={() => onStartBlock(nextBlock.id)}', 'onClick={onPause}']] },
   { rules: ['absturz'], steps: seeded(1, [...withCards, { op: 'karteLoeschen' }]),
     patch: [['src/state/appReducer.js', "case 'REMOVE_FLASHCARD': {", "case 'REMOVE_FLASHCARD': { throw new Error('eingebaut');"]] },
   { rules: ['ausgesperrt'], steps: seeded(1, [subject(1)]),

@@ -7,6 +7,7 @@ import { lumoApi } from '../../api/lumo.js';
 import { pauseOr } from '../../utils/budgetPause.js';
 import { newFlashcardId } from '../../utils/flashcardId.js';
 import { aspectOf } from '../../utils/cardLimits.js';
+import { isEvening } from '../../utils/dayTime.js';
 import { openPoints } from '../../utils/openPoints.js';
 
 // P2-CODE-01: Benannte Konstanten statt Magic Numbers.
@@ -306,8 +307,9 @@ export default function BlockCompletePhase({ block, result, cards, existingCards
         </p>
       )}
 
-      {/* Wiederholung: leiser Link, „Weiter“ bleibt die Hauptaktion. Nach einem Fehler noch einmal nutzbar. */}
-      {hasGaps && isRepeat && (!requested || flashcardError) && (
+      {/* Leiser Link, „Weiter“ bleibt die Hauptaktion: bei einer Wiederholung von Anfang an, nach einem Fehler immer
+          (beim ersten Abschluss gab es dann keinen Weg mehr zu den Karten). */}
+      {hasGaps && (flashcardError || (isRepeat && !requested)) && (
         <button type="button" className="text-link" onClick={createCards} style={{ alignSelf: 'center', margin: '-8px 0 0' }}>
           Karteikarten für diese Lücken erstellen
         </button>
@@ -381,7 +383,7 @@ export default function BlockCompletePhase({ block, result, cards, existingCards
             Das sind deine wichtigsten Punkte.
             <br />
             <span style={{ fontWeight: '400', color: 'var(--text-secondary)', fontSize: '13px' }}>
-              Lies sie einmal vor dem Schlafen nochmal.
+              {isEvening() ? 'Lies sie einmal vor dem Schlafen nochmal.' : 'Lies sie heute noch einmal.'}
             </span>
           </p>
           {sprintKeyPoints.length > 0 ? (

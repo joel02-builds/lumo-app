@@ -35,6 +35,7 @@ export const initialState = {
   blocks: [],
   recommendedOrder: [],
   currentBlockId: null,
+  flashcardBlockId: null, // Karteikarten nur aus diesem Block (Kachel „Auch fällig“), null = alle; wird nicht gespeichert
   error: null,
   subjectColor: null,
   learningStyle: null,
@@ -627,7 +628,7 @@ export function appReducer(state, action) {
     }
 
     case 'VIEW_FLASHCARDS':
-      return { ...state, screen: SCREENS.FLASHCARDS };
+      return { ...state, screen: SCREENS.FLASHCARDS, flashcardBlockId: action.blockId ?? null };
 
     case 'VIEW_EXAM_RESULT':
       return { ...state, screen: SCREENS.EXAM_RESULT };

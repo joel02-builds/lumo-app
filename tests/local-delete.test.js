@@ -149,6 +149,30 @@ it('LD-08 Oberfläche', () => {
   assert.equal((ui.match(/onClick=\{run\}/g) || []).length, 1);
 });
 
+it('LD-12 mit Zustimmung ist „Auch meine Serverdaten löschen“ vorausgewählt, mit Grund, und lässt sich abwählen', async () => {
+  const { createTester } = await import('./random/run.js'); const tester = await createTester();
+  try {
+    for (const untick of [false, true]) {
+      const { world, u } = await tester.open();
+      try {
+        await u.run({ op: 'einwilligung', an: true }); await u.run({ op: 'fach', m: 1, n: 1, then: 'ansehen' }); await world.advance(8000);
+        assert.equal(tester.server.states().length, 1);
+        const s = () => u.front.screen; const tap = async (label, ms = 400) => { s().press(s().find(label).at(-1)); await world.advance(ms); };
+        const box = () => s().fields().find((f) => f.type === 'checkbox'); const uncheck = async () => { const b = box(); b.checked = false; s().press(b); await world.advance(100); };
+        await tap('Einstellungen öffnen'); await tap(/^Daten auf diesem Gerät löschen/); await tap('Weiter');
+        assert.equal(box().checked, true); assert.match(s().text(), /Auch meine Serverdaten löschen.*Sonst kommt alles vom Server zurück, sobald du wieder zustimmst\./);
+        if (untick) { await uncheck(); assert.equal(box().checked, false); }
+        await tap('Abbrechen'); await tap(/^Daten auf diesem Gerät löschen/); await tap('Weiter'); assert.equal(box().checked, true, 'nach „Abbrechen“ wieder wie am Anfang');
+        if (untick) await uncheck();
+        await tap('Ja, löschen', 9000);
+        assert.equal(world.local()?.blocks?.length ?? 0, 0); assert.equal(tester.server.states().length, untick ? 1 : 0);
+        await u.run({ op: 'einwilligung', an: true }); await world.advance(20000);
+        assert.equal(JSON.stringify(world.local() ?? {}).includes('M1 Block 1'), untick, 'nach erneuter Zustimmung');
+      } finally { world.destroy(); }
+    }
+  } finally { await tester.stop(); }
+});
+
 it('LD-10 Serverantwort: nur { ok: true } bestätigt (null, { ok: false }, 200 ohne ok, Text → nicht)', () => {
   assert.equal(serverDeleteConfirmed({ ok: true }), true);
   for (const bad of [null, undefined, { ok: false }, {}, { ok: 'true' }, { ok: 1 }, 'ok', true, 0]) assert.equal(serverDeleteConfirmed(bad), false);

@@ -13,6 +13,7 @@ const GRADED = /^(Notiert, weiter|Weiter) →$/;                          // nac
 const SKIP_MOOD = 'Überspringen – einfach starten', WARMUP_GO = "Los geht's →", BACK = 'Zurück zur Übersicht'; // Stimmung und Warteseite
 const CLICKED = /klick gemacht/;
 const NEXT = /^(Weiter →|Fertig ✓)$/;
+const NEXT_BLOCK = /^Nächsten Block starten →$/;
 const SEND = /^(Abschicken|Antworten)$/; // „Antworten“ heißt der Knopf in der Schlussrunde
 const DOUBLE_TAP_MS = 60;
 const HALF_BACKUP = /konnte gerade nicht alles auf diesem Gerät lesen/; // backupText in projectExport.js
@@ -20,7 +21,7 @@ const HALF_BACKUP = /konnte gerade nicht alles auf diesem Gerät lesen/; // back
 export const MARK = 'Teilx';
 export const TAKE_OVER = 'Hier weitermachen'; // der Hinweis im Tab, den ein anderer abgelöst hat
 /** Knöpfe, die am Gelernten nichts ändern: für den Schritt „stoebern“. */
-const HARMLESS = /^(← ?)?Zurück( zur Übersicht)?$|^\+ Neues Fach$|^Neues Fach( starten)?$|^lumo$|^Andere Fächer$|^Alle Blöcke( ansehen →)?$|Mein Lernstand|^Einstellungen öffnen$|^Blöcke anpassen$|^Fachfarbe ändern$|^Neu analysieren$|^Nochmal versuchen$|^Abbrechen$|^Schließen$|^Fertig$|^Karteikarten ansehen|^Kurz durchatmen$|^Zurück zur Frage$/;
+const HARMLESS = /^(← ?)?Zurück( zur Übersicht)?$|^\+ Neues Fach$|^Neues Fach( starten)?$|^lumo$|^Andere Fächer$|^Alle Blöcke( ansehen →)?$|Mein Lernstand|^Einstellungen öffnen$|^Blöcke anpassen$|^Fachfarbe ändern$|^Neu analysieren$|^Nochmal versuchen$|^Abbrechen$|^Schließen$|^Fertig$|^Karteikarten ansehen|^Kurz durchatmen$|^Zurück zur Frage$|^Nächsten Block starten →$|^Alle Karten zeigen$|^Karteikarten für diese Lücken erstellen$|^M\d+ Block \d+ Karten?→$/;
 const norm = (s) => String(s ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
 /** Fächer heißen „Fach M<Material> #<Nummer>.“, daran erkennt der Tester sie überall wieder. */
 const FULL = 'x'.repeat(5e6);
@@ -165,6 +166,14 @@ export function createUser(world, server) {
       if (!await tap(at.mood() ? SKIP_MOOD : WARMUP_GO)) await until(() => at.cards() || at.check() || has(WARMUP_GO), 8000);
     }
     return at.cards() || at.check();
+  };
+  /** „Nächsten Block starten“ im Abschluss: Es muss der Block beginnen, der darüber steht (Karten schon durch: gleich mit der Abschlussfrage). */
+  const nextBlock = async (button) => {
+    if (!button) return;
+    const title = /Als Nächstes\s*(M\d+ Block \d+)/.exec(s().text())?.[1]; const k = page().session?.k ?? shownSubject(); if (page().round) endRound(page()); // Fach des Blocks, der gerade fertig ist
+    enter(k, title); await press(button, 600);
+    const p = state(); const open = blocksOf(k).find((x) => x.title === title);
+    if (left > 0 && !world.localFailed && (!(at.mood() || at.check()) || numberOf(p?.projectName) !== k || open?.status !== 'in-progress')) world.problems.push({ rule: 'naechster-block', detail: `„Nächsten Block starten“ hat ${title} nicht begonnen` });
   };
   const noteField = () => s().fields().filter((f) => f.localName === 'textarea' && /Notiz|Schreib dir/.test(f.label)).at(-1);
   const noteKey = (concept) => `${page().session?.k}|${page().session?.title}|${concept}`;
@@ -319,7 +328,7 @@ export function createUser(world, server) {
       if (weiter) await until(() => has('Notizen öffnen'), 8000);
     },
     async pause() { await tap(/^Pause/); },
-    async pruefen({ b, qs, unsicher }) {
+    async pruefen({ b, qs, unsicher, seed }) {
       if (!await startBlock(b)) return;
       if (!at.check() && !await finishCards(qs)) return;
       const { k, title } = page().session ?? {}; const sub = u.book.subjects[k] ?? u.planned[k];
@@ -329,6 +338,11 @@ export function createUser(world, server) {
       if (left > 0 && sub && !sub.done.includes(title)) sub.done.push(title);
       await tap(GRADED, 300);
       await tap('Karteikarten für diese Lücken erstellen', 300);
+      if (seed % 3 !== 2) return;
+      // Jedes dritte Mal bis zum Abschluss und von dort gleich in den nächsten Block. Kein Zufall aus world.rand: Der Ablauf davor bleibt gleich.
+      if (!await tap(/^(Notiert, weiter|Weiter lernen) →$/, 300)) return;
+      for (let i = 0; i < 4 && !has(NEXT_BLOCK) && !at.home(); i++) { await until(() => has(/^Weiter →$/) || has(NEXT_BLOCK), 20000); await tap(/^Weiter →$/, 300); }
+      await nextBlock(s().find(NEXT_BLOCK).at(-1));
     },
     async karteikarten({ n, q }) {
       if (!await flashcards()) return;
@@ -381,14 +395,20 @@ export function createUser(world, server) {
     async serverLeer() { server.wipe(); u.onServer = null; u.taps += 1; },
     /**
      * Der Speicher des Browsers ist weg: iOS räumt nach sieben Tagen ohne Besuch auf, oder jemand löscht ihn in den Einstellungen
-     * (`knopf`). Das Cookie bleibt. Notizen lagen nur dort.
+     * (`knopf`). Das Cookie bleibt. Notizen lagen nur dort. Mit Einwilligung ist „Auch meine Serverdaten löschen“ angehakt; jeder zweite nimmt
+     * den Haken weg (nach dem Startwert des Schritts), dann bleibt der Stand auf dem Server.
      */
-    async geraetLeer({ knopf = false }) {
+    async geraetLeer({ knopf = false, seed }) {
       if (world.locked) return;
       if (knopf) {
         if (!await settings() || !await tap(/^Daten auf diesem Gerät löschen/) || !await tap('Weiter') || left <= 0) return;
+        const box = s().fields().find((f) => f.type === 'checkbox'); const withServer = Boolean(box) && seed % 2 === 0;
+        if (box && !box.checked) world.problems.push({ rule: 'server-nach-loeschen', detail: '„Auch meine Serverdaten löschen“ ist nicht vorausgewählt' });
+        if (box && !withServer) { box.checked = false; await press(box, 100); }
         const old = page(); left = Infinity; noteNew(); await tap('Ja, löschen', 100);
-        await until(() => page() !== old, 9000); if (page() === old) return; // ging nicht, die App sagt es: Alles bleibt, wie es war
+        await until(() => page() !== old || has(/^(Ja, löschen|Nochmal versuchen)$/), 60000); // mit den Serverdaten dauert es bei langsamem Netz, solange steht da „löscht …“
+        if (page() === old) return; // ging nicht, die App sagt es: Alles bleibt, wie es war
+        u.serverDeleted = withServer;
       } else { noteNew(); for (const tab of [...world.tabs]) tab.close(); }
       await wait(20000); // was noch unterwegs war, kommt an
       const [kept] = server.states(); const old = u.book; const earlier = u.onServer; const all = [...(kept?.projects ?? []), ...(kept?.blocks?.length ? [{ ...kept, topic: kept.projectName }] : [])];
@@ -452,6 +472,7 @@ export function createUser(world, server) {
       for (const next of knoepfe) if (typeof next === 'number') await wait(next); else await tap(next, 600);
       for (let i = 0; i < n; i++) {
         const button = nth(s().find(HARMLESS), Math.floor(world.rand() * 1e6)); if (!button) return;
+        if (NEXT_BLOCK.test(button.label)) { await nextBlock(button); continue; }
         await press(button, nth([60, 400, 1500, 9000], Math.floor(world.rand() * 4)));
       }
     },
