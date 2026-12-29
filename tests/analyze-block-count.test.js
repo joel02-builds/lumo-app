@@ -12,7 +12,7 @@ import { TEXTS } from '../scripts/analyze-blocks-texts.mjs';
 describe('Prompt', () => {
   const s = prompts.getAnalyzeSystem('exam');
   it('Umfang zählt mit, die alten Gegenanweisungen sind weg', () => {
-    assert.match(s, /Sehr kurzer Text[^\n]*100–200 Wörter[^\n]*2–3 Blöcke/); assert.match(s, /nicht für PDF-Dateien und nicht, wenn nur ein Thema genannt ist/);
+    assert.match(s, /Sehr kurzer Text[^\n]*100–200 Wörter[^\n]*2–3 Blöcke/); assert.match(s, /nur für eingefügten Text, nicht für PDF-Dateien\.\n/);
     assert.match(s, /Zusammenfassen heißt nicht weglassen/); assert.match(s, /estimatedMinutes richtet sich/);
     assert.doesNotMatch(s, /nicht nach Textlänge|Niemals nach Wortanzahl|Ein kurzes, dichtes Paper/);
     assert.match(s, /maximal 6/); assert.match(s, /mehr als 25 Minuten/); assert.match(prompts.getAnalyzeSystem('exam', true), /MAXIMAL 4 Blöcke/);

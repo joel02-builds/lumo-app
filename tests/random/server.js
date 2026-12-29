@@ -55,12 +55,13 @@ export async function startServer() {
   const mod = await import('../../server/index.js');
   const { db } = await import('../../server/db.js');
   const { AiBudgetError } = await import('../../server/aiBudget.js');
-  const ai = { mode: 'ok', calls: 0 }; // ok | fehler | pause
+  const ai = { mode: 'ok', calls: 0 }; // ok | fehler | pause | leer (kein Lernstoff im Material)
   mod.__setClientForTesting({ messages: { stream(params) {
     ai.calls += 1; const call = ai.calls;
     return { finalMessage: async () => {
       if (ai.mode === 'fehler') throw Object.assign(new Error('nachgestellter Fehler'), { status: 500 });
       if (ai.mode === 'pause') throw new AiBudgetError('nachgestellte Tagespause');
+      if (ai.mode === 'leer') return { content: [{ type: 'text', text: JSON.stringify({ blocks: [], totalBlocks: 0, recommendedOrder: [], subject: 'unbekannt' }) }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } };
       const reply = aiReply(params.output_config.format.schema, JSON.stringify(params.messages[0].content), call);
       return { content: [{ type: 'text', text: JSON.stringify(reply) }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } };
     } };

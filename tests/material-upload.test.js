@@ -4,10 +4,11 @@
  *   MU-02  Der Text entsteht erst beim Absenden: Textfeld und alle noch gelisteten TXT. Nichts fällt still weg, Entferntes geht nie mit
  *   MU-03  Höchstens 50 Seiten für alle PDFs zusammen, im Browser und auf dem Server
  *   MU-04  Leere TXT, Windows-Zeichensatz, Material ohne Inhalt: ruhige Meldung, kein KI-Aufruf
+ *   MU-06  Material ohne lesbaren Lernstoff (leere Seiten): Die KI gibt eine leere Blockliste zurück, Lumo sagt es ruhig und erfindet nichts
  *   MU-05  „Zurück“ und jeder KI-Fehler führen ins gefüllte Formular; Neuladen während der Analyse sagt, was war; nichts davon wird gespeichert
  * „gerade viel los“ statt Tagespause: tests/ai-budget.test.js, AB-09 bis AB-11.
  */
-import { after, before, beforeEach, describe, it } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createTester } from './random/run.js';
@@ -217,6 +218,40 @@ describe('Material hochladen', { concurrency: false }, () => {
       const src = readFileSync(new URL('../server/index.js', import.meta.url), 'utf8');
       assert.match(src, /refundAnalyzeAttempt\(req\);\r?\n\s*return res\.status\(400\)\.json\(\{ error: NO_MATERIAL_TEXT \}\)/);
       assert.doesNotMatch(src, /kein Material hochgeladen/);
+    });
+  });
+
+  describe('MU-06 kein Lernstoff im Material', () => {
+    const FILE_TEXT = 'In dieser Datei konnte ich keinen Lernstoff lesen. Probier eine andere Datei oder füge den Text direkt ein.';
+    const TEXT_TEXT = 'Darin konnte ich keinen Lernstoff lesen. Füge einen anderen Text ein oder lade eine Datei hoch.';
+    beforeEach(() => { tester.server.ai.calls = 0; tester.server.ai.mode = 'leer'; }); afterEach(() => { tester.server.ai.mode = 'ok'; });
+    const post = async (body) => { const { status, text } = await real('/api/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic: 'Photosynthese', goalType: 'exam', ...body }) }); return { status, ...JSON.parse(text) }; };
+    const blank = { files: [{ name: 'Photosynthese.pdf', mediaType: 'application/pdf', base64: pdf(2).toString('base64') }] };
+
+    it('Server: eigene ruhige Meldung, genau ein KI-Aufruf', async () => {
+      assert.deepEqual(await post(blank), { status: 422, error: FILE_TEXT }); assert.equal(tester.server.ai.calls, 1);
+      assert.deepEqual(await post({ materialText: 'asdf jklö' }), { status: 422, error: TEXT_TEXT }); assert.equal(tester.server.ai.calls, 2);
+    });
+    it('Server: zählt nicht aufs Analyse-Limit und nicht auf den Blockzähler', () => {
+      const src = readFileSync(new URL('../server/index.js', import.meta.url), 'utf8');
+      const at = src.indexOf('noContentText(hasPdfFile)'); assert.ok(at > 0, 'die Meldung fehlt in der Route');
+      assert.match(src.slice(0, at), /if \(answer\?\.blocks\?\.length === 0\) \{\r?\n\s*refundAnalyzeAttempt\(req\);[^}]*$/);
+      assert.ok(at < src.indexOf('incrementBlocksAnalyzed(req.userId'), 'erst nach dem Zählen');
+    });
+    run('App: das Formular bleibt gefüllt, die Meldung ist ruhig und ohne „Nochmal versuchen“', async (p) => {
+      tester.server.ai.mode = 'leer'; // open() stellt sie zurück
+      await p.name('Photosynthese'); await p.add(fileOf('Photosynthese.pdf', pdf(2))); await p.send();
+      assert.ok(p.inForm(), p.text().slice(-500)); assert.ok(p.text().includes(FILE_TEXT), p.text().slice(-400)); assert.deepEqual([p.topic(), p.files()], ['Photosynthese', ['Photosynthese.pdf']]);
+      assert.ok(!p.has('Nochmal versuchen'), 'dieselbe Datei noch einmal kostet nur Geld'); assert.equal(sent.length, 1); assert.equal(tester.server.ai.calls, 1);
+      const banner = p.u.front.page.document.querySelectorAll('div').find((e) => /error-banner/.test(e.attrs.class ?? '')); assert.match(banner.attrs.class, /error-banner--calm/);
+      tester.server.ai.mode = 'ok'; await p.remove('Photosynthese.pdf'); assert.ok(!p.text().includes(FILE_TEXT)); await p.write(words('neu')); await p.send(); assert.ok(p.has(READY));
+    });
+    it('Prompt: Nur das Material zählt, sonst eine leere Liste', async () => {
+      const { getAnalyzeSystem } = await import('../server/prompts.js');
+      for (const s of [getAnalyzeSystem('exam'), getAnalyzeSystem('understand', true)]) {
+        assert.doesNotMatch(s, /nur ein Thema genannt|genannte Thema|gesichertes Grundwissen|kein Material vor/);
+        assert.match(s, /Thema, Titel und Dateiname sind nie Material/); assert.match(s, /leere Blockliste/); assert.match(s, /eingescannte[^\n]*lesbar/i);
+      }
     });
   });
 

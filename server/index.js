@@ -41,6 +41,7 @@ import {
   hasReadableText,
   isPdfFile,
   NO_MATERIAL_TEXT,
+  noContentText,
 } from './materialUtils.js';
 import {
   getAnalyzeSystem,
@@ -828,7 +829,7 @@ app.post('/api/analyze',
     }
     userContent.push({ type: 'text', text: textPrompt });
 
-    const data = dropPlaceholderBlocks(await askLumo({ route: '/api/analyze',
+    const answer = await askLumo({ route: '/api/analyze',
       system: getAnalyzeSystem(goalType, Boolean(sprintMode)),
       userContent,
       schema: analyzeSchema,
@@ -839,8 +840,15 @@ app.post('/api/analyze',
       // Ein PDF kennt der Server nicht als Text: dann nicht prüfen
       material: hasPdfFile ? null : [topic, trimmedMaterialText],
       wholeOnly: true, // aus content entsteht alles Weitere
-    }));
+    });
     req.socket?.off('close', onClientClose);
+
+    // Kein lesbarer Lernstoff (leere Seiten, unlesbarer Scan): Das ist eine Antwort und kein Fehler. Kein neuer Versuch, nichts zählt.
+    if (answer?.blocks?.length === 0) {
+      refundAnalyzeAttempt(req);
+      return res.status(422).json({ error: noContentText(hasPdfFile) });
+    }
+    const data = dropPlaceholderBlocks(answer);
 
     // S-12d: Minimale Strukturvalidierung als Defense-in-Depth.
     // Primäre Schutzmaßnahme ist das API-Schema-Enforcement (output_config).

@@ -17,16 +17,22 @@ const WAIT_MINUTES_RE = /In etwa \d+ Minuten? geht es weiter\.$/;
 // server/index.js sendFriendlyError) erscheinen im ruhigen Stil.
 const CAPACITY_TEXT = 'Gerade lernen viele gleichzeitig. Warte ein paar Sekunden, dann geht es weiter.';
 
+// In diesem Material war kein Lernstoff zu lesen (server/materialUtils.js, noContentText): Dasselbe noch einmal zu senden ändert nichts.
+const NO_CONTENT = new Set([
+  'In dieser Datei konnte ich keinen Lernstoff lesen. Probier eine andere Datei oder füge den Text direkt ein.',
+  'Darin konnte ich keinen Lernstoff lesen. Füge einen anderen Text ein oder lade eine Datei hoch.',
+]);
+
 const COUNTDOWN_RE = / \(noch \d+ s\)$/; // hängt die Warteseite an, solange ein neuer Versuch noch nicht lohnt
 
 export const isCalmNotice = (message) => {
   if (typeof message !== 'string') return false;
   const text = message.replace(COUNTDOWN_RE, '');
-  return CALM.has(text) || text === CAPACITY_TEXT || WAIT_MINUTES_RE.test(text);
+  return CALM.has(text) || NO_CONTENT.has(text) || text === CAPACITY_TEXT || WAIT_MINUTES_RE.test(text);
 };
 
 /** 429 mit Wartezeit in Minuten: die Server-Meldung (ruhig, ohne „Nochmal versuchen“), sonst ''. */
 export const longWaitText = (err) =>
   (err?.status === 429 && typeof err.message === 'string' && WAIT_MINUTES_RE.test(err.message) ? err.message : '');
 export const offersRetry = (message) =>
-  !(message === BUDGET_PAUSE_MESSAGE || (typeof message === 'string' && WAIT_MINUTES_RE.test(message)));
+  !(message === BUDGET_PAUSE_MESSAGE || NO_CONTENT.has(message) || (typeof message === 'string' && WAIT_MINUTES_RE.test(message)));
