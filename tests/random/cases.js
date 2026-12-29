@@ -128,7 +128,19 @@ export const CASES = [
  */
 const REDUCER = 'src/state/appReducer.js';
 const consentToo = seeded(1, [consent, ...withCards, { op: 'karteLoeschen' }, wait(6000)]);
+const material = (teile, dann, more) => ({ op: 'material', m: 1, n: 1, teile, dann, ...more });
 export const FAULTS = [
+  { rules: ['material'], steps: seeded(1, [material(['txt', 'txt'], 'senden')]), // die zweite Datei fällt still weg
+    patch: [['src/utils/material.js', 'const list = files || [];', 'const list = (files || []).slice(0, 1);']] },
+  { rules: ['material'], steps: seeded(1, [material(['txt', 'pdf'], 'senden', { weg: 0 })]), // Entferntes geht trotzdem mit
+    patch: [['src/screens/onboarding/OnboardingScreen1.jsx', 'onNext({ topic, materialText, files });', 'onNext({ topic, materialText, files: (window.allFiles = [...(window.allFiles || []), ...files]) });'],
+      ['src/screens/onboarding/OnboardingScreen1.jsx', 'const changeFiles = (next) => {', 'const changeFiles = (next) => { window.allFiles ??= next;']] },
+  { rules: ['material'], steps: seeded(1, [material(['pdf'], 'fehler')]), // der Weg zurück ins gefüllte Formular fehlt
+    patch: [['src/state/appReducer.js', "onboardingStep: 1, formFilled: true, error });", "onboardingStep: 1, formFilled: false, error });"]] },
+  { rules: ['material'], steps: seeded(1, [material(['txt'], 'neuladen')]), // neu geladen, ohne ein Wort
+    patch: [['src/utils/analysisMark.js', "=== '1'; }", "=== '2'; }"]] },
+  { rules: ['material'], steps: seeded(1, [material([], 'senden', { cut: 1 })]), // der eingefügte Text landet im Gerätespeicher
+    patch: [['src/App.jsx', 'sessionsTotal: state.sessionsTotal,', 'sessionsTotal: state.sessionsTotal, materialText: state.materialText,']] },
   { rules: ['lernkarte'], steps: leaveWhileLoading, // Verlassen bricht nicht mehr ab: Die späten Karten landen im anderen Fach
     patch: [['src/utils/cardRequest.js', 'return function cancel() {', 'return function cancel() { return;']] },
   { rules: ['lernkarte'], steps: seeded(1, [subject(1), { op: 'warteseite', b: 0, mood: 'Überspringen – einfach starten', dann: 'tippen', ms: 60 }]), // springt weiter, obwohl jemand tippt

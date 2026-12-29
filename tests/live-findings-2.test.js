@@ -75,16 +75,18 @@ describe('„Neues Fach“ aus einem offenen Fach', { concurrency: false }, () =
     for (const from of [SCREENS.DASHBOARD, SCREENS.WELCOME_BACK]) {
       const s = appReducer(form(from), back); assert.equal(s.screen, from); assert.equal(s.activeProjectId, id); assert.deepEqual(s.blocks, start.blocks); assert.equal(s.formOrigin, null);
     }
-    // in der Zielwahl: „Zurück“ und Schriftzug, das eingetippte Material bleibt nicht am alten Fach
+    // aus der Zielwahl führt „Zurück“ erst ins gefüllte Formular, von dort ins alte Fach; der Schriftzug geht direkt. Das Material bleibt nicht am alten Fach
     const goal = appReducer(form(SCREENS.WELCOME_BACK), { type: 'SET_MATERIAL', topic: 'Neu', materialText: 'fremd', files: [{ name: 'x.pdf' }] });
-    for (const [action, screen] of [[back, SCREENS.WELCOME_BACK], [{ type: 'RETURN_TO_DASHBOARD' }, SCREENS.DASHBOARD]]) {
-      const s = appReducer(goal, action); assert.equal(s.screen, screen); assert.equal(s.topic, start.topic); assert.equal(s.materialText, ''); assert.deepEqual(s.files, []); assert.deepEqual(s.blocks, start.blocks);
+    const filled = appReducer(goal, back); assert.deepEqual([filled.screen, filled.onboardingStep, filled.formFilled, filled.topic, filled.materialText, filled.files], [SCREENS.ONBOARDING, 1, true, 'Neu', 'fremd', goal.files]);
+    for (const [from, action, screen] of [[filled, back, SCREENS.WELCOME_BACK], [goal, { type: 'RETURN_TO_DASHBOARD' }, SCREENS.DASHBOARD]]) {
+      const s = appReducer(from, action); assert.equal(s.formFilled, false); assert.equal(s.screen, screen); assert.equal(s.topic, start.topic); assert.equal(s.materialText, ''); assert.deepEqual(s.files, []); assert.deepEqual(s.blocks, start.blocks);
     }
     const gone = appReducer(appReducer(form(SCREENS.DASHBOARD), { type: 'DELETE_PROJECT', payload: id }), back);
     assert.equal(gone.screen, SCREENS.PROJECTS); assert.notEqual(gone.activeProjectId, id);
     const list = appReducer(appReducer(appReducer(start, { type: 'SAVE_CURRENT_PROJECT' }), { type: 'START_NEW_PROJECT' }), back);
     assert.equal(list.screen, SCREENS.PROJECTS); assert.ok(list.projects.some((p) => p.id === id));
     const made = appReducer(goal, { type: 'ANALYSIS_SUCCESS', data: { blocks: [{ id: 1, title: 'N' }], recommendedOrder: [1], subject: 'bio' } });
-    const left = appReducer(made, back); assert.equal(left.screen, SCREENS.PROJECTS); for (const topic of ['Neu', start.topic]) assert.ok(left.projects.some((p) => p.topic === topic), topic);
+    const left = appReducer(appReducer(made, { type: 'ANALYSIS_ERROR', message: 'x' }), back); // „Neu analysieren“ gescheitert, dann aus dem Formular zurück
+    assert.equal(left.screen, SCREENS.PROJECTS); for (const topic of ['Neu', start.topic]) assert.ok(left.projects.some((p) => p.topic === topic), topic);
   });
 });

@@ -5,6 +5,7 @@
  * H-01 Umsetzung: Materialverarbeitung vollständig und zuverlässig machen.
  */
 import { jsonShape } from './secondTry.js';
+export { hasReadableText } from '../src/utils/material.js';
 
 /**
  * Maximale Zeichenzahl, die an Claude weitergegeben wird.
@@ -42,6 +43,12 @@ export function isDocxFile(file) {
     (typeof file.name === 'string' && /\.docx$/i.test(file.name))
   );
 }
+
+/** Ohne lesbares Material fragt die Route die KI nicht: Sie erfände sonst Stoff zum Thema. */
+export const NO_MATERIAL_TEXT = 'Ich habe noch nichts zum Lesen. Füge Text ein oder lade ein PDF oder eine Textdatei hoch.';
+
+/** Manche Browser kennen den Dateityp nicht. Ob es wirklich ein PDF ist, prüft danach inspectPdf. */
+export const isPdfFile = (file) => Boolean(file?.base64) && (file.mediaType === 'application/pdf' || /\.pdf$/i.test(file.name || ''));
 
 /**
  * Berechnet die ungefähre Rohgröße eines base64-kodierten Strings in Bytes.

@@ -13,6 +13,7 @@
  *   config           401 / 403 / 404 (Schlüssel, Rechte, Modellname) – Betreiberproblem
  *   billing          Guthaben leer, Nutzungslimit erreicht oder Zahlungsproblem (400, 402) – Betreiberproblem
  *   budget           unser eigenes Tagesbudget ist erreicht (server/aiBudget.js), kein API-Aufruf
+ *   budget_busy      der Rest des Tagesbudgets ist nur für laufende Aufrufe reserviert, kein API-Aufruf; gleich noch einmal
  *   timeout          unser 55-s-Timer oder SDK-Timeout
  *   parse            leere oder nicht lesbare Antwort
  *   refused          das Modell hat die Antwort verweigert (stop_reason refusal): Inhalt, kein Serverfehler
@@ -54,10 +55,11 @@ function apiText(err) {
   return `${err?.message ?? ''} ${body}`;
 }
 
-/** @returns {'input_too_long'|'output_too_long'|'overloaded'|'config'|'billing'|'budget'|'timeout'|'parse'|'refused'|'client_abort'|'network'|'other'} */
+/** @returns {'input_too_long'|'output_too_long'|'overloaded'|'config'|'billing'|'budget'|'budget_busy'|'timeout'|'parse'|'refused'|'client_abort'|'network'|'other'} */
 export function classifyAiError(err) {
   if (!err) return 'other';
   if (err.name === 'AiBudgetError') return 'budget';
+  if (err.name === 'AiBudgetBusyError') return 'budget_busy';
   // Verlassen (Ausweg im Warte-Bildschirm): Ob der Nutzer gegangen ist, weiß askLumo am Abbruch-Signal und
   // meldet ClientAbortError. Am SDK-Fehler selbst ist es nicht zu erkennen (name „Error“).
   // Unser eigener Timeout kommt vorher als request_timeout an und bleibt „timeout“.
@@ -88,7 +90,8 @@ export function userMessageFor(klass, err, { isProd }) {
   switch (klass) {
     case 'input_too_long': return INPUT_TOO_LONG_ERROR;
     case 'output_too_long': return OUTPUT_TOO_LONG_ERROR;
-    case 'overloaded': return OVERLOADED_ERROR;
+    case 'overloaded':
+    case 'budget_busy': return OVERLOADED_ERROR;
     case 'timeout': return TIMEOUT_ERROR;
     case 'refused': return REFUSED_ERROR;
     case 'billing': return UNAVAILABLE_ERROR;

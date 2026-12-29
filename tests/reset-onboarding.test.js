@@ -183,7 +183,9 @@ describe('RS-04 Wege zurück', () => {
     const reset = appReducer(start, { type: 'RESET_TO_ONBOARDING' });
     let s = appReducer(reset, { type: 'SET_MATERIAL', topic: '', materialText: 'neu', files: [] });
     s = appReducer(s, { type: 'START_ANALYSIS', goalType: 'understand' });
-    for (const next of [appReducer(s, { type: 'ANALYSIS_CANCELLED', prev: {} }), appReducer(reset, { type: 'BACK_TO_STEP2' })]) {
+    const form = appReducer(s, { type: 'ANALYSIS_CANCELLED', prev: {} });
+    assert.deepEqual([form.screen, form.formFilled, form.materialText], [SCREENS.ONBOARDING, true, 'neu']);
+    for (const next of [appReducer(form, { type: 'BACK_TO_STEP2' }), appReducer(s, { type: 'ANALYSIS_CANCELLED', prev: {}, toOverview: true }), appReducer(reset, { type: 'BACK_TO_STEP2' })]) {
       assert.equal(next.screen, SCREENS.PROJECTS);
       assert.deepEqual(done(next), done(start));
       assert.deepEqual(next.flashcards, start.flashcards);
@@ -198,7 +200,7 @@ describe('RS-05 Oberfläche', () => {
   });
   it('das Intro läuft nach dem Zurücksetzen wieder, obwohl es gespeicherte Fächer gibt', () => {
     const app = read('src/App.jsx');
-    assert.match(app, /skipIntro=\{state\.projects\.length > 0 && !replayIntro\}/);
+    assert.match(app, /skipIntro=\{\(state\.projects\.length > 0 && !replayIntro\) \|\| state\.formFilled \|\| interrupted\}/);
     assert.match(app, /setReplayIntro\(true\);\s*dispatchGuarded\(\{ type: 'RESET_TO_ONBOARDING' \}\)/);
   });
 });

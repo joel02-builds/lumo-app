@@ -38,6 +38,9 @@ import {
   escapeLernmaterialTags,
   validateAnalyzeData,
   dropPlaceholderBlocks,
+  hasReadableText,
+  isPdfFile,
+  NO_MATERIAL_TEXT,
 } from './materialUtils.js';
 import {
   getAnalyzeSystem,
@@ -72,7 +75,7 @@ import { cleanSync, planSave } from './progressGuard.js';
 import { classifyAiError, userMessageFor, FRIENDLY_ERROR, TIMEOUT_ERROR } from './aiErrors.js';
 import { cacheControlFor, REVALIDATE_CACHE } from './cachePolicy.js';
 import { createAiBudget, limitFromEnv, costUsd, estimateInputTokens, estimateTokensFromChars } from './aiBudget.js';
-import { inspectPdf, pdfTokenEstimate, MAX_PDF_PAGES, PDF_TOO_MANY_PAGES_TEXT, PDF_UNREADABLE_TEXT } from './pdfPages.js';
+import { inspectPdf, pdfTokenEstimate, MAX_PDF_PAGES, PDF_TOO_MANY_PAGES_TEXT, PDF_TOTAL_PAGES_TEXT, PDF_UNREADABLE_TEXT } from './pdfPages.js';
 import {
   validate,
   ANALYZE_REQ,
@@ -498,7 +501,7 @@ async function askOnce({ route, system, userContent, schema, maxTokens = 2048, s
   let receivedChars = 0; // nur die Länge, für die Schätzung abgebrochener Antworten
   try {
     estimatedInput = estimateInputTokens({ system, userContent: message, schema, knownFileTokens });
-    // Wirft AiBudgetError, bevor etwas an Anthropic geht.
+    // Wirft AiBudgetError oder AiBudgetBusyError, bevor etwas an Anthropic geht.
     settle = aiBudget.reserve(costUsd({ input_tokens: estimatedInput, output_tokens: maxTokens }));
     // SDK-Dokumentation v0.117.1: RequestOptions.signal?: AbortSignal wird
     // als zweites Argument an stream() übergeben und in MessageStream.ts
@@ -572,6 +575,8 @@ function describeAnthropicError(err) {
   };
 }
 
+const BUDGET_BUSY_RETRY_S = 10;
+
 function sendFriendlyError(res, err) {
   // P-BE-07: KI-Kapazität erschöpft → 429 statt 500 (kein Logging nötig, kein API-Fehler)
   if (err?.name === 'AiCapacityError' || err?.message === 'ai_at_capacity') {
@@ -586,6 +591,14 @@ function sendFriendlyError(res, err) {
   // Versuch in ein paar Sekunden hilft nicht.
   if (err?.name === 'AiBudgetError') {
     return res.status(503).json({ error: userMessageFor('budget', err, { isProd }) });
+  }
+
+  // Der Rest des Budgets ist nur für laufende Aufrufe zurückgelegt, nicht ausgegeben: Gleich ist meist wieder Platz.
+  if (err?.name === 'AiBudgetBusyError') {
+    return res.status(429).set('Retry-After', String(BUDGET_BUSY_RETRY_S)).json({
+      error: userMessageFor('budget_busy', err, { isProd }),
+      retryAfter: BUDGET_BUSY_RETRY_S,
+    });
   }
 
   const details = describeAnthropicError(err);
@@ -739,8 +752,9 @@ app.post('/api/analyze',
 
     // Geschätzte Eingabe-Tokens aller PDFs nach Seitenzahl (Budget-Reservierung, server/pdfPages.js)
     let pdfFileTokens = 0;
+    let pdfPageSum = 0; // nur, was sich zählen lässt; jede Datei ohne Zahl rechnet das Budget vorsichtig (UNKNOWN_PDF_TOKENS)
     for (const f of filesToProcess) {
-      if (f.base64 && f.mediaType === 'application/pdf') {
+      if (isPdfFile(f)) {
         // H-02/H-05: PDF-Größe vor Anthropic-Aufruf prüfen.
         // Anthropic akzeptiert PDFs bis ca. 24 MB Rohdaten (≈ 32 MB base64).
         const rawBytes = getBase64RawBytes(f.base64);
@@ -764,12 +778,25 @@ app.post('/api/analyze',
           console.log(`[analyze] PDF abgelehnt: ${pdf.pages} Seiten (max. ${MAX_PDF_PAGES})`);
           return res.status(400).json({ error: PDF_TOO_MANY_PAGES_TEXT });
         }
+        pdfPageSum += pdf.pages ?? 0;
+        if (pdfPageSum > MAX_PDF_PAGES) {
+          refundAnalyzeAttempt(req);
+          console.log(`[analyze] PDFs abgelehnt: zusammen über ${MAX_PDF_PAGES} Seiten`);
+          return res.status(400).json({ error: PDF_TOTAL_PAGES_TEXT });
+        }
         pdfFileTokens += pdfTokenEstimate(pdf.pages);
         userContent.push({
           type: 'document',
           source: { type: 'base64', media_type: 'application/pdf', data: f.base64 },
         });
       }
+    }
+
+    // Ohne lesbares Material keine KI: Sie erfände sonst Blöcke zum bloßen Thema, und Lumo lehrt nur, was im Material steht.
+    const hasPdfFile = filesToProcess.some(isPdfFile);
+    if (!hasPdfFile && !hasReadableText(materialText)) {
+      refundAnalyzeAttempt(req);
+      return res.status(400).json({ error: NO_MATERIAL_TEXT });
     }
 
     // H-01a: Textlimit auf 32.000 Zeichen erhöht (importiert aus materialUtils.js).
@@ -786,7 +813,6 @@ app.post('/api/analyze',
       );
     }
 
-    const hasPdfFile = filesToProcess.some(f => f.base64 && f.mediaType === 'application/pdf');
     let textPrompt = `Thema/Titel: ${topic || '(kein Titel angegeben)'}\n${goalContext}`;
     if (trimmedMaterialText && trimmedMaterialText.trim()) {
       // S-12: Lernmaterial in XML-Tags einschließen, um die Datengrenze zwischen
@@ -799,8 +825,6 @@ app.post('/api/analyze',
       // wird nicht abgelehnt, sondern nur die zwei konkreten Tags ersetzt.
       const escapedMaterialText = escapeLernmaterialTags(trimmedMaterialText);
       textPrompt += `\n\n<lernmaterial>\n${escapedMaterialText}\n</lernmaterial>`;
-    } else if (!hasPdfFile) {
-      textPrompt += `\n\nEs wurde kein Material hochgeladen. Erstelle die Lernblöcke direkt zum genannten Thema, so wie es üblicherweise in diesem Fachgebiet unterrichtet wird.`;
     }
     userContent.push({ type: 'text', text: textPrompt });
 
@@ -812,8 +836,8 @@ app.post('/api/analyze',
       timeoutMs: ANALYZE_TIMEOUT_MS,
       signal: clientAbortController.signal,  // H-03: Client-Abbruch weiterleiten
       knownFileTokens: pdfFileTokens > 0 ? pdfFileTokens : null,
-      // Ein PDF kennt der Server nicht als Text, und bei einem bloßen Thema gibt es kein Material: dann nicht prüfen
-      material: !hasPdfFile && trimmedMaterialText?.trim() ? [topic, trimmedMaterialText] : null,
+      // Ein PDF kennt der Server nicht als Text: dann nicht prüfen
+      material: hasPdfFile ? null : [topic, trimmedMaterialText],
       wholeOnly: true, // aus content entsteht alles Weitere
     }));
     req.socket?.off('close', onClientClose);
@@ -844,6 +868,7 @@ app.post('/api/analyze',
     req.socket?.off('close', onClientClose);
     // Keine Antwort senden wenn der Client die Verbindung bereits getrennt hat.
     if (!clientAborted && !res.headersSent) {
+      if (err?.name === 'AiBudgetBusyError') refundAnalyzeAttempt(req); // Lumo bittet selbst um einen neuen Versuch
       sendFriendlyError(res, err);
     }
   }

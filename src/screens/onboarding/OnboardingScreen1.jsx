@@ -8,26 +8,17 @@
  * form —        Material-Upload (bestehend)
  */
 
-import { useRef, useState, useEffect, useCallback } from 'react';
+import { useRef, useState, useCallback } from 'react';
 import Icon from '../../components/Icon.jsx';
 import LumoMascot from '../../components/LumoMascot.jsx';
-import { readFileAsBase64, readFileAsText } from '../../utils/fileReader.js';
+import ErrorBanner from '../../components/ErrorBanner.jsx';
+import { readFileAsBase64 } from '../../utils/fileReader.js';
 import { TOPIC_MAX_CHARS } from '../../utils/topic.js';
-import { pdfProblemText } from '../../utils/pdfPages.js';
+import { inspectPdfLight, MAX_PDF_PAGES, PDF_TOTAL_PAGES_TEXT, pdfProblemText } from '../../utils/pdfPages.js';
+import { addFiles, composeMaterial, decodeText, hasReadableText, MAX_FILES, MAX_MATERIAL_CHARS, MAX_TOTAL_FILE_SIZE } from '../../utils/material.js';
 
-// Muss zum Server passen: /api/analyze nimmt höchstens 10 MB JSON an
-// (server/index.js). base64 vergrößert Dateien um ein Drittel → 7 MB Rohdaten
-// insgesamt, verteilt auf höchstens 5 Dateien (MAX_FILES im Server).
-const MAX_TOTAL_FILE_SIZE = 7 * 1024 * 1024;
-const MAX_FILE_SIZE = MAX_TOTAL_FILE_SIZE;
-const MAX_FILES = 5;
-// base64-Länge → ungefähre Rohgröße in Bytes
-const rawBytes = (b64) => Math.floor((b64?.length || 0) * 0.75);
 const MIN_WORDS = 100;
-const MAX_CHARS = 50000;
-// H-01a/H-01c: Serverseitiges Limit für Materialtext — Warnung, wenn materialText
-// diese Grenze überschreitet (Backend kürzt dort ab).
-const BACKEND_LIMIT = 32000;
+const inGerman = (n) => n.toLocaleString('de-DE');
 const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
 const DEMO_MATERIAL = {
@@ -73,7 +64,12 @@ const QUIZ_Q2 = {
   ],
 };
 
-export default function OnboardingScreen1({ onNext, skipIntro = false, onBack = null }) {
+/**
+ * initial:  Inhalt, mit dem das Formular öffnet ({ topic, materialText, files }), nach „Zurück“ oder einem Fehler
+ * error:    Meldung der letzten Analyse, dazu onRetry (dasselbe Material noch einmal) und onClearError
+ * notice:   Hinweis über den Feldern (InterruptedNotice)
+ */
+export default function OnboardingScreen1({ onNext, skipIntro = false, onBack = null, initial = null, error = null, onRetry, onClearError, notice = null }) {
   // Bug-Fix: Rückkehrende Nutzer (skipIntro=true) starten direkt im Form,
   // sie brauchen die Intro-Phasen s0–s3 nicht noch einmal zu sehen.
   const [phase, setPhase] = useState(skipIntro ? 'form' : 's0'); // s0 → s1 → s2 → s3 → form
@@ -86,17 +82,18 @@ export default function OnboardingScreen1({ onNext, skipIntro = false, onBack = 
   const [q2Done, setQ2Done] = useState(false);
 
   // form state
-  const [topic, setTopic] = useState('');
-  const [materialText, setMaterialText] = useState('');
-  // H-01c: Ursprüngliche Materiallänge vor jedem Kürzen — Grundlage für
-  // die Trunkierungswarnung mit korrektem Prozentsatz.
-  const [originalMaterialLength, setOriginalMaterialLength] = useState(0);
-  const [files, setFiles] = useState([]); // [{ name, base64, mediaType, text }]
+  const [topic, setTopic] = useState(initial?.topic || '');
+  const [materialText, setMaterialText] = useState(initial?.materialText || ''); // nur das Textfeld, nie der Inhalt von Dateien
+  const [files, setFiles] = useState(initial?.files || []); // siehe addFiles in utils/material.js
+  // Immer die aktuelle Liste: Zwei Auswahlen kurz nacheinander werden gleichzeitig gelesen
+  const filesRef = useRef(files);
+  const changeFiles = (next) => { filesRef.current = next; setFiles(next); };
   const [dragOver, setDragOver] = useState(false);
-  const [fileError, setFileError] = useState('');
+  const [fileErrors, setFileErrors] = useState([]);
   const [askedTooEarly, setAskedTooEarly] = useState(false); // „Jetzt analysieren“ getippt, als noch zu wenig Text da war
-  const [isProcessing, setIsProcessing] = useState(false);
+  const [reading, setReading] = useState(0); // so viele Auswahlen werden gerade gelesen
   const fileInputRef = useRef(null);
+  const { total, cut } = composeMaterial(materialText, files);
 
   // Computed: has any file loaded?
   const hasFiles = files.length > 0;
@@ -142,100 +139,69 @@ export default function OnboardingScreen1({ onNext, skipIntro = false, onBack = 
   };
 
   // ── Form handlers ──────────────────────────────────────────────────────────
-  const processFile = useCallback(async (file) => {
-    if (!file) return null;
-    if (file.size > MAX_FILE_SIZE) {
-      setFileError('Diese Datei ist zu groß (max. 7 MB). Tipp: PDF verkleinern oder den Text direkt einfügen.');
-      return null;
-    }
-    // H-01b: DOCX wird abgelehnt — FileReader.readAsText() liest ZIP-Binärdaten
-    // als Zeichensalat; echte Textextraktion wäre eine eigene Abhängigkeit.
+  // Wer nach einem Fehler etwas ändert, soll nicht mit „Nochmal versuchen“ das alte Material senden: Der Knopf geht mit weg.
+  const edited = () => { if (error) onClearError?.(); };
+
+  /** Eine Datei lesen → { file } oder { problem } mit ruhigem Text. PDFs als base64, TXT nur als Text (utils/material.js). */
+  const readFile = async (file) => {
+    if (file.size > MAX_TOTAL_FILE_SIZE) return { problem: 'Diese Datei ist zu groß (max. 7 MB). Tipp: PDF verkleinern oder den Text direkt einfügen.' };
+    // H-01b: DOCX wird abgelehnt — echte Textextraktion wäre eine eigene Abhängigkeit.
     // DOCX-Erkennung nach MIME-Type UND Dateiendung (Browser-MIME kann fehlen).
-    if (file.type === DOCX_MIME || /\.docx$/i.test(file.name)) {
-      setFileError('DOCX-Dateien werden nicht unterstützt. Bitte exportiere die Datei als PDF oder füge den Text direkt ein.');
-      return null;
-    }
-    const allowed = ['application/pdf', 'text/plain'];
-    if (!allowed.includes(file.type) && !file.name.match(/\.(pdf|txt)$/i)) {
-      setFileError('Nur PDF oder TXT erlaubt');
-      return null;
-    }
-    // Vorprüfung: zu viele Seiten oder nicht lesbar (verschlüsselt, kein PDF) – ruhiger Hinweis sofort,
-    // statt erst nach dem Warten. Zählt vorsichtig (nie zu viel); der Server prüft verbindlich.
-    if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
-      try {
-        const problem = pdfProblemText(new Uint8Array(await file.arrayBuffer()));
-        if (problem) { setFileError(problem); return null; }
-      } catch { /* Vorprüfung nicht möglich: der Server entscheidet */ }
-    }
-    const [b64, txt] = await Promise.all([readFileAsBase64(file), readFileAsText(file).catch(() => '')]);
-    return { name: file.name, base64: b64, mediaType: file.type || 'application/octet-stream', text: txt || '' };
-  }, []);
-
-  const handleFiles = useCallback(async (fileList) => {
-    setFileError('');
-    const fileArray = Array.from(fileList);
-    const results = await Promise.all(fileArray.map(f => processFile(f)));
-    const valid = results.filter(Boolean);
-    if (valid.length > 0) {
-      setFiles(prev => {
-        // Deduplicate by name
-        const existingNames = new Set(prev.map(f => f.name));
-        const newFiles = valid.filter(f => !existingNames.has(f.name));
-        // Anzahl und Gesamtgröße begrenzen – sonst lehnt der Server den
-        // Upload erst nach dem Hochladen mit einer Fehlermeldung ab.
-        const next = [...prev];
-        let total = prev.reduce((sum, f) => sum + rawBytes(f.base64), 0);
-        for (const f of newFiles) {
-          if (next.length >= MAX_FILES) {
-            setFileError(`Mehr als ${MAX_FILES} Dateien gehen nicht auf einmal.`);
-            break;
-          }
-          if (total + rawBytes(f.base64) > MAX_TOTAL_FILE_SIZE) {
-            setFileError('Zusammen sind die Dateien zu groß (max. 7 MB insgesamt).');
-            break;
-          }
-          total += rawBytes(f.base64);
-          next.push(f);
-        }
-        return next;
-      });
-      // H-03: Alle TXT-Dateien zusammenführen — nur text/plain-Dateien liefern
-      // nutzbaren Klartext; PDFs werden serverseitig als document-Blocks verarbeitet.
-      const isTxtFile = (f) => f.mediaType === 'text/plain' || /\.txt$/i.test(f.name || '');
-      const textFiles = valid.filter(f => isTxtFile(f) && f.text && f.text.trim());
-      if (textFiles.length > 0 && !materialText) {
-        // Mehrere Dateien: Inhalte mit Dateiname als Abschnittsüberschrift trennen.
-        const merged = textFiles.length === 1
-          ? textFiles[0].text
-          : textFiles.map(f => `--- ${f.name} ---\n${f.text}`).join('\n\n');
-        // H-01c: Ursprüngliche Gesamtlänge VOR dem Kürzen auf MAX_CHARS merken,
-        // damit die Trunkierungswarnung den korrekten Prozentwert zeigt.
-        setOriginalMaterialLength(merged.length);
-        setMaterialText(merged.slice(0, MAX_CHARS));
+    if (file.type === DOCX_MIME || /\.docx$/i.test(file.name)) return { problem: 'DOCX-Dateien werden nicht unterstützt. Bitte exportiere die Datei als PDF oder füge den Text direkt ein.' };
+    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+    if (!isPdf && file.type !== 'text/plain' && !/\.txt$/i.test(file.name)) return { problem: 'Nur PDF oder TXT erlaubt' };
+    const { name, size } = file;
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (isPdf) {
+        // Vorprüfung: zu viele Seiten oder nicht lesbar (verschlüsselt, kein PDF) – ruhiger Hinweis sofort,
+        // statt erst nach dem Warten. Zählt vorsichtig (nie zu viel); der Server prüft verbindlich.
+        const pdf = inspectPdfLight(bytes);
+        const problem = pdfProblemText(bytes, pdf);
+        if (problem) return { problem };
+        return { file: { name, size, mediaType: 'application/pdf', pages: pdf.pages, base64: await readFileAsBase64(file) } };
       }
+      const text = decodeText(bytes);
+      if (text === null) return { problem: `„${name}“ kann ich nicht lesen. Speichere die Datei als Text oder füge den Inhalt direkt ein.`, named: true };
+      if (!hasReadableText(text)) return { problem: `„${name}“ ist leer. Wähle eine andere Datei oder füge den Text direkt ein.`, named: true };
+      return { file: { name, size, text } };
+    } catch {
+      return { problem: `„${name}“ konnte ich nicht öffnen. Versuch es noch einmal.`, named: true };
     }
-  }, [processFile, materialText]);
+  };
 
-  const removeFile = useCallback((name) => {
-    setFiles(prev => prev.filter(f => f.name !== name));
-  }, []);
+  const handleFiles = async (fileList) => {
+    const chosen = Array.from(fileList);
+    edited();
+    setFileErrors([]);
+    setReading((n) => n + 1);
+    const results = await Promise.all(chosen.map(readFile));
+    setReading((n) => n - 1);
+    const added = addFiles(filesRef.current, results.map((r) => r.file).filter(Boolean), { maxPages: MAX_PDF_PAGES, pagesText: PDF_TOTAL_PAGES_TEXT });
+    changeFiles(added.files);
+    // Bei mehreren Dateien sagt jede Meldung, welche gemeint ist
+    const problems = results.map((r, i) => r.problem && (r.named || chosen.length === 1 ? r.problem : `${chosen[i].name}: ${r.problem}`)).filter(Boolean);
+    setFileErrors([...problems, ...added.messages]);
+  };
 
-  const handleDrop = useCallback(async (e) => {
+  const removeFile = (name) => {
+    edited();
+    setFileErrors([]);
+    changeFiles(filesRef.current.filter(f => f.name !== name));
+  };
+
+  const handleDrop = async (e) => {
     e.preventDefault();
     setDragOver(false);
     if (e.dataTransfer.files?.length) await handleFiles(e.dataTransfer.files);
-  }, [handleFiles]);
+  };
 
-  const handleSubmit = async () => {
-    if (isProcessing) return;
-    const wc = countWords(materialText);
-    if (wc < MIN_WORDS && !hasFiles) {
+  const handleSubmit = () => {
+    if (reading) return;
+    if (countWords(materialText) < MIN_WORDS && !hasFiles) {
       setAskedTooEarly(true);
       return;
     }
-    setIsProcessing(true);
-    // Send files array + materialText (server handles both)
     onNext({ topic, materialText, files });
   };
 
@@ -665,7 +631,7 @@ export default function OnboardingScreen1({ onNext, skipIntro = false, onBack = 
     .ob-drop-zone.over { border-color: rgba(212,146,74,0.6); background: rgba(212,146,74,0.06); }
     .ob-drop-zone.compact { padding: 14px 16px; }
     .ob-drop-icon { font-size: 28px; margin-bottom: 8px; }
-    .ob-drop-zone.compact .ob-drop-icon { font-size: 20px; margin-bottom: 4px; }
+    .ob-drop-zone.compact .ob-drop-icon { display: none; } /* sonst rutscht „Jetzt analysieren“ auf 667 px Höhe aus dem Bild */
     .ob-drop-main { font-size: 14px; font-weight: 500; color: #F0EAE0; margin-bottom: 4px; }
     .ob-drop-sub { font-size: 12px; color: rgba(240,234,224,0.55); }
 
@@ -696,6 +662,7 @@ export default function OnboardingScreen1({ onNext, skipIntro = false, onBack = 
       font-family: inherit; outline: none; resize: vertical; min-height: 100px;
       transition: border-color 150ms;
     }
+    .ob-textarea.small { min-height: 64px; }
     .ob-textarea:focus { border-color: rgba(212,146,74,0.5); }
     .ob-textarea::placeholder { color: rgba(240,234,224,0.30); }
     .ob-error { font-size: 13px; color: var(--amber, #C47A2B); }
@@ -983,6 +950,9 @@ export default function OnboardingScreen1({ onNext, skipIntro = false, onBack = 
           <div className="ob-form-sub">Lade dein Skript oder deine Notizen hoch – Lumo macht den Rest.</div>
         </div>
 
+        {notice}
+        {error && <ErrorBanner message={error} onRetry={onRetry} onClose={onClearError} />}
+
         <div>
           <div className="ob-label">THEMA (optional)</div>
           <input
@@ -990,7 +960,7 @@ export default function OnboardingScreen1({ onNext, skipIntro = false, onBack = 
             placeholder="z.B. Neurobiologie – Synaptische Übertragung"
             maxLength={TOPIC_MAX_CHARS}
             value={topic}
-            onChange={e => setTopic(e.target.value)}
+            onChange={e => { edited(); setTopic(e.target.value); }}
           />
         </div>
 
@@ -1023,18 +993,11 @@ export default function OnboardingScreen1({ onNext, skipIntro = false, onBack = 
             onDrop={handleDrop}
           >
             <div className="ob-drop-icon"><Icon name="folder" size={28} /></div>
-            {hasFiles ? (
-              <>
-                <div className="ob-drop-main">Weitere Datei hinzufügen</div>
-                <div className="ob-drop-sub">PDF oder TXT · max. 7 MB</div>
-              </>
-            ) : (
-              <>
-                <div className="ob-drop-main">Dateien ablegen oder tippen</div>
-                <div className="ob-drop-sub">Bis zu 5 PDFs oder TXT · zusammen max. 7 MB</div>
-              </>
-            )}
+            <div className="ob-drop-main">{hasFiles ? 'Weitere Datei hinzufügen' : 'Dateien ablegen oder tippen'}</div>
+            <div className="ob-drop-sub">Bis zu {MAX_FILES} PDFs oder TXT · zusammen max. 7 MB und {MAX_PDF_PAGES} PDF-Seiten</div>
           </div>
+          {/* Gleich hier: Unter dem Textfeld stand es auf dem Handy außerhalb des Bildes */}
+          {fileErrors.length > 0 && <div className="ob-error" role="alert" style={{ marginTop: '10px' }}>{fileErrors.map((text) => <div key={text}>{text}</div>)}</div>}
           {/* H-01b: DOCX aus accept entfernt */}
           <input
             ref={fileInputRef}
@@ -1042,50 +1005,43 @@ export default function OnboardingScreen1({ onNext, skipIntro = false, onBack = 
             multiple
             accept=".pdf,.txt,application/pdf,text/plain"
             style={{ display: 'none' }}
-            onChange={e => e.target.files?.length && handleFiles(e.target.files)}
+            onChange={e => {
+              if (e.target.files?.length) handleFiles(e.target.files);
+              e.target.value = ''; // sonst meldet der Browser dieselbe Datei nach dem Entfernen nicht noch einmal
+            }}
           />
         </div>
 
-        {!hasFiles && (
-          <div>
-            <div className="ob-label">ODER: TEXT EINFÜGEN</div>
-            <textarea
-              className="ob-textarea"
-              placeholder="Füge hier deinen Lernstoff ein …"
-              value={materialText}
-              onChange={e => {
-                // H-01c: Länge VOR Kürzen merken für korrekte Warnung
-                setOriginalMaterialLength(e.target.value.length);
-                setMaterialText(e.target.value.slice(0, MAX_CHARS));
-              }}
-              rows={5}
-            />
-            <div style={{ fontSize: '12px', color: 'rgba(240,234,224,0.55)', marginTop: '4px', textAlign: 'right' }}>
-              {countWords(materialText)} Wörter
-            </div>
+        {/* Bleibt neben Dateien stehen: Was hier steht, geht mit, also muss man es auch sehen */}
+        <div>
+          <div className="ob-label">{hasFiles ? 'DAZU: TEXT EINFÜGEN (optional)' : 'ODER: TEXT EINFÜGEN'}</div>
+          <textarea
+            className={`ob-textarea${hasFiles && !materialText ? ' small' : ''}`}
+            placeholder="Füge hier deinen Lernstoff ein …"
+            value={materialText}
+            onChange={e => { edited(); setMaterialText(e.target.value); }}
+            rows={hasFiles && !materialText ? 2 : 5}
+          />
+          <div style={{ fontSize: '12px', color: 'rgba(240,234,224,0.55)', marginTop: '4px', textAlign: 'right' }}>
+            {countWords(materialText)} Wörter
           </div>
-        )}
+        </div>
 
-        {fileError && <div className="ob-error">{fileError}</div>}
         {/* Zählt beim Tippen mit und geht weg, sobald genug Text oder eine Datei da ist (vorher blieb der Satz stehen) */}
         {askedTooEarly && !hasFiles && countWords(materialText) < MIN_WORDS && (
           <div className="ob-error">Mindestens {MIN_WORDS} Wörter nötig (aktuell: {countWords(materialText)})</div>
         )}
 
-        {/* H-01c: Trunkierungswarnung — sichtbar VOR dem API-Aufruf, basierend
-            auf der ursprünglichen Materiallänge (nicht dem bereits gekürzten Text).
-            Nutzer kann bewusst fortfahren oder abbrechen. */}
-        {materialText.length > BACKEND_LIMIT && (
+        {/* H-01c: vor dem Absenden sagen, was nicht mehr hineinpasst. Weitermachen geht trotzdem. */}
+        {total > MAX_MATERIAL_CHARS && (
           <div className="ob-trunc-warn">
             <span className="ob-trunc-icon"><Icon name="warning" size={16} /></span>
             <div>
               <div className="ob-trunc-title">
-                Nur {Math.round(BACKEND_LIMIT / Math.max(originalMaterialLength, materialText.length) * 100)}% deines Materials wird analysiert
+                Vom Text lese ich nur die ersten {inGerman(MAX_MATERIAL_CHARS)} von {inGerman(total)} Zeichen
               </div>
               <div className="ob-trunc-sub">
-                {(BACKEND_LIMIT / 1000).toFixed(0)}&thinsp;von&thinsp;
-                {((Math.max(originalMaterialLength, materialText.length)) / 1000).toFixed(1)}&thinsp;Tsd. Zeichen
-                {' '}· Du kannst trotzdem fortfahren
+                Nicht ganz dabei: {cut.join(', ')}. Du kannst den Rest später als eigenes Fach anlegen.
               </div>
             </div>
           </div>
@@ -1094,10 +1050,10 @@ export default function OnboardingScreen1({ onNext, skipIntro = false, onBack = 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <button
             className="ob-cta ob-cta-full"
-            disabled={isProcessing || (!materialText.trim() && !hasFiles)}
+            disabled={reading > 0 || (!hasReadableText(materialText) && !hasFiles)}
             onClick={handleSubmit}
           >
-            {isProcessing ? 'Wird analysiert …' : 'Jetzt analysieren →'}
+            {reading > 0 ? 'Datei wird gelesen …' : 'Jetzt analysieren →'}
           </button>
           <button className="ob-demo-link" onClick={handleDemo}>
             Demo-Material verwenden

@@ -292,7 +292,7 @@ describe('S-05: files[]-Limit in /api/analyze', () => {
   it('S05-2: 5 Dateien passiert Dateizahl-Prüfung (kein 400 wegen Dateianzahl)', async () => {
     // topic ist seit F001 Pflichtfeld (siehe S04-3).
     const r = await req('POST', '/api/analyze', {
-      body: { topic: 'Test', files: Array.from({ length: 5 }, makeFile) },
+      body: { topic: 'Test', materialText: 'Zellen haben eine Membran.', files: Array.from({ length: 5 }, makeFile) },
     });
     assert.equal(r.status, 200, `Fünf Dateien sollten durchgehen, erhalten ${r.status}: ${r.text}`);
   });
