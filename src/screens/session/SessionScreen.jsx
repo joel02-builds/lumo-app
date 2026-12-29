@@ -54,7 +54,7 @@ function getBreakIntervalSeconds(block) {
 
 // Owns the full flow for exactly one block. Mount with key={block.id} from
 // the parent so a new block always starts with a clean phase state.
-export default function SessionScreen({ block, blocks, flashcards, activeProjectId, goalType, sprintMode, learningStyle, onRecordCompletion, onSaveCards, onTrackSubject, onAddFlashcards, onRateCard, onSaveCardResults, onLeaveCards, onCardsDone, onPause, onHeaderVisibilityChange }) {
+export default function SessionScreen({ block, blocks, flashcards, activeProjectId, goalType, sprintMode, learningStyle, onRecordCompletion, onSaveCards, onTrackSubject, onAddFlashcards, onRateCard, onSaveCardResults, onLeaveCards, onCardsDone, onPause, onStartBlock, onHeaderVisibilityChange }) {
   // Pause nach den Karten: Der Merker am Block (CARDS_DONE) führt direkt zu CHECK. Beim Einhängen gemerkt,
   // weil er während der Sitzung gesetzt und beim Abschluss entfernt wird.
   const [resumed] = useState(() => Boolean(block?.cardsDone));
@@ -286,7 +286,7 @@ export default function SessionScreen({ block, blocks, flashcards, activeProject
         flashcards={flashcards}
         activeProjectId={activeProjectId}
         sessionMinutes={Math.round((Date.now() - sessionStartTime) / 60000)}
-        onContinue={onPause}
+        onStartBlock={onStartBlock}
         onPause={onPause}
       />
     );

@@ -734,6 +734,7 @@ export default function App() {
           examResult={state.examResult}
           examResultAskedAt={state.examResultAskedAt}
           onStartBlock={(blockId) => dispatchGuarded({ type: 'START_BLOCK', blockId })}
+          onViewBlockCards={(blockId) => dispatch({ type: 'VIEW_FLASHCARDS', blockId })}
           onGoToDashboard={() => dispatch({ type: 'RETURN_TO_DASHBOARD' })}
           onNewProject={handleNewProject}
           onAskExamResult={() => dispatch({ type: 'VIEW_EXAM_RESULT' })}
@@ -813,6 +814,8 @@ export default function App() {
       {state.screen === SCREENS.FLASHCARDS && (
         <FlashcardScreen
           flashcards={subjectCards}
+          block={state.blocks.find((b) => b && b.id === state.flashcardBlockId)}
+          activeProjectId={state.activeProjectId}
           onUpdateFlashcard={(id, updates, quality) => dispatch({ type: 'UPDATE_FLASHCARD', payload: { id, updates, quality } })}
           onUpdateFlashcardsBatch={(updates) => dispatch({ type: 'UPDATE_FLASHCARDS_BATCH', payload: updates })}
           onRemoveFlashcard={(id) => { syncRef.current.markReplace(); dispatch({ type: 'REMOVE_FLASHCARD', payload: id }); }}
@@ -877,6 +880,7 @@ export default function App() {
           onCardsDone={handleCardsDone}
           onSaveCards={(cards) => dispatch({ type: 'SAVE_BLOCK_CARDS', payload: { blockId: currentBlock.id, cards } })}
           onPause={() => dispatch({ type: 'RETURN_TO_DASHBOARD' })}
+          onStartBlock={(blockId) => dispatchGuarded({ type: 'START_BLOCK', blockId })}
           onHeaderVisibilityChange={setSessionHasOwnHeader}
         />
         </Suspense>

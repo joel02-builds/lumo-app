@@ -18,7 +18,7 @@ const DOUBLE_TAP_MS = 60;
 const HALF_BACKUP = /konnte gerade nicht alles auf diesem Gerät lesen/; // backupText in projectExport.js
 export const TAKE_OVER = 'Hier weitermachen'; // der Hinweis im Tab, den ein anderer abgelöst hat
 /** Knöpfe, die am Gelernten nichts ändern: für den Schritt „stoebern“. */
-const HARMLESS = /^(← ?)?Zurück( zur Übersicht)?$|^\+ Neues Fach$|^Neues Fach( starten)?$|^lumo$|^Andere Fächer$|^Alle Blöcke( ansehen →)?$|Mein Lernstand|^Einstellungen öffnen$|^Blöcke anpassen$|^Fachfarbe ändern$|^Neu analysieren$|^Nochmal versuchen$|^Abbrechen$|^Schließen$|^Fertig$|^Karteikarten ansehen|^Kurz durchatmen$|^Zurück zur Frage$/;
+const HARMLESS = /^(← ?)?Zurück( zur Übersicht)?$|^\+ Neues Fach$|^Neues Fach( starten)?$|^lumo$|^Andere Fächer$|^Alle Blöcke( ansehen →)?$|Mein Lernstand|^Einstellungen öffnen$|^Blöcke anpassen$|^Fachfarbe ändern$|^Neu analysieren$|^Nochmal versuchen$|^Abbrechen$|^Schließen$|^Fertig$|^Karteikarten ansehen|^Kurz durchatmen$|^Zurück zur Frage$|^Nächsten Block starten →$|^Alle Karten zeigen$|^Karteikarten für diese Lücken erstellen$|^M\d+ Block \d+ Karten?→$/;
 const norm = (s) => String(s ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
 /** Fächer heißen „Fach M<Material> #<Nummer>.“, daran erkennt der Tester sie überall wieder. */
 const FULL = 'x'.repeat(5e6);
@@ -333,14 +333,19 @@ export function createUser(world, server) {
     async serverLeer() { server.wipe(); u.onServer = null; u.taps += 1; },
     /**
      * Der Speicher des Browsers ist weg: iOS räumt nach sieben Tagen ohne Besuch auf, oder jemand löscht ihn in den Einstellungen
-     * (`knopf`). Das Cookie bleibt. Notizen lagen nur dort.
+     * (`knopf`). Das Cookie bleibt. Notizen lagen nur dort. Mit Einwilligung ist „Auch meine Serverdaten löschen“ angehakt; jeder zweite nimmt
+     * den Haken weg (nach dem Startwert des Schritts), dann bleibt der Stand auf dem Server.
      */
-    async geraetLeer({ knopf = false }) {
+    async geraetLeer({ knopf = false, seed }) {
       if (world.locked) return;
       if (knopf) {
         if (!await settings() || !await tap(/^Daten auf diesem Gerät löschen/) || !await tap('Weiter') || left <= 0) return;
+        const box = s().fields().find((f) => f.type === 'checkbox'); const withServer = Boolean(box) && seed % 2 === 0;
+        if (box && !box.checked) world.problems.push({ rule: 'server-nach-loeschen', detail: '„Auch meine Serverdaten löschen“ ist nicht vorausgewählt' });
+        if (box && !withServer) { box.checked = false; await press(box, 100); }
         const old = page(); left = Infinity; noteNew(); await tap('Ja, löschen', 100);
         await until(() => page() !== old, 9000); if (page() === old) return; // ging nicht, die App sagt es: Alles bleibt, wie es war
+        u.serverDeleted = withServer;
       } else { noteNew(); for (const tab of [...world.tabs]) tab.close(); }
       await wait(20000); // was noch unterwegs war, kommt an
       const [kept] = server.states(); const old = u.book; const earlier = u.onServer; const all = [...(kept?.projects ?? []), ...(kept?.blocks?.length ? [{ ...kept, topic: kept.projectName }] : [])];
@@ -404,6 +409,7 @@ export function createUser(world, server) {
       for (const next of knoepfe) if (typeof next === 'number') await wait(next); else await tap(next, 600);
       for (let i = 0; i < n; i++) {
         const button = nth(s().find(HARMLESS), Math.floor(world.rand() * 1e6)); if (!button) return;
+        if (/^Nächsten Block/.test(button.label)) { if (page().round) endRound(page()); enter(shownSubject(), /Als Nächstes(M\d+ Block \d+)/.exec(s().text())?.[1]); }
         await press(button, nth([60, 400, 1500, 9000], Math.floor(world.rand() * 4)));
       }
     },

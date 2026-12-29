@@ -4,6 +4,8 @@ import { BUDGET_PAUSE_MESSAGE, isBudgetPause } from '../utils/budgetPause.js';
 import { longWaitText } from '../utils/calmNotice.js';
 import { getBlockColor } from '../utils/subjectColors.js';
 import { SkeletonLine } from './SkeletonLoader.jsx';
+import OpenPointsNote from './OpenPointsNote.jsx';
+import { storedOpenPoints } from '../utils/openPoints.js';
 
 export default function LernzettelInline({ block, cards, goalType }) {
   const [lernzettel, setLernzettel] = useState(null);
@@ -93,6 +95,7 @@ export default function LernzettelInline({ block, cards, goalType }) {
   );
 
   return (
+    <>
     <div style={{
       width: '100%',
       background: 'var(--bg-card)',
@@ -125,5 +128,7 @@ export default function LernzettelInline({ block, cards, goalType }) {
         </p>
       )}
     </div>
+    <OpenPointsNote points={storedOpenPoints(block)} />
+    </>
   );
 }

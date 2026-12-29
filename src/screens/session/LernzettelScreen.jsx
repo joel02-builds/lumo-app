@@ -4,6 +4,8 @@ import { SkeletonLernzettel } from '../../components/SkeletonLoader.jsx';
 import { requestLernzettel } from '../../utils/lernzettelRequest.js';
 import { BUDGET_PAUSE_MESSAGE, isBudgetPause } from '../../utils/budgetPause.js';
 import { longWaitText } from '../../utils/calmNotice.js';
+import { openPointsText, storedOpenPoints } from '../../utils/openPoints.js';
+import OpenPointsNote from '../../components/OpenPointsNote.jsx';
 
 export default function LernzettelScreen({ block, cards, goalType, onDone, subjectColor, onShowConceptMap }) {
   const [lernzettel, setLernzettel] = useState(null);
@@ -43,10 +45,12 @@ export default function LernzettelScreen({ block, cards, goalType, onDone, subje
 
   const color = subjectColor || '#D4A843';
   const hasContent = Array.isArray(lernzettel?.points) && lernzettel.points.length > 0;
+  // Beim Kopieren und Herunterladen mit dabei, beim Teilen mit anderen nicht: Eigene Lücken gehen nur einen selbst an.
+  const openPoints = storedOpenPoints(block);
 
   function handleCopy() {
     if (!lernzettel) return;
-    const text = `${lernzettel.title}\n\n${lernzettel.points.map(p => `${p.keyword}: ${p.explanation}`).join('\n')}\n\nMerksatz: ${lernzettel.merksatz}`;
+    const text = `${lernzettel.title}\n\n${lernzettel.points.map(p => `${p.keyword}: ${p.explanation}`).join('\n')}\n\nMerksatz: ${lernzettel.merksatz}${openPointsText(openPoints)}`;
     navigator.clipboard.writeText(text).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
@@ -75,7 +79,7 @@ export default function LernzettelScreen({ block, cards, goalType, onDone, subje
       '',
       ...lernzettel.points.map(p => `${p.keyword}: ${p.explanation}`),
       '',
-      `Merksatz: ${lernzettel.merksatz}`,
+      `Merksatz: ${lernzettel.merksatz}${openPointsText(openPoints)}`,
     ].join('\n');
 
     const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
@@ -243,6 +247,8 @@ export default function LernzettelScreen({ block, cards, goalType, onDone, subje
             </p>
           </div>
         )}
+
+        <OpenPointsNote points={openPoints} />
 
         {/* Buttons */}
         <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '10px' }}>

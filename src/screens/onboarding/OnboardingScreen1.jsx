@@ -449,13 +449,15 @@ export default function OnboardingScreen1({ onNext, skipIntro = false, onBack = 
     /* ════════════════════════════
        S1 — DEMO CARD
     ════════════════════════════ */
+    /* Wird es eng (Cookie-Hinweis bei 375 × 667), gibt die Beispielkarte nach und lässt sich rollen: „Weiter“ bleibt im Bild */
     #ob-s1 {
       display: grid;
-      grid-template-rows: 1fr auto;
+      grid-template-rows: minmax(0, 1fr) auto;
       padding-bottom: max(env(safe-area-inset-bottom, 0px), 40px);
     }
     .ob-s1-canvas {
-      display: flex; align-items: center; justify-content: center;
+      display: flex; align-items: safe center; justify-content: center;
+      overflow-y: auto;
       padding: max(env(safe-area-inset-top, 0px), 56px) 20px 20px;
     }
     .ob-demo-card {

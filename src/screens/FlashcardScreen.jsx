@@ -15,6 +15,7 @@ import { formatUntil } from '../utils/reviewPreview.js';
 import { dueTodayText, dueTomorrowText } from '../utils/countTexts.js';
 import { canSpeak, stopSpeaking } from '../utils/speechOutput.js';
 import { subjectLabel } from '../utils/topic.js';
+import { cardsOfBlock } from '../utils/cardsOfSubject.js';
 
 const DIFFICULTY_COLORS = {
   leicht: '#3D9E6E',
@@ -440,9 +441,12 @@ function SubjectTransitionCard({ fromSubject, toSubject, subjectColor, onContinu
   );
 }
 
-export default function FlashcardScreen({ flashcards, onUpdateFlashcard, onRemoveFlashcard, onBack }) {
+/** `block`: nur die Karten dieses Blocks, nach derselben Regel gezählt wie die Kachel, die hierher führt. */
+export default function FlashcardScreen({ flashcards, block, activeProjectId, onUpdateFlashcard, onRemoveFlashcard, onBack }) {
   const [filter, setFilter] = useState('due');
   const [subjectFilter, setSubjectFilter] = useState(null); // Fach-Chip, null = alle Fächer
+  const [showAll, setShowAll] = useState(false); // „Alle Karten zeigen“ hebt die Auswahl eines Blocks auf
+  const onlyBlock = block && !showAll ? block : null;
   const [sortBy, setSortBy] = useState('interleaved');
   const [currentIndex, setCurrentIndex] = useState(0);
   const [sessionDone, setSessionDone] = useState(false);
@@ -473,8 +477,9 @@ export default function FlashcardScreen({ flashcards, onUpdateFlashcard, onRemov
   const activeSubject = subjectGroups.length > 1 && subjectGroups.includes(subjectFilter) ? subjectFilter : null;
   // Eine Grundmenge für Kacheln, Zähler und Reihenfolge – vorher zählte jede Stelle anders.
   const baseCards = useMemo(
-    () => (activeSubject ? flashcards.filter(c => c.subject === activeSubject) : flashcards),
-    [flashcards, activeSubject],
+    () => (onlyBlock ? cardsOfBlock(flashcards, onlyBlock, activeProjectId)
+      : activeSubject ? flashcards.filter(c => c.subject === activeSubject) : flashcards),
+    [flashcards, activeSubject, onlyBlock, activeProjectId],
   );
 
   const dueCards = useMemo(() => getDueCards(baseCards), [baseCards]);
@@ -513,7 +518,7 @@ export default function FlashcardScreen({ flashcards, onUpdateFlashcard, onRemov
     setRatedCount(0);
     setSubjectTransition(null); // sonst springt eine offene Übergangskarte an eine Stelle der alten Reihenfolge
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filter, sortBy, activeSubject]);
+  }, [filter, sortBy, activeSubject, onlyBlock?.id]);
 
   // P-FE-07: Memoized – verhindert unnötige Array-Neuberechnungen bei jedem Re-render
   const activeQueue = useMemo(
@@ -766,6 +771,13 @@ export default function FlashcardScreen({ flashcards, onUpdateFlashcard, onRemov
           Im Export: Karten dieses Fachs und ältere Karten ohne Fach.
         </p>
 
+        {onlyBlock && (
+          <p style={{ fontSize: '14px', color: 'var(--text-secondary)', margin: 0, width: '100%', lineHeight: '1.5' }}>
+            Nur Karten aus „{onlyBlock.title}“.{' '}
+            <button type="button" className="text-link" onClick={() => setShowAll(true)}>Alle Karten zeigen</button>
+          </p>
+        )}
+
         {/* Stats Row */}
         <div style={{
           display: 'flex',
@@ -803,7 +815,7 @@ export default function FlashcardScreen({ flashcards, onUpdateFlashcard, onRemov
         </div>
 
         {/* Subject Filter Chips */}
-        {subjectGroups.length > 1 && (
+        {!onlyBlock && subjectGroups.length > 1 && (
           <div style={{ display: 'flex', gap: '6px', width: '100%', overflowX: 'auto', paddingBottom: '2px' }}>
             {subjectGroups.map(subject => {
               const color = getSubjectColor(subject);

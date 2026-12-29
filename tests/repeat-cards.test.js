@@ -192,6 +192,16 @@ describe('Erster Abschluss: läuft von selbst und nennt danach die echte Zahl', 
       assert.equal(s.app.state.flashcards.length, 0);
     }
   });
+  it('nach einem Fehler gibt es den Link auch hier: ein Aufruf pro Tipp, danach die echte Zahl und kein Link mehr', async () => {
+    const good = answer; answer = () => json({ error: 'x' }, 500);
+    const s = screen({ isRepeat: false }); assert.equal(s.link(), undefined, 'solange der erste Aufruf läuft');
+    await settle(); s.view.render(); assert.equal(calls.length, 1); assert.ok(s.link(), 'Link fehlt nach dem Fehler');
+    s.tap(); s.view.render(); assert.ok(s.text().includes(PENDING), s.text()); assert.equal(s.link(), undefined, 'der Aufruf läuft schon');
+    await settle(); s.view.render(); assert.equal(calls.length, 2, 'ein Tipp, ein Aufruf'); assert.ok(s.link(), 'nach dem zweiten Fehler wieder');
+    answer = good; const twice = s.link().props.onClick; twice(); twice();
+    await settle(); s.view.render(); assert.equal(calls.length, 3, 'Doppeltippen'); assert.equal(s.link(), undefined);
+    assert.equal(s.app.state.flashcards.length, 2); assert.ok(s.text().includes('2 neue Karteikarten angelegt.'), s.text());
+  });
 });
 
 describe('SessionScreen merkt sich beim Start, ob der Block schon erledigt war', () => {

@@ -81,7 +81,6 @@ export default function OnboardingScreen3({ onConfirm, onBack }) {
             {[
               { icon: 'bolt', text: 'Nur die prüfungsrelevantesten Themen zuerst' },
               { icon: 'clock', text: 'Jeder Block max. 20 Minuten' },
-              { icon: 'target', text: 'Direkt testen statt lang erklären' },
               { icon: 'brain', text: 'Am Ende: deine 3 wichtigsten Punkte zum Wiederholen' },
             ].map(({ icon, text }) => (
               <div key={text} style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
@@ -154,7 +153,7 @@ export default function OnboardingScreen3({ onConfirm, onBack }) {
           <div style={{ textAlign: 'center' }}>
             <h1 style={{ fontSize: '22px', marginBottom: '8px' }}>Wann ist der Termin?</h1>
             <p style={{ fontSize: '14px', color: 'var(--text-secondary)', lineHeight: '1.5', margin: '0' }}>
-              Lumo plant deine Blöcke passend zu deinem Termin.
+              Lumo zeigt dir, wie viele Tage noch bleiben.
             </p>
           </div>
 

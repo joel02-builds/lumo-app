@@ -111,5 +111,7 @@ it('BO-04 400 zählt nicht, 200 und 500 schon', async () => {
 it('BO-05 kein Countdown-Versprechen', () => {
   const s = read('src/screens/onboarding/OnboardingScreen3.jsx');
   assert.doesNotMatch(s, /zeigt dir einen Countdown/);
-  assert.ok(s.includes('Lumo plant deine Blöcke passend zu deinem Termin.'));
+  // Prüfung vom 29.12.2026, Fund 12: Lumo plant nichts nach dem Termin und testet nicht „direkt“. Es zeigt die Tage.
+  assert.ok(s.includes('Lumo zeigt dir, wie viele Tage noch bleiben.'));
+  assert.doesNotMatch(s, /plant deine Blöcke|Direkt testen/);
 });

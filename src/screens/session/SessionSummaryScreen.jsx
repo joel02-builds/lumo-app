@@ -6,6 +6,7 @@ import { blocksOf } from '../../utils/countTexts.js';
 import { reviewNotice } from '../../utils/reviewText.js';
 import { cardsOfBlock } from '../../utils/cardsOfSubject.js';
 import { subjectLabel } from '../../utils/topic.js';
+import { isEvening } from '../../utils/dayTime.js';
 
 // Sleep-Consolidation Hinweise – Walker 2009, Stickgold 2005
 // Hippocampus konsolidiert Gedächtnisspuren während des Schlafs.
@@ -24,13 +25,7 @@ function getSleepHint() {
   return SLEEP_HINTS[Math.floor(Math.random() * SLEEP_HINTS.length)];
 }
 
-// Ist es Abend / Nacht? Dann ist Sleep-Consolidation besonders relevant.
-function isEvening() {
-  const h = new Date().getHours();
-  return h >= 18 || h < 5;
-}
-
-export default function SessionSummaryScreen({ block, evaluation, onContinue, onPause, allBlocks, flashcards, activeProjectId, sessionMinutes }) {
+export default function SessionSummaryScreen({ block, evaluation, onStartBlock, onPause, allBlocks, flashcards, activeProjectId, sessionMinutes }) {
   const subjectColor = getBlockColor(block);
   const completedCount = allBlocks?.filter(b => b.status === 'completed').length || 0;
   const totalCount = allBlocks?.length || 0;
@@ -249,29 +244,29 @@ export default function SessionSummaryScreen({ block, evaluation, onContinue, on
           </div>
         )}
 
-        {/* Sleep-Consolidation Hinweis – stiller Abschluss der Session
-            Erscheint immer (nicht nur nach 45 min) – Consolidation gilt für jede Session.
-            Abends: etwas prominenter, da Schlaf unmittelbar bevorsteht.
-            Tags: dezenter, da Schlaf noch fern ist.
+        {/* Sleep-Consolidation Hinweis – stiller Abschluss der Session, nur abends: „Gute Nacht“ am Vormittag passt nicht.
             Kein Imperativ ("schlaf jetzt"), kein Fachjargon – nur ein ruhiges Faktum. */}
-        <p style={{
-          fontSize: '13px',
-          color: 'var(--text-secondary)',
-          textAlign: 'center',
-          lineHeight: '1.6',
-          margin: '0',
-          opacity: isEvening() ? 0.85 : 0.55,
-          fontStyle: 'italic',
-          padding: '0 8px',
-        }}>
-          {sleepHint}
-        </p>
+        {isEvening() && (
+          <p style={{
+            fontSize: '13px',
+            color: 'var(--text-secondary)',
+            textAlign: 'center',
+            lineHeight: '1.6',
+            margin: '0',
+            opacity: 0.85,
+            fontStyle: 'italic',
+            padding: '0 8px',
+          }}>
+            {sleepHint}
+          </p>
+        )}
 
         {/* Buttons */}
         <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          {!allDone && (
+          {/* Startet den Block, der oben unter „Als Nächstes“ steht (führte vorher nur in die Übersicht) */}
+          {nextBlock && !allDone && (
             <button
-              onClick={onContinue}
+              onClick={() => onStartBlock(nextBlock.id)}
               style={{
                 width: '100%',
                 background: 'var(--gold)',

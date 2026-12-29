@@ -8,3 +8,11 @@
 export function openPoints(result) {
   return [...(result?.uncertainPoints || []), ...(result?.misconceptions || [])];
 }
+
+export const OPEN_POINTS_TITLE = 'Das war bei dir noch offen';
+
+/** Die offenen Punkte, die am Block gespeichert sind (BLOCK_FINISHED), für die Anzeige unter dem Lernzettel. */
+export const storedOpenPoints = (block) => (Array.isArray(block?.uncertainPoints) ? block.uncertainPoints : []).filter((p) => typeof p === 'string' && p.trim());
+
+/** Dasselbe als Text zum Kopieren und Herunterladen, '' ohne offene Punkte. */
+export const openPointsText = (points) => (points.length ? `\n\n${OPEN_POINTS_TITLE}:\n${points.map((p) => `- ${p}`).join('\n')}` : '');

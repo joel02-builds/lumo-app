@@ -61,6 +61,22 @@ Benutzte Startwerte (nicht mehr neu): 1 bis 33000, 100001 bis 115000, 200001 bis
 
 Für die offene Liste: Ein Bild auf der Überblickskarte wird in der Einleitung nicht gezeigt (8 von 55 gemessenen Karten hatten eines). Bei Tagespause und langer Wartezeit (Minuten) gibt es wie bisher kein „Nochmal versuchen“. Wer nach dem Tipp auf die Stimmung gleich wieder geht, hat einen abgebrochenen KI-Aufruf ausgelöst; vorher begann er erst nach der Aufwärmfrage. Nach der Vermutungsfrage ist die Einleitung nicht mehr abrufbar. Auf einem echten iPhone mit offener Tastatur nicht geprüft.
 
+## Phase 16, PR B: Wege und Texte (29.12.2026)
+
+Zweiter Teil der Funde aus der Prüfung vom 29.12.2026 (15 Funde aus Sicht eines fremden Studenten, geprüft auf `41e0193`). Branch `fix/wege-und-texte`, Entwurf-PR gegen `main`, **nicht mergen** (Entscheidung des Eigentümers). Unabhängig von PR A (`fix/material-und-budget`, Funde 1 bis 5), Reihenfolge: erst A, dann B. Keine echten KI-Aufrufe, Prompts und Server unverändert, gespeicherte Daten unverändert.
+
+| Fund | Stand |
+|---|---|
+| 6 Kachel „Auch fällig“ | gebaut: Sie öffnet genau die Karten, die sie zählt. Vorher begann der Block von vorn, mit neuen KI-Aufrufen |
+| 7a Karteikarten nach einem Fehler | gebaut: Der Link steht auch beim ersten Abschluss da, ein Aufruf pro Tipp |
+| 7b Offene Punkte | gebaut: „Das war bei dir noch offen“ unter dem Lernzettel, auch beim Kopieren und Herunterladen. Beim Teilen mit anderen nicht, eigene Lücken sind privat |
+| 8 Gerätedaten löschen | gebaut: „Auch meine Serverdaten löschen“ ist vorausgewählt, mit Grund, abwählbar |
+| 12 Versprechen | gebaut: „Lumo zeigt dir, wie viele Tage noch bleiben.“; „Direkt testen statt lang erklären“ gestrichen |
+| 13 Nächster Block, Nachtsätze | gebaut: Der Knopf startet den Block, der darüber steht. Sätze zu Nacht und Schlaf nur von 18 bis 5 Uhr |
+| 15 „Weiter“ neben dem Cookie-Hinweis | gebaut: Die Beispielkarte gibt nach und lässt sich rollen. Gemessen bei 375 × 667: Knopf vorher bei 515 bis 568 px, der Hinweis beginnt bei 476; jetzt 375 bis 428 |
+| Tests | `tests/live-findings.test.js` LF-06, `tests/repeat-cards.test.js`, `tests/local-delete.test.js` LD-12, `tests/banner-options.test.js` BO-05, alle vorher rot. Zufallstester kennt die neuen Knöpfe und nimmt den Haken bei jedem zweiten Löschen weg |
+| Browser bei 375 × 667, KI nachgestellt | Einstieg mit Cookie-Hinweis, Bewertung mit Lücken, Kartenfehler und neuer Versuch, beide Lernzettel, nächster Block, Kachel am nächsten Tag, Gerätedaten löschen, Terminseite, Sprint-Seite |
+
 ## Phase 14: Texte brechen an Zitaten ab (28.12.2026)
 
 **#146 ist gemergt (`2cf12e3`), seit dem 28.12.2026 live und im Nachtest bestätigt.** Anlass war der Live-Test des Eigentümers mit `4c5c330`: Er fand abgebrochene Texte. Branch `fix/zitate-brechen-ab`, Entwurf-PR [#146](https://github.com/joel02-builds/lumo-app/pull/146) gegen `main`. Z4 (derselbe Punkt doppelt) hat der Eigentümer als bekannten Punkt akzeptiert. Die Messung zu Formeln und Code fand eine Stelle, die `quotes.js` selbst verändert (unten); auch sie ist akzeptiert.
@@ -112,6 +128,10 @@ Branch `fix/vollstaendige-kurzfassung`, Basis `main` (`8dda4f2`). Entwurf-PR geg
 | Karten | Karten lassen Einschränkungen teilweise weg |
 | Langes Material | Bei sehr langem Material passt nicht alles in 6 Blöcke |
 | Erster Kartenaufruf | Nach einer Änderung am Schema oder 24 h Pause dauerte er 78 s, die Grenze ist 90 s. Nach dem Ausliefern einmal selbst Karten erzeugen |
+| Tastatur (Fund 9 vom 29.12.) | Dateifläche und Aufdecken der Karteikarte sind mit Tab nicht erreichbar. Kleinste Lösung: beide zu echten Knöpfen machen |
+| Backup auf neuem Gerät (Fund 10) | „Backup importieren“ steht nur in den Einstellungen, und die erreicht man erst mit einem Fach. Kleinste Lösung: leiser Link im Einstieg |
+| Frei nachfragen (Fund 11) | führt nicht zu den Karten zurück, nach einer Pause beginnt der Block bei Karte 1. Kleinste Lösung: „Zurück zu den Karten“ in Auswahl und Chat |
+| Fokus und Ansagen (Fund 14) | Nach einem Bildschirmwechsel steht der Fokus am Seitenanfang; die Löschfrage in „Meine Fächer“ ist kein Dialog, Escape wirkt nicht, jedes ✕ heißt „Projekt löschen“; Bewertungen werden nicht angesagt. Mit echtem Screenreader nicht geprüft |
 
 Gerechnet: 867 Wörter Material ergaben 1.717 Ausgabe-Tokens bei 467 Wörtern Kurzfassung, vollständig also etwa 3.300. Bei 32 bis 58 Tokens je Sekunde (Messung vom 27.12.) sind das 57 bis 103 s. Darum Analyse: Server 90 s, Client 120 s, mit 25 s Warteschlange unter Cloudflares 125 s.
 

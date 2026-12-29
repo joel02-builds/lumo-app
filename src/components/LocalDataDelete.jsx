@@ -4,7 +4,8 @@
  * Zweistufig gegen Versehen: 1) Angebot „Erst Backup sichern“ oder „Weiter“, 2) „Ja, löschen“.
  * Ruhige Sprache, kein Rot (Amber/Gold-Token). Text auf Gold/Amber ist #1a1206.
  * Mit bestehender Server-Zustimmung kann die Löschung die Serverdaten gleich mitnehmen (vorhandene
- * Funktion deleteServerState); scheitert das, wird lokal NICHTS gelöscht.
+ * Funktion deleteServerState); scheitert das, wird lokal NICHTS gelöscht. Der Haken ist vorausgewählt: Ohne ihn kam nach
+ * erneuter Zustimmung alles vom Server zurück, obwohl gerade gelöscht wurde. Abwählen geht.
  */
 import { useEffect, useRef, useState } from 'react';
 import { saveBackup } from '../utils/projectExport.js';
@@ -24,7 +25,7 @@ function hasServerConsent() {
 
 export default function LocalDataDelete() {
   const [step, setStep] = useState(0); // 0 zu · 1 Angebot Backup · 2 endgültig · 3 läuft · 4 fertig
-  const [withServer, setWithServer] = useState(false);
+  const [withServer, setWithServer] = useState(true);
   const [note, setNote] = useState('');
   const [problem, setProblem] = useState('');
   const [serverFailed, setServerFailed] = useState(false); // Server hat nicht bestätigt → Knopf heißt „Nochmal versuchen“
@@ -45,7 +46,7 @@ export default function LocalDataDelete() {
     if (target && typeof target.focus === 'function') target.focus();
   }, [step]);
 
-  function close() { setStep(0); setProblem(''); setNote(''); setWithServer(false); setServerFailed(false); }
+  function close() { setStep(0); setProblem(''); setNote(''); setWithServer(true); setServerFailed(false); }
 
   async function backup() {
     setNote('Einen Moment …'); // zu sehen nur, wenn der Gerätespeicher nicht gleich antwortet
@@ -61,7 +62,7 @@ export default function LocalDataDelete() {
       if (!confirmed) {
         setStep(2);
         setServerFailed(true);
-        setProblem('Die Serverdaten ließen sich gerade nicht löschen. Auf diesem Gerät wurde nichts gelöscht.');
+        setProblem('Die Serverdaten ließen sich gerade nicht löschen. Auf diesem Gerät wurde nichts gelöscht. Ohne den Haken lösche ich nur hier.');
         return;
       }
     }
@@ -119,7 +120,10 @@ export default function LocalDataDelete() {
           {consent && (
             <label style={{ display: 'flex', gap: '10px', alignItems: 'center', fontSize: '14px', color: 'var(--text-primary)', minHeight: '44px' }}>
               <input type="checkbox" checked={withServer} onChange={(e) => { setWithServer(e.target.checked); setServerFailed(false); setProblem(''); }} style={{ width: '22px', height: '22px', flexShrink: 0 }} />
-              Auch meine Serverdaten löschen
+              <span style={{ textAlign: 'left' }}>
+                Auch meine Serverdaten löschen
+                <span style={{ display: 'block', fontSize: '13px', color: 'var(--text-secondary)' }}>Sonst kommt alles vom Server zurück, sobald du wieder zustimmst.</span>
+              </span>
             </label>
           )}
           {problem && <p role="status" style={{ fontSize: '14px', color: 'var(--text-primary)', margin: 0, lineHeight: 1.5 }}>{problem}</p>}

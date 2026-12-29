@@ -78,7 +78,7 @@ function getAbsenceInfo(blocks) {
   };
 }
 
-export default function WelcomeBackScreen({ blocks, flashcards, activeProjectId, recommendedOrder, subjectHistory, goalType, goalDate, sprintMode, examResult, examResultAskedAt, onStartBlock, onGoToDashboard, onNewProject, onAskExamResult }) {
+export default function WelcomeBackScreen({ blocks, flashcards, activeProjectId, recommendedOrder, subjectHistory, goalType, goalDate, sprintMode, examResult, examResultAskedAt, onStartBlock, onViewBlockCards, onGoToDashboard, onNewProject, onAskExamResult }) {
   const safeBlocks = (blocks || []).filter(Boolean);
   const total = safeBlocks.length;
   const completed = safeBlocks.filter((b) => b.status === 'completed').length;
@@ -413,7 +413,8 @@ export default function WelcomeBackScreen({ blocks, flashcards, activeProjectId,
               return (
                 <button
                   key={b.id}
-                  onClick={() => onStartBlock(b.id)}
+                  // Steht hier eine Kartenzahl, öffnet der Tipp genau diese Karten (vorher begann der Block von vorn, mit neuen KI-Aufrufen)
+                  onClick={() => (cardCount > 0 ? onViewBlockCards(b.id) : onStartBlock(b.id))}
                   style={{
                     background: 'var(--bg-elevated)',
                     border: '1px solid var(--border)',
