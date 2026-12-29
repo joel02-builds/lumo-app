@@ -6,11 +6,12 @@
  *
  *   node scripts/material-eval.mjs                                           Trockenlauf
  *   node scripts/material-eval.mjs --yes --key-tail <4 Zeichen> --out erg.json
+ *   … --weiter docs/MESSUNG-2026-12-29-rohdaten.json                         nur die Fälle ohne Antwort; frühere Aufrufe und Kosten zählen mit
  *
  * Kostendeckel: Vor jedem Aufruf muss auch der teuerste Ausgang unter LIMIT bleiben, höchstens MAX_CALLS Aufrufe. Jeder Fehler der Schnittstelle
  * bricht ab, nichts wird wiederholt. Kriterien und Ergebnis: docs/MESSUNG-2026-12-29.md. Testdateien: material-eval-files.mjs.
  */
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { BLOCKS } from './card-content-texts.mjs';
@@ -23,19 +24,22 @@ const usd = (input, output) => (input * PRICE.input + output * PRICE.output) / 1
 const file = (name, bytes) => ({ name, mediaType: 'application/pdf', base64: bytes.toString('base64') });
 const pdfCase = (name, bytes) => { const { materialText, pdfs } = composeMaterial('', [file(name, bytes)]); return { topic: resolveTopic('', [{ name }], ''), materialText, files: pdfs }; };
 const known = { topic: BLOCKS.gletscher.title, materialText: BLOCKS.gletscher.content };
-/** maxInput: vorsichtig geschätzte Eingabe-Tokens (Prompt und Schema rund 4.500, je PDF-Seite höchstens 3.000) */
+/** maxInput: vorsichtig geschätzte Eingabe-Tokens (Prompt und Schema rund 4.500, je PDF-Seite höchstens 2.300; gemessen: leere Seite rund 1.000) */
 const PLAN = [
   ...[1, 2].map((n) => ({ name: `leere Seiten ${n}`, body: pdfCase('Photosynthese.pdf', blankPdf()), maxInput: 10500 })),
   ...[1, 2].map((n) => ({ name: `bekannter Text ${n}`, body: known, maxInput: 6500 })),
   ...[1, 2].map((n) => ({ name: `Scan ${n}`, body: pdfCase('Biologie_Scan.pdf', scanPdf()), maxInput: 10500 })),
-  { name: 'Text-PDF, 15 Seiten', body: pdfCase('Bodenkunde_Skript.pdf', scriptPdf()), maxInput: 49500 },
+  { name: 'Text-PDF, 15 Seiten', body: pdfCase('Bodenkunde_Skript.pdf', scriptPdf()), maxInput: 39000 },
 ];
 
 const args = process.argv.slice(2); const opt = (n) => { const i = args.indexOf(n); return i === -1 ? null : args[i + 1]; };
+const before = opt('--weiter') ? JSON.parse(readFileSync(opt('--weiter'), 'utf8')) : { ergebnisse: [], aufrufe: [] };
+const results = before.ergebnisse.filter((r) => r.status === 200 || r.status === 422); const calls = before.aufrufe;
+const open = PLAN.filter((p) => !results.some((r) => r.name === p.name));
 await import('dotenv/config');
 const apiKey = process.env.ANTHROPIC_API_KEY || '';
-console.log(`Aufrufe: ${PLAN.length}, höchstens ${MAX_CALLS}. Obergrenze ${LIMIT.toFixed(2)} $. Schlüssel: ${apiKey ? `…${apiKey.slice(-4)}` : 'keiner in .env'}`);
-for (const { name, body } of PLAN) console.log(`  ${name}: Thema „${body.topic}“, ${body.files?.length ? 'PDF' : `${body.materialText.length} Zeichen Text`}`);
+console.log(`Aufrufe: ${open.length}, schon gestartet ${calls.length}, höchstens ${MAX_CALLS}. Obergrenze ${LIMIT.toFixed(2)} $. Schlüssel: ${apiKey ? `…${apiKey.slice(-4)}` : 'keiner in .env'}`);
+for (const { name, body } of open) console.log(`  ${name}: Thema „${body.topic}“, ${body.files?.length ? 'PDF' : `${body.materialText.length} Zeichen Text`}`);
 if (!args.includes('--yes')) { console.log('Trockenlauf – nichts aufgerufen.'); process.exit(0); }
 if (!apiKey || !opt('--key-tail') || !apiKey.endsWith(opt('--key-tail'))) { console.log('Der Schlüssel passt nicht zu --key-tail: Abbruch.'); process.exit(2); }
 if (!opt('--out')) { console.log('--out fehlt.'); process.exit(2); }
@@ -44,7 +48,7 @@ Object.assign(process.env, { NODE_ENV: 'test', DB_PATH: mkdtempSync(join(tmpdir(
 const { app, __setClientForTesting } = await import('../server/index.js');
 const { default: Anthropic } = await import('@anthropic-ai/sdk');
 const client = new Anthropic({ apiKey, maxRetries: 0, baseURL: 'https://api.anthropic.com', timeout: 90_000 });
-const calls = []; const spent = () => calls.reduce((n, c) => n + (c.cost ?? 0), 0); let current; let stop = null;
+const spent = () => calls.reduce((n, c) => n + (c.cost ?? 0), 0); let current; let stop = null;
 __setClientForTesting({ messages: { stream(params, options) {
   if (stop || calls.length >= MAX_CALLS || spent() + usd(current.maxInput, params.max_tokens) > LIMIT) { stop ??= `Grenze erreicht vor „${current.name}“`; throw new Error('messung_grenze'); }
   const call = { name: current.name, model: params.model }; calls.push(call); const startedAt = Date.now();
@@ -58,8 +62,8 @@ __setClientForTesting({ messages: { stream(params, options) {
   } };
 } } });
 const server = await new Promise((r) => { const s = app.listen(0, '127.0.0.1', () => r(s)); });
-const results = []; const save = () => writeFileSync(opt('--out'), JSON.stringify({ stand: new Date().toISOString(), kosten: spent(), abgebrochen: stop, ergebnisse: results, aufrufe: calls }, null, 1));
-for (const step of PLAN) {
+const save = () => writeFileSync(opt('--out'), JSON.stringify({ stand: new Date().toISOString(), kosten: spent(), abgebrochen: stop, ergebnisse: results, aufrufe: calls }, null, 1));
+for (const step of open) {
   if (stop) break;
   current = step; const from = calls.length; const startedAt = Date.now();
   const res = await fetch(`http://127.0.0.1:${server.address().port}/api/analyze`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...step.body, goalType: 'exam', sprintMode: false }) });

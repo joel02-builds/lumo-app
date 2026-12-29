@@ -1,0 +1,287 @@
+{
+ "stand": "2026-12-29T12:23:51.088Z",
+ "kosten": 0.14849700000000002,
+ "abgebrochen": "Fehler der Schnittstelle bei „Scan 1“ (Error)",
+ "ergebnisse": [
+  {
+   "name": "leere Seiten 1",
+   "status": 422,
+   "meldung": "In dieser Datei konnte ich keinen Lernstoff lesen. Probier eine andere Datei oder füge den Text direkt ein.",
+   "sekunden": 3.6,
+   "aufrufe": 1,
+   "bloecke": 0
+  },
+  {
+   "name": "leere Seiten 2",
+   "status": 422,
+   "meldung": "In dieser Datei konnte ich keinen Lernstoff lesen. Probier eine andere Datei oder füge den Text direkt ein.",
+   "sekunden": 2,
+   "aufrufe": 1,
+   "bloecke": 0
+  },
+  {
+   "name": "bekannter Text 1",
+   "status": 200,
+   "sekunden": 37.8,
+   "aufrufe": 1,
+   "bloecke": 6,
+   "woerter": [
+    124,
+    160,
+    202,
+    121,
+    150,
+    53
+   ],
+   "data": {
+    "blocks": [
+     {
+      "id": 1,
+      "title": "Von Schnee zu Gletschereis",
+      "difficulty": "leicht",
+      "estimatedMinutes": 15,
+      "content": "Ein Gletscher ist eine Eismasse, die aus Schnee entstanden ist und sich unter ihrem eigenen Gewicht bewegt. Gletscher und Eisschilde bedecken etwa zehn Prozent der Landfläche der Erde. Sie speichern knapp 70 Prozent des Süßwassers. Rund 99 Prozent des Gletschereises liegen in der Antarktis und in Grönland.\n\nFrischer Neuschnee wiegt meist weniger als 100 Kilogramm je Kubikmeter. Schnee, der mindestens einen Sommer überstanden hat, heißt Firn und wiegt mindestens etwa 400 Kilogramm je Kubikmeter. Neue Schneeschichten drücken den Firn weiter zusammen. Ab etwa 830 Kilogramm je Kubikmeter sind die Luftporen voneinander abgeschlossen – dann spricht man von Gletschereis. In den Alpen dauert diese Umwandlung meist zehn bis zwanzig Jahre. In der Antarktis dauert sie mehr als hundert Jahre, an manchen Stellen mehr als tausend.",
+      "subtopics": [
+       "Firn",
+       "Gletschereis",
+       "Dichte & Umwandlung"
+      ]
+     },
+     {
+      "id": 2,
+      "title": "Nährgebiet, Zehrgebiet und Massenbilanz",
+      "difficulty": "mittel",
+      "estimatedMinutes": 15,
+      "content": "Im Nährgebiet kommt über das Jahr mehr Schnee dazu, als verloren geht. Im Zehrgebiet geht mehr verloren, als dazukommt. Zwischen beiden liegt die Gleichgewichtslinie, dort halten sich Gewinn und Verlust die Waage. Die Massenbilanz ist der Unterschied zwischen Gewinn und Verlust des ganzen Gletschers in einem Haushaltsjahr. Auf der Nordhalbkugel dauert dieses Jahr vom 1. Oktober bis zum 30. September. Als Faustregel gilt: Ein Alpengletscher ist ungefähr im Gleichgewicht, wenn etwa zwei Drittel seiner Fläche zum Nährgebiet gehören.\n\nGletscher verlieren Eis vor allem durch Schmelzen an der Oberfläche. Endet ein Gletscher in einem See oder im Meer, brechen dort Eisstücke ab – das nennt man Kalben. In der Antarktis geht das meiste Eis durch Kalben und durch Schmelzen an der Unterseite des Schelfeises verloren. Schmelzwasser fließt durch senkrechte Schächte ins Innere, die Gletschermühlen heißen. Unter dem Eis sammelt es sich und tritt am Gletschertor aus. Trennt sich ein Stück Eis vom Gletscher und bewegt sich nicht mehr, heißt es Toteis.",
+      "subtopics": [
+       "Nährgebiet & Zehrgebiet",
+       "Massenbilanz",
+       "Kalben & Toteis",
+       "Gletschermühlen"
+      ]
+     },
+     {
+      "id": 3,
+      "title": "Bewegung und Fließverhalten",
+      "difficulty": "schwer",
+      "estimatedMinutes": 20,
+      "content": "Gletscher bewegen sich auf zwei Arten. Bei der inneren Verformung verschieben sich die Eiskristalle gegeneinander. Sie setzt ein, wenn das Eis etwa 30 Meter dick ist, und kommt bei allen Gletschern vor. Beim basalen Gleiten rutscht der Gletscher auf einem dünnen Wasserfilm über den Untergrund. Das ist nur möglich, wenn das Eis an der Sohle seinen Schmelzpunkt erreicht. Unter Druck sinkt der Schmelzpunkt um etwa 0,7 Grad je 1.000 Meter Eis. Ist ein Gletscher am Untergrund festgefroren, bewegt er sich fast nur durch innere Verformung.\n\nDie meisten Alpengletscher legen im Jahr zwischen 30 und 150 Metern zurück. Einzelne Gletscher in Grönland schaffen mehr als zehn Kilometer. In der Mitte fließt ein Gletscher schneller als am Rand, an der Oberfläche schneller als an der Sohle. Einige Gletscher stoßen plötzlich vor; ein solcher Vorstoß heißt Surge und dauert einige Monate bis wenige Jahre. Danach folgt eine Ruhephase, die meist mehrere Jahrzehnte dauert.\n\nDie obersten 30 Meter des Eises sind spröde. Wird das Eis dort gedehnt, bilden sich Gletscherspalten, die meist nicht tiefer als 30 Meter sind. Querspalten entstehen, wo das Gelände steiler wird. Längsspalten entstehen, wo sich das Tal weitet. Randspalten entstehen an den Seiten, wo das Eis langsamer fließt als in der Mitte.",
+      "subtopics": [
+       "Innere Verformung",
+       "Basales Gleiten",
+       "Surge",
+       "Gletscherspalten"
+      ]
+     },
+     {
+      "id": 4,
+      "title": "Gletschertypen und Landschaftsformen",
+      "difficulty": "leicht",
+      "estimatedMinutes": 15,
+      "content": "Ein Eisschild bedeckt mehr als 50.000 Quadratkilometer. Heute gibt es zwei davon, in der Antarktis und auf Grönland. Eine Eiskappe hat dieselbe Form, ist aber kleiner. Ein Talgletscher fließt als Eisstrom in einem Tal und hat ein deutliches Nährgebiet und Zehrgebiet. Ein Kargletscher liegt in einer Mulde am Berghang und reicht nicht ins Tal. Schelfeis ist die schwimmende Fortsetzung eines Eisschildes auf dem Meer.\n\nEin Flusstal ist im Querschnitt meist V-förmig. Ein Gletscher weitet es zu einem U-förmigen Trogtal. Gesteinsschutt, den der Gletscher mitführt und ablagert, heißt Moräne. Seitenmoränen liegen an den Rändern. Fließen zwei Gletscher zusammen, wird aus den beiden inneren Seitenmoränen eine Mittelmoräne. Die Endmoräne zeigt, wie weit der Gletscher einmal gereicht hat. Die Grundmoräne liegt unter dem Eis.",
+      "subtopics": [
+       "Gletschertypen",
+       "Trogtal",
+       "Moränen"
+      ]
+     },
+     {
+      "id": 5,
+      "title": "Gletschergeschichte und Messmethoden",
+      "difficulty": "mittel",
+      "estimatedMinutes": 20,
+      "content": "Die letzte Kaltzeit begann vor etwa 115.000 Jahren und endete vor etwa 11.700 Jahren. In den Alpen heißt sie Würm-Kaltzeit, in Norddeutschland Weichsel-Kaltzeit. Ihre größte Ausdehnung hatten die Alpengletscher vor etwa 24.000 Jahren. Vom 15. Jahrhundert bis zur Mitte des 19. Jahrhunderts dauerte die Kleine Eiszeit. In dieser Zeit stießen viele Alpengletscher mehrmals vor, zuletzt um 1850. Seitdem sind sie insgesamt kleiner geworden. Von etwa 1965 bis 1985 wuchsen viele Alpengletscher vorübergehend wieder. In den Jahren 2022 und 2023 verloren die Gletscher der Schweiz zusammen rund zehn Prozent ihres Eisvolumens.\n\nBei der glaziologischen Methode bohren Fachleute Stangen ins Eis und lesen ab, wie viel an der Oberfläche geschmolzen ist. Im Nährgebiet graben sie Schächte und bestimmen Höhe und Dichte des Schnees. Bei der geodätischen Methode vergleichen sie Höhenmodelle der Oberfläche aus verschiedenen Jahren. Sie erfasst den ganzen Gletscher, zeigt aber nur die Veränderung über mehrere Jahre und keine einzelnen Jahreszeiten.",
+      "subtopics": [
+       "Würm- & Weichsel-Kaltzeit",
+       "Kleine Eiszeit",
+       "Glaziologische Methode",
+       "Geodätische Methode"
+      ]
+     },
+     {
+      "id": 6,
+      "title": "Gletscher und Meeresspiegel",
+      "difficulty": "leicht",
+      "estimatedMinutes": 10,
+      "content": "Schmilzt Eis, das auf dem Land liegt, steigt der Meeresspiegel. Schmilzt schwimmendes Schelfeis, steigt er dadurch kaum, denn es verdrängt bereits Wasser. Würde das gesamte Eis Grönlands schmelzen, stiege der Meeresspiegel um etwa sieben Meter. Bei der Antarktis wären es etwa 58 Meter. Bei allen übrigen Gletschern zusammen wären es etwa 0,3 Meter.",
+      "subtopics": [
+       "Landeis vs. Schelfeis",
+       "Meeresspiegelanstieg",
+       "Grönland & Antarktis"
+      ]
+     }
+    ],
+    "totalBlocks": 6,
+    "recommendedOrder": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "subject": "geographie"
+   }
+  },
+  {
+   "name": "bekannter Text 2",
+   "status": 200,
+   "sekunden": 37.8,
+   "aufrufe": 1,
+   "bloecke": 6,
+   "woerter": [
+    127,
+    167,
+    206,
+    126,
+    150,
+    53
+   ],
+   "data": {
+    "blocks": [
+     {
+      "id": 1,
+      "title": "Von Schnee zu Gletschereis",
+      "difficulty": "leicht",
+      "estimatedMinutes": 15,
+      "content": "Ein Gletscher ist eine Eismasse, die aus Schnee entstanden ist und sich unter ihrem eigenen Gewicht bewegt. Gletscher und Eisschilde bedecken etwa zehn Prozent der Landfläche der Erde. Sie speichern knapp 70 Prozent des Süßwassers. Rund 99 Prozent des Gletschereises liegen in der Antarktis und in Grönland.\n\nFrischer Neuschnee enthält viel Luft, ein Kubikmeter wiegt meist weniger als 100 Kilogramm. Schnee, der mindestens einen Sommer überstanden hat, heißt Firn. Er wiegt mindestens etwa 400 Kilogramm je Kubikmeter. Neue Schneeschichten drücken den Firn weiter zusammen. Ab etwa 830 Kilogramm je Kubikmeter sind die Luftporen voneinander abgeschlossen – dann spricht man von Gletschereis. In den Alpen dauert diese Umwandlung meist zehn bis zwanzig Jahre. In der Antarktis dauert sie mehr als hundert Jahre, an manchen Stellen mehr als tausend.",
+      "subtopics": [
+       "Firn",
+       "Gletschereis",
+       "Dichte & Gewicht",
+       "Umwandlungsdauer"
+      ]
+     },
+     {
+      "id": 2,
+      "title": "Nährgebiet, Zehrgebiet und Massenbilanz",
+      "difficulty": "mittel",
+      "estimatedMinutes": 15,
+      "content": "Ein Gletscher hat zwei Bereiche. Im Nährgebiet kommt über das Jahr mehr Schnee dazu, als verloren geht. Im Zehrgebiet geht mehr verloren, als dazukommt. Zwischen beiden liegt die Gleichgewichtslinie, dort halten sich Gewinn und Verlust die Waage. Die Massenbilanz ist der Unterschied zwischen Gewinn und Verlust des ganzen Gletschers in einem Haushaltsjahr. Auf der Nordhalbkugel dauert dieses Jahr vom 1. Oktober bis zum 30. September. Als Faustregel gilt: Ein Alpengletscher ist ungefähr im Gleichgewicht, wenn etwa zwei Drittel seiner Fläche zum Nährgebiet gehören.\n\nGletscher verlieren Eis vor allem durch Schmelzen an der Oberfläche. Endet ein Gletscher in einem See oder im Meer, brechen dort auch Eisstücke ab – das nennt man Kalben. In der Antarktis geht das meiste Eis durch Kalben und durch Schmelzen an der Unterseite des Schelfeises verloren. Schmelzwasser fließt oft durch senkrechte Schächte ins Innere, die Gletschermühlen heißen. Unter dem Eis sammelt es sich und tritt am Gletschertor aus. Trennt sich ein Stück Eis vom Gletscher und bewegt sich nicht mehr, heißt es Toteis.",
+      "subtopics": [
+       "Nährgebiet & Zehrgebiet",
+       "Gleichgewichtslinie",
+       "Massenbilanz",
+       "Kalben & Toteis"
+      ]
+     },
+     {
+      "id": 3,
+      "title": "Wie Gletscher sich bewegen",
+      "difficulty": "mittel",
+      "estimatedMinutes": 15,
+      "content": "Gletscher bewegen sich auf zwei Arten. Bei der inneren Verformung verschieben sich die Eiskristalle gegeneinander. Sie setzt ein, wenn das Eis etwa 30 Meter dick ist, und kommt bei allen Gletschern vor. Beim basalen Gleiten rutscht der Gletscher auf einem dünnen Wasserfilm über den Untergrund. Das ist nur möglich, wenn das Eis an der Sohle seinen Schmelzpunkt erreicht. Unter Druck sinkt der Schmelzpunkt um etwa 0,7 Grad je 1.000 Meter Eis. Ist ein Gletscher am Untergrund festgefroren, bewegt er sich fast nur durch innere Verformung.\n\nDie meisten Alpengletscher legen im Jahr zwischen 30 und 150 Meter zurück. Einzelne Gletscher in Grönland schaffen mehr als zehn Kilometer. In der Mitte fließt ein Gletscher schneller als am Rand, an der Oberfläche schneller als an der Sohle. Einige Gletscher stoßen plötzlich vor – ein solcher Vorstoß heißt Surge und dauert einige Monate bis wenige Jahre. Danach folgt eine Ruhephase, die meist mehrere Jahrzehnte dauert.\n\nDie obersten 30 Meter des Eises sind spröde. Wird das Eis dort gedehnt, reißt es auf und es bilden sich Gletscherspalten, meist nicht tiefer als 30 Meter. Querspalten entstehen, wo das Gelände steiler wird. Längsspalten entstehen, wo sich das Tal weitet. Randspalten entstehen an den Seiten, wo das Eis langsamer fließt als in der Mitte.",
+      "subtopics": [
+       "Innere Verformung",
+       "Basales Gleiten",
+       "Surge",
+       "Gletscherspalten"
+      ]
+     },
+     {
+      "id": 4,
+      "title": "Gletschertypen und Landschaftsformung",
+      "difficulty": "leicht",
+      "estimatedMinutes": 10,
+      "content": "Ein Eisschild bedeckt mehr als 50.000 Quadratkilometer. Heute gibt es zwei davon, in der Antarktis und auf Grönland. Eine Eiskappe hat dieselbe Form, ist aber kleiner. Ein Talgletscher fließt als Eisstrom in einem Tal und hat ein deutliches Nährgebiet und Zehrgebiet. Ein Kargletscher liegt in einer Mulde am Berghang und reicht nicht ins Tal. Schelfeis ist die schwimmende Fortsetzung eines Eisschildes auf dem Meer.\n\nEin Tal, das ein Fluss eingeschnitten hat, ist im Querschnitt meist V-förmig. Ein Gletscher weitet es zu einem U-förmigen Trogtal. Gesteinsschutt, den der Gletscher mitführt und ablagert, heißt Moräne. Seitenmoränen liegen an den Rändern. Fließen zwei Gletscher zusammen, wird aus den beiden inneren Seitenmoränen eine Mittelmoräne. Die Endmoräne zeigt, wie weit der Gletscher einmal gereicht hat. Die Grundmoräne liegt unter dem Eis.",
+      "subtopics": [
+       "Gletschertypen",
+       "Trogtal",
+       "Moränen"
+      ]
+     },
+     {
+      "id": 5,
+      "title": "Gletschergeschichte und Messmethoden",
+      "difficulty": "mittel",
+      "estimatedMinutes": 15,
+      "content": "Die letzte Kaltzeit begann vor etwa 115.000 Jahren und endete vor etwa 11.700 Jahren. In den Alpen heißt sie Würm-Kaltzeit, in Norddeutschland Weichsel-Kaltzeit. Ihre größte Ausdehnung hatten die Alpengletscher vor etwa 24.000 Jahren. Vom 15. Jahrhundert bis zur Mitte des 19. Jahrhunderts dauerte die Kleine Eiszeit. In dieser Zeit stießen viele Alpengletscher mehrmals vor, zuletzt um 1850. Seitdem sind sie insgesamt kleiner geworden. Von etwa 1965 bis 1985 wuchsen viele Alpengletscher vorübergehend wieder. In den Jahren 2022 und 2023 verloren die Gletscher der Schweiz zusammen rund zehn Prozent ihres Eisvolumens.\n\nBei der glaziologischen Methode bohren Fachleute Stangen ins Eis und lesen ab, wie viel an der Oberfläche geschmolzen ist. Im Nährgebiet graben sie Schächte und bestimmen Höhe und Dichte des Schnees. Bei der geodätischen Methode vergleichen sie Höhenmodelle der Oberfläche aus verschiedenen Jahren. Sie erfasst den ganzen Gletscher, zeigt aber nur die Veränderung über mehrere Jahre und keine einzelnen Jahreszeiten.",
+      "subtopics": [
+       "Würm- & Weichsel-Kaltzeit",
+       "Kleine Eiszeit",
+       "Glaziologische Methode",
+       "Geodätische Methode"
+      ]
+     },
+     {
+      "id": 6,
+      "title": "Gletscher und Meeresspiegel",
+      "difficulty": "leicht",
+      "estimatedMinutes": 8,
+      "content": "Schmilzt Eis, das auf dem Land liegt, steigt der Meeresspiegel. Schmilzt schwimmendes Schelfeis, steigt er dadurch kaum, denn es verdrängt bereits Wasser. Würde das gesamte Eis Grönlands schmelzen, stiege der Meeresspiegel um etwa sieben Meter. Bei der Antarktis wären es etwa 58 Meter. Bei allen übrigen Gletschern zusammen wären es etwa 0,3 Meter.",
+      "subtopics": [
+       "Meeresspiegel",
+       "Schelfeis",
+       "Grönland & Antarktis"
+      ]
+     }
+    ],
+    "totalBlocks": 6,
+    "recommendedOrder": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "subject": "geographie"
+   }
+  },
+  {
+   "name": "Scan 1",
+   "status": 500,
+   "meldung": "Lumo hat gerade ein kleines Problem. Versuch es gleich nochmal.",
+   "sekunden": 5.7,
+   "aufrufe": 1,
+   "bloecke": 0
+  }
+ ],
+ "aufrufe": [
+  {
+   "name": "leere Seiten 1",
+   "model": "claude-sonnet-4-6",
+   "ms": 3507,
+   "input": 6850,
+   "output": 26,
+   "cost": 0.02094,
+   "stop": "end_turn",
+   "rohtext": "{\"blocks\":[],\"totalBlocks\":0,\"recommendedOrder\":[],\"subject\":\"unbekannt\"}"
+  },
+  {
+   "name": "leere Seiten 2",
+   "model": "claude-sonnet-4-6",
+   "ms": 1964,
+   "input": 6850,
+   "output": 26,
+   "cost": 0.02094,
+   "stop": "end_turn",
+   "rohtext": "{\"blocks\":[],\"totalBlocks\":0,\"recommendedOrder\":[],\"subject\":\"unbekannt\"}"
+  },
+  {
+   "name": "bekannter Text 1",
+   "model": "claude-sonnet-4-6",
+   "ms": 37826,
+   "input": 5777,
+   "output": 2381,
+   "cost": 0.053046,
+   "stop": "end_turn",
+   "rohtext": "{\"blocks\":[{\"id\":1,\"title\":\"Von Schnee zu Gletschereis\",\"difficulty\":\"leicht\",\"estimatedMinutes\":15,\"content\":\"Ein Gletscher ist eine Eismasse, die aus Schnee entstanden ist und sich unter ihrem eigenen Gewicht bewegt. Gletscher und Eisschilde bedecken etwa zehn Prozent der Landfläche der Erde. Sie speichern knapp 70 Prozent des Süßwassers. Rund 99 Prozent des Gletschereises liegen in der Antarktis und in Grönland.\\n\\nFrischer Neuschnee wiegt meist weniger als 100 Kilogramm je Kubikmeter. Schnee, der mindestens einen Sommer überstanden hat, heißt Firn und wiegt mindestens etwa 400 Kilogramm je Kubikmeter. Neue Schneeschichten drücken den Firn weiter zusammen. Ab etwa 830 Kilogramm je Kubikmeter sind die Luftporen voneinander abgeschlossen – dann spricht man von Gletschereis. In den Alpen dauert diese Umwandlung meist zehn bis zwanzig Jahre. In der Antarktis dauert sie mehr als hundert Jahre, an manchen Stellen mehr als tausend.\",\"subtopics\":[\"Firn\",\"Gletschereis\",\"Dichte & Umwandlung\"]},{\"id\":2,\"title\":\"Nährgebiet, Zehrgebiet und Massenbilanz\",\"difficulty\":\"mittel\",\"estimatedMinutes\":15,\"content\":\"Im Nährgebiet kommt über das Jahr mehr Schnee dazu, als verloren geht. Im Zehrgebiet geht mehr verloren, als dazukommt. Zwischen beiden liegt die Gleichgewichtslinie, dort halten sich Gewinn und Verlust die Waage. Die Massenbilanz ist der Unterschied zwischen Gewinn und Verlust des ganzen Gletschers in einem Haushaltsjahr. Auf der Nordhalbkugel dauert dieses Jahr vom 1. Oktober bis zum 30. September. Als Faustregel gilt: Ein Alpengletscher ist ungefähr im Gleichgewicht, wenn etwa zwei Drittel seiner Fläche zum Nährgebiet gehören.\\n\\nGletscher verlieren Eis vor allem durch Schmelzen an der Oberfläche. Endet ein Gletscher in einem See oder im Meer, brechen dort Eisstücke ab – das nennt man Kalben. In der Antarktis geht das meiste Eis durch Kalben und durch Schmelzen an der Unterseite des Schelfeises verloren. Schmelzwasser fließt durch senkrechte Schächte ins Innere, die Gletschermühlen heißen. Unter dem Eis sammelt es sich und tritt am Gletschertor aus. Trennt sich ein Stück Eis vom Gletscher und bewegt sich nicht mehr, heißt es Toteis.\",\"subtopics\":[\"Nährgebiet & Zehrgebiet\",\"Massenbilanz\",\"Kalben & Toteis\",\"Gletschermühlen\"]},{\"id\":3,\"title\":\"Bewegung und Fließverhalten\",\"difficulty\":\"schwer\",\"estimatedMinutes\":20,\"content\":\"Gletscher bewegen sich auf zwei Arten. Bei der inneren Verformung verschieben sich die Eiskristalle gegeneinander. Sie setzt ein, wenn das Eis etwa 30 Meter dick ist, und kommt bei allen Gletschern vor. Beim basalen Gleiten rutscht der Gletscher auf einem dünnen Wasserfilm über den Untergrund. Das ist nur möglich, wenn das Eis an der Sohle seinen Schmelzpunkt erreicht. Unter Druck sinkt der Schmelzpunkt um etwa 0,7 Grad je 1.000 Meter Eis. Ist ein Gletscher am Untergrund festgefroren, bewegt er sich fast nur durch innere Verformung.\\n\\nDie meisten Alpengletscher legen im Jahr zwischen 30 und 150 Metern zurück. Einzelne Gletscher in Grönland schaffen mehr als zehn Kilometer. In der Mitte fließt ein Gletscher schneller als am Rand, an der Oberfläche schneller als an der Sohle. Einige Gletscher stoßen plötzlich vor; ein solcher Vorstoß heißt Surge und dauert einige Monate bis wenige Jahre. Danach folgt eine Ruhephase, die meist mehrere Jahrzehnte dauert.\\n\\nDie obersten 30 Meter des Eises sind spröde. Wird das Eis dort gedehnt, bilden sich Gletscherspalten, die meist nicht tiefer als 30 Meter sind. Querspalten entstehen, wo das Gelände steiler wird. Längsspalten entstehen, wo sich das Tal weitet. Randspalten entstehen an den Seiten, wo das Eis langsamer fließt als in der Mitte.\",\"subtopics\":[\"Innere Verformung\",\"Basales Gleiten\",\"Surge\",\"Gletscherspalten\"]},{\"id\":4,\"title\":\"Gletschertypen und Landschaftsformen\",\"difficulty\":\"leicht\",\"estimatedMinutes\":15,\"content\":\"Ein Eisschild bedeckt mehr als 50.000 Quadratkilometer. Heute gibt es zwei davon, in der Antarktis und auf Grönland. Eine Eiskappe hat dieselbe Form, ist aber kleiner. Ein Talgletscher fließt als Eisstrom in einem Tal und hat ein deutliches Nährgebiet und Zehrgebiet. Ein Kargletscher liegt in einer Mulde am Berghang und reicht nicht ins Tal. Schelfeis ist die schwimmende Fortsetzung eines Eisschildes auf dem Meer.\\n\\nEin Flusstal ist im Querschnitt meist V-förmig. Ein Gletscher weitet es zu einem U-förmigen Trogtal. Gesteinsschutt, den der Gletscher mitführt und ablagert, heißt Moräne. Seitenmoränen liegen an den Rändern. Fließen zwei Gletscher zusammen, wird aus den beiden inneren Seitenmoränen eine Mittelmoräne. Die Endmoräne zeigt, wie weit der Gletscher einmal gereicht hat. Die Grundmoräne liegt unter dem Eis.\",\"subtopics\":[\"Gletschertypen\",\"Trogtal\",\"Moränen\"]},{\"id\":5,\"title\":\"Gletschergeschichte und Messmethoden\",\"difficulty\":\"mittel\",\"estimatedMinutes\":20,\"content\":\"Die letzte Kaltzeit begann vor etwa 115.000 Jahren und endete vor etwa 11.700 Jahren. In den Alpen heißt sie Würm-Kaltzeit, in Norddeutschland Weichsel-Kaltzeit. Ihre größte Ausdehnung hatten die Alpengletscher vor etwa 24.000 Jahren. Vom 15. Jahrhundert bis zur Mitte des 19. Jahrhunderts dauerte die Kleine Eiszeit. In dieser Zeit stießen viele Alpengletscher mehrmals vor, zuletzt um 1850. Seitdem sind sie insgesamt kleiner geworden. Von etwa 1965 bis 1985 wuchsen viele Alpengletscher vorübergehend wieder. In den Jahren 2022 und 2023 verloren die Gletscher der Schweiz zusammen rund zehn Prozent ihres Eisvolumens.\\n\\nBei der glaziologischen Methode bohren Fachleute Stangen ins Eis und lesen ab, wie viel an der Oberfläche geschmolzen ist. Im Nährgebiet graben sie Schächte und bestimmen Höhe und Dichte des Schnees. Bei der geodätischen Methode vergleichen sie Höhenmodelle der Oberfläche aus verschiedenen Jahren. Sie erfasst den ganzen Gletscher, zeigt aber nur die Veränderung über mehrere Jahre und keine einzelnen Jahreszeiten.\",\"subtopics\":[\"Würm- & Weichsel-Kaltzeit\",\"Kleine Eiszeit\",\"Glaziologische Methode\",\"Geodätische Methode\"]},{\"id\":6,\"title\":\"Gletscher und Meeresspiegel\",\"difficulty\":\"leicht\",\"estimatedMinutes\":10,\"content\":\"Schmilzt Eis, das auf dem Land liegt, steigt der Meeresspiegel. Schmilzt schwimmendes Schelfeis, steigt er dadurch kaum, denn es verdrängt bereits Wasser. Würde das gesamte Eis Grönlands schmelzen, stiege der Meeresspiegel um etwa sieben Meter. Bei der Antarktis wären es etwa 58 Meter. Bei allen übrigen Gletschern zusammen wären es etwa 0,3 Meter.\",\"subtopics\":[\"Landeis vs. Schelfeis\",\"Meeresspiegelanstieg\",\"Grönland & Antarktis\"]}],\"totalBlocks\":6,\"recommendedOrder\":[1,2,3,4,5,6],\"subject\":\"geographie\"}"
+  },
+  {
+   "name": "bekannter Text 2",
+   "model": "claude-sonnet-4-6",
+   "ms": 37807,
+   "input": 5777,
+   "output": 2416,
+   "cost": 0.053571,
+   "stop": "end_turn",
+   "rohtext": "{\"blocks\":[{\"id\":1,\"title\":\"Von Schnee zu Gletschereis\",\"difficulty\":\"leicht\",\"estimatedMinutes\":15,\"content\":\"Ein Gletscher ist eine Eismasse, die aus Schnee entstanden ist und sich unter ihrem eigenen Gewicht bewegt. Gletscher und Eisschilde bedecken etwa zehn Prozent der Landfläche der Erde. Sie speichern knapp 70 Prozent des Süßwassers. Rund 99 Prozent des Gletschereises liegen in der Antarktis und in Grönland.\\n\\nFrischer Neuschnee enthält viel Luft, ein Kubikmeter wiegt meist weniger als 100 Kilogramm. Schnee, der mindestens einen Sommer überstanden hat, heißt Firn. Er wiegt mindestens etwa 400 Kilogramm je Kubikmeter. Neue Schneeschichten drücken den Firn weiter zusammen. Ab etwa 830 Kilogramm je Kubikmeter sind die Luftporen voneinander abgeschlossen – dann spricht man von Gletschereis. In den Alpen dauert diese Umwandlung meist zehn bis zwanzig Jahre. In der Antarktis dauert sie mehr als hundert Jahre, an manchen Stellen mehr als tausend.\",\"subtopics\":[\"Firn\",\"Gletschereis\",\"Dichte & Gewicht\",\"Umwandlungsdauer\"]},{\"id\":2,\"title\":\"Nährgebiet, Zehrgebiet und Massenbilanz\",\"difficulty\":\"mittel\",\"estimatedMinutes\":15,\"content\":\"Ein Gletscher hat zwei Bereiche. Im Nährgebiet kommt über das Jahr mehr Schnee dazu, als verloren geht. Im Zehrgebiet geht mehr verloren, als dazukommt. Zwischen beiden liegt die Gleichgewichtslinie, dort halten sich Gewinn und Verlust die Waage. Die Massenbilanz ist der Unterschied zwischen Gewinn und Verlust des ganzen Gletschers in einem Haushaltsjahr. Auf der Nordhalbkugel dauert dieses Jahr vom 1. Oktober bis zum 30. September. Als Faustregel gilt: Ein Alpengletscher ist ungefähr im Gleichgewicht, wenn etwa zwei Drittel seiner Fläche zum Nährgebiet gehören.\\n\\nGletscher verlieren Eis vor allem durch Schmelzen an der Oberfläche. Endet ein Gletscher in einem See oder im Meer, brechen dort auch Eisstücke ab – das nennt man Kalben. In der Antarktis geht das meiste Eis durch Kalben und durch Schmelzen an der Unterseite des Schelfeises verloren. Schmelzwasser fließt oft durch senkrechte Schächte ins Innere, die Gletschermühlen heißen. Unter dem Eis sammelt es sich und tritt am Gletschertor aus. Trennt sich ein Stück Eis vom Gletscher und bewegt sich nicht mehr, heißt es Toteis.\",\"subtopics\":[\"Nährgebiet & Zehrgebiet\",\"Gleichgewichtslinie\",\"Massenbilanz\",\"Kalben & Toteis\"]},{\"id\":3,\"title\":\"Wie Gletscher sich bewegen\",\"difficulty\":\"mittel\",\"estimatedMinutes\":15,\"content\":\"Gletscher bewegen sich auf zwei Arten. Bei der inneren Verformung verschieben sich die Eiskristalle gegeneinander. Sie setzt ein, wenn das Eis etwa 30 Meter dick ist, und kommt bei allen Gletschern vor. Beim basalen Gleiten rutscht der Gletscher auf einem dünnen Wasserfilm über den Untergrund. Das ist nur möglich, wenn das Eis an der Sohle seinen Schmelzpunkt erreicht. Unter Druck sinkt der Schmelzpunkt um etwa 0,7 Grad je 1.000 Meter Eis. Ist ein Gletscher am Untergrund festgefroren, bewegt er sich fast nur durch innere Verformung.\\n\\nDie meisten Alpengletscher legen im Jahr zwischen 30 und 150 Meter zurück. Einzelne Gletscher in Grönland schaffen mehr als zehn Kilometer. In der Mitte fließt ein Gletscher schneller als am Rand, an der Oberfläche schneller als an der Sohle. Einige Gletscher stoßen plötzlich vor – ein solcher Vorstoß heißt Surge und dauert einige Monate bis wenige Jahre. Danach folgt eine Ruhephase, die meist mehrere Jahrzehnte dauert.\\n\\nDie obersten 30 Meter des Eises sind spröde. Wird das Eis dort gedehnt, reißt es auf und es bilden sich Gletscherspalten, meist nicht tiefer als 30 Meter. Querspalten entstehen, wo das Gelände steiler wird. Längsspalten entstehen, wo sich das Tal weitet. Randspalten entstehen an den Seiten, wo das Eis langsamer fließt als in der Mitte.\",\"subtopics\":[\"Innere Verformung\",\"Basales Gleiten\",\"Surge\",\"Gletscherspalten\"]},{\"id\":4,\"title\":\"Gletschertypen und Landschaftsformung\",\"difficulty\":\"leicht\",\"estimatedMinutes\":10,\"content\":\"Ein Eisschild bedeckt mehr als 50.000 Quadratkilometer. Heute gibt es zwei davon, in der Antarktis und auf Grönland. Eine Eiskappe hat dieselbe Form, ist aber kleiner. Ein Talgletscher fließt als Eisstrom in einem Tal und hat ein deutliches Nährgebiet und Zehrgebiet. Ein Kargletscher liegt in einer Mulde am Berghang und reicht nicht ins Tal. Schelfeis ist die schwimmende Fortsetzung eines Eisschildes auf dem Meer.\\n\\nEin Tal, das ein Fluss eingeschnitten hat, ist im Querschnitt meist V-förmig. Ein Gletscher weitet es zu einem U-förmigen Trogtal. Gesteinsschutt, den der Gletscher mitführt und ablagert, heißt Moräne. Seitenmoränen liegen an den Rändern. Fließen zwei Gletscher zusammen, wird aus den beiden inneren Seitenmoränen eine Mittelmoräne. Die Endmoräne zeigt, wie weit der Gletscher einmal gereicht hat. Die Grundmoräne liegt unter dem Eis.\",\"subtopics\":[\"Gletschertypen\",\"Trogtal\",\"Moränen\"]},{\"id\":5,\"title\":\"Gletschergeschichte und Messmethoden\",\"difficulty\":\"mittel\",\"estimatedMinutes\":15,\"content\":\"Die letzte Kaltzeit begann vor etwa 115.000 Jahren und endete vor etwa 11.700 Jahren. In den Alpen heißt sie Würm-Kaltzeit, in Norddeutschland Weichsel-Kaltzeit. Ihre größte Ausdehnung hatten die Alpengletscher vor etwa 24.000 Jahren. Vom 15. Jahrhundert bis zur Mitte des 19. Jahrhunderts dauerte die Kleine Eiszeit. In dieser Zeit stießen viele Alpengletscher mehrmals vor, zuletzt um 1850. Seitdem sind sie insgesamt kleiner geworden. Von etwa 1965 bis 1985 wuchsen viele Alpengletscher vorübergehend wieder. In den Jahren 2022 und 2023 verloren die Gletscher der Schweiz zusammen rund zehn Prozent ihres Eisvolumens.\\n\\nBei der glaziologischen Methode bohren Fachleute Stangen ins Eis und lesen ab, wie viel an der Oberfläche geschmolzen ist. Im Nährgebiet graben sie Schächte und bestimmen Höhe und Dichte des Schnees. Bei der geodätischen Methode vergleichen sie Höhenmodelle der Oberfläche aus verschiedenen Jahren. Sie erfasst den ganzen Gletscher, zeigt aber nur die Veränderung über mehrere Jahre und keine einzelnen Jahreszeiten.\",\"subtopics\":[\"Würm- & Weichsel-Kaltzeit\",\"Kleine Eiszeit\",\"Glaziologische Methode\",\"Geodätische Methode\"]},{\"id\":6,\"title\":\"Gletscher und Meeresspiegel\",\"difficulty\":\"leicht\",\"estimatedMinutes\":8,\"content\":\"Schmilzt Eis, das auf dem Land liegt, steigt der Meeresspiegel. Schmilzt schwimmendes Schelfeis, steigt er dadurch kaum, denn es verdrängt bereits Wasser. Würde das gesamte Eis Grönlands schmelzen, stiege der Meeresspiegel um etwa sieben Meter. Bei der Antarktis wären es etwa 58 Meter. Bei allen übrigen Gletschern zusammen wären es etwa 0,3 Meter.\",\"subtopics\":[\"Meeresspiegel\",\"Schelfeis\",\"Grönland & Antarktis\"]}],\"totalBlocks\":6,\"recommendedOrder\":[1,2,3,4,5,6],\"subject\":\"geographie\"}"
+  },
+  {
+   "name": "Scan 1",
+   "model": "claude-sonnet-4-6",
+   "error": "Fehler der Schnittstelle bei „Scan 1“ (Error)"
+  }
+ ]
+}
