@@ -181,7 +181,9 @@ describe('Material hochladen', { concurrency: false }, () => {
       assert.ok(!p.has(GO));
     });
     run('die Meldung steht gleich unter dem Feld zum Hochladen, nicht unter dem Textfeld (dort war sie auf dem Handy nicht zu sehen)', async (p) => {
+      const shown = []; Object.getPrototypeOf(p.world.tabs[0].page.document.body).scrollIntoView = function scrolled(o) { shown.push([this.textContent, o?.block]); };
       await p.add(fileOf('arbeit.docx', 'x')); const at = p.text().indexOf('DOCX-Dateien werden nicht');
+      assert.equal(shown.length, 1); assert.match(shown[0][0], /^DOCX-Dateien werden nicht/); assert.equal(shown[0][1], 'nearest'); // mit offenem Cookie-Hinweis läge sie sonst darunter
       assert.ok(at > p.text().indexOf('50 PDF-Seiten') && at < p.text().indexOf('TEXT EINFÜGEN'), p.text().slice(-300));
     });
     run('Windows-Zeichensatz', async (p) => {

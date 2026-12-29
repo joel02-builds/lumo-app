@@ -238,6 +238,7 @@ export function createUser(world, server) {
     async material({ m, n, teile, weg, dann }) {
       if (!at.form()) { await subjects(); await tap(/^(\+ Neues Fach|Erstes Fach starten →|Projekt starten)$/); }
       if (!at.form()) return;
+      await wait(400); // ein abgebrochener Schritt davor endet mit einem Tipp: So schnell danach gilt der nächste als Doppeltippen
       const wrong = (detail) => world.problems.push({ rule: 'material', detail });
       const k = u.nextSubject; u.nextSubject += 1; const topic = `Fach M${m} #${k}.`; const typed = `${materialText(m, n)} ${MARK}${k}-0;`;
       u.planned[k] = { m, n, date: '', goal: 'understand', sprint: false, done: [], deleted: false };
@@ -267,7 +268,7 @@ export function createUser(world, server) {
         if (listed.some((x) => !x.isPdf) && !text.includes('Übung für Größen')) wrong('Umlaute aus einer TXT sind kaputt');
       };
       if (dann === 'zurueck') { await tap('Jetzt analysieren →'); await tap('← Zurück'); filled('aus der Zielwahl zurück'); await remove(0); }
-      if (dann === 'waehrend') { await send(); await tap(/^Zurück/); filled('Analyse verlassen'); }
+      if (dann === 'waehrend') { await send(); if (!at.form()) await tap(/^Zurück/); filled('Analyse verlassen'); } // ohne Netz ist das Formular sofort wieder da
       if (dann === 'fehler') server.ai.mode = 'fehler';
       await send();
       if (dann === 'neuladen') { load(); await wait(2500); if (!/neu geladen/.test(s().text())) wrong('Neu geladen, und Lumo sagt nichts'); return; }

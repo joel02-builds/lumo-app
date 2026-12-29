@@ -8,7 +8,7 @@
  * form —        Material-Upload (bestehend)
  */
 
-import { useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import Icon from '../../components/Icon.jsx';
 import LumoMascot from '../../components/LumoMascot.jsx';
 import ErrorBanner from '../../components/ErrorBanner.jsx';
@@ -93,6 +93,9 @@ export default function OnboardingScreen1({ onNext, skipIntro = false, onBack = 
   const [askedTooEarly, setAskedTooEarly] = useState(false); // „Jetzt analysieren“ getippt, als noch zu wenig Text da war
   const [reading, setReading] = useState(0); // so viele Auswahlen werden gerade gelesen
   const fileInputRef = useRef(null);
+  // Bei 375 × 667 läge die Meldung sonst unter dem Cookie-Hinweis: Man wählt eine Datei, und scheinbar passiert nichts
+  const fileErrorRef = useRef(null);
+  useEffect(() => { if (fileErrors.length > 0) fileErrorRef.current?.scrollIntoView({ block: 'nearest' }); }, [fileErrors]);
   const { total, cut } = composeMaterial(materialText, files);
 
   // Computed: has any file loaded?
@@ -997,7 +1000,7 @@ export default function OnboardingScreen1({ onNext, skipIntro = false, onBack = 
             <div className="ob-drop-sub">Bis zu {MAX_FILES} PDFs oder TXT · zusammen max. 7 MB und {MAX_PDF_PAGES} PDF-Seiten</div>
           </div>
           {/* Gleich hier: Unter dem Textfeld stand es auf dem Handy außerhalb des Bildes */}
-          {fileErrors.length > 0 && <div className="ob-error" role="alert" style={{ marginTop: '10px' }}>{fileErrors.map((text) => <div key={text}>{text}</div>)}</div>}
+          {fileErrors.length > 0 && <div ref={fileErrorRef} className="ob-error" role="alert" style={{ marginTop: '10px' }}>{fileErrors.map((text) => <div key={text}>{text}</div>)}</div>}
           {/* H-01b: DOCX aus accept entfernt */}
           <input
             ref={fileInputRef}
