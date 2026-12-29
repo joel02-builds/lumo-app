@@ -19,7 +19,7 @@ import { blankPdf, scanPdf, scriptPdf } from './material-eval-files.mjs';
 import { composeMaterial } from '../src/utils/material.js';
 import { resolveTopic } from '../src/utils/topic.js';
 
-const MAX_CALLS = 8; const LIMIT = 0.5; const PRICE = { input: 3, output: 15 }; // $ je Million Tokens
+const MAX_CALLS = 10; const LIMIT = 0.8; const PRICE = { input: 3, output: 15 }; // $ je Million Tokens
 const usd = (input, output) => (input * PRICE.input + output * PRICE.output) / 1e6;
 const file = (name, bytes) => ({ name, mediaType: 'application/pdf', base64: bytes.toString('base64') });
 const pdfCase = (name, bytes) => { const { materialText, pdfs } = composeMaterial('', [file(name, bytes)]); return { topic: resolveTopic('', [{ name }], ''), materialText, files: pdfs }; };
