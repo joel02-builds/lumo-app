@@ -177,5 +177,8 @@ describe('LF-06 Wege und Texte (Prüfung vom 29.12.2026)', { concurrency: false 
     const css = readFileSync(new URL('../src/screens/onboarding/OnboardingScreen1.jsx', import.meta.url), 'utf8');
     assert.match(/#ob-s1 \{[^}]*\}/.exec(css)[0], /grid-template-rows: minmax\(0, 1fr\) auto;/);
     assert.match(/\.ob-s1-canvas \{[^}]*\}/.exec(css)[0], /overflow-y: auto;/);
+    // Letzte Einstiegsseite: „Jetzt starten“ war unten 18 px abgeschnitten, und die Seite ließ sich nicht rollen
+    assert.match(/#ob-s3 \{[^}]*\}/.exec(css)[0], /overflow-y: auto;/);
+    assert.match(/\.ob-r-cta-wrap \{[^}]*\}/.exec(css)[0], /position: sticky; bottom: -32px;/);
   });
 });

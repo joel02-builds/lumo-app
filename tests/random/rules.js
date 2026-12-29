@@ -18,7 +18,7 @@ const list = (v) => (Array.isArray(v) ? v.filter(Boolean) : []);
 export const RULES = [
   'absturz', 'ausgesperrt', 'stumm', 'schleife', 'zwei-schreiber', 'ohne-einwilligung', 'geraet-uneins', 'server-ungleich', 'server-nach-loeschen',
   'fach-weg', 'fach-zurueck', 'termin', 'ergebnis', 'zaehler', 'reihenfolge',
-  'block-fremd', 'block-offen', 'block-veraendert', 'fortschritt-fremd',
+  'block-fremd', 'block-offen', 'block-veraendert', 'fortschritt-fremd', 'naechster-block',
   'karte-weg', 'karte-zurueck', 'karte-des-fachs-zurueck', 'karte-doppelt', 'karte-falsches-fach', 'karte-veraendert',
   'bewertung-verloren', 'bewertung-doppelt', 'notiz-verloren', 'notiz-fremd', 'lernkarte',
 ];

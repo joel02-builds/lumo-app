@@ -566,8 +566,9 @@ export default function OnboardingScreen1({ onNext, skipIntro = false, onBack = 
     /* ════════════════════════════
        S3 — READY
     ════════════════════════════ */
+    /* Wird es eng (Cookie-Hinweis bei 375 × 667), lässt sich die Seite rollen und „Jetzt starten“ bleibt unten im Bild */
     #ob-s3 {
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      display: flex; flex-direction: column; align-items: center; justify-content: safe center; overflow-y: auto;
       padding: max(env(safe-area-inset-top, 0px), 40px) max(24px, env(safe-area-inset-left, 0px)) max(env(safe-area-inset-bottom, 0px), 40px);
       padding-right: max(24px, env(safe-area-inset-right, 0px));
       text-align: center;
@@ -625,7 +626,7 @@ export default function OnboardingScreen1({ onNext, skipIntro = false, onBack = 
       flex-shrink: 0; margin-top: 1px; font-size: 9px; color: #D4924A;
     }
     .ob-r-qw-text { font-size: 13px; color: rgba(240,234,224,0.70); line-height: 1.35; }
-    .ob-r-cta-wrap { width: 100%; max-width: 320px; }
+    .ob-r-cta-wrap { width: 100%; max-width: 320px; flex-shrink: 0; position: sticky; bottom: -32px; } /* 8 px über dem Rand: Die Seite hat unten 40 px Abstand */
 
     /* ════════════════════════════
        FORM
