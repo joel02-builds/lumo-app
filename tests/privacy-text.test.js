@@ -16,6 +16,7 @@
  *   PT-14  Nutzungsbedingungen: Abschnitt 1 nennt die kostenlose Beta statt „kein kommerzielles Angebot"
  *   PT-15  Nutzungsbedingungen: Stand Dezember 2026; Abschnitt 8 verspricht keine Benachrichtigung, die die App nicht kann
  *   PT-16  Kein Versprechen von Geräte-Sync; Sicherung an diesen Browser gebunden, Umzug nur über Backup
+ *   PT-17  Zwischenspeicher der Analyse (2c): gleiche Minuten wie im Server, gilt auch ohne Zustimmung
  *   PT-11  Einzige Kontaktadresse ist lumo.perceive@gmail.com; Name und Anschrift unverändert
  */
 import { it } from 'node:test';
@@ -132,6 +133,18 @@ it('PT-10 lokal, Server und KI widerspruchsfrei', () => {
     .filter((line) => /setItem[(]|lsSet[(]|idbSet[(]|[.]put[(]/.test(line));
   assert.ok(writes.length > 10);
   assert.deepEqual(writes.filter((line) => /materialText|fileBase64|base64/i.test(line)), []);
+});
+
+it('PT-17 Zwischenspeicher während der Analyse (rechtlich zu prüfen, keine Rechtsberatung)', () => {
+  const [, minutes] = /JOB_LIFETIME_MS = (\d+) \* 60 \* 1000/.exec(read('server/analyzeJobs.js'));
+  const part = text.slice(text.indexOf('c) Kurz im Arbeitsspeicher unseres Servers'), text.indexOf('3. Cookie'));
+  assert.ok(part.includes(`höchstens ${minutes} Minuten nach dem Start der Analyse`), part);
+  assert.match(part, /auch ohne Zustimmung/);
+  assert.match(part, /wird danach sofort verworfen/);
+  assert.match(part, /merkt sich dein Browser eine zufällige Nummer/);
+  assert.match(text, /Stand: Dezember 2026\. <\/p> <\/section>/);
+  const row = read('docs/ENTWURF-datenschutz-F006-F007.md').split(String.fromCharCode(10)).find((l) => l.startsWith('| 27 |'));
+  assert.ok(row?.includes('rechtlich zu prüfen') && row.includes('keine Rechtsberatung'));
 });
 
 it('PT-11 eine Kontaktadresse, Name und Anschrift unverändert', () => {

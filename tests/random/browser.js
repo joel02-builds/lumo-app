@@ -56,7 +56,7 @@ export function prng(seed) {
 export const CONSENT = 'lumo_cookie_consent';
 const ACTIVE_TAB = 'lumo_active_tab';
 /** Daten des Nutzers: Die schreibt nur der Tab, der zuletzt übernommen hat. */
-const USER_DATA = /^lumo_(project|project_rev|idb_behind|idb_unread|notes|note_.*|streak|sync_replace|sync_sent|import_pending)$/;
+const USER_DATA = /^lumo_(project|project_rev|idb_behind|idb_unread|notes|note_.*|streak|sync_replace|sync_sent|import_pending|analysis)$/;
 const isState = (path) => path.startsWith('/api/state');
 
 /** `speech`: was `window` an Sprachausgabe und Spracheingabe hat; Vorgabe ist ein Browser, der vorlesen kann. */
@@ -68,7 +68,7 @@ export function createWorld({ app, server, startAt, speech = SPEECH }) {
     tabs: [], store: new Map(), idb: new Map(), cookie: null, downloads: [], writes: 0, localFailed: false, locked: false, answers: {},
     localIsNewest: true, // falsch: localStorage war voll, und der neueste Stand steht seitdem nur in IndexedDB
     skew: 0, // so weit geht die Uhr des Geräts falsch (ms); die Zeit selbst vergeht richtig
-    front: null, owner: null, // der Tab, den man sieht, und die Seite, die zuletzt „ich bin aktiv“ geschrieben hat
+    online: true, front: null, owner: null, // der Tab, den man sieht, und die Seite, die zuletzt „ich bin aktiv“ geschrieben hat
   };
   let timers = []; let nextTimer = 1; const io = new Set();
   const between = (a, b) => a + world.rand() * (b - a);
@@ -196,14 +196,25 @@ export function createWorld({ app, server, startAt, speech = SPEECH }) {
     const work = server.request(path, { method: options.method || 'GET', headers, body: options.body });
     io.add(work);
     try {
-      const { status, text, cookie, gives } = await work;
+      const { status, text, cookie, gives, lost } = await work;
       // Nutzer und Cookie entstehen nur beim Abgleich, und nur mit Einwilligung; nie beim Löschen und nie bei einer KI-Anfrage.
       if ((gives || server.users() > users) && !(record.consent && isState(path))) report('ohne-einwilligung', `${record.method} ${path}: Der Server hat einen Nutzer angelegt oder ein Cookie gesetzt`);
       record.call = server.ai.calls; // Anfragen laufen nacheinander: Das ist die Nummer ihres KI-Aufrufs
       if (isState(path)) world.answers[status] = (world.answers[status] ?? 0) + 1;
       if (cookie !== undefined) world.cookie = cookie;
-      return { status, text };
+      return { status, text, lost };
     } finally { io.delete(work); }
+  };
+  /**
+   * Flugmodus, Funkloch oder Netzwechsel, wie der Browser es meldet (navigator.onLine und Ereignis). Was zu einer Analyse gerade unterwegs ist,
+   * reißt ab: Die Anfrage kann beim Server sein, ihre Antwort kommt nie an. Das bloße net.mode 'offline' ist das Netz, das nur so tut.
+   */
+  const cutOff = new Set();
+  world.setOnline = (on) => {
+    if (world.online === on) return;
+    world.online = on; world.net.mode = on ? 'ok' : 'offline';
+    if (!on) for (const lose of [...cutOff]) later(null, lose, 5);
+    for (const { page } of world.tabs) if (page && !page.dead) { page.window.navigator.onLine = on; page.window.dispatchEvent({ type: on ? 'online' : 'offline', bubbles: false }); }
   };
   const fetchFor = (page) => (url, options = {}) => new Promise((resolve, reject) => {
     const path = String(url); const { mode } = world.net; const state = isState(path);
@@ -216,10 +227,12 @@ export function createWorld({ app, server, startAt, speech = SPEECH }) {
     if (state && record.method !== 'GET') writing(page, `${record.method} ${path}`);
     const slow = mode === 'langsam';
     const there = state ? between(slow ? 200 : 20, slow ? 6000 : 200) : between(100, 500);
-    const back = state ? between(slow ? 200 : 20, slow ? 6000 : 200) : between(500, slow ? 20000 : 6000);
+    const quick = path.startsWith('/api/analy'); // Aufträge beantwortet der Server sofort, die KI arbeitet danach weiter (ai.hold)
+    const back = state ? between(slow ? 200 : 20, slow ? 6000 : 200) : between(quick ? 50 : 500, slow ? 20000 : quick ? 600 : 6000);
     const survives = world.rand() < 0.5; // abgeschickt, obwohl die Seite inzwischen zu ist
     let over = false;
-    const done = (fn, value) => { if (!over) { over = true; if (!page.dead) fn(value); } };
+    const done = (fn, value) => { cutOff.delete(cut); if (!over) { over = true; if (!page.dead) fn(value); } };
+    const cut = () => done(reject, new TypeError('Failed to fetch')); if (quick) cutOff.add(cut);
     options.signal?.addEventListener('abort', () => done(reject, Object.assign(new Error('aborted'), { name: 'AbortError' })));
     const answer = ({ status, text }) => done(resolve, { ok: status >= 200 && status < 300, status, headers: { get: () => null }, text: async () => text, json: async () => JSON.parse(text) });
     later(null, async () => {
@@ -227,6 +240,7 @@ export function createWorld({ app, server, startAt, speech = SPEECH }) {
       if (world.net.mode === 'offline') { later(null, () => done(reject, new TypeError('Failed to fetch')), 5); return; }
       if (state && world.net.mode === '429') { world.answers[429] = (world.answers[429] ?? 0) + 1; later(null, () => answer({ status: 429, text: JSON.stringify({ error: 'Kurz warten.', retryAfter: 60 }) }), back); return; }
       const reply = await send(page, path, options, record);
+      if (reply.lost) return; // die Antwort kommt nie an (nur in Tests, die den Server selbst nachstellen)
       later(null, () => answer(reply), back);
     }, there);
   });
@@ -237,7 +251,7 @@ export function createWorld({ app, server, startAt, speech = SPEECH }) {
     const page = { tab, dead: false, deletesAsked: 0 }; // deletesAsked: so oft „Serverdaten wirklich löschen?“ bestätigt, ohne dass die Anfrage schon hinausging
     const session = tab.session;
     const base = {
-      navigator: { onLine: true, userAgent: 'Zufallstester', platform: 'Win32', maxTouchPoints: 0, language: 'de', storage: { persist: async () => true, persisted: async () => true, estimate: async () => ({ usage: 0, quota: 1e9 }) } },
+      navigator: { onLine: world.online, userAgent: 'Zufallstester', platform: 'Win32', maxTouchPoints: 0, language: 'de', storage: { persist: async () => true, persisted: async () => true, estimate: async () => ({ usage: 0, quota: 1e9 }) } },
       location: { href: 'http://localhost/', origin: 'http://localhost', hostname: 'localhost', pathname: '/', search: '', hash: '', reload: () => { tab.wantsReload = true; } },
       localStorage: storageFor(page, world.store, true), sessionStorage: storageFor(page, session, false), indexedDB: idbFor(page), fetch: fetchFor(page),
       setTimeout: (fn, ms, ...a) => later(page, () => fn(...a), ms), clearTimeout: (id) => { timers = timers.filter((t) => t.id !== id); },

@@ -22,7 +22,11 @@ import { createServer } from 'vite';
  * `stellen` = wie oft der Aufruf in der Datei vorkommt. Eine neue Stelle muss genauso geprüft werden.
  */
 const AUFRUFE = {
-  analyzeMaterial: { schutz: 'abbruch', stellen: { 'App.jsx': 1 } },
+  // Analyse als Auftrag: Das Ergebnis nennt das Fach, für das bestellt wurde (order.subject, workForOrder in appReducer.js); Verlassen
+  // beendet den Auftrag. Aufgerufen nur in utils/analysisJob.js, das die ganze lumoApi bekommt (tests/analysis-resume.test.js).
+  startAnalysis: { schutz: 'fach', stellen: {} },
+  askAnalysis: { schutz: 'fach', stellen: {} },
+  endAnalysis: { schutz: 'fach', stellen: {} },
   generateCards: { schutz: 'abbruch', stellen: { 'hooks/useBlockCards.js': 1 } },
   generateFlashcards: { schutz: 'fach', stellen: { 'screens/session/BlockCompletePhase.jsx': 1 } },
   getUnderstandingHint: { schutz: 'karte', stellen: { 'screens/session/CardLearningPhase.jsx': 1, 'screens/session/CheckUnderstandingPhase.jsx': 1 } },
@@ -232,6 +236,10 @@ describe('SA-08 Alle Aufrufe sind eingeordnet', () => {
         (found[name] ||= {})[file] = (found[name][file] || 0) + 1;
       }
     }
-    assert.deepEqual(found, Object.fromEntries(Object.entries(AUFRUFE).map(([name, a]) => [name, a.stellen])));
+    assert.deepEqual(found, Object.fromEntries(Object.entries(AUFRUFE).filter(([, a]) => Object.keys(a.stellen).length).map(([name, a]) => [name, a.stellen])));
+    for (const entry of readdirSync(`${root}/src`, { recursive: true })) {
+      const file = String(entry).replaceAll('\\', '/');
+      if (/\.jsx?$/.test(file) && !['api/lumo.js', 'utils/analysisJob.js'].includes(file)) assert.doesNotMatch(readFileSync(`${root}/src/${file}`, 'utf8'), /\.(start|ask|end)Analysis\b/, file);
+    }
   });
 });

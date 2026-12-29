@@ -351,7 +351,8 @@ export default function AnalysisResultScreen({ blocks, totalBlocks, recommendedO
           Alle Blöcke ansehen →
         </button>
 
-        <button
+        {/* Fehlt nach einem Neuladen: Das Material dafür ist dann nicht mehr da. */}
+        {onReanalyze && <button
           onClick={onReanalyze}
           style={{
             background: 'none',
@@ -364,7 +365,7 @@ export default function AnalysisResultScreen({ blocks, totalBlocks, recommendedO
           }}
         >
           Neu analysieren
-        </button>
+        </button>}
 
       </div>
     </div>

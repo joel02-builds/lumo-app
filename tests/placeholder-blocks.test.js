@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fetchAnalysis } from './helpers/fetchAnalysis.js';
 
 let server, port, dir, reply, getAnalyzeSystem, cookie;
 const realError = console.error;
@@ -32,7 +33,7 @@ const url = (p) => `http://127.0.0.1:${port}${p}`;
 const block = (id, content = `Inhalt ${id}.`, extra = {}) => ({ id, title: `Block ${id}`, difficulty: 'leicht', estimatedMinutes: 10, content, subtopics: ['A'], ...extra });
 async function analyze(blocks, recommendedOrder, totalBlocks = blocks.length) {
   reply = { subject: 'biologie', totalBlocks, recommendedOrder, blocks };
-  const r = await fetch(url('/api/analyze'), {
+  const r = await fetchAnalysis(url('/api/analyze'), {
     method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: cookie },
     body: JSON.stringify({ topic: 'Bio', materialText: 'Zellen.', goalType: 'understand' }),
   });

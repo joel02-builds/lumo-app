@@ -1,20 +1,26 @@
 /**
- * Merkt sich in diesem Tab, dass gerade eine Analyse läuft. Wird die Seite dabei neu geladen, sind die Anfrage und das Material
- * weg: Dateien und Text liegen nur im Arbeitsspeicher und sollen nicht auf dem Gerät bleiben. Statt still wieder vorn zu
- * beginnen, sagt Lumo dann, was passiert ist (components/InterruptedNotice.jsx).
- * Der Merker ist nur eine „1“ und steht in sessionStorage: Er überlebt das Neuladen, gilt aber nicht für andere Tabs.
+ * Der Merker für eine laufende Analyse (utils/analysisJob.js)
+ *
+ * Er enthält nur die Nummer des Auftrags, nie Material, und liegt bei den Daten des Geräts: So findet auch eine neu geladene oder später
+ * wieder geöffnete Seite das Ergebnis. Er steht da, bevor die Anfrage hinausgeht, und verschwindet erst, wenn das Ergebnis gespeichert ist.
+ * Ist localStorage voll, nimmt ihn sessionStorage auf; das überlebt wenigstens das Neuladen.
  */
-const KEY = 'lumo_analysis_running';
-const CLEAR_AFTER_ERROR_MS = 1000;
-let timer = null;
-const clear = () => { try { sessionStorage.removeItem(KEY); } catch { /* ohne Speicher auch kein Merker */ } };
+import { isActiveTab } from './activeTab.js';
 
-export function markAnalysis(state) {
-  clearTimeout(timer);
-  if (state === 'running') { try { sessionStorage.setItem(KEY, '1'); } catch { /* dann ohne Hinweis */ } }
-  // Manche Browser brechen die Anfrage beim Neuladen als Netzwerkfehler ab, bevor die Seite weg ist. Der Merker bleibt darum kurz stehen.
-  else if (state === 'failed') timer = setTimeout(clear, CLEAR_AFTER_ERROR_MS);
-  else clear();
+const KEY = 'lumo_analysis';
+const stores = () => [() => localStorage, () => sessionStorage];
+const attempt = (fn) => { try { return fn() ?? null; } catch { return null; } }; // gesperrter oder voller Speicher
+
+/** 32 zufällige Bytes: Wer die Nummer hat, bekommt das Ergebnis, also darf sie niemand erraten. */
+export const newAnalysisNumber = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, '0')).join('');
+
+export function rememberAnalysis(number) {
+  forgetAnalysis();
+  stores().some((store) => attempt(() => { store().setItem(KEY, number); return true; }));
 }
-
-export const wasInterrupted = () => { try { return sessionStorage.getItem(KEY) === '1'; } catch { return false; } };
+/** Ohne Nummer: jeden Merker. Mit Nummer nur diesen, ein anderer Tab kann inzwischen einen neuen gesetzt haben. Ein abgelöster Tab rührt ihn nicht an. */
+export function forgetAnalysis(number) {
+  if (!isActiveTab()) return;
+  for (const store of stores()) attempt(() => { if (!number || store().getItem(KEY) === number) store().removeItem(KEY); });
+}
+export const pendingAnalysis = () => stores().reduce((found, store) => found || attempt(() => store().getItem(KEY)), null);

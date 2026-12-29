@@ -46,6 +46,7 @@ import { it, describe, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'crypto';
 import { processLumoResponse, escapeLernmaterialTags, validateAnalyzeData } from '../server/materialUtils.js';
+import { fetchAnalysis } from './helpers/fetchAnalysis.js';
 
 // ─── Server-Handles ───────────────────────────────────────────────────────────
 
@@ -115,7 +116,7 @@ async function req(method, path, { body, cookie, origin, contentType } = {}) {
   const opts = { method, headers };
   if (body !== undefined) opts.body = typeof body === 'string' ? body : JSON.stringify(body);
 
-  const res = await fetch(`http://127.0.0.1:${port}${path}`, opts);
+  const res = await fetchAnalysis(`http://127.0.0.1:${port}${path}`, opts);
   const setCookie = res.headers.get('set-cookie') || '';
   const text = await res.text();
   let json = null;

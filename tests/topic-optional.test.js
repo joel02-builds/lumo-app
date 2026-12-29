@@ -21,6 +21,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { resolveTopic, topicAfterAnalysis, TOPIC_MAX_CHARS, FALLBACK_TOPIC } from '../src/utils/topic.js';
 import { appReducer, initialState } from '../src/state/appReducer.js';
+import { fetchAnalysis } from './helpers/fetchAnalysis.js';
 
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const TEXT = 'Zellen sind die kleinsten Einheiten des Lebens. Jede Zelle hat eine Membran. '.repeat(14);
@@ -59,7 +60,7 @@ after(async () => {
 });
 
 const post = async (path, body) => {
-  const r = await fetch(`http://127.0.0.1:${port}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const r = await fetchAnalysis(`http://127.0.0.1:${port}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   return { status: r.status, body: await r.json().catch(() => ({})) };
 };
 const RAW_TOPICS = { leer: '', leerzeichen: '    ', zuLang: 'T'.repeat(600) };

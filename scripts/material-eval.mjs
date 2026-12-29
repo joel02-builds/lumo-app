@@ -18,6 +18,7 @@ import { BLOCKS } from './card-content-texts.mjs';
 import { blankPdf, scanPdf, scriptPdf } from './material-eval-files.mjs';
 import { composeMaterial } from '../src/utils/material.js';
 import { resolveTopic } from '../src/utils/topic.js';
+import { fetchAnalysis } from '../tests/helpers/fetchAnalysis.js';
 
 const MAX_CALLS = 10; const LIMIT = 0.8; const PRICE = { input: 3, output: 15 }; // $ je Million Tokens
 const usd = (input, output) => (input * PRICE.input + output * PRICE.output) / 1e6;
@@ -66,7 +67,7 @@ const save = () => writeFileSync(opt('--out'), JSON.stringify({ stand: new Date(
 for (const step of open) {
   if (stop) break;
   current = step; const from = calls.length; const startedAt = Date.now();
-  const res = await fetch(`http://127.0.0.1:${server.address().port}/api/analyze`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...step.body, goalType: 'exam', sprintMode: false }) });
+  const res = await fetchAnalysis(`http://127.0.0.1:${server.address().port}/api/analyze`, { pauseMs: 500, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...step.body, goalType: 'exam', sprintMode: false }) });
   const { data, error } = await res.json(); const mine = calls.slice(from);
   results.push({ name: step.name, status: res.status, meldung: error, sekunden: Math.round((Date.now() - startedAt) / 100) / 10, aufrufe: mine.length, bloecke: data?.blocks?.length ?? 0, woerter: data?.blocks?.map((b) => b.content.trim().split(/\s+/).length), data });
   save();

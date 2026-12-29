@@ -2,18 +2,28 @@ import { useEffect, useState } from 'react';
 import LumoMascot from '../components/LumoMascot.jsx';
 import { SkeletonBlockList } from '../components/SkeletonLoader.jsx';
 
-// Die Analyse dauert normal etwa 20 s (die Antwort wird in einem Stück erzeugt, es gibt keinen
-// Zwischenstand). Nach 15 s sagen wir ehrlich, dass Lumo noch arbeitet – dasselbe Muster wie
-// beim Karten-Skeleton (F026), damit niemand aus Ungeduld neu lädt.
-const SLOW_HINT_AFTER_MS = 15000;
+// Kurzes Material dauert meist 15 bis 40 s, 15 Seiten dauerten 84 s (docs/MESSUNG-2026-12-29.md). Es gibt keinen Zwischenstand: Die
+// Antwort wird in einem Stück erzeugt. Darum nie sagen, sie sei fast fertig, sondern was man weiß: ob das Material lang ist, ob noch
+// andere davor sind, ob gerade die Verbindung fehlt.
+const SLOW_AFTER_MS = 15000;
+const VERY_SLOW_AFTER_MS = 60000;
 
 const MESSAGES = [
   'Ich schaue mir dein Material an …',
   'Ich erkenne die Struktur …',
   'Ich teile in Lernblöcke auf …',
   'Ich schätze die Schwierigkeit ein …',
-  'Fast fertig …',
+  'Ich bin noch dabei …',
 ];
+
+const HINTS = {
+  offline: 'Gerade keine Verbindung. Ich versuche es von allein weiter.',
+  waiting: 'Gerade sind noch andere vor dir. Deine Analyse startet von allein, das kann ein paar Minuten dauern. Du kannst das Handy weglegen.',
+  // Lange liegt das Ergebnis nicht bereit (server/analyzeJobs.js, 15 Minuten ab dem Start)
+  long: 'Langes Material kann ein bis drei Minuten dauern. Du kannst das Handy weglegen, ich arbeite weiter. Schau in ein paar Minuten wieder rein.',
+  slow: 'Ich arbeite noch daran, meist dauert es unter einer Minute.',
+  verySlow: 'Diesmal dauert es länger. Du kannst das Handy weglegen, ich arbeite weiter. Schau in ein paar Minuten wieder rein.',
+};
 
 /**
  * AnalyzingScreen — Skeleton-Version
@@ -26,15 +36,18 @@ const MESSAGES = [
  * Gap 1 – "X Blöcke bereit":
  * – Klares Signal wie viel heute ansteht
  * – Psychologisches Framing: Menge normalisieren ("auch 1 Block reicht")
+ *
+ * state, long, offline: Stand des Auftrags (utils/analysisJob.js)
  */
-export default function AnalyzingScreen({ blockCount, onLeave, leaveLabel = 'Zurück zur Übersicht' }) {
+export default function AnalyzingScreen({ blockCount, state = 'running', long = false, offline = false, onLeave, leaveLabel = 'Zurück zur Übersicht' }) {
   const [msgIndex, setMsgIndex] = useState(0);
   const [showResult, setShowResult] = useState(false);
-  const [slow, setSlow] = useState(false);
+  const [slow, setSlow] = useState(null); // null → 'slow' → 'verySlow'
+  const hint = HINTS[offline ? 'offline' : state === 'waiting' ? 'waiting' : long ? 'long' : slow];
 
   useEffect(() => {
-    const t = setTimeout(() => setSlow(true), SLOW_HINT_AFTER_MS);
-    return () => clearTimeout(t);
+    const timers = [setTimeout(() => setSlow('slow'), SLOW_AFTER_MS), setTimeout(() => setSlow('verySlow'), VERY_SLOW_AFTER_MS)];
+    return () => timers.forEach(clearTimeout);
   }, []);
 
   useEffect(() => {
@@ -107,14 +120,10 @@ export default function AnalyzingScreen({ blockCount, onLeave, leaveLabel = 'Zur
                 color: 'var(--text-secondary)',
                 margin: '8px 0 0',
                 lineHeight: '1.5',
-                minHeight: '20px',
+                minHeight: '78px',
               }}
             >
-              {slow && (
-                <span style={{ animation: 'fadeIn 0.4s ease' }}>
-                  Lumo arbeitet noch, das dauert manchmal bis zu einer Minute.
-                </span>
-              )}
+              {hint && <span key={hint} style={{ animation: 'fadeIn 0.4s ease' }}>{hint}</span>}
             </p>
           )}
         </div>

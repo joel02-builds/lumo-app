@@ -160,16 +160,22 @@ describe('Echte App in zwei Tabs', { concurrency: false }, () => {
     assert.equal(JSON.stringify(JSON.parse(world.idb.get('lumo_v2')).blocks), JSON.stringify(project().blocks), 'auch in IndexedDB');
   });
 
-  it('AT-07b die Antwort kommt an, während der Tab abgelöst ist: „Hier weitermachen“ sichert sie nach', async () => {
-    await learned();
-    const [one] = world.tabs; const old = one.page; world.net.mode = 'langsam';
-    await run('fach', { m: 3, n: 2, then: 'nichts', cut: 4 }); world.net.mode = 'ok';
-    const two = u.openTab(); await world.advance(30000);
-    assert.equal(project().blocks.length, 0, 'der abgelöste Tab schreibt nichts');
-    two.close(); await takeOver(one);
-    assert.ok(one.page === old, 'ohne Neuladen');
-    assert.deepEqual(project().blocks.map((b) => b.title), ['M3 Block 1', 'M3 Block 2']);
-    assert.equal(JSON.stringify(JSON.parse(world.idb.get('lumo_v2')).blocks), JSON.stringify(project().blocks), 'auch in IndexedDB');
+  it('AT-07b der zweite Tab holt die laufende Analyse ab, egal wann er aufgeht: Das Fach entsteht genau einmal, und der erste kennt es danach', async () => {
+    for (const wait of [0, 400, 1200, 2400, 3000, 3300, 3600, 4200]) {
+      if (wait) { world.destroy(); ({ world, u } = await tester.open()); }
+      await learned();
+      const [one] = world.tabs; tester.server.ai.hold = true;
+      await run('fach', { m: 3, n: 2, then: 'nichts', cut: 4 }); assert.equal(project().blocks.length, 0, 'die Antwort steht noch aus');
+      tester.server.ai.release(); await world.advance(wait);
+      const two = u.openTab(); await world.advance(20000);
+      assert.deepEqual(project().blocks.map((b) => b.title), ['M3 Block 1', 'M3 Block 2'], `nach ${wait} ms`);
+      two.close(); await takeOver(one); await world.advance(20000);
+      assert.deepEqual(project().blocks.map((b) => b.title), ['M3 Block 1', 'M3 Block 2'], `nach ${wait} ms, wieder im ersten`);
+      assert.equal(project().projects.filter((p) => numberOf(p.topic) === 2 && p.id !== project().activeProjectId).length, 0, 'kein zweites Mal');
+      assert.equal(world.requests.filter((r) => r.path === '/api/analyze').length, 2, 'kein zweiter KI-Aufruf');
+      assert.equal(JSON.stringify(JSON.parse(world.idb.get('lumo_v2')).blocks), JSON.stringify(project().blocks), 'auch in IndexedDB');
+      assert.doesNotMatch(text(one), /leider nicht mehr da/);
+    }
   });
 
   it('AT-07c zweiter Tab nur geöffnet, der Server zählt mehr Blöcke: Der angefangene Text im ersten bleibt', async () => {
@@ -185,15 +191,12 @@ describe('Echte App in zwei Tabs', { concurrency: false }, () => {
     await world.advance(20000); u.sync({ final: true });
   });
 
-  it('AT-07d dasselbe, und im ersten kommt inzwischen die Analyse an: Sie wird nicht vom Stand des zweiten verdrängt', async () => {
+  it('AT-07d dasselbe mit Einwilligung, und der zweite Tab geht zu, bevor die Analyse fertig ist: Der erste holt sie selbst ab', async () => {
     await run('einwilligung', { an: true }); await run('fach', { m: 1, n: 1, then: 'neu' }); await world.advance(8000);
-    const [one] = world.tabs; const old = one.page; world.net.mode = 'langsam';
-    await run('fach', { m: 3, n: 2, then: 'nichts', cut: 3 }); world.net.mode = 'ok';
+    const [one] = world.tabs; const old = one.page; tester.server.ai.hold = true;
+    await run('fach', { m: 3, n: 2, then: 'nichts', cut: 3 });
     assert.equal(world.requests.filter((r) => r.path === '/api/analyze').length, 3); assert.equal(project().blocks.length, 0, 'die Antwort steht noch aus');
-    const counted = project().blocksAnalyzedTotal;
-    u.openTab(); await world.advance(30000);
-    assert.equal(project().blocks.length, 0, 'der abgelöste Tab schreibt nichts');
-    assert.ok(project().blocksAnalyzedTotal > counted, 'der zweite Tab kennt den Zähler des Servers');
+    const two = u.openTab(); await world.advance(30000); two.close(); tester.server.ai.release();
     await takeOver(one); await world.advance(30000);
     assert.ok(one.page === old, 'ohne Neuladen');
     assert.deepEqual(project().blocks.map((b) => b.title), ['M3 Block 1', 'M3 Block 2']);

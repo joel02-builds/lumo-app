@@ -34,12 +34,18 @@ describe('Material hochladen', { concurrency: false }, () => {
   before(async () => {
     tester = await createTester(); real = tester.server.request;
     tester.server.request = (path, options) => { // was wirklich hinausgeht
-      if (path === '/api/analyze') sent.push({ bytes: Buffer.byteLength(options.body), ...JSON.parse(options.body) });
+      if (path === '/api/analyze') { const { jobId, ...body } = JSON.parse(options.body); sent.push({ bytes: Buffer.byteLength(options.body), ...body }); }
       return real(path, options);
     };
   });
   after(() => tester.stop());
   beforeEach(() => { sent = []; });
+  /** Eine Analyse direkt am Server: bestellen und das Ergebnis abholen. → { status, … } */
+  const post = async (body) => {
+    const ask = async (path, data) => { const { status, text } = await real(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }); return { status, ...JSON.parse(text) }; };
+    const jobId = (made += 1).toString(16).padStart(64, '0'); const first = await ask('/api/analyze', { jobId, ...body }); if (first.status !== 202) return first;
+    const { data } = await ask('/api/analysis/status', { jobId }); assert.equal(data.state, 'done'); return { status: data.result.status, ...data.result.body };
+  };
 
   /** Ein frischer Browser am Formular, dazu die Handgriffe. */
   async function open() {
@@ -161,11 +167,11 @@ describe('Material hochladen', { concurrency: false }, () => {
       await p.send(); assert.ok(p.has(READY));
     });
     it('Server: 30 + 21 abgelehnt, 30 + 20 angenommen', async () => {
-      const post = async (...pages) => { const { status, text } = await real('/api/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic: 'T', files: pages.map((n, i) => ({ name: `${i}.pdf`, mediaType: 'application/pdf', base64: pdf(n).toString('base64') })) }) }); return { status, ...JSON.parse(text) }; };
+      const pages = (...list) => post({ topic: 'T', files: list.map((n, i) => ({ name: `${i}.pdf`, mediaType: 'application/pdf', base64: pdf(n).toString('base64') })) });
       tester.server.ai.calls = 0;
-      const over = await post(30, 21); assert.equal(over.status, 400); assert.match(over.error, TOTAL); assert.equal(tester.server.ai.calls, 0);
-      assert.equal((await post(30, 20)).status, 200);
-      assert.match((await post(51)).error, /^Dieses PDF hat mehr als 50 Seiten/);
+      const over = await pages(30, 21); assert.equal(over.status, 400); assert.match(over.error, TOTAL); assert.equal(tester.server.ai.calls, 0);
+      assert.equal((await pages(30, 20)).status, 200);
+      assert.match((await pages(51)).error, /^Dieses PDF hat mehr als 50 Seiten/);
     });
     it('gleicher Text auf beiden Seiten', async () => {
       const [a, b] = await Promise.all([import('../server/pdfPages.js'), import('../src/utils/pdfPages.js')]);
@@ -204,15 +210,14 @@ describe('Material hochladen', { concurrency: false }, () => {
       assert.deepEqual(p.files(), []); assert.match(p.text(), /„bild\.txt“ kann ich nicht lesen\./);
     });
     it('Server: ohne lesbares Material keine KI, eine ruhige Meldung', async () => {
-      const post = async (body) => { const { status, text } = await real('/api/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic: 'Photosynthese', goalType: 'understand', ...body }) }); return { status, ...JSON.parse(text) }; };
       tester.server.ai.calls = 0;
       const txt = { name: 'leer.txt', mediaType: 'text/plain', base64: '' };
       for (const body of [{}, { materialText: '' }, { materialText: ' \n\t ' }, { materialText: '--- . ---' }, { materialText: null, files: [] }, { files: [txt] }, { files: [{ ...txt, base64: 'TWF0ZXJpYWw=' }] }, { files: [{ name: 'a.pdf', mediaType: 'application/pdf', base64: '' }] }, { fileBase64: 'TWF0ZXJpYWw=', fileMediaType: 'text/plain' }]) {
-        const { status, error } = await post(body);
+        const { status, error } = await post({ topic: 'Photosynthese', ...body });
         assert.equal(status, 400, JSON.stringify(body)); assert.equal(error, 'Ich habe noch nichts zum Lesen. Füge Text ein oder lade ein PDF oder eine Textdatei hoch.');
       }
       assert.equal(tester.server.ai.calls, 0, 'die KI wurde gefragt');
-      for (const body of [{ materialText: 'Zellen haben eine Membran.' }, { materialText: '1 + 1 = 2' }, { files: [{ name: 'a.pdf', mediaType: 'application/pdf', base64: pdf(1).toString('base64') }] }]) assert.equal((await post(body)).status, 200, JSON.stringify(body).slice(0, 80));
+      for (const body of [{ materialText: 'Zellen haben eine Membran.' }, { materialText: '1 + 1 = 2' }, { files: [{ name: 'a.pdf', mediaType: 'application/pdf', base64: pdf(1).toString('base64') }] }]) assert.equal((await post({ topic: 'Photosynthese', ...body })).status, 200, JSON.stringify(body).slice(0, 80));
     });
     it('Server: Die Ablehnung zählt nicht aufs Analyse-Limit, und kein Auftrag lässt das Thema genügen', () => {
       const src = readFileSync(new URL('../server/index.js', import.meta.url), 'utf8');
@@ -225,18 +230,17 @@ describe('Material hochladen', { concurrency: false }, () => {
     const FILE_TEXT = 'In dieser Datei konnte ich keinen Lernstoff lesen. Probier eine andere Datei oder füge den Text direkt ein.';
     const TEXT_TEXT = 'Darin konnte ich keinen Lernstoff lesen. Füge einen anderen Text ein oder lade eine Datei hoch.';
     beforeEach(() => { tester.server.ai.calls = 0; tester.server.ai.mode = 'leer'; }); afterEach(() => { tester.server.ai.mode = 'ok'; });
-    const post = async (body) => { const { status, text } = await real('/api/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic: 'Photosynthese', goalType: 'exam', ...body }) }); return { status, ...JSON.parse(text) }; };
-    const blank = { files: [{ name: 'Photosynthese.pdf', mediaType: 'application/pdf', base64: pdf(2).toString('base64') }] };
+    const blank = { topic: 'Photosynthese', files: [{ name: 'Photosynthese.pdf', mediaType: 'application/pdf', base64: pdf(2).toString('base64') }] };
 
     it('Server: eigene ruhige Meldung, genau ein KI-Aufruf', async () => {
       assert.deepEqual(await post(blank), { status: 422, error: FILE_TEXT }); assert.equal(tester.server.ai.calls, 1);
-      assert.deepEqual(await post({ materialText: 'asdf jklö' }), { status: 422, error: TEXT_TEXT }); assert.equal(tester.server.ai.calls, 2);
+      assert.deepEqual(await post({ topic: 'Photosynthese', materialText: 'asdf jklö' }), { status: 422, error: TEXT_TEXT }); assert.equal(tester.server.ai.calls, 2);
     });
     it('Server: zählt nicht aufs Analyse-Limit und nicht auf den Blockzähler', () => {
       const src = readFileSync(new URL('../server/index.js', import.meta.url), 'utf8');
       const at = src.indexOf('noContentText(hasPdfFile)'); assert.ok(at > 0, 'die Meldung fehlt in der Route');
-      assert.match(src.slice(0, at), /if \(answer\?\.blocks\?\.length === 0\) \{\r?\n\s*refundAnalyzeAttempt\(req\);[^}]*$/);
-      assert.ok(at < src.indexOf('incrementBlocksAnalyzed(req.userId'), 'erst nach dem Zählen');
+      assert.match(src.slice(0, at), /if \(answer\?\.blocks\?\.length === 0\) \{\r?\n\s*refund\(\);[^}]*\{[^}]*\{[^}]*$/);
+      assert.ok(at < src.indexOf('incrementBlocksAnalyzed(userId'), 'erst nach dem Zählen');
     });
     run('App: das Formular bleibt gefüllt, die Meldung ist ruhig und ohne „Nochmal versuchen“', async (p) => {
       tester.server.ai.mode = 'leer'; // open() stellt sie zurück
@@ -299,16 +303,7 @@ describe('Material hochladen', { concurrency: false }, () => {
       await p.tap(BACK); assert.match(p.text(), /Mein Thema/); await p.tap('Weiter lernen →'); await p.tap(/^Alle Blöcke/); assert.match(p.text(), /M0 Block 1/);
     });
 
-    run('Neuladen während der Analyse: ein ehrlicher Hinweis, einmal', async (p) => {
-      const HINT = /neu geladen[\s\S]*Material/;
-      await fill(p); await p.send(60); p.u.front.load(); await p.world.advance(3000);
-      assert.match(p.text(), HINT); assert.ok(p.inForm(), 'direkt ins Formular'); assert.deepEqual(p.files(), []);
-      p.u.front.load(); await p.world.advance(3000); assert.doesNotMatch(p.text(), HINT);
-    });
-    run('derselbe Hinweis, wenn es schon Fächer gibt', async (p) => {
-      await second(p); await fill(p); await p.send(60); p.u.front.load(); await p.world.advance(3000);
-      assert.match(p.text(), /neu geladen[\s\S]*Material/);
-    });
+    // Neuladen während der Analyse: Seit dem 29.12.2026 läuft sie weiter und wird abgeholt (tests/analysis-resume.test.js).
     run('kein Hinweis nach fertiger, gescheiterter oder verlassener Analyse', async (p) => {
       const none = async (why) => { p.u.front.load(); await p.world.advance(3000); assert.doesNotMatch(p.text(), /neu geladen/, why); };
       await fill(p); await p.send(60); await p.tap(BACK); await none('verlassen');

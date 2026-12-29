@@ -275,7 +275,7 @@ describe('Echte App', { concurrency: false }, () => {
   });
   it('SF-32 Fach A, Block 1 verlassen und Fach B, Block 1 öffnen: Die Antwort für A landet nirgends', async () => {
     await run('fach', { m: 1, n: 1, then: 'ansehen' }); await run('fach', { m: 2, n: 1, then: 'ansehen' });
-    for (const wait of [60, 300, 900]) {
+    for (const wait of [60, 300, 550]) { // früher als jede Antwort (browser.js: mindestens 600 ms)
       await toMood(); await tap(SKIP, wait); await tap(BACK, 100); assert.match(text(), /M2 Block 1/);
       await run('wechseln', { i: 0 }); await world.advance(30000); assert.deepEqual(cardsIn(), []);
       const other = numberOfOpen(); await toMood(); await tap(SKIP, 100); await world.advance(30000);

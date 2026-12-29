@@ -22,7 +22,7 @@ export async function createTester({ root, oldRoot, patch, server: shared } = {}
   const did = {}; const answers = {}; // was die Abläufe wirklich getan haben (für den Bericht)
   /** Ein frischer Browser mit einem offenen Tab. Für Tests, die ihn selbst bedienen; am Ende `world.destroy()`. `browser`: siehe createWorld. */
   async function open(browser = {}) {
-    server.wipe(); server.ai.mode = 'ok'; server.ai.calls = 0;
+    server.wipe(); await server.restart(); Object.assign(server.ai, { mode: 'ok', calls: 0, hold: false, aborted: 0 });
     const world = createWorld({ app, server, startAt: START, ...browser });
     const u = createUser(world, server); u.oldApp = oldApp;
     u.openTab(); await world.advance(2500);
@@ -40,7 +40,7 @@ export async function createTester({ root, oldRoot, patch, server: shared } = {}
       }
       if (u.front.page.unsaved) { await world.advance(SAVE_MS + 500); collect(check(u), 'Ende'); } // Zeit für den Hinweis der App
       // Am Ende wird alles wieder normal: Netz da, alle Tabs zu Ende, Browser zu, neu geöffnet.
-      world.rand = prng(7); world.net = { mode: 'ok', idb: 'ok', local: 'ok' }; server.ai.mode = 'ok';
+      world.rand = prng(7); world.net = { mode: 'ok', idb: 'ok', local: 'ok' }; world.setOnline(true); server.ai.mode = 'ok'; server.ai.release();
       for (const tab of [...world.tabs]) { tab.focus(); await world.advance(3000); }
       u.sync(); collect(check(u), 'Ende'); // was der letzte Schritt noch angestoßen hat
       await world.advance(45000); u.sync();

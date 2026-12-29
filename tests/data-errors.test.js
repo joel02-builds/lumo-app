@@ -15,6 +15,7 @@ import { readFileSync } from 'node:fs';
 import { countProgress } from '../src/utils/progress.js';
 import { getRecommendedBlock } from '../src/utils/blockProgress.js';
 import { parseBackup, BACKUP_INVALID_ERROR, BACKUP_NEWER_ERROR } from '../src/utils/backupFormat.js';
+import { fetchAnalysis } from './helpers/fetchAnalysis.js';
 
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const fixture = (name) => JSON.parse(read('tests/fixtures/' + name));
@@ -218,7 +219,7 @@ describe('Verweigerung', () => {
   });
   after(() => new Promise((r) => server?.close(r)));
 
-  const post = (path, body) => fetch(`http://127.0.0.1:${port}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(async (r) => ({ status: r.status, json: await r.json() }));
+  const post = (path, body) => fetchAnalysis(`http://127.0.0.1:${port}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(async (r) => ({ status: r.status, json: await r.json() }));
   const REFUSAL = { stop_reason: 'refusal', usage: { input_tokens: 800, output_tokens: 0 }, content: [] };
 
   it('DE-07 generate-cards und analyze: 422 mit ruhigem Text, kein 500', async () => {

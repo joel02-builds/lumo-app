@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
 import Anthropic from '@anthropic-ai/sdk';
+import { fetchAnalysis } from './helpers/fetchAnalysis.js';
 
 const json = (p) => JSON.parse(readFileSync(new URL('../' + p, import.meta.url), 'utf8'));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -56,7 +57,7 @@ async function leave(path, body) {
   try {
     const abort = new AbortController();
     arrived = () => abort.abort();
-    await assert.rejects(fetch(`http://127.0.0.1:${port}${path}`, {
+    await assert.rejects(fetchAnalysis(`http://127.0.0.1:${port}${path}`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: abort.signal,
     }));
     for (let i = 0; i < 100 && lines.length === 0; i++) await sleep(20);

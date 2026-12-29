@@ -3,7 +3,7 @@
  * Rührt das echte dist/ nie an, deshalb können mehrere Testdateien parallel laufen (auch in CI vor dem Build).
  * Wird nicht von `node --test` aufgerufen (nur aus Testdateien importiert).
  */
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -42,9 +42,11 @@ export function runProd({ frontendUrl = 'https://erlaubt.example', distDir }, pr
   const dbDir = mkdtempSync(join(tmpdir(), 'lumo-db-'));
   // Die Proben kommen aus einer Datei: Als Teil der Befehlszeile sprengen viele Proben die Windows-Grenze.
   const probeFile = join(dbDir, 'probes.json');
+  // Auch das Ergebnis: process.exit() schneidet eine große Ausgabe unter Linux bei 64 KB ab.
+  const resultFile = join(dbDir, 'result.json');
   writeFileSync(probeFile, JSON.stringify(probes));
   const script = `
-    const { readFileSync } = await import('node:fs');
+    const { readFileSync, writeFileSync } = await import('node:fs');
     const { app } = await import('./server/index.js');
     const srv = await new Promise((r) => { const s = app.listen(0, '127.0.0.1', () => r(s)); });
     const base = 'http://127.0.0.1:' + srv.address().port;
@@ -54,21 +56,29 @@ export function runProd({ frontendUrl = 'https://erlaubt.example', distDir }, pr
       // cache: 'no-cache' = Revalidierung wie im Browser (Cache-Control: max-age=0). Ohne das hängt Nodes fetch bei
       // eigenem If-None-Match "Cache-Control: no-cache" an, und Express antwortet darauf bewusst mit 200 statt 304.
       const res = await fetch(base + p.path, { method: p.method || 'GET', headers, body: p.body, redirect: 'manual', cache: 'no-cache' });
+      // Analyse-Auftrag: erst weiter, wenn er fertig ist. Mit Pause, sonst greift auf einem langsamen Rechner das Limit für Nachfragen;
+      // jede andere Antwort beendet den Lauf, statt endlos weiterzufragen.
+      if (p.follow && res.status === 202) for (let state = ''; !['done', 'unknown'].includes(state);) {
+        await new Promise((r) => setTimeout(r, 20));
+        const r = await fetch(base + '/api/analysis/status', { method: 'POST', headers, body: JSON.stringify({ jobId: p.follow }) });
+        state = (await r.json()).data?.state;
+        if (!state) { console.log('Nachfrage abgelehnt: ' + r.status); process.exit(1); }
+      }
       out.push({ ...p, body: undefined, text: (await res.text()).slice(0, 300), status: res.status, cc: res.headers.get('cache-control'), etag: res.headers.get('etag'), ct: res.headers.get('content-type'), acao: res.headers.get('access-control-allow-origin'), acac: res.headers.get('access-control-allow-credentials') });
     }
-    console.log('RESULT:' + JSON.stringify(out));
+    writeFileSync(process.env.RESULT_FILE, JSON.stringify(out));
     process.exit(0);
   `;
   return new Promise((resolve, reject) => {
     execFile(process.execPath, ['--input-type=module', '-e', script], {
       cwd: ROOT,
-      env: { ...process.env, NODE_ENV: 'production', ANTHROPIC_API_KEY: 'test-key', DB_PATH: dbDir, FRONTEND_URL: frontendUrl, LUMO_DIST_PATH: distDir, PROBE_FILE: probeFile },
+      env: { ...process.env, NODE_ENV: 'production', ANTHROPIC_API_KEY: 'test-key', DB_PATH: dbDir, FRONTEND_URL: frontendUrl, LUMO_DIST_PATH: distDir, PROBE_FILE: probeFile, RESULT_FILE: resultFile },
       maxBuffer: 16 * 1024 * 1024,
     }, (_e, so) => {
+      let result; try { result = JSON.parse(readFileSync(resultFile, 'utf8')); } catch { /* unten gemeldet: Ein Fehler hier drin ließe den Test hängen */ }
       try { rmSync(dbDir, { recursive: true, force: true }); } catch { /* ignore */ }
-      const line = String(so).split('\n').find((l) => l.startsWith('RESULT:'));
-      if (!line) return reject(new Error('Produktions-Start ohne Ergebnis:\n' + so));
-      resolve(JSON.parse(line.slice(7)));
+      if (!result) return reject(new Error('Produktions-Start ohne Ergebnis:\n' + so));
+      resolve(result);
     });
   });
 }

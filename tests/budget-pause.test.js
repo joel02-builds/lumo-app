@@ -81,8 +81,11 @@ it('BP-06 alle KI-Aufrufe der App sind erfasst', () => {
   }
   // youtube: Der Server fängt die Pause selbst ab und sucht ohne KI weiter – keine Meldung nötig.
   assert.deepEqual(found, {
-    analyzeMaterial: 1, getYoutubeVideos: 1, generateFlashcards: 1, generateCards: 1, evaluateCardAnswer: 3,
+    getYoutubeVideos: 1, generateFlashcards: 1, generateCards: 1, evaluateCardAnswer: 3,
     getUnderstandingHint: 2, explainTerm: 1, reexplain: 1, evaluateUnderstanding: 1, generateConceptMap: 1,
     explainChat: 2, generateLernzettel: 1,
   });
+  // Die Analyse läuft als Auftrag: Jede Meldung des Servers kommt als `error` mit seinem Text an (analysisJob.js → App.jsx, BP-05).
+  assert.equal(count(read('src/App.jsx'), /followAnalysis\(\{/g), 1);
+  assert.match(read('src/utils/analysisJob.js'), /if \(job\.error\) \{ endAnalysis\(jobId, api\); end\(onError, job\.error\); \}/);
 });
