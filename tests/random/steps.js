@@ -75,6 +75,7 @@ export function createUser(world, server) {
     mood: () => has(SKIP_MOOD),
     waiting: () => /zum Warmwerden:/.test(s().text()) || has('Zurück zur Frage'), // der Knopf fehlt, solange dort ein Fehler steht
     flash: () => /Karteikarten↓ Export/.test(s().text()),
+    analysing: () => /Ich (schaue mir dein Material an|erkenne die Struktur|teile in Lernblöcke auf|schätze die Schwierigkeit ein|bin noch dabei) …/.test(s().text()),
   };
   // Auf dem Formular gibt es keinen Schriftzug: „Zurück“ führt dahin, woher man kam
   // und auch nicht auf der Stimmungs- und der Warteseite.
@@ -280,11 +281,70 @@ export function createUser(world, server) {
       if (dann === 'waehrend') { await send(); if (!at.form()) await tap(/^Zurück/); filled('Analyse verlassen'); } // ohne Netz ist das Formular sofort wieder da
       if (dann === 'fehler') server.ai.mode = 'fehler';
       await send();
-      if (dann === 'neuladen') { load(); await wait(2500); if (!/neu geladen/.test(s().text())) wrong('Neu geladen, und Lumo sagt nichts'); return; }
       const ended = () => has('Alle Blöcke ansehen →') || at.form();
-      await until(ended);
-      if (dann === 'fehler') { filled('nach einem Fehler'); server.ai.mode = 'ok'; if (has('Nochmal versuchen')) { await send('Nochmal versuchen'); await until(ended); } }
+      if (dann === 'neuladen') { // die Analyse läuft weiter und wird abgeholt (Schritt „analyse“); ohne Netz hatte sie nie begonnen
+        const began = at.analysing(); load(); await wait(2500); await until(() => !at.analysing(), 120_000);
+        if (at.analysing() && /Gerade keine Verbindung/.test(s().text())) return; // ohne Netz wartet sie, bis es wiederkommt
+        if (began && blocksOf(k).length) await tap('Alle Blöcke ansehen →'); else if (began && !/Material speichere ich nicht auf dem Gerät/.test(s().text())) wrong('Neu geladen, und Lumo sagt nichts');
+        return;
+      }
+      await until(ended, 90_000); // Nachfragen über ein langsames Netz
+      if (dann === 'fehler') { filled('nach einem Fehler'); server.ai.mode = 'ok'; if (has('Nochmal versuchen')) { await send('Nochmal versuchen'); await until(ended, 90_000); } }
       if (has('Alle Blöcke ansehen →')) await tap('Alle Blöcke ansehen →'); else filled('nach der Analyse');
+    },
+    /**
+     * Eine Analyse, bei der die KI erst antwortet, wenn der Schritt sie lässt; dazwischen `stoer`: gesperrt, Netz weg (mit und ohne Meldung des
+     * Browsers), neu geladen, abgestürzt, Tab zu, zweiter Tab, Neustart des Servers, verlassen. `neu`: über „Neu analysieren“.
+     * Erwartet: ein KI-Aufruf, und das Ergebnis kommt genau einmal an, außer jemand geht weg oder der Server hat neu gestartet.
+     */
+    async analyse({ m, n, neu, stoer }) {
+      if (!at.form()) { await subjects(); await tap(/^(\+ Neues Fach|Erstes Fach starten →|Projekt starten)$/); }
+      if (!at.form()) return;
+      await wait(400);
+      const wrong = (detail) => world.problems.push({ rule: 'analyse', detail }); const READY = 'Alle Blöcke ansehen →';
+      if (!world.online) world.setOnline(true); world.net.mode = 'ok'; server.ai.mode = 'ok';
+      const strict = !world.locked && !world.localFailed && world.net.local === 'ok' && world.net.idb === 'ok'; // sonst kann der Merker verloren gehen
+      const k = u.nextSubject; u.nextSubject += 1; const topic = `Fach M${m} #${k}.`; const typed = `${materialText(m, n)} ${MARK}${k}-0;`;
+      u.planned[k] = { m, n, date: '', goal: 'understand', sprint: false, done: [], deleted: false };
+      while (has('Datei entfernen')) await tap('Datei entfernen');
+      await write(topic, (f) => f.localName === 'input' && f.type === 'text'); await write(typed); await tap('Jetzt analysieren →'); page().k = k;
+      if (neu) { await tap('Jetzt loslegen →', 100); await until(() => has(READY)); if (!has('Neu analysieren')) return; }
+      const { calls, aborted } = server.ai; let restarts = 0; let gone = false; let reloaded = false; let finished = false; let toOverview = false;
+      const again = async (open, ms) => { reloaded = true; await open(); await wait(ms); };
+      const events = {
+        warten: (ms) => wait(ms), sperren: async (ms) => { await world.sleep(ms); await wait(60); },
+        netz: async (ms) => { world.setOnline(false); await wait(ms); }, wieder: async (ms) => { world.setOnline(true); await wait(ms); },
+        funkloch: async (ms) => { const { mode } = world.net; world.net.mode = 'offline'; await wait(ms); world.net.mode = mode; },
+        neuladen: (ms) => again(() => load(), ms), absturz: (ms) => again(() => load({ crash: true }), ms),
+        zu: (ms) => again(async () => { u.front.close(); await wait(ms); openTab(); }, 2500), tab: (ms) => (world.tabs.length < 2 ? again(() => openTab(), ms) : wait(ms)),
+        fertig: async (ms) => { finished = true; server.ai.release(); await wait(ms); }, neustart: async (ms) => { restarts += 1; await server.restart(); await wait(ms); },
+        zurueck: async (ms) => { gone = await tap(/^(← )?Zurück( zur Übersicht)?$/, ms); }, schriftzug: async (ms) => { toOverview = Object.keys(u.book.subjects).length > 0; gone = await tap('lumo', ms); }, // ohne Fach ins gefüllte Formular
+      };
+      server.ai.hold = true;
+      try {
+        await tap(neu ? 'Neu analysieren' : 'Jetzt loslegen →', nth([60, 300, 900, 4000], Math.floor(world.rand() * 4)));
+        for (const [what, ms] of stoer) { if (gone || !at.analysing()) break; await events[what](ms); }
+      } finally { server.ai.hold = false; }
+      const early = finished; const wasCalled = server.ai.calls - calls;
+      if (!world.online) world.setOnline(true); await wait(gone ? 3000 : 0); server.ai.release();
+      await until(() => !at.analysing(), 90_000); await wait(3000);
+      if (at.analysing()) { wrong('Die Warteseite hört nicht auf'); return; }
+      const made = server.ai.calls - calls; const text = s().text(); const isLost = /nicht mehr da/.test(text);
+      const isHere = neu ? has(READY) || (reloaded && !gone && !isLost) : blocksOf(k).length > 0; // „Neu analysieren“ ergibt hier dieselben Blöcke: Nach dem Neuladen steht das Ergebnis dann schon da
+      if (made > 1 + restarts) wrong(`${made} KI-Aufrufe für einen Tipp`);
+      if (gone && has(READY)) wrong('Verlassen, und das Ergebnis kommt trotzdem');
+      if (gone && wasCalled && !early && !restarts && server.ai.aborted !== aborted + 1) wrong('Verlassen, und der KI-Aufruf läuft weiter');
+      // Gleich nach dem Tipp neu geladen: Die Startanfrage ging nie hinaus (made 0). Dann, und nach einem Neustart des Servers, sagt Lumo es.
+      const mayBeLost = restarts || (reloaded && !made);
+      // Nie eine Bestätigung bekommen: Dann gibt Lumo nach einer halben Minute ohne Verbindung auf, sagt es, und das Formular ist gefüllt
+      const gaveUp = at.form() && !reloaded && /Du bist gerade offline|Lumo kommt gerade nicht durch|Lumo braucht einen Moment länger/.test(text) && (!made || stoer.some(([what, ms]) => what === 'funkloch' && ms >= 30_000));
+      if (!gone && !isHere && !gaveUp && (strict || !reloaded) && !(mayBeLost && isLost)) wrong(`${mayBeLost ? 'Die Analyse ist weg, und Lumo sagt nichts' : 'Das Ergebnis kam nie an'}: ${text.slice(-160)}`);
+      if (gone && reloaded && at.form() && !/Material speichere ich nicht auf dem Gerät/.test(text)) wrong('Neu geladen und verlassen: kein Satz zum Material');
+      if (!isHere && !reloaded && !neu && !toOverview && (!at.form() || !s().fields().some((f) => f.value === typed))) wrong('Das gefüllte Formular ist weg');
+      if (strict && world.store.has('lumo_analysis')) wrong('Der Merker bleibt liegen');
+      const copies = [...(state()?.projects ?? []).filter((p) => p.id !== state().activeProjectId), { topic: state()?.projectName, blocks: state()?.blocks }].filter((p) => numberOf(p.topic) === k && p.blocks?.length).length;
+      if (copies > 1) wrong(`Das Fach ist ${copies}-mal da`);
+      await tap(READY);
     },
     async wechseln({ i }) {
       if (!await subjects() || !has('+ Neues Fach')) return; // antwortet ein langsamer Speicher genau jetzt, steht dort „Willkommen zurück“
@@ -650,7 +710,24 @@ function withMaterial(seed, options) {
   return list;
 }
 
+/** Dieselben Abläufe wie unter 1, dazwischen mehrmals eine Analyse, bei der etwas dazwischenkommt (Schritt „analyse“). */
+export const ANALYSIS_FROM = 8_000_000;
+const TROUBLE = { warten: 3, sperren: 4, netz: 5, wieder: 3, funkloch: 2, neuladen: 5, absturz: 2, zu: 2, tab: 2, fertig: 4, neustart: 2, zurueck: 1, schriftzug: 1 };
+function withAnalysis(seed, options) {
+  const r = prng(seed); const list = randomSteps(seed - ANALYSIS_FROM, options); const kinds = Object.entries(TROUBLE).flatMap(([name, n]) => Array(n).fill(name));
+  for (let i = 0; i < 3; i++) {
+    const step = (op, params) => ({ op, seed: Math.floor(r() * 1e9), ...params });
+    list.splice(1 + Math.floor(r() * list.length), 0, step('analyse', {
+      m: 1 + Math.floor(r() * 3), n: 1 + Math.floor(r() * 2), ...(r() < 0.25 ? { neu: true } : {}),
+      stoer: Array.from({ length: 1 + Math.floor(r() * 5) }, () => { const what = pick(r, kinds); return [what, what === 'sperren' ? pick(r, [5000, 60_000, 600_000]) : pick(r, [60, 700, 2500, 9000, 40_000])]; }),
+      ...(r() < 0.12 ? { cut: 3 + Math.floor(r() * 4) } : {}), ...(r() < 0.06 ? { doppelt: true } : {}),
+    }));
+  }
+  return list;
+}
+
 export function randomSteps(seed, { without = [] } = {}) {
+  if (seed >= ANALYSIS_FROM) return withAnalysis(seed, { without });
   if (seed >= MATERIAL_FROM) return withMaterial(seed, { without });
   if (seed >= WAIT_FROM) return withWaiting(seed, { without });
   if (seed >= BOTH_FROM) return withBothLost(seed, { without });

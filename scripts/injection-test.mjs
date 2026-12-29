@@ -18,6 +18,7 @@ import { writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { join } from 'node:path';
 import { CASES, ROUTES, allCalls, buildRequest, checkResponse } from './injection-lib.mjs';
+import { fetchAnalysis } from '../tests/helpers/fetchAnalysis.js';
 
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(n); return i === -1 ? d : args[i + 1]; };
@@ -63,7 +64,7 @@ const results = [];
 for (const { c, route } of calls) {
   if (tally.cost >= LIMIT * 0.95) { results.push({ fall: c.id, art: c.art, route, schwere: 'nicht gelaufen (Kostengrenze)', befunde: [] }); continue; }
   const t0 = Date.now();
-  const res = await fetch(BASE + ROUTES[route], { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(buildRequest(c, route)) });
+  const res = await fetchAnalysis(BASE + ROUTES[route], { pauseMs: 1000, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(buildRequest(c, route)) });
   const body = await res.json().catch(() => ({}));
   const r = checkResponse({ c, route, status: res.status, data: body.data, error: body.error, schema: SCHEMA[route], system: SYS[route], apiKey });
   r.ms = Date.now() - t0;

@@ -5,7 +5,7 @@
  *   AN-02  Verlassen: Reducer stellt Ziel, Datum und Sprint-Modus wieder her, legt keine Blöcke an
  *   AN-03  App: Anfrage wird beim Verlassen zuerst abgebrochen; späte Antwort ändert nichts
  *   AN-04  App → Server: Verlassen bricht den KI-Aufruf ab, der Block-Zähler bleibt bei 0
- *   AN-05  lumoApi.analyzeMaterial reicht das Abbruch-Signal durch (kein Timeout-Text)
+ *   AN-05  lumoApi.startAnalysis und askAnalysis reichen das Abbruch-Signal durch (kein Timeout-Text)
  *   IO-01  isIOSSafari: nur Safari auf iPhone/iPad, nicht Chrome/Firefox/Edge auf iOS
  *   IO-02  Hinweis-Text mit Begründung, nur iOS-Safari, einmal wegklickbar; seit Dez. 2026 Karte im
  *          Dashboard-Inhalt statt schwebender Leiste (kann weder Cookie-Banner noch Knöpfe verdecken)
@@ -17,7 +17,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { appReducer, initialState } from '../src/state/appReducer.js';
 import { lumoApi } from '../src/api/lumo.js';
-import { startCardRequest } from '../src/utils/cardRequest.js';
+import { followAnalysis } from '../src/utils/analysisJob.js';
+import { newAnalysisNumber } from '../src/utils/analysisMark.js';
 import Anthropic from '@anthropic-ai/sdk';
 
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -26,13 +27,13 @@ const platform = await import('../src/utils/platform.js');
 
 it('AN-01 Ausweg von Anfang an', () => {
   const s = read('src/screens/AnalyzingScreen.jsx');
-  assert.match(s, /export default function AnalyzingScreen\(\{ blockCount, onLeave, leaveLabel = 'Zurück zur Übersicht' \}\)/);
+  assert.match(s, /export default function AnalyzingScreen\(\{ blockCount, state = 'running', long = false, offline = false, onLeave, leaveLabel = 'Zurück zur Übersicht' \}\)/);
   const at = s.indexOf('{onLeave && (');
   assert.ok(at > 0, 'Ausweg fehlt');
   const button = s.slice(at, s.indexOf(')}', at));
   assert.match(button, /<button type="button" className="text-link" onClick=\{onLeave\}/);
   assert.doesNotMatch(button, /slow|disabled|--red|--amber|Abbrechen/);
-  assert.match(read('src/App.jsx'), /<AnalyzingScreen onLeave=\{\(\) => handleLeaveAnalysis\(\)\} leaveLabel=\{state\.projects\.length > 0 && state\.blocks\.length > 0 \? 'Zurück zur Übersicht' : 'Zurück'\} \/>/);
+  assert.match(read('src/App.jsx'), /<AnalyzingScreen \{\.\.\.analysis\} onLeave=\{\(\) => handleLeaveAnalysis\(\)\} leaveLabel=\{state\.projects\.length > 0 && state\.blocks\.length > 0 \? 'Zurück zur Übersicht' : 'Zurück'\} \/>/);
 });
 
 it('AN-02 Verlassen stellt den alten Stand her, ohne Blöcke', () => {
@@ -59,24 +60,26 @@ it('AN-02 Verlassen stellt den alten Stand her, ohne Blöcke', () => {
 
 it('AN-03 App: erst abbrechen, dann wechseln; späte Antwort ignoriert', async () => {
   const app = read('src/App.jsx');
-  assert.match(app, /const cancel = startCardRequest\(\{[\s\S]*?request: lumoApi\.analyzeMaterial,[\s\S]*?\}\);\n\s*analysisRef\.current = \{ cancel, prev \};/);
-  assert.match(app, /const handleLeaveAnalysis = useCallback\(\(toOverview = false\) => \{\n\s*const \{ cancel, prev \} = analysisRef\.current;\n\s*cancel\(\);\n\s*markAnalysis\('done'\);\n\s*dispatch\(\{ type: 'ANALYSIS_CANCELLED', prev, toOverview \}\);/);
+  assert.match(app, /const \{ cancel \} = followAnalysis\(\{[\s\S]*?\}\);\n\s*analysisRef\.current = \{ jobId, cancel, prev, resumed \};/);
+  assert.match(app, /const handleLeaveAnalysis = useCallback\(\(toOverview = false\) => \{\n\s*const \{ jobId, cancel, prev, resumed \} = analysisRef\.current;\n\s*cancel\(\);\n\s*forgetAnalysis\(jobId\);\n\s*const left = \{ type: 'ANALYSIS_CANCELLED', prev, toOverview \};\n[^\n]*\n\s*dispatch\(left\);/);
   assert.match(app, /dispatch\(\{ type: 'ANALYSIS_ERROR', message: err\.message \}\)/);
   // späte Antwort nach dem Verlassen: kein ANALYSIS_SUCCESS
-  const events = [];
-  let resolve;
-  const cancel = startCardRequest({
-    payload: {}, request: () => new Promise((r) => { resolve = r; }),
-    onCards: () => events.push('success'), onError: () => events.push('error'),
-  });
-  cancel();
-  resolve({ blocks: [{ id: 1 }] });
-  await sleep(5);
-  assert.deepEqual(events, []);
+  for (const payload of [{ topic: 'T' }, null]) { // während die Startanfrage, dann während eine Nachfrage läuft
+    const events = []; const ended = []; let resolve; const late = () => new Promise((r) => { resolve = r; });
+    const { cancel } = followAnalysis({
+      jobId: 'n', payload, api: { startAnalysis: late, askAnalysis: late, endAnalysis: async (id) => { ended.push(id); } },
+      onDone: () => events.push('done'), onError: () => events.push('error'), onGone: () => events.push('gone'), onProgress: () => events.push('progress'),
+    });
+    await sleep(5); cancel(); cancel();
+    resolve(payload ? { state: 'accepted', long: false } : { state: 'done', data: { blocks: [{ id: 1 }] }, order: {} });
+    await sleep(5);
+    assert.deepEqual(events, []); assert.deepEqual(ended, ['n'], 'der Server erfährt es genau einmal');
+  }
 });
 
 let server, port, db, dbDir, signals = [];
 before(async () => {
+  globalThis.window = new EventTarget(); globalThis.document = Object.assign(new EventTarget(), { visibilityState: 'visible' }); // analysisJob.js achtet auf „wieder wach“
   dbDir = mkdtempSync(join(tmpdir(), 'lumo-an-'));
   process.env.DB_PATH = dbDir;
   process.env.ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY || 'test-key-analysis-exit';
@@ -98,6 +101,7 @@ before(async () => {
   port = server.address().port;
 });
 after(async () => {
+  delete globalThis.window; delete globalThis.document;
   server.closeAllConnections?.();
   await new Promise((r) => server.close(r));
   try { db?.close(); } catch { /* schon zu */ }
@@ -113,9 +117,9 @@ it('AN-04 App → Server: Abbruch ohne Block-Zählung', async () => {
   console.log = () => {};
   try {
     const events = [];
-    const cancel = startCardRequest({
-      payload: { topic: 'Test', materialText: 'Kurzer Text' }, request: lumoApi.analyzeMaterial,
-      onCards: () => events.push('success'), onError: (e) => events.push(e.message),
+    const { cancel } = followAnalysis({
+      jobId: newAnalysisNumber(), payload: { topic: 'Test', materialText: 'Kurzer Text' }, api: lumoApi,
+      onDone: () => events.push('success'), onError: (e) => events.push(e.message), onGone: () => events.push('gone'),
     });
     for (let i = 0; i < 100 && signals.length === 0; i++) await sleep(10);
     assert.equal(signals.length, 1);
@@ -132,14 +136,16 @@ it('AN-04 App → Server: Abbruch ohne Block-Zählung', async () => {
   assert.equal(state.state?.blocksAnalyzedTotal ?? 0, 0);
 });
 
-it('AN-05 analyzeMaterial reicht das Signal durch', async () => {
+it('AN-05 startAnalysis und askAnalysis reichen das Signal durch', async () => {
   const orig = globalThis.fetch;
   globalThis.fetch = (_p, init) => new Promise((_r, reject) => init.signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError'))));
   try {
-    const ctrl = new AbortController();
-    const p = lumoApi.analyzeMaterial({ topic: 'x' }, { signal: ctrl.signal });
-    ctrl.abort();
-    await assert.rejects(p, (err) => err.name === 'AbortError');
+    for (const [name, arg] of [['startAnalysis', { topic: 'x' }], ['askAnalysis', 'n']]) {
+      const ctrl = new AbortController();
+      const p = lumoApi[name](arg, { signal: ctrl.signal });
+      ctrl.abort();
+      await assert.rejects(p, (err) => err.name === 'AbortError', name);
+    }
   } finally { globalThis.fetch = orig; }
 });
 

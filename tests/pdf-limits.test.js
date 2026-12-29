@@ -18,6 +18,7 @@ import { readFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { inspectPdf, pdfTokenEstimate, MAX_PDF_PAGES, TOKENS_PER_PDF_PAGE, UNKNOWN_PDF_TOKENS, PDF_TOO_MANY_PAGES_TEXT, PDF_UNREADABLE_TEXT } from '../server/pdfPages.js';
 import { inspectPdfLight, pdfProblemText, MAX_PDF_PAGES as CLIENT_MAX, PDF_TOO_MANY_PAGES_TEXT as CLIENT_MANY, PDF_UNREADABLE_TEXT as CLIENT_UNREADABLE } from '../src/utils/pdfPages.js';
+import { fetchAnalysis } from './helpers/fetchAnalysis.js';
 
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
@@ -126,7 +127,7 @@ before(async () => {
 after(() => new Promise((r) => server?.close(r)));
 
 async function analyzePdf(buf, { name = 'skript.pdf', mediaType = 'application/pdf' } = {}) {
-  const res = await fetch(`http://127.0.0.1:${port}/api/analyze`, {
+  const res = await fetchAnalysis(`http://127.0.0.1:${port}/api/analyze`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ topic: 'T', files: [{ name, base64: buf.toString('base64'), mediaType }] }),

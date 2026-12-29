@@ -11,8 +11,11 @@
  *   T3 – Nach Abschluss eines Requests wird wieder ein Slot frei.
  *   T4 – Ein Fehler-Response gibt den Slot frei.
  *   T5 – Ein ungültiger JSON-Body gibt den Slot frei.
- *   T6 – Ein abgebrochener Request gibt den Slot frei.
+ *   T6 – „Zurück“ gibt den Slot frei.
  *   T7 – Ein abgewiesener Request wird nicht erst vollständig eingelesen.
+ *
+ * Seit die Analyse ein Auftrag ist (server/analyzeJobs.js), belegt nicht mehr die offene Verbindung den Slot, sondern der KI-Aufruf.
+ * fetchAnalysis (helpers/) startet und holt ab; sein Abbruch-Signal ist „Zurück“ in der App.
  *
  * Warum T7 als Never-Ending-Stream:
  *   Wenn express.json() VOR der Admission Control laufen würde, müsste
@@ -29,6 +32,7 @@ process.env.ANALYZE_QUEUE_WAIT_MS = '300';
 import { it, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import Anthropic from '@anthropic-ai/sdk';
+import { fetchAnalysis } from './helpers/fetchAnalysis.js';
 
 // ─── Mock-Payload ─────────────────────────────────────────────────────────────
 const MOCK_OK = {
@@ -96,16 +100,17 @@ function createMockClient(state) {
 }
 
 // ─── Server-Handles ──────────────────────────────────────────────────────────
-let server, port, __getActiveAnalyzeCount;
+let server, port, __getActiveAnalyzeCount, __getUploadCount;
 
 before(async () => {
   process.env.ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY || 'test-key-conc-x001';
 
-  const { app, __setClientForTesting, __getActiveAnalyzeCountForTesting } =
+  const { app, __setClientForTesting, __getActiveAnalyzeCountForTesting, __getUploadCountForTesting } =
     await import('../server/index.js');
 
   __setClientForTesting(createMockClient(mockState));
   __getActiveAnalyzeCount = __getActiveAnalyzeCountForTesting;
+  __getUploadCount = __getUploadCountForTesting;
 
   server = await new Promise(r => { const s = app.listen(0, '127.0.0.1', () => r(s)); });
   port   = server.address().port;
@@ -137,7 +142,7 @@ function waitForNRequests(n) {
 
 /** Sendet POST /api/analyze und gibt { status, json } zurück. */
 async function post(body, signal) {
-  const r = await fetch(`http://127.0.0.1:${port}/api/analyze`, {
+  const r = await fetchAnalysis(`http://127.0.0.1:${port}/api/analyze`, {
     method:  'POST',
     headers: { 'Content-Type': 'application/json' },
     body:    JSON.stringify(body),
@@ -156,7 +161,7 @@ async function fillSlots(n) {
   const ready       = waitForNRequests(n);
   const controllers = Array.from({ length: n }, () => new AbortController());
   const promises    = controllers.map(ctrl =>
-    fetch(`http://127.0.0.1:${port}/api/analyze`, {
+    fetchAnalysis(`http://127.0.0.1:${port}/api/analyze`, {
       method:  'POST',
       headers: { 'Content-Type': 'application/json' },
       body:    JSON.stringify({ topic: 'T', materialText: 'x' }),
@@ -169,7 +174,7 @@ async function fillSlots(n) {
 
 /**
  * Bricht alle hängenden Slots ab und wartet auf Freigabe.
- * 200 ms genügen für: Abort → TCP-Close → req.socket('close') → _releaseSlot().
+ * 200 ms genügen für: Abort → POST /api/analysis/end → KI-Aufruf bricht ab → Slot frei.
  */
 async function drainSlots({ controllers, promises }) {
   controllers.forEach(c => c.abort());
@@ -226,7 +231,7 @@ it('P-BE-05 T3: Slot wird nach Abschluss freigegeben — neuer Request wird akze
     { const { status } = await post({ topic: 'T', materialText: 'x' });
       assert.strictEqual(status, 429, 'Voraussetzung: vierter Request muss 429 erhalten'); }
 
-    // Ersten Slot freigeben (Client-Abort → res.on('close') → _releaseSlot)
+    // Ersten Slot freigeben („Zurück“)
     slots.controllers[0].abort();
     await slots.promises[0].catch(() => {});
     await new Promise(r => setTimeout(r, 250));
@@ -255,19 +260,18 @@ it('P-BE-05 T4: Slot wird nach API-Fehler-Response freigegeben', async () => {
   mockState.behavior = 'hang';
   const ready2 = waitForNRequests(2);
   const ctrl2  = [new AbortController(), new AbortController()];
-  const p2     = ctrl2.map(c => fetch(`http://127.0.0.1:${port}/api/analyze`, {
+  const p2     = ctrl2.map(c => fetchAnalysis(`http://127.0.0.1:${port}/api/analyze`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ topic: 'T', materialText: 'x' }), signal: c.signal,
   }));
   await ready2;
 
   try {
-    // 3. Request: error500 → gibt Slot nach res.on('finish') frei
+    // 3. Request: error500 → gibt Slot frei
     mockState.behavior = 'error500';
     const r3 = await post({ topic: 'T', materialText: 'x' });
     assert.strictEqual(r3.status, 500, '3. Request muss HTTP 500 zurückgeben');
 
-    // Kurz warten bis res 'finish' Event ausgelöst wurde
     await new Promise(r => setTimeout(r, 50));
     assert.strictEqual(__getActiveAnalyzeCount(), 2,
       'Nach Fehler-Response müssen 2 Slots belegt sein (3. wurde freigegeben)');
@@ -292,7 +296,7 @@ it('P-BE-05 T5: Slot wird nach ungültigem JSON-Body (HTTP 400) freigegeben', as
   mockState.behavior = 'hang';
   const ready2 = waitForNRequests(2);
   const ctrl2  = [new AbortController(), new AbortController()];
-  const p2     = ctrl2.map(c => fetch(`http://127.0.0.1:${port}/api/analyze`, {
+  const p2     = ctrl2.map(c => fetchAnalysis(`http://127.0.0.1:${port}/api/analyze`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ topic: 'T', materialText: 'x' }), signal: c.signal,
   }));
@@ -301,7 +305,7 @@ it('P-BE-05 T5: Slot wird nach ungültigem JSON-Body (HTTP 400) freigegeben', as
   try {
     // 3. Request: ungültiger JSON-Body → express.json() gibt 400 zurück → Slot frei
     // Wichtig: Slot wird VOR dem Body-Parser erworben, daher muss 400 ihn freigeben
-    const r3 = await fetch(`http://127.0.0.1:${port}/api/analyze`, {
+    const r3 = await fetchAnalysis(`http://127.0.0.1:${port}/api/analyze`, {
       method:  'POST',
       headers: { 'Content-Type': 'application/json' },
       body:    '{ kein gültiges JSON }}}',
@@ -327,16 +331,16 @@ it('P-BE-05 T5: Slot wird nach ungültigem JSON-Body (HTTP 400) freigegeben', as
 });
 
 // ════════════════════════════════════════════════════════════════════════════
-// T6 – Ein abgebrochener Request gibt den Slot frei
+// T6 – „Zurück“ gibt den Slot frei
 // ════════════════════════════════════════════════════════════════════════════
-it('P-BE-05 T6: Slot wird nach Client-Abbruch freigegeben', async () => {
+it('P-BE-05 T6: Slot wird nach „Zurück“ freigegeben', async () => {
   // 2 Slots füllen (hängen)
   const slots2 = await fillSlots(2);
 
   // 3. hängenden Request starten
   const ready3 = waitForNRequests(1);
   const ctrl3  = new AbortController();
-  const p3     = fetch(`http://127.0.0.1:${port}/api/analyze`, {
+  const p3     = fetchAnalysis(`http://127.0.0.1:${port}/api/analyze`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ topic: 'T', materialText: 'x' }), signal: ctrl3.signal,
   });
@@ -345,10 +349,9 @@ it('P-BE-05 T6: Slot wird nach Client-Abbruch freigegeben', async () => {
   assert.strictEqual(__getActiveAnalyzeCount(), 3, 'Voraussetzung: 3 Slots belegt');
 
   try {
-    // 3. Request abbrechen → req.socket.on('close') → _releaseSlot()
+    // 3. Analyse verlassen
     ctrl3.abort();
     await p3.catch(() => {});
-    // 300 ms: Abort → TCP-Close → socket-Event → Abort-Propagation → _releaseSlot
     await new Promise(r => setTimeout(r, 300));
 
     assert.strictEqual(__getActiveAnalyzeCount(), 2,
@@ -368,47 +371,33 @@ it('P-BE-05 T6: Slot wird nach Client-Abbruch freigegeben', async () => {
 // T7 – Abgewiesener Request wird nicht erst vollständig eingelesen
 // ════════════════════════════════════════════════════════════════════════════
 it('P-BE-05 T7: HTTP 429 kommt zurück bevor Body vollständig gesendet wurde', async () => {
-  // Alle 3 Slots füllen
-  const slots = await fillSlots(3);
-
-  let streamCtrl;
-  try {
-    // Body-Stream der nie schließt — simuliert großen Upload (z. B. 24-MB-PDF)
-    // Wenn express.json() VOR der Admission Control liefe, würde der Server
-    // auf das Ende dieses Streams warten → Timeout nach 5000 ms.
-    // Mit Admission-Control-First kommt 429 sofort (< 2000 ms).
-    const neverEndingBody = new ReadableStream({
-      start(controller) {
-        streamCtrl = controller;
-        // Ersten Chunk senden — Stream bleibt danach offen (kein controller.close())
-        controller.enqueue(new TextEncoder().encode('{"topic":"T","materialText":"'));
-      },
+  // Drei Uploads, die nie fertig werden — simuliert große PDFs über ein langsames Netz. Mehr als drei liest der Server nicht zugleich.
+  // Wenn express.json() VOR der Admission Control liefe, würde der Server auf das Ende des vierten Streams warten → Timeout nach 5000 ms.
+  // Mit Admission-Control-First kommt 429 nach der (hier kurzen) Wartezeit auf einen Platz (< 2000 ms).
+  const open = [];
+  const upload = () => {
+    const body = new ReadableStream({
+      // Ersten Chunk senden — Stream bleibt danach offen (kein controller.close())
+      start(controller) { open.push(controller); controller.enqueue(new TextEncoder().encode('{"topic":"T","materialText":"')); },
     });
-
-    const start = Date.now();
     // duplex: 'half' erlaubt das Empfangen einer Response während der Request-
     // Body noch gesendet wird (Node.js 18+ / undici).
-    const r4 = await fetch(`http://127.0.0.1:${port}/api/analyze`, {
-      method:  'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body:    neverEndingBody,
-      duplex:  'half',
-      signal:  AbortSignal.timeout(5_000),
-    });
+    return fetch(`http://127.0.0.1:${port}/api/analyze`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, duplex: 'half', signal: AbortSignal.timeout(5_000) });
+  };
+  const reading = [1, 2, 3].map(() => upload().catch(() => null));
+  try {
+    for (let i = 0; i < 100 && __getUploadCount() < 3; i++) await new Promise((r) => setTimeout(r, 10));
+    assert.strictEqual(__getUploadCount(), 3, 'Voraussetzung: drei Uploads laufen');
+    const start = Date.now();
+    const r4 = await upload();
     const elapsed = Date.now() - start;
-
-    assert.strictEqual(r4.status, 429,
-      'Vierter Request auf volle Slots muss HTTP 429 erhalten');
-    assert.ok(elapsed < 2000,
-      `429 kam nach ${elapsed} ms — Body wurde möglicherweise gelesen ` +
-      `(würde mit never-ending-Stream nie fertig werden)`);
-
-    // Mock darf nicht aufgerufen worden sein (Slot wurde nie erworben)
-    assert.strictEqual(mockState.callCount, 3,
-      'Admission Control darf den Mock nicht aufgerufen haben');
+    assert.strictEqual(r4.status, 429, 'Vierter Upload muss HTTP 429 erhalten');
+    assert.ok(elapsed < 2000, `429 kam nach ${elapsed} ms — Body wurde möglicherweise gelesen (würde mit never-ending-Stream nie fertig werden)`);
+    assert.strictEqual(mockState.callCount, 0, 'Kein KI-Aufruf ohne vollständige Anfrage');
   } finally {
-    // Stream aufräumen (Verbindung ist bereits durch Server-Antwort geschlossen)
-    try { streamCtrl?.close(); } catch (_) { /* bereits geschlossen */ }
-    await drainSlots(slots);
+    for (const controller of open) { try { controller.error(new Error('aufgelegt')); } catch { /* schon zu */ } }
+    await Promise.all(reading);
   }
+  for (let i = 0; i < 100 && __getUploadCount() > 0; i++) await new Promise((r) => setTimeout(r, 10));
+  assert.strictEqual(__getUploadCount(), 0, 'abgebrochene Uploads geben ihren Platz frei');
 });

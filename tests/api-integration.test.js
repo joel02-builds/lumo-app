@@ -25,6 +25,7 @@
 import { it, before, after, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import Anthropic from '@anthropic-ai/sdk';
+import { fetchAnalysis } from './helpers/fetchAnalysis.js';
 
 // ─── Konstanten (dupliziert für Assertions) ──────────────────────────────────
 const TIMEOUT_ERROR  = 'Lumo braucht einen Moment länger. Warte kurz oder versuch es nochmal.';
@@ -168,7 +169,7 @@ beforeEach(() => {
 });
 
 async function post(body) {
-  const r = await fetch(`http://127.0.0.1:${exprPort}/api/analyze`, {
+  const r = await fetchAnalysis(`http://127.0.0.1:${exprPort}/api/analyze`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -289,14 +290,14 @@ it('maxRetries:0 → genau ein API-Aufruf bei Fehler', async () => {
 });
 
 // ════════════════════════════════════════════════════════════════════════════
-// 9. Client-Abbruch → AbortController-Kette propagiert bis zum SDK-Aufruf
+// 9. „Zurück“ → AbortController-Kette propagiert bis zum SDK-Aufruf
 // ════════════════════════════════════════════════════════════════════════════
-it('Client-Abbruch → Anthropic-Aufruf wird abgebrochen', async () => {
+it('„Zurück“ (Auftrag beendet) → Anthropic-Aufruf wird abgebrochen', async () => {
   mockState.behavior = 'hang';
   const reqRcvd = new Promise(r => { mockState.onRequestReceived = r; });
 
   const ctrl = new AbortController();
-  const p = fetch(`http://127.0.0.1:${exprPort}/api/analyze`, {
+  const p = fetchAnalysis(`http://127.0.0.1:${exprPort}/api/analyze`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ topic: 'T', materialText: 'x' }),
@@ -308,7 +309,7 @@ it('Client-Abbruch → Anthropic-Aufruf wird abgebrochen', async () => {
   ctrl.abort();
   try { await p; } catch (e) { assert.ok(e.name === 'AbortError'); }
 
-  // Event-Loop yielden damit Abort-Propagation (req.socket.on('close') → askLumo) durchläuft
+  // Event-Loop yielden damit Abort-Propagation (POST /api/analysis/end → askLumo) durchläuft
   await new Promise(r => setTimeout(r, 150));
   assert.ok(
     mockState.socketClosedCount >= 1,
@@ -325,7 +326,7 @@ it('Timeout während Streaming → TIMEOUT_ERROR', async () => {
 
   mock.timers.enable({ apis: ['setTimeout'] });
   try {
-    const p = fetch(`http://127.0.0.1:${exprPort}/api/analyze`, {
+    const p = fetchAnalysis(`http://127.0.0.1:${exprPort}/api/analyze`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ topic: 'T', materialText: 'to-test' }),
@@ -335,8 +336,8 @@ it('Timeout während Streaming → TIMEOUT_ERROR', async () => {
     // Warten bis Mock den Aufruf empfangen hat (setTimeout im Server bereits gesetzt)
     await reqRcvd;
 
-    // Fake-Timer um 91 Sekunden vorspulen → feuert setTimeout in askLumo (analyze: 90 s)
-    mock.timers.tick(91_000);
+    // Fake-Timer um 241 Sekunden vorspulen → feuert setTimeout in askLumo (analyze: 240 s)
+    mock.timers.tick(241_000);
 
     // Microtasks/Event-Loop yielden damit Abort-Signal-Kette durchläuft
     await new Promise(r => setImmediate(r));

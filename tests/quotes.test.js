@@ -25,6 +25,7 @@ import { keepToMaterial, splitSentences } from '../server/materialGuard.js';
 import { sentencesOf } from '../server/cardSources.js';
 import { normalizeQuestion } from '../src/utils/cardLimits.js';
 import { findRateTarget } from '../src/utils/rateTarget.js';
+import { fetchAnalysis } from './helpers/fetchAnalysis.js';
 
 const OTHER = /["„“”‟]/; // alles außer » und «
 const back = (text) => fromModel({ text }).data.text;
@@ -173,7 +174,7 @@ describe('Anführungszeichen: alle Routen', () => {
   beforeEach(() => { sent = []; lines.length = 0; errors.length = 0; });
   const post = async (route, body, ...list) => {
     replies = list; sent = [];
-    const res = await fetch(`http://127.0.0.1:${port}/api/${route}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const res = await fetchAnalysis(`http://127.0.0.1:${port}/api/${route}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     return { status: res.status, ...(await res.json()) };
   };
 

@@ -15,6 +15,7 @@ import { join } from 'node:path';
 import { cutAt } from '../server/quotes.js';
 import * as prompts from '../server/prompts.js';
 import { openPoints } from '../src/utils/openPoints.js';
+import { fetchAnalysis } from '../tests/helpers/fetchAnalysis.js';
 import { BLOCK, EXPLANATIONS, TEXTS } from './quotes-texts.mjs';
 
 export const MAX_CALLS = 12; export const LIMIT = 0.35;
@@ -93,7 +94,7 @@ export async function run({ PLAN, MAX_CALLS, LIMIT }) {
   for (const plan of PLAN) {
     current = { name: plan.name, route: plan.route, called: false }; steps.push(current);
     try { current.body = plan.body(steps); } catch (err) { current.error = err.message; continue; }
-    const res = await fetch(`http://127.0.0.1:${server.address().port}/api/${plan.route}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(current.body) });
+    const res = await fetchAnalysis(`http://127.0.0.1:${server.address().port}/api/${plan.route}`, { pauseMs: 500, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(current.body) });
     current.body = noFiles(current.body); const answer = await res.json(); current.status = res.status; if (answer.data) current.data = answer.data; else current.error = answer.error;
     let raw = null; try { raw = JSON.parse(current.rohtext); } catch { current.unreadable = Boolean(current.rohtext); }
     current.z1 = raw ? brokenIn(raw) : null; current.z3 = current.data ? wrongMarks(current.data) : null; current.fields = raw ? textsOf(raw).length : 0;

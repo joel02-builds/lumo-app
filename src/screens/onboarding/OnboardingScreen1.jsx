@@ -15,7 +15,7 @@ import ErrorBanner from '../../components/ErrorBanner.jsx';
 import { readFileAsBase64 } from '../../utils/fileReader.js';
 import { TOPIC_MAX_CHARS } from '../../utils/topic.js';
 import { inspectPdfLight, MAX_PDF_PAGES, PDF_TOTAL_PAGES_TEXT, pdfProblemText } from '../../utils/pdfPages.js';
-import { addFiles, composeMaterial, decodeText, hasReadableText, MAX_FILES, MAX_MATERIAL_CHARS, MAX_TOTAL_FILE_SIZE } from '../../utils/material.js';
+import { addFiles, composeMaterial, countWords, decodeText, hasReadableText, isLongMaterial, MAX_FILES, MAX_MATERIAL_CHARS, MAX_TOTAL_FILE_SIZE } from '../../utils/material.js';
 
 const MIN_WORDS = 100;
 const inGerman = (n) => n.toLocaleString('de-DE');
@@ -33,11 +33,6 @@ Exzitatorische Neurotransmitter wie Glutamat erhöhen die Wahrscheinlichkeit ein
 
 Neurotransmitter-Abbau: Nach der Wirkung werden Transmitter durch Enzyme abgebaut oder durch Wiederaufnahmepumpen zurückgeholt. ADHS: Bei ADHS ist das dopaminerge System verändert. Methylphenidat (Ritalin) blockiert DAT.`,
 };
-
-function countWords(text) {
-  const trimmed = text.trim();
-  return trimmed ? trimmed.split(/\s+/).filter(Boolean).length : 0;
-}
 
 // S2 Quiz-Daten
 const QUIZ_Q1 = {
@@ -96,7 +91,8 @@ export default function OnboardingScreen1({ onNext, skipIntro = false, onBack = 
   // Bei 375 × 667 läge die Meldung sonst unter dem Cookie-Hinweis: Man wählt eine Datei, und scheinbar passiert nichts
   const fileErrorRef = useRef(null);
   useEffect(() => { if (fileErrors.length > 0) fileErrorRef.current?.scrollIntoView({ block: 'nearest' }); }, [fileErrors]);
-  const { total, cut } = composeMaterial(materialText, files);
+  const { total, cut, materialText: allText } = composeMaterial(materialText, files);
+  const isLong = isLongMaterial(allText, files.reduce((n, f) => n + (f.pages || 0), 0));
 
   // Computed: has any file loaded?
   const hasFiles = files.length > 0;
@@ -1051,6 +1047,13 @@ export default function OnboardingScreen1({ onNext, skipIntro = false, onBack = 
               </div>
             </div>
           </div>
+        )}
+
+        {/* Mehr als etwa 900 Wörter passen nicht in die Blöcke (docs/MESSUNG-2026-12-28.md). Nur ein Hinweis, keine Sperre. */}
+        {isLong && (
+          <p style={{ fontSize: '13px', lineHeight: '1.5', color: 'var(--text-secondary)', margin: 0 }}>
+            Langes Material fasse ich zusammen. Wenn du jedes Detail brauchst, lade einzelne Kapitel hoch.
+          </p>
         )}
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>

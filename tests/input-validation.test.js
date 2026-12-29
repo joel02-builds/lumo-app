@@ -23,6 +23,7 @@
 import { it, describe, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
+import { fetchAnalysis } from './helpers/fetchAnalysis.js';
 
 // ─── Mock-Client ──────────────────────────────────────────────────────────────
 // Zählt, wie oft Claude aufgerufen wurde. Bei gültigen Anfragen ruft der
@@ -68,7 +69,7 @@ let app, server, port, setClientFn;
 
 function post(path, body, extraHeaders = {}) {
   const bodyStr = JSON.stringify(body);
-  return fetch(`http://127.0.0.1:${port}${path}`, {
+  return fetchAnalysis(`http://127.0.0.1:${port}${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...extraHeaders },
     body: bodyStr,

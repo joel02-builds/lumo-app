@@ -14,7 +14,10 @@
  *             Lasttest #85: 15 Nutzer → 345 von 450 Anfragen 429. Jetzt hat jede Sitzung ihr eigenes
  *             Kontingent; die IP-Obergrenze (600 ≈ 60–200 Lernende je IP) bremst nur Missbrauch, etwa
  *             frei erfundene Cookies, die die Sitzungsgrenze umgehen würden.
- *   alles andere unter /api  200 / 15 Min je IP, ohne /api/health und ohne /api/state.
+ *   /api/analysis/*  Nachfragen zu einer laufenden Analyse (analyzeJobs.js): 400 / 15 Min je NUMMER (alle 3 s sind 300) und 3.000 je IP.
+ *             So viel brauchen alle Aufträge, die es zugleich geben kann (3 laufen, 6 warten), auch wenn sie aus demselben WLAN
+ *             kommen. Sie zählen weder zum Analyse-Limit noch zu den 200 unten: Sonst wäre das WLAN nach zehn Minuten für alle zu.
+ *   alles andere unter /api  200 / 15 Min je IP, ohne /api/health, /api/state und /api/analysis.
  *
  * Bei 429 bekommt der Client die Wartezeit: Header Retry-After und retryAfter (Sekunden) im Body.
  *
@@ -24,6 +27,7 @@
  */
 import { createHash } from 'node:crypto';
 import { rateLimit, ipKeyGenerator, MemoryStore } from 'express-rate-limit';
+import { isJobNumber } from './analyzeJobs.js';
 
 const SESSION_TOKEN_RE = /^[0-9a-f]{64}$/;
 const LEGACY_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -33,16 +37,19 @@ export const LIMITS = {
   analyzePerIp: { max: 40, windowMs: 60 * 60 * 1000 },
   state: { max: 120, windowMs: 15 * 60 * 1000 }, // je Sitzung, ohne Sitzung je IP
   stateIp: { max: 600, windowMs: 15 * 60 * 1000 }, // Obergrenze je IP über alle Sitzungen
+  analysisPerJob: { max: 400, windowMs: 15 * 60 * 1000 },
+  analysisPerIp: { max: 3000, windowMs: 15 * 60 * 1000 },
   api: { max: 200, windowMs: 15 * 60 * 1000 },
 };
 
 const ipKey = (req) => ipKeyGenerator(req.ip);
+const hashOf = (value) => createHash('sha256').update(value).digest('hex');
 
 /** Sitzung aus dem Cookie; nur im erwarteten Format. Der Zähler sieht nur einen Hash, nie das Token. */
 function sessionKey(req) {
   const value = req.cookies?.lumo_uid;
   if (typeof value !== 'string' || !(SESSION_TOKEN_RE.test(value) || LEGACY_UUID_RE.test(value))) return null;
-  return 'session:' + createHash('sha256').update(value).digest('hex');
+  return 'session:' + hashOf(value);
 }
 
 /** Pfad ohne Query, unabhängig davon, unter welchem Einstieg der Limiter hängt. */
@@ -73,13 +80,26 @@ const common = { standardHeaders: true, legacyHeaders: false };
 // Eigene Speicher für die beiden Analyse-Limiter, damit die Route abgelehnte Anfragen erstatten kann.
 let analyzeStores = null;
 
-/** 400 der Analyse-Route: Zählerschritt zurücknehmen (IP und, falls vorhanden, Sitzung). Ohne Limiter (Dev): nichts. */
-export function refundAnalyzeAttempt(req) {
-  if (!analyzeStores) return;
-  analyzeStores.ip.decrement(ipKey(req)).catch(() => {});
-  const sk = sessionKey(req);
-  if (sk) analyzeStores.session.decrement(sk).catch(() => {});
+/**
+ * Zählerschritt dieser Anfrage zurücknehmen (IP und, falls vorhanden, Sitzung), höchstens einmal. Ohne Limiter (Dev): nichts.
+ * Die Rückgabe hält nur die beiden Schlüssel fest, nie die Anfrage: Ein Auftrag erstattet erst Minuten später, und an der Anfrage hinge das Material.
+ */
+export function analyzeRefund(req) {
+  const stores = analyzeStores;
+  if (!stores) return () => {};
+  return refundOnce(stores, ipKey(req), sessionKey(req));
 }
+function refundOnce(stores, ip, session) {
+  let isDone = false;
+  return () => {
+    if (isDone) return;
+    isDone = true;
+    stores.ip.decrement(ip).catch(() => {});
+    if (session) stores.session.decrement(session).catch(() => {});
+  };
+}
+/** 400 der Analyse-Route: sofort erstatten. */
+export const refundAnalyzeAttempt = (req) => analyzeRefund(req)();
 
 /** Hängt die Limiter an. Reihenfolge: vor den Routen, nach cookieParser. */
 export function mountRateLimits(app) {
@@ -90,7 +110,17 @@ export function mountRateLimits(app) {
     keyGenerator: ipKey,
     message: body(busyText),
     // Health (Uptime, Keep-alive) und Sync haben eigene Regeln.
-    skip: (req) => fullPath(req) === '/api/health' || fullPath(req).startsWith('/api/state'),
+    skip: (req) => fullPath(req) === '/api/health' || fullPath(req).startsWith('/api/state') || fullPath(req).startsWith('/api/analysis/'),
+  }));
+
+  app.use('/api/analysis', rateLimit({ ...common, ...LIMITS.analysisPerIp, keyGenerator: ipKey, message: body(busyText), identifier: 'analysis-ip' }));
+  app.use('/api/analysis', rateLimit({
+    ...common,
+    ...LIMITS.analysisPerJob,
+    // Ohne gültige Nummer teilt sich eine IP ein Kontingent. Auch hier steht nur ein Hash.
+    keyGenerator: (req) => (isJobNumber(req.body?.jobId) ? 'job:' + hashOf(req.body.jobId) : 'ip:' + ipKey(req)),
+    message: body(busyText),
+    identifier: 'analysis-job',
   }));
 
   // Zuerst die IP-Obergrenze, dann das Kontingent der Sitzung (ohne gültiges Cookie: der IP).

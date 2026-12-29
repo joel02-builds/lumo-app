@@ -20,6 +20,15 @@ export const MAX_MATERIAL_CHARS = 32000;
 /** Etwas mehr als das geht hinaus: Daran erkennt der Server, dass er gekürzt hat, und sagt es der KI. */
 const MAX_SEND_CHARS = 50000;
 
+/**
+ * Langes Material: Die Analyse dauert dann ein bis drei Minuten (29.12.2026: 15 Seiten, 84 s), und mehr als etwa 900 Wörter passen nicht in
+ * die Blöcke. Form (Hinweis) und Server (Wartetext) fragen dieselbe Funktion.
+ */
+export const LONG_TEXT_WORDS = 1200;
+export const LONG_PDF_PAGES = 10;
+export const countWords = (text) => (typeof text === 'string' ? text.trim().split(/\s+/).filter(Boolean).length : 0);
+export const isLongMaterial = (text, pages) => countWords(text) > LONG_TEXT_WORDS || pages > LONG_PDF_PAGES;
+
 /** Steht da überhaupt etwas? Leerzeichen, Striche und Punkte allein sind kein Material. */
 export const hasReadableText = (text) => typeof text === 'string' && /[\p{L}\p{N}]/u.test(text);
 

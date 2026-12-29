@@ -12,7 +12,7 @@
  *   AE-06  Unverändert: Timeout, Parse-Fehler, Unbekanntes → bisherige Meldungen
  *   AE-07  Logzeile [AI]: Route, stop_reason, Tokens, Dauer, Fehlerklasse – ohne Inhalte, Dateinamen, IP
  *   AE-08  Klassifizierung (rein) als Tabelle
- *   AE-09  AnalyzingScreen: Hinweis nach 15 s, Platz reserviert (kein Layout-Sprung), Timer wird aufgeräumt
+ *   AE-09  AnalyzingScreen: Hinweise nach 15 und 60 s, Platz reserviert (kein Layout-Sprung), Timer werden aufgeräumt (Wortlaut: analysis-resume.test.js AH-07)
  */
 import { it, describe, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -21,6 +21,7 @@ import { execFile } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Anthropic from '@anthropic-ai/sdk';
+import { fetchAnalysis } from './helpers/fetchAnalysis.js';
 
 const FRIENDLY = 'Lumo hat gerade ein kleines Problem. Versuch es gleich nochmal.';
 const TIMEOUT = 'Lumo braucht einen Moment länger. Warte kurz oder versuch es nochmal.';
@@ -71,7 +72,7 @@ after(() => new Promise((resolve) => server.close(resolve)));
 beforeEach(() => { behavior = { response: okResponse({ isGood: true, feedback: 'ok', misconception: '' }) }; });
 
 const CARD = { concept: 'Synapse', explanation: 'GEHEIMER-INHALT-123 Signale werden chemisch übertragen.', question: 'Wie?', userAnswer: 'GEHEIMER-INHALT-123 Botenstoffe.' };
-const post = (path, body, headers = {}) => fetch(`http://127.0.0.1:${port}${path}`, {
+const post = (path, body, headers = {}) => fetchAnalysis(`http://127.0.0.1:${port}${path}`, {
   method: 'POST',
   headers: { 'Content-Type': 'application/json', Cookie: 'lumo_uid=abc123', ...headers },
   body: JSON.stringify(body),
@@ -255,15 +256,14 @@ describe('Klassifizierung (rein)', () => {
 describe('AnalyzingScreen', () => {
   const src = readFileSync(new URL('../src/screens/AnalyzingScreen.jsx', import.meta.url), 'utf8');
 
-  it('AE-09 Hinweis nach 15 s, Platz reserviert, Timer aufgeräumt', () => {
-    assert.match(src, /const SLOW_HINT_AFTER_MS = 15000;/);
-    assert.ok(src.includes('Lumo arbeitet noch, das dauert manchmal bis zu einer Minute.'));
-    assert.match(src, /setTimeout\(\(\) => setSlow\(true\), SLOW_HINT_AFTER_MS\)/);
-    assert.match(src, /return \(\) => clearTimeout\(t\);/);
+  it('AE-09 Hinweise nach 15 und 60 s, Platz reserviert, Timer aufgeräumt', () => {
+    assert.match(src, /const SLOW_AFTER_MS = 15000;/); assert.match(src, /const VERY_SLOW_AFTER_MS = 60000;/);
+    assert.doesNotMatch(src, /Fast fertig/);
+    assert.match(src, /return \(\) => timers\.forEach\(clearTimeout\);/);
     const i = src.indexOf('role="status"');
     assert.ok(i > 0, 'role="status" fehlt');
     const para = src.slice(i - 80, i + 420);
-    assert.match(para, /minHeight: '20px'/, 'Platz nicht reserviert → Layout-Sprung');
+    assert.match(para, /minHeight: '78px'/, 'Platz nicht reserviert → Layout-Sprung');
     assert.ok(!/opacity/.test(para), 'kein opacity auf Text');
     assert.match(para, /var\(--text-secondary\)/);
   });

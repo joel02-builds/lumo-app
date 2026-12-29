@@ -25,6 +25,7 @@ import { MAX_MODEL_ANSWER_CHARS, cardEvaluationPayload, whyEvaluationPayload } f
 import { validate, EVALUATE_CARD_ANSWER_REQ } from '../server/validation.js';
 import { appReducer, createInitialState } from '../src/state/appReducer.js';
 import { getReusableCards } from '../src/utils/savedCards.js';
+import { fetchAnalysis } from './helpers/fetchAnalysis.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -97,7 +98,7 @@ describe('Routen (Attrappe)', () => {
   });
   after(() => { console.log = realLog; server.closeAllConnections?.(); return new Promise((resolve) => server.close(resolve)); });
   const post = async (route, body) => {
-    const res = await fetch(`http://127.0.0.1:${port}/api/${route}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const res = await fetchAnalysis(`http://127.0.0.1:${port}/api/${route}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const json = await res.json(); return { status: res.status, data: json.data, log: lines.at(-1) && JSON.parse(lines.at(-1)), raw: lines.at(-1), content: JSON.stringify(sent.at(-1).messages) };
   };
   const cardsBody = (blockContent) => ({ blockTitle: 'Gedächtnis', blockContent, difficulty: 'mittel', goalType: 'exam', mood: 'okay' });
@@ -158,7 +159,7 @@ describe('Routen (Attrappe)', () => {
   it('jede Route mit Lernstoff nennt ihren Stoff, nur die YouTube-Suche nicht', () => {
     const calls = read('server/index.js').split('await askLumo({').slice(1).map((s) => s.slice(0, s.indexOf('});')));
     assert.ok(calls.length >= 11, String(calls.length));
-    for (const c of calls) assert.equal(/\bmaterial:/.test(c), !/youtube/i.test(c), c.slice(0, 120));
+    for (const c of calls) assert.equal(/\bmaterial[:,]/.test(c), !/youtube/i.test(c), c.slice(0, 120));
   });
 });
 

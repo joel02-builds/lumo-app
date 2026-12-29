@@ -10,14 +10,26 @@ const OFFLINE_ERROR = 'Du bist gerade offline. Lumo braucht eine Verbindung zum 
 
 const TIMEOUT_MS = 60000; // H-02: auf 60s erhöht (server-seitig 55s)
 const CARDS_TIMEOUT_MS = 95000; // nur generate-cards (server-seitig 90s)
-// Nur /api/analyze: der Server lässt Analysen bis zu 25 s warten (server/analyzeGate.js), danach
-// bis zu 90 s analysieren. 25 + 90 + 5 s Reserve; unter Cloudflares 125 s Lesezeitgrenze.
-const ANALYZE_TIMEOUT_MS = 120000;
+// Nur der Start einer Analyse: bis zu 7 MB hochladen, dazu höchstens 25 s auf einen Platz warten (server/analyzeGate.js). Die Antwort
+// kommt gleich danach, die Analyse selbst läuft als Auftrag weiter (utils/analysisJob.js).
+const ANALYZE_START_TIMEOUT_MS = 120000;
+
+/** Antwort des Servers, die kein Ergebnis ist → Fehler mit seiner Meldung. */
+function errorFrom(status, body) {
+  // status + retryAfter mitgeben: bei 429 (Server ausgelastet) kann die UI
+  // sagen, wann ein neuer Versuch sinnvoll ist, statt nur "Fehler".
+  return Object.assign(new Error(body?.error || GENERIC_ERROR), {
+    status,
+    retryAfter: typeof body?.retryAfter === 'number' ? body.retryAfter : null,
+    fromServer: Boolean(body?.error), // die Meldung stammt von Lumo, nicht von einem Proxy unterwegs
+  });
+}
 
 // check: prüft die Form der Antwort (utils/aiResponse.js). Leer oder fehlerhaft → ruhige Standardmeldung.
-async function post(path, body, timeoutMs = TIMEOUT_MS, externalSignal, check) {
+// keepalive: Die Anfrage darf die Seite überleben (nur für kleine Anfragen).
+async function post(path, body, timeoutMs = TIMEOUT_MS, externalSignal, check, keepalive = false) {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    throw new Error(OFFLINE_ERROR);
+    throw Object.assign(new Error(OFFLINE_ERROR), { offline: true });
   }
 
   const controller = new AbortController();
@@ -34,6 +46,7 @@ async function post(path, body, timeoutMs = TIMEOUT_MS, externalSignal, check) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
       signal: controller.signal,
+      ...(keepalive && { keepalive }),
     });
   } catch (err) {
     if (err.name === 'AbortError') {
@@ -47,21 +60,9 @@ async function post(path, body, timeoutMs = TIMEOUT_MS, externalSignal, check) {
   }
 
   if (!res.ok) {
-    let message = GENERIC_ERROR;
-    let retryAfter = null;
-    try {
-      const errBody = await res.json();
-      if (errBody?.error) message = errBody.error;
-      if (typeof errBody?.retryAfter === 'number') retryAfter = errBody.retryAfter;
-    } catch {
-      // keep generic message
-    }
-    // status + retryAfter mitgeben: bei 429 (Server ausgelastet) kann die UI
-    // sagen, wann ein neuer Versuch sinnvoll ist, statt nur "Fehler".
-    const err = new Error(message);
-    err.status = res.status;
-    err.retryAfter = retryAfter;
-    throw err;
+    let errBody = null;
+    try { errBody = await res.json(); } catch { /* keine Antwort von Lumo: allgemeine Meldung */ }
+    throw errorFrom(res.status, errBody);
   }
 
   let json;
@@ -76,8 +77,20 @@ async function post(path, body, timeoutMs = TIMEOUT_MS, externalSignal, check) {
   return checked;
 }
 
+/** Stand eines Auftrags → { state, long, order, data } oder mit `error`, so wie ihn die Analyse selbst gemeldet hätte. */
+function readJob(job) {
+  if (!['waiting', 'running', 'done', 'unknown'].includes(job?.state)) return null;
+  if (job.state !== 'done') return job;
+  const { status, body } = job.result || {};
+  const data = status === 200 ? checkAnalysis(body?.data) : null;
+  return data ? { ...job, data } : { ...job, error: errorFrom(status, status === 200 ? null : body) };
+}
+
 export const lumoApi = {
-  analyzeMaterial: (payload, { signal } = {}) => post('/api/analyze', payload, ANALYZE_TIMEOUT_MS, signal, checkAnalysis),
+  // Analyse als Auftrag, nur über utils/analysisJob.js. Die Nummer steht immer im Body: Adressen landen in Logs.
+  startAnalysis: (payload, { signal } = {}) => post('/api/analyze', payload, ANALYZE_START_TIMEOUT_MS, signal, (d) => (d?.jobId === payload.jobId ? d : null)),
+  askAnalysis: (jobId, { signal } = {}) => post('/api/analysis/status', { jobId }, TIMEOUT_MS, signal, readJob),
+  endAnalysis: (jobId) => post('/api/analysis/end', { jobId }, TIMEOUT_MS, undefined, undefined, true),
   explainChat: (payload) => post('/api/explain-chat', payload, TIMEOUT_MS, undefined, checkReply),
   getUnderstandingHint: (payload) => post('/api/understanding-hint', payload, TIMEOUT_MS, undefined, checkHint),
   evaluateUnderstanding: (payload) => post('/api/evaluate-understanding', payload, TIMEOUT_MS, undefined, checkUnderstanding),

@@ -1,4 +1,4 @@
-import { topicAfterAnalysis } from '../utils/topic.js';
+import { FALLBACK_TOPIC, topicAfterAnalysis } from '../utils/topic.js';
 import { pickNewCards } from '../utils/cardLimits.js';
 import { activeIdForWork, firstProjectId, freshProjectId, lateSubject, wouldReplaceOther } from '../utils/projectGuard.js';
 import { cardReps, countProgress, hasSavedValue } from '../utils/progress.js';
@@ -207,6 +207,25 @@ function backToOrigin(state) {
   return { ...appReducer({ ...withoutMaterial(state), topic: '' }, { type: 'LOAD_PROJECT', payload: projectId }), subjectHistory, fileName, error: null, screen };
 }
 
+/**
+ * Das Ergebnis gehört in das Fach, für das es bestellt wurde. Ist hier noch derselbe Arbeitsstand offen (kein Fach oder dasselbe, noch
+ * ohne begonnenen Block), landet es dort wie immer. Steht inzwischen etwas anderes da (zweiter Tab, Speicher kam später), wird das
+ * gesichert, und die Blöcke werden ein neues Fach. Thema und Ziel kommen vom Auftrag: Nach einem Neuladen kennt die App sie oft nicht mehr.
+ */
+function workForOrder(state, order) {
+  const blocks = (state.blocks || []).filter(Boolean);
+  const same = (state.activeProjectId || '') === (order.subject || '') && (order.subject ? blocks.every((b) => b.status === 'not-started') : blocks.length === 0);
+  const work = same ? state : appReducer(saveUnsavedWork(state), { type: 'START_NEW_PROJECT' });
+  return {
+    ...work,
+    topic: work.topic || (order.topic && order.topic !== FALLBACK_TOPIC ? order.topic : ''),
+    goalType: order.goalType || work.goalType,
+    goalDate: order.goalDate || '',
+    sprintMode: Boolean(order.sprintMode),
+    learningStyle: order.learningStyle || work.learningStyle,
+  };
+}
+
 export function appReducer(state, action) {
   switch (action.type) {
     // IDB-Hydration: Nach dem ersten async IDB-Load wird der State aktualisiert.
@@ -358,7 +377,16 @@ export function appReducer(state, action) {
       return { ...withoutMaterial(saveUnsavedWork(back)), screen: SCREENS.PROJECTS, formOrigin: null };
     }
 
+    // Neu geladen, während eine Analyse lief: wieder auf die Warteseite, mit denselben zwei Auswegen. Das Material ist nicht mehr da.
+    case 'RESUME_ANALYSIS':
+      return { ...withoutMaterial(state), screen: SCREENS.ANALYZING, currentBlockId: null, error: null };
+
+    // … und es gibt nichts mehr abzuholen (oder es ist schon gespeichert): dahin, wo ein normaler Start hinführt.
+    case 'ANALYSIS_GONE':
+      return { ...state, screen: (state.blocks || []).some(Boolean) ? SCREENS.WELCOME_BACK : state.projects.length > 0 ? SCREENS.PROJECTS : SCREENS.ONBOARDING, onboardingStep: 1 };
+
     case 'ANALYSIS_SUCCESS': {
+      if (action.order) return appReducer(workForOrder(state, action.order), { type: 'ANALYSIS_SUCCESS', data: action.data });
       // P2-BUG-03: Subject normalisieren – Modell soll lt. Prompt kleingeschrieben
       // zurückgeben, tut es aber nicht immer. Trim + Lowercase hier sichert, dass
       // subjectHistory-Vergleiche (strict equality) und subjectColors-Lookups

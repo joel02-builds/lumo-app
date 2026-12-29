@@ -14,6 +14,7 @@ const net = (mode) => ({ op: 'netz', mode });
 const reload = { op: 'neuladen' };
 const rate = (q, b = 0) => ({ op: 'karte', q, b });
 const tab = (i) => ({ op: 'tab', hinten: false, ...(i === undefined ? {} : { i }) }); // ohne i: zweiten Tab öffnen
+const analyse = (stoer, more) => ({ op: 'analyse', m: 1, n: 1, stoer, ...more }); // stoer: [[was, ms], …]
 const store = (mode, more) => ({ op: 'speicher', mode, ...more });
 const review = (q) => ({ op: 'karteikarten', n: 3, q }); // alle drei Karten aus withCards
 const clock = (days) => ({ op: 'uhr', ms: days * 864e5 }); // so weit geht die Uhr des Geräts ab jetzt falsch
@@ -120,6 +121,13 @@ export const CASES = [
   // „Schneller anfangen“: Die Karten entstehen schon ab dem Tipp auf die Stimmung
   { open: false, part: 8, rule: 'lernkarte', name: 'Warteseite verlassen und ein anderes Fach mit derselben Blocknummer geöffnet: Die späten Karten landen nirgends', steps: leaveWhileLoading },
   { open: false, part: 8, rule: 'lernkarte', name: 'Fehler auf der Warteseite, „Nochmal versuchen“, neu laden', steps: seeded(1, [subject(1), { op: 'ki', mode: 'fehler' }, { op: 'warteseite', b: 0, mood: /Müde/, dann: 'nochmal', ms: 60 }, reload, { op: 'warteseite', b: 0, mood: /Müde/, dann: 'tippen', ms: 60 }]) },
+
+  // Analyse als Auftrag (29.12.2026)
+  { open: false, part: 9, rule: 'analyse', name: 'Neu geladen, während die Analyse läuft', steps: seeded(1, [consent, analyse([['warten', 2500], ['neuladen', 2500], ['fertig', 9000]]), wait(9000)]) },
+  { open: false, part: 9, rule: 'analyse', name: 'Dasselbe Material in einem zweiten Fach, dabei neu geladen: nicht für schon gespeichert halten', steps: seeded(1, [subject(1), analyse([['warten', 2500], ['neuladen', 2500], ['fertig', 9000]])]) },
+  { open: false, part: 9, rule: 'analyse', name: 'Netz weg, Handy gesperrt, zweiter Tab, wieder Netz', steps: seeded(1, [subject(2), analyse([['warten', 2500], ['netz', 9000], ['sperren', 600_000], ['tab', 2500], ['fertig', 700], ['wieder', 9000]])]) },
+  { open: false, part: 9, rule: 'analyse', name: '„Neu analysieren“, Neustart des Servers, neu geladen: Die erste Analyse bleibt', steps: seeded(1, [analyse([['warten', 2500], ['neustart', 700], ['neuladen', 2500]], { neu: true }), wait(9000)]) },
+  { open: false, part: 9, rule: 'analyse', name: 'Ohne Netz verlassen: Der KI-Aufruf endet, sobald es wieder da ist', steps: seeded(1, [analyse([['warten', 2500], ['netz', 2500], ['zurueck', 2500]])]) },
 ].map((c) => ({ open: true, ...c }));
 
 /**
@@ -138,7 +146,15 @@ export const FAULTS = [
   { rules: ['material'], steps: seeded(1, [material(['pdf'], 'fehler')]), // der Weg zurück ins gefüllte Formular fehlt
     patch: [['src/state/appReducer.js', "onboardingStep: 1, formFilled: true, error });", "onboardingStep: 1, formFilled: false, error });"]] },
   { rules: ['material'], steps: seeded(1, [material(['txt'], 'neuladen')]), // neu geladen, ohne ein Wort
-    patch: [['src/utils/analysisMark.js', "=== '1'; }", "=== '2'; }"]] },
+    patch: [['src/utils/analysisMark.js', 'export const pendingAnalysis = () => ', 'export const pendingAnalysis = () => null && ']] },
+  { rules: ['analyse'], steps: seeded(1, [analyse([['warten', 2500], ['neuladen', 2500], ['fertig', 9000]])]), // neu geladen, und das Ergebnis holt niemand ab
+    patch: [['src/utils/analysisMark.js', 'export const pendingAnalysis = () => ', 'export const pendingAnalysis = () => null && ']] },
+  { rules: ['analyse'], steps: seeded(1, [analyse([['warten', 2500], ['zurueck', 2500]])]), // verlassen, und der KI-Aufruf läuft weiter
+    patch: [['src/utils/analysisJob.js', 'finish(); sending.abort(); ask?.controller.abort();\n      endAnalysis(jobId, api);', 'finish(); sending.abort(); ask?.controller.abort();']] },
+  { rules: ['analyse'], steps: seeded(1, [analyse([['warten', 2500]])]), // zwei Aufrufe für einen Tipp
+    patch: [['src/utils/analysisJob.js', 'const { state, long } = await api.startAnalysis(', "await api.startAnalysis({ ...payload, jobId: [...jobId].reverse().join('') }).catch(() => {});\n      const { state, long } = await api.startAnalysis("]] },
+  { rules: ['analyse'], steps: seeded(1, [subject(1), analyse([['warten', 2500], ['neuladen', 2500], ['fertig', 9000]]), reload]), // der Merker bleibt: Nach jedem Neuladen kommt es noch einmal
+    patch: [['src/App.jsx', 'forgetAnalysis(landed);', '']] },
   { rules: ['material'], steps: seeded(1, [material([], 'senden', { cut: 1 })]), // der eingefügte Text landet im Gerätespeicher
     patch: [['src/App.jsx', 'sessionsTotal: state.sessionsTotal,', 'sessionsTotal: state.sessionsTotal, materialText: state.materialText,']] },
   { rules: ['lernkarte'], steps: leaveWhileLoading, // Verlassen bricht nicht mehr ab: Die späten Karten landen im anderen Fach
@@ -179,7 +195,7 @@ export const FAULTS = [
       ['src/App.jsx', 'if (!isActiveTab()) return; // Nach „Hier weitermachen“', '// Nach „Hier weitermachen“'], ['src/App.jsx', 'useEffect(() => watchActiveTab(setTabActive), []);', '']] },
   { rules: ['stumm'], steps: seeded(1, [...withCards, store('voll', { idb: 'haengt' }), review(2)]), // beide Speicher ausgefallen, ohne den Hinweis
     patch: [['src/App.jsx', '            setStorageBlocked(true);', '']] },
-  { rules: ['fach-weg', 'karte-weg'], steps: seeded(1, [...withCards, store('lesefehler', { neu: true }), store('voll'), subject(2), finish(0), wait(20000), reload]), // fragt IndexedDB nicht noch einmal
+  { rules: ['block-offen', 'karte-weg'], steps: seeded(1, [...withCards, store('lesefehler', { neu: true }), store('voll'), subject(2), finish(0), wait(20000), reload]), // fragt IndexedDB nicht noch einmal. Das Fach selbst kommt seit den Aufträgen vom Server zurück, ohne das Gelernte
     patch: [['src/utils/storage.js', 'if (idbUnreadable && missesHere()) {', 'if (false) {']] },
   { rules: ['server-ungleich'], steps: consentToo,
     patch: [['src/utils/syncController.js', 'timer = setTimeout(flush, debounceMs);', '']] },

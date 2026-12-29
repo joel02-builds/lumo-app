@@ -5,8 +5,10 @@ import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
-import { mountRateLimits, refundAnalyzeAttempt } from './rateLimits.js';
+import { mountRateLimits, refundAnalyzeAttempt, analyzeRefund } from './rateLimits.js';
 import { createAnalyzeGate } from './analyzeGate.js';
+import { createAnalyzeJobs, isJobNumber } from './analyzeJobs.js';
+import { isLongMaterial } from '../src/utils/material.js';
 import { secondTryMs } from './secondTry.js';
 import { applySources, cardsUserContent } from './cardSources.js';
 import Anthropic from '@anthropic-ai/sdk';
@@ -152,10 +154,11 @@ const CLAUDE_TIMEOUT_MS = 55000; // knapp unter dem 60s-Timeout des Frontends (H
 // Cloudflare wartet standardmäßig 125 s auf die Antwort (Connection limits, Stand 2026-11-13).
 const CARDS_TIMEOUT_MS = 90000;
 const CARDS_MAX_TOKENS = 2500;
-// Nur analyze: Die Stoffsammlung je Block ist seit Dez 2026 vollständig, bei langem Material also etwa 3.300 Tokens statt 1.700.
-// Gemessen schrieb das Modell 32 bis 58 Tokens je Sekunde, das sind 57 bis 103 s: 55 s reichen nicht. Mit bis zu 25 s Warteschlange
-// (analyzeGate.js) bleibt es unter Cloudflares 125 s. Der Client wartet länger (ANALYZE_TIMEOUT_MS in src/api/lumo.js).
-const ANALYZE_TIMEOUT_MS = 90000;
+// Nur analyze: Sie darf bis zu ANALYZE_MAX_TOKENS schreiben. Gemessen schrieb das Modell 32 bis 94 Tokens je Sekunde; bei 40 sind das
+// 200 s, dazu bis zu 34 s bis zum ersten Token (siehe oben). An einer offenen Verbindung hängt das nicht mehr: Die Analyse ist ein
+// Auftrag, den die App abholt (analyzeJobs.js). Zusammen mit der Wartezeit davor muss sie in dessen Lebensdauer passen.
+export const ANALYZE_TIMEOUT_MS = 240000;
+export const ANALYZE_MAX_TOKENS = 8000;
 
 // DB initialisieren — non-blocking, App läuft auch ohne DB
 initDB();
@@ -394,11 +397,15 @@ let aiBudget = createAiBudget({ limitUsd: limitFromEnv(process.env.DAILY_AI_BUDG
 // Nur für Tests: Budget mit eigener Grenze und Uhr einsetzen.
 export function __setAiBudgetForTesting(b) { aiBudget = b; }
 
-// Nur für Integrationstests: gibt die aktuelle Anzahl aktiver /api/analyze-Anfragen zurück.
+// Nur für Integrationstests: wie viele Analysen laufen und warten.
 // Ermöglicht direkte Slot-Zähler-Assertions ohne White-Box-Zugriff auf Closures.
 // In Production niemals aufrufen.
-export function __getActiveAnalyzeCountForTesting() { return analyzeGate.active(); }
-export function __getWaitingAnalyzeCountForTesting() { return analyzeGate.waiting(); }
+export function __getActiveAnalyzeCountForTesting() { return analyzeJobs.running(); }
+export function __getWaitingAnalyzeCountForTesting() { return analyzeJobs.waiting(); }
+export function __getUploadCountForTesting() { return uploadGate.active(); }
+export function __getAnalyzeJobCountForTesting() { return analyzeJobs.size(); }
+/** Alle Aufträge vergessen, wie nach einem Neustart. */
+export function __clearAnalyzeJobsForTesting() { analyzeJobs.clear(); }
 
 // Eine Logzeile je KI-Antwort – NUR technische Felder (Route, stop_reason, Tokens, Dauer,
 // Fehlerklasse). Nie Inhalte, Dateinamen, IP, Cookie oder Nutzer-Kennung, auch keinen
@@ -579,27 +586,31 @@ function describeAnthropicError(err) {
 const BUDGET_BUSY_RETRY_S = 10;
 
 function sendFriendlyError(res, err) {
+  const { status, body } = friendlyError(err);
+  // Retry-After auch als HTTP-Header (Standard), nicht nur im JSON-Body.
+  if (body.retryAfter) res.set('Retry-After', String(body.retryAfter));
+  res.status(status).json(body);
+}
+
+/** Fehler → { status, body }, ohne zu senden: Ein Auftrag (analyzeJobs.js) hebt die Antwort auf, bis die App sie abholt. */
+function friendlyError(err) {
   // P-BE-07: KI-Kapazität erschöpft → 429 statt 500 (kein Logging nötig, kein API-Fehler)
   if (err?.name === 'AiCapacityError' || err?.message === 'ai_at_capacity') {
-    // Retry-After auch als HTTP-Header (Standard), nicht nur im JSON-Body.
-    return res.status(429).set('Retry-After', '5').json({
+    return { status: 429, body: {
       error: 'Gerade lernen viele gleichzeitig. Warte ein paar Sekunden, dann geht es weiter.',
       retryAfter: 5,
-    });
+    } };
   }
 
   // Tagesbudget erreicht: kein API-Fehler, nur eine ruhige Meldung. 503, nicht 429 – ein neuer
   // Versuch in ein paar Sekunden hilft nicht.
   if (err?.name === 'AiBudgetError') {
-    return res.status(503).json({ error: userMessageFor('budget', err, { isProd }) });
+    return { status: 503, body: { error: userMessageFor('budget', err, { isProd }) } };
   }
 
   // Der Rest des Budgets ist nur für laufende Aufrufe zurückgelegt, nicht ausgegeben: Gleich ist meist wieder Platz.
   if (err?.name === 'AiBudgetBusyError') {
-    return res.status(429).set('Retry-After', String(BUDGET_BUSY_RETRY_S)).json({
-      error: userMessageFor('budget_busy', err, { isProd }),
-      retryAfter: BUDGET_BUSY_RETRY_S,
-    });
+    return { status: 429, body: { error: userMessageFor('budget_busy', err, { isProd }), retryAfter: BUDGET_BUSY_RETRY_S } };
   }
 
   const details = describeAnthropicError(err);
@@ -616,18 +627,24 @@ function sendFriendlyError(res, err) {
     payload.details = details;
   }
   // Verweigerte Antwort ist keine Störung des Servers: 422 statt 500 (Client zeigt den ruhigen Text).
-  res.status(classifyAiError(err) === 'refused' ? 422 : 500).json(payload);
+  return { status: classifyAiError(err) === 'refused' ? 422 : 500, body: payload };
 }
 
-// P-BE-05: Concurrency-Limit — max. 3 parallele /api/analyze-Requests pro Node-Prozess.
-// Schützt vor OOM-Kill bei simultanen 24-MB-PDF-Uploads auf Railway (512 MB–1 GB RAM).
-// Dahinter eine kurze FIFO-Warteschlange (server/analyzeGate.js): bis zu 10 Wartende, je höchstens
-// 25 s. Vorher bekam jeder weitere Nutzer sofort 429 (Lasttest #85: 15 von 20 Nutzern scheiterten).
+// P-BE-05: Concurrency-Limit — je Node-Prozess werden höchstens 3 Anfragen an /api/analyze gleichzeitig eingelesen und höchstens
+// 3 Analysen laufen, dahinter je eine Warteschlange (Zahlen und Begründung: server/analyzeGate.js).
+// Schützt vor OOM-Kill bei simultanen PDF-Uploads auf Railway (512 MB–1 GB RAM). Vorher bekam jeder weitere Nutzer sofort 429
+// (Lasttest #85: 15 von 20 Nutzern scheiterten).
 // Hinweis: Dieses Limit gilt pro Node-Instanz. Bei mehreren Railway-Replicas ist kein
-// globaler Koordinations-Mechanismus vorhanden — das ist dokumentiert (finding P-BE-05).
-const analyzeGate = createAnalyzeGate();
-const ANALYZE_BUSY_RETRY_S = 10;
-const ANALYZE_BUSY_TEXT = 'Gerade analysiere ich schon mehrere Unterlagen. Warte kurz, dann bin ich für dich da.';
+// globaler Koordinations-Mechanismus vorhanden — das ist dokumentiert (finding P-BE-05). Auch die Aufträge kennt nur die Instanz,
+// die sie angenommen hat.
+const uploadGate = createAnalyzeGate();
+const analyzeJobs = createAnalyzeJobs();
+const ANALYZE_BUSY_RETRY_S = 60;
+const ANALYZE_BUSY = { status: 429, body: {
+  error: 'Gerade analysiere ich schon mehrere Unterlagen. Versuch es in ein paar Minuten nochmal.', retryAfter: ANALYZE_BUSY_RETRY_S,
+} };
+/** Eine App-Version von vor den Aufträgen: Sie könnte das Ergebnis nicht abholen, also startet auch keine Analyse. */
+const RELOAD_TEXT = 'Es gibt eine neue Version von Lumo. Lade die Seite neu, dann kannst du dein Material hochladen.';
 
 // P-BE-07: Globales Limit paralleler KI-Aufrufe über alle Endpunkte.
 // Ergänzt P-BE-05 (das nur /api/analyze schützt) um einen gemeinsamen Zähler für alle
@@ -639,19 +656,76 @@ const MAX_CONCURRENT_AI = 5;
 // Nur für Tests:
 export function __getActiveAiCallsForTesting() { return _activeAiCalls; }
 
+/**
+ * Der KI-Teil einer Analyse als Auftrag. Steht für sich und bekommt nur, was er braucht: Hielte er die Anfrage fest, bliebe das Material
+ * im Arbeitsspeicher, bis das Ergebnis abgeholt ist. `run` wirft nie, sein Ergebnis ist die Antwort für die App.
+ */
+function analyzeWork({ system, userContent, knownFileTokens, material, hasPdfFile, userId, refund }) {
+  return {
+    busy: () => { refund(); return ANALYZE_BUSY; }, // zu lange gewartet: keine Leistung des Nutzers, zählt nicht
+    failed: () => ({ status: 500, body: { error: FRIENDLY_ERROR } }),
+    async run(signal) {
+      try {
+        const answer = await askLumo({ route: '/api/analyze',
+          system,
+          userContent,
+          schema: analyzeSchema,
+          maxTokens: ANALYZE_MAX_TOKENS,
+          timeoutMs: ANALYZE_TIMEOUT_MS,
+          signal, // „Zurück“ und Wortmarke (POST /api/analysis/end)
+          knownFileTokens,
+          material,
+          wholeOnly: true, // aus content entsteht alles Weitere
+        });
+        // Kein lesbarer Lernstoff (leere Seiten, unlesbarer Scan): Das ist eine Antwort und kein Fehler. Kein neuer Versuch, nichts zählt.
+        if (answer?.blocks?.length === 0) {
+          refund();
+          return { status: 422, body: { error: noContentText(hasPdfFile) } };
+        }
+        const data = dropPlaceholderBlocks(answer);
+
+        // S-12d: Minimale Strukturvalidierung als Defense-in-Depth.
+        // Primäre Schutzmaßnahme ist das API-Schema-Enforcement (output_config).
+        // validateAnalyzeData() fängt edge-cases ab (leere blocks[], fehlende
+        // Pflichtfelder), die das JSON-Schema theoretisch durchlassen könnte.
+        // Wirft bei Fehler → catch-Block → friendlyError → 500 ohne Details.
+        validateAnalyzeData(data);
+
+        // S-07: Erfolgreiche Analyse → Server-Zähler inkrementieren
+        // Zählt die tatsächlich zurückgegebenen Blöcke, nicht eine vorab-Schätzung.
+        // Bei DB-Fehler (incrementBlocksAnalyzed gibt -1) → stille Warnung, kein
+        // Block für den Client (Fail-Open-Strategie, da kein Payment-Backend).
+        const blockCount = Array.isArray(data?.blocks) ? data.blocks.length : 0;
+        // Ohne Sitzung (vor der Einwilligung oder "Nur lokal") gibt es keinen Zähler – das ist kein
+        // Fehler. analyze legt bewusst keine Sitzung an. Gewarnt wird nur, wenn es eine gibt.
+        if (blockCount > 0 && userId) {
+          const newTotal = incrementBlocksAnalyzed(userId, blockCount);
+          if (newTotal < 0) {
+            console.warn('[analyze] S-07: incrementBlocksAnalyzed fehlgeschlagen (DB offline?)');
+          }
+        }
+        return { status: 200, body: { data } };
+      } catch (err) {
+        if (err?.name === 'AiBudgetBusyError') refund(); // Lumo bittet selbst um einen neuen Versuch
+        if (signal.aborted) return { status: 500, body: {} }; // verlassen: Das holt niemand mehr ab
+        return friendlyError(err);
+      }
+    },
+  };
+}
+
 app.post('/api/analyze',
   // 1. Admission Control — BEFORE Body wird eingelesen. Freier Platz: sofort weiter. Sonst warten
-  //    (FIFO, höchstens 25 s, höchstens 10 Wartende). „Gerade voll“ ist keine Leistung des Nutzers:
+  //    (FIFO, höchstens 25 s, höchstens 10 Wartende). Sind alle Plätze bei der KI belegt und die Schlange davor voll, kommt die
+  //    Absage sofort und nicht erst nach dem Hochladen. „Gerade voll“ ist keine Leistung des Nutzers:
   //    die Anfrage wird dem Stundenlimit wieder gutgeschrieben.
   async (req, res, next) => {
-    const ticket = analyzeGate.acquire();
     const busy = () => {
       refundAnalyzeAttempt(req);
-      return res.status(429).set('Retry-After', String(ANALYZE_BUSY_RETRY_S)).json({
-        error: ANALYZE_BUSY_TEXT,
-        retryAfter: ANALYZE_BUSY_RETRY_S,
-      });
+      return res.status(ANALYZE_BUSY.status).set('Retry-After', String(ANALYZE_BUSY_RETRY_S)).json(ANALYZE_BUSY.body);
     };
+    if (analyzeJobs.isFull()) return busy();
+    const ticket = uploadGate.acquire();
     if (ticket.state === 'full') return busy();
     // 'finish': Antwort vollständig gesendet (Normal, Fehler, 403, 400, etc.)
     // 'close': Verbindung vorzeitig getrennt (Client-Abbruch, auch während des Wartens).
@@ -671,35 +745,24 @@ app.post('/api/analyze',
   // erlaubt (MAX_TOTAL_FILE_SIZE in OnboardingScreen1.jsx), base64 macht daraus
   // ca. 9,4 MB. 35 MB waren unnötige Angriffsfläche (RAM pro parallelem Upload).
   express.json({ limit: '10mb' }),
-  // 3. Eigentlicher Handler
+  // 3. Eigentlicher Handler: prüft alles sofort, startet den Auftrag und antwortet mit seiner Nummer. Eine getrennte Verbindung (Handy
+  //    gesperrt, Netz gewechselt, neu geladen) bricht ihn nicht ab, nur POST /api/analysis/end.
   async (req, res) => {
-  // H-03: Browser-Abbruch (Tab schließen, Navigation) bis zur Anthropic-Anfrage weiterleiten.
-  // Verhindert, dass ein bereits nutzloser API-Call weiterläuft und Kosten verursacht.
-  let clientAborted = false;
-  const clientAbortController = new AbortController();
-  // H-03: req.on('close') feuert in Node.js v22 bereits dann, wenn der
-  // Request-Body vollständig gelesen wurde (IncomingMessage-Stream-Ende) –
-  // nicht erst bei einem echten TCP-Abbruch. Das Ereignis feuert zudem nur
-  // einmal; ein späterer echter Socket-Abbruch bleibt danach unbemerkt.
-  // Lösung: req.socket.on('close') hört direkt auf das TCP-Socket-Ereignis,
-  // das ausschließlich feuert, wenn die Verbindung wirklich getrennt wird.
-  const onClientClose = () => {
-    clientAborted = true;
-    clientAbortController.abort();
-  };
-  req.socket?.on('close', onClientClose);
-
   // S-05: Dateianzahl-Limit
   const MAX_FILES = 5;
 
   try {
-    const { topic, materialText, fileBase64, fileMediaType, files: filesArray, goalType, goalDate, sprintMode } = req.body || {};
+    const { jobId, subject, learningStyle, topic, materialText, fileBase64, fileMediaType, files: filesArray, goalType, goalDate, sprintMode } = req.body || {};
 
     // F001/F002: topic-Pflichtfeld prüfen — verhindert hängende Requests bei {}
     const _analyzeCheck = validate(ANALYZE_REQ, req.body);
     if (!_analyzeCheck.ok) {
       refundAnalyzeAttempt(req); // abgelehnt vor dem KI-Aufruf: zählt nicht aufs Analyse-Limit
       return res.status(400).json({ error: _analyzeCheck.error });
+    }
+    if (!isJobNumber(jobId)) {
+      refundAnalyzeAttempt(req);
+      return res.status(409).json({ error: RELOAD_TEXT });
     }
 
     // S-07: Free-Block-Limit serverseitig prüfen
@@ -829,59 +892,49 @@ app.post('/api/analyze',
     }
     userContent.push({ type: 'text', text: textPrompt });
 
-    const answer = await askLumo({ route: '/api/analyze',
+    const info = {
+      // Danach richten sich die Wartetexte. Der Server zählt auch Seiten, die der Browser nicht findet.
+      long: isLongMaterial(trimmedMaterialText, pdfPageSum),
+      // Wofür bestellt wurde. Nach einem Neuladen kennt die App nur noch die Nummer; `subject` ist ihre eigene Fach-Nummer.
+      order: { subject: cut(subject), topic, goalType: cut(goalType), goalDate: cut(goalDate), sprintMode: Boolean(sprintMode), learningStyle: cut(learningStyle) },
+    };
+    const outcome = analyzeJobs.start(jobId, info, analyzeWork({
       system: getAnalyzeSystem(goalType, Boolean(sprintMode)),
       userContent,
-      schema: analyzeSchema,
-      maxTokens: 8000,
-      timeoutMs: ANALYZE_TIMEOUT_MS,
-      signal: clientAbortController.signal,  // H-03: Client-Abbruch weiterleiten
       knownFileTokens: pdfFileTokens > 0 ? pdfFileTokens : null,
       // Ein PDF kennt der Server nicht als Text: dann nicht prüfen
       material: hasPdfFile ? null : [topic, trimmedMaterialText],
-      wholeOnly: true, // aus content entsteht alles Weitere
-    });
-    req.socket?.off('close', onClientClose);
-
-    // Kein lesbarer Lernstoff (leere Seiten, unlesbarer Scan): Das ist eine Antwort und kein Fehler. Kein neuer Versuch, nichts zählt.
-    if (answer?.blocks?.length === 0) {
-      refundAnalyzeAttempt(req);
-      return res.status(422).json({ error: noContentText(hasPdfFile) });
-    }
-    const data = dropPlaceholderBlocks(answer);
-
-    // S-12d: Minimale Strukturvalidierung als Defense-in-Depth.
-    // Primäre Schutzmaßnahme ist das API-Schema-Enforcement (output_config).
-    // validateAnalyzeData() fängt edge-cases ab (leere blocks[], fehlende
-    // Pflichtfelder), die das JSON-Schema theoretisch durchlassen könnte.
-    // Wirft bei Fehler → catch-Block → sendFriendlyError → 500 ohne Details.
-    validateAnalyzeData(data);
-
-    // S-07: Erfolgreiche Analyse → Server-Zähler inkrementieren
-    // Zählt die tatsächlich zurückgegebenen Blöcke, nicht eine vorab-Schätzung.
-    // Bei DB-Fehler (incrementBlocksAnalyzed gibt -1) → stille Warnung, kein
-    // Block für den Client (Fail-Open-Strategie, da kein Payment-Backend).
-    const blockCount = Array.isArray(data?.blocks) ? data.blocks.length : 0;
-    // Ohne Sitzung (vor der Einwilligung oder "Nur lokal") gibt es keinen Zähler – das ist kein
-    // Fehler. analyze legt bewusst keine Sitzung an. Gewarnt wird nur, wenn es eine gibt.
-    if (blockCount > 0 && req.userId) {
-      const newTotal = incrementBlocksAnalyzed(req.userId, blockCount);
-      if (newTotal < 0) {
-        console.warn('[analyze] S-07: incrementBlocksAnalyzed fehlgeschlagen (DB offline?)');
-      }
-    }
-
-    res.json({ data });
+      hasPdfFile,
+      userId: req.userId,
+      refund: analyzeRefund(req),
+    }));
+    if (outcome !== 'started') refundAnalyzeAttempt(req); // dieselbe Nummer noch einmal, schon verlassen oder kein Platz: kein neuer Aufruf
+    if (outcome === 'full') return res.status(ANALYZE_BUSY.status).set('Retry-After', String(ANALYZE_BUSY_RETRY_S)).json(ANALYZE_BUSY.body);
+    res.status(202).json({ data: { jobId, state: outcome === 'ended' ? 'unknown' : 'accepted', long: info.long } });
   } catch (err) {
-    req.socket?.off('close', onClientClose);
-    // Keine Antwort senden wenn der Client die Verbindung bereits getrennt hat.
-    if (!clientAborted && !res.headersSent) {
-      if (err?.name === 'AiBudgetBusyError') refundAnalyzeAttempt(req); // Lumo bittet selbst um einen neuen Versuch
-      sendFriendlyError(res, err);
-    }
+    if (!res.headersSent) sendFriendlyError(res, err);
   }
   } // end async handler
 ); // end app.post('/api/analyze')
+
+const MAX_ORDER_CHARS = 100;
+const cut = (value) => (typeof value === 'string' ? value.slice(0, MAX_ORDER_CHARS) : '');
+
+/**
+ * Nachfragen: Wie steht es um meinen Auftrag? Die Nummer kommt im Body, nie in der Adresse (Adressen landen in Logs). Eine erfundene, eine
+ * abgelaufene und eine aus der Zeit vor einem Neustart sehen gleich aus. Das ist eine Antwort und kein Fehler, darum 200: So verwechselt
+ * die App sie nicht mit einer Störung unterwegs.
+ */
+app.post('/api/analysis/status', (req, res) => {
+  const job = isJobNumber(req.body?.jobId) ? analyzeJobs.look(req.body.jobId) : null;
+  res.set('Cache-Control', 'no-store').json({ data: job ? { state: job.state, ...job.info, ...(job.result && { result: job.result }) } : { state: 'unknown' } });
+});
+
+/** Ergebnis gesichert oder Analyse verlassen: Der Auftrag wird gelöscht, ein laufender KI-Aufruf endet. */
+app.post('/api/analysis/end', (req, res) => {
+  if (isJobNumber(req.body?.jobId)) analyzeJobs.end(req.body.jobId);
+  res.json({ data: { ok: true } });
+});
 
 // S-04: Chat-History-Limits
 // Unbegrenzte History → unbeschränkte Anthropic-Token-Kosten + mögliche Injections.

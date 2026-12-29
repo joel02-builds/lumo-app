@@ -55,10 +55,16 @@ export async function startServer() {
   const mod = await import('../../server/index.js');
   const { db } = await import('../../server/db.js');
   const { AiBudgetError } = await import('../../server/aiBudget.js');
-  const ai = { mode: 'ok', calls: 0 }; // ok | fehler | pause | leer (kein Lernstoff im Material)
-  mod.__setClientForTesting({ messages: { stream(params) {
+  // mode: ok | fehler | pause | leer (kein Lernstoff im Material). hold: Analysen antworten erst mit release(). aborted: so viele wurden abgebrochen
+  const ai = { mode: 'ok', calls: 0, hold: false, aborted: 0, held: new Set(), release() { ai.hold = false; for (const go of [...ai.held]) go(); } };
+  const aborted = () => { ai.aborted += 1; throw Object.assign(new Error('abgebrochen'), { name: 'APIUserAbortError' }); };
+  mod.__setClientForTesting({ messages: { stream(params, { signal } = {}) {
     ai.calls += 1; const call = ai.calls;
     return { finalMessage: async () => {
+      if (ai.hold && params.output_config.format.schema.properties.blocks) {
+        await new Promise((resolve) => { const go = () => { ai.held.delete(go); signal?.removeEventListener('abort', go); resolve(); }; ai.held.add(go); signal?.addEventListener('abort', go); });
+        if (signal?.aborted) aborted();
+      }
       if (ai.mode === 'fehler') throw Object.assign(new Error('nachgestellter Fehler'), { status: 500 });
       if (ai.mode === 'pause') throw new AiBudgetError('nachgestellte Tagespause');
       if (ai.mode === 'leer') return { content: [{ type: 'text', text: JSON.stringify({ blocks: [], totalBlocks: 0, recommendedOrder: [], subject: 'unbekannt' }) }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } };
@@ -66,6 +72,8 @@ export async function startServer() {
       return { content: [{ type: 'text', text: JSON.stringify(reply) }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } };
     } };
   } } });
+  /** Bis jede Analyse fertig ist, die nicht absichtlich hängt: Was die nächste Nachfrage findet, darf nicht vom Rechner abhängen, sonst wäre kein Ablauf wiederholbar. */
+  const analysed = async () => { while (mod.__getActiveAnalyzeCountForTesting() > ai.held.size) await new Promise((r) => setImmediate(r)); };
   const listener = mod.app.listen(0, '127.0.0.1');
   await new Promise((r) => listener.once('listening', r));
   const { port } = listener.address();
@@ -77,7 +85,8 @@ export async function startServer() {
     request: (path, { method, headers, body }) => new Promise((resolve, reject) => {
       const req = http.request({ host: '127.0.0.1', port, path, method, headers, agent }, (res) => {
         let text = ''; res.setEncoding('utf8'); res.on('data', (d) => { text += d; });
-        res.on('end', () => {
+        res.on('end', async () => {
+          if (path.startsWith('/api/analy')) await analysed();
           const values = (res.headers['set-cookie'] ?? []).filter((c) => c.startsWith('lumo_uid=')).map((c) => c.split(';')[0]);
           const value = values.at(-1); // wie im Browser: Das letzte gilt
           resolve({ status: res.statusCode, text, cookie: value === 'lumo_uid=' ? null : value, gives: values.some((v) => v !== 'lumo_uid=') });
@@ -91,7 +100,11 @@ export async function startServer() {
     users: () => db.prepare('SELECT COUNT(*) AS n FROM users').get().n,
     /** Alle gespeicherten Stände (je Lauf gibt es nur einen Nutzer). */
     states: () => db.prepare('SELECT state_json FROM user_state').all().map((r) => JSON.parse(r.state_json)),
-    wipe: () => { db.exec('PRAGMA foreign_keys = OFF'); for (const { name } of db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all()) if (/user|session|state/i.test(name)) db.exec(`DELETE FROM ${name}`); db.exec('PRAGMA foreign_keys = ON'); },
+    /** Wie ein Neustart: Aufträge und Ergebnisse sind weg, die Datenbank bleibt. */
+    restart: async () => { mod.__clearAnalyzeJobsForTesting(); await analysed(); },
+    /** So viele Aufträge liegen noch im Arbeitsspeicher. */
+    jobs: () => mod.__getAnalyzeJobCountForTesting(),
+    wipe: () => { mod.__clearAnalyzeJobsForTesting(); db.exec('PRAGMA foreign_keys = OFF'); for (const { name } of db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all()) if (/user|session|state/i.test(name)) db.exec(`DELETE FROM ${name}`); db.exec('PRAGMA foreign_keys = ON'); },
     async stop() { Object.assign(console, real); agent.destroy(); await new Promise((r) => { listener.close(r); listener.closeAllConnections?.(); }); db.close(); rmSync(dir, { recursive: true, force: true }); },
   };
 }

@@ -1,6 +1,6 @@
 # Stand des Datensicherheits-Sprints
 
-Auftrag: Prompt 48 vom 2026-12-23 (Phasen 0 bis 6), Prompt 49 vom 2026-12-24 (Phasen 7 und 8), Prompt 50 vom 2026-12-27 (Phase 9), Prompt 51 vom 2026-12-27 (Phasen 10 und 11), danach Phase 12 (Merge der Karten-PRs) und Phase 13 (vollständige Kurzfassung, 28.12.2026). **Aktueller Stand und nächster Schritt: Abschnitt „Phase 16“.** Plan: `docs/PLAN-DATENSICHERHEIT.md`. Eine neue Sitzung macht beim Punkt „Nächster Schritt“ weiter.
+Auftrag: Prompt 48 vom 2026-12-23 (Phasen 0 bis 6), Prompt 49 vom 2026-12-24 (Phasen 7 und 8), Prompt 50 vom 2026-12-27 (Phase 9), Prompt 51 vom 2026-12-27 (Phasen 10 und 11), danach Phase 12 (Merge der Karten-PRs) und Phase 13 (vollständige Kurzfassung, 28.12.2026). **Aktueller Stand und nächster Schritt: Abschnitt „Phase 17“.** Plan: `docs/PLAN-DATENSICHERHEIT.md`. Eine neue Sitzung macht beim Punkt „Nächster Schritt“ weiter.
 
 | Freigabe des Eigentümers (Prompt 49) | |
 |---|---|
@@ -42,6 +42,42 @@ Benutzte Startwerte (nicht mehr neu): 1 bis 33000, 100001 bis 115000, 200001 bis
 **Mergen (erledigt):** Reihenfolge war #134, #135, #136, #137, #138, #139, #140. Jeder baut auf dem vorigen auf, deshalb vor jedem Merge die Basis auf `main` umstellen (`gh pr edit <Nr> --base main`), „bereit“ setzen und prüfen, dass die CI auf dem letzten Commit grün ist (umstellen startet keinen neuen Lauf). `[skip render]` an den Anfang der ersten Zeile jedes Merge-Commits: Auto-Deploy ist laut Eigentümer aus (28.12.2026); der Zusatz bleibt zur Sicherheit.
 
 **In einem Zug mergen und erst danach deployen.** PR 3 und PR 4 bringen Fehler mit, die erst PR 6 und PR 7 beheben (F2, F4, F5, F14, F20), und machen einen alten schlimmer: F1 ist mit PR 4 leichter auszulösen und mit PR 3 kann es danach auch vom Server verschwinden (Fächer ohne erledigten Block, wenn der Server beim nächsten Öffnen nicht erreichbar ist und dann ein neues Fach entsteht).
+
+## Phase 17: Analyse als Auftrag (29.12.2026)
+
+Auftrag: Die Analyse bricht bei langem Material und bei Verbindungsabbrüchen nicht mehr ab. #148 (`9acac69`) und #149 (`ff9f4ac`) sind in `main`, nicht deployt. Branch `feat/analyse-als-auftrag`, Entwurf-PR gegen `main`, **nicht mergen** (Entscheidung des Eigentümers). Keine echten KI-Aufrufe; Prompts, Datenbank und gespeicherte Daten unverändert.
+
+| Punkt | Stand |
+|---|---|
+| 1 Auftrag statt offener Leitung | gebaut: Der Server antwortet sofort, die App fragt alle 3 s nach (`server/analyzeJobs.js`, `src/utils/analysisJob.js`). Zeitlimit für den KI-Aufruf 240 s statt 90 s. Nur im Arbeitsspeicher, höchstens 15 Minuten ab dem Start und 100 Aufträge. Ein KI-Aufruf pro Tipp, auch wenn die erste Antwort verloren geht: Die Nummer würfelt die App, dieselbe startet nie zweimal. Höchstens 3 zugleich, 6 warten bis zu 8 Minuten |
+| 2 Abholen | gebaut: nach Sperren, Netzausfall, Neuladen, Absturz und geschlossenem Tab. Merker `lumo_analysis` = nur die Nummer |
+| 3 Wartetexte | gebaut: „Fast fertig“ ist weg. Langes Material: „ein bis drei Minuten“, „Handy weglegen“ |
+| 4 Hinweis im Formular | gebaut: über 1.200 Wörter oder über 10 PDF-Seiten zusammen, keine Sperre |
+| Alte App-Version | bekommt einen ruhigen Hinweis zum Neuladen, kein KI-Aufruf |
+| Datenschutztext | neuer Abschnitt 2c, **rechtlich zu prüfen** (`docs/ENTWURF-datenschutz-F006-F007.md`, Frage 27) |
+| Tests | `tests/analyze-jobs.test.js`, `tests/analysis-resume.test.js`; 16 Änderungen einzeln zurückgebaut, jede wird gefunden. Der Zufallstester stört die laufende Analyse (Reihe ab 8.000.001, Regel `analyse`, vier eingebaute Fehler) und fand dabei mehrere Fehler im neuen Code, alle behoben |
+| Browser, KI nachgestellt | 5 s, 90 s, 200 s; ohne Netz, Neuladen, „Zurück“, zwei Nutzer zugleich, echter Neustart des Servers, Server 12 s nicht erreichbar, alte App-Version |
+
+Bekannt und nicht geändert:
+
+| Punkt | Was das heißt |
+|---|---|
+| Deploy oder Neustart | verwirft laufende Analysen, der KI-Aufruf ist dann bezahlt und verloren. Lumo sagt es |
+| Plätze | Drei lange Analysen belegen minutenlang drei der fünf KI-Plätze für alle |
+| „Zurück“ ohne Netz | Der KI-Aufruf endet erst, wenn die App den Server wieder erreicht |
+| Unlesbare Antwort | Der eine zweite Versuch von `askLumo` bleibt: dann zwei bezahlte Aufrufe für einen Tipp |
+
+Schätzung, was langes Material **ganz** kostet (abschnittsweise, mehr als 6 Blöcke; gerechnet aus den Messungen vom 28. und 29.12.2026, nicht gemessen). Annahme: 900 Wörter je Abschnitt und Aufruf, daraus rund 6 Blöcke; 46 Tokens je Sekunde; drei Abschnitte zugleich.
+
+| Material | Blöcke heute → ganz | Aufrufe | Kosten heute → ganz | Dauer heute → ganz |
+|---|---|---|---|---|
+| Text, 32.000 Zeichen (rund 4.400 Wörter) | 6 → 30 | 5 | 0,09 → 0,27 $ | 1¼ → 2 min |
+| PDF, 15 Seiten, wenig Text (gemessen: 1.900 Wörter) | 6 → 13 | 3 | 0,15 → 0,20 $ | 1½ → 1 min |
+| PDF, 15 Seiten, dicht (6.000 Wörter) | 6 → 40 | 7 | 0,18 → 0,44 $ | 1½ → 2½ min |
+| PDF, 50 Seiten Folien (6.400 Wörter) | 6 → 43 | 8 | 0,35 → 0,64 $ | 1½ → 2½ min |
+| PDF, 50 Seiten, dicht (20.000 Wörter) | 6 → 134 | 23 | 0,44 → 1,47 $ | 1½ → 7 min |
+
+**Nächster Schritt:** Der Eigentümer sieht sich den Entwurf an und entscheidet über den Merge.
 
 ## Phase 16: Funde aus der Prüfung vor den Testern (29.12.2026)
 

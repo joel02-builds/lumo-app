@@ -16,11 +16,12 @@ import { IMPORT_PENDING_KEY, areStorageWritesBlocked } from './utils/storage.js'
 import { claimTab, continueHere, isActiveTab, markChanged, watchActiveTab } from './utils/activeTab.js';
 import { listenForLocalDelete } from './utils/localDataDelete.js';
 import { resolveTopic } from './utils/topic.js';
-import { composeMaterial } from './utils/material.js';
-import { markAnalysis, wasInterrupted } from './utils/analysisMark.js';
+import { composeMaterial, hasReadableText, isLongMaterial } from './utils/material.js';
+import { forgetAnalysis, newAnalysisNumber, pendingAnalysis, rememberAnalysis } from './utils/analysisMark.js';
+import { endAnalysis, followAnalysis } from './utils/analysisJob.js';
+import { ANALYSIS_GONE_TEXT } from './utils/calmNotice.js';
 import { deleteNotesOf } from './utils/notesStorage.js';
 import { startKeepAlive } from './utils/keepAlive.js';
-import { startCardRequest } from './utils/cardRequest.js';
 import { createDoubleTapGuard } from './utils/doubleTap.js';
 import StorageWarningBanner from './components/StorageWarningBanner.jsx';
 import StorageBlockedNotice from './components/StorageBlockedNotice.jsx';
@@ -137,6 +138,16 @@ function canApplyServerState(s) {
   return s.screen === SCREENS.ONBOARDING && s.onboardingStep === 1 && !s.formFilled && !s.blocks?.length && !s.projects?.length && !s.flashcards?.length;
 }
 
+/**
+ * Liegt genau diese Analyse schon in einem Fach? Dann ging die Seite zu, nachdem sie gespeichert war und bevor der Merker weg war. Der Name zählt
+ * mit: Dasselbe Material kann absichtlich in zwei Fächern liegen.
+ */
+function isAlreadySaved(state, action) {
+  const { blocks } = action.data; const { topic } = appReducer(state, action);
+  const isSame = (name, saved) => name === topic && saved?.length === blocks.length && blocks.every((b, i) => saved[i]?.title === b.title && saved[i]?.content === b.content);
+  return isSame(state.topic, state.blocks) || state.projects.some((p) => isSame(p?.topic, p?.blocks));
+}
+
 export default function App() {
   // Zuerst übernehmen, dann lesen: Der bisherige Tab schreibt ab jetzt nichts mehr, der gelesene Stand ist der letzte.
   const [state, dispatch] = useReducer(appReducer, null, () => { claimTab(); return createInitialState(loadProject()); });
@@ -195,9 +206,12 @@ export default function App() {
   const [replayIntro, setReplayIntro] = useState(false);
   useEffect(() => { if (state.screen !== SCREENS.ONBOARDING) setReplayIntro(false); }, [state.screen]);
 
-  // Neu geladen, während eine Analyse lief: einmal sagen, was war (utils/analysisMark.js)
-  const [interrupted, setInterrupted] = useState(wasInterrupted);
-  useEffect(() => { markAnalysis('done'); }, []);
+  // Neu geladen oder wieder geöffnet, während eine Analyse lief: Ergebnis abholen (utils/analysisJob.js). Gelingt das nicht oder
+  // geht es zurück ins Formular, einmal sagen, was mit dem Material ist (InterruptedNotice): null | 'gone' | 'material'
+  const [resumeNumber] = useState(pendingAnalysis);
+  const [interrupted, setInterrupted] = useState(null);
+  const [analysis, setAnalysis] = useState({}); // für die Warteseite: { state, long, offline }
+  const landedRef = useRef(null); // Nummer der Analyse, deren Ergebnis im Stand ist, aber vielleicht noch nicht gespeichert
 
   // Impressum/Datenschutz — overlay über allem anderen, kein eigener Screen-State nötig
   const [showLegal, setShowLegal] = useState(false);
@@ -417,6 +431,15 @@ export default function App() {
     const quiet = caughtUp ? ['blocksAnalyzedTotal', 'pendingRounds', 'flashcards'] : ['blocksAnalyzedTotal'];
     const nothingNew = Boolean(before) && Object.keys(snapshot).every((k) => snapshot[k] === before[k] || quiet.includes(k));
     lastSavedRef.current = snapshot;
+    // Erst wenn das Ergebnis der Analyse auf dem Gerät steht, vergessen App und Server den Auftrag. Bis dahin holt es ein Neuladen wieder ab.
+    const landed = state.screen === SCREENS.ANALYZING ? null : landedRef.current;
+    const settleAnalysis = () => {
+      if (!landed || landedRef.current !== landed || !isActiveTab()) return; // Hat ein anderer Tab übernommen, räumt der auf
+      landedRef.current = null;
+      forgetAnalysis(landed);
+      endAnalysis(landed, lumoApi);
+    };
+    if (lastLocalSaveOkRef.current) settleAnalysis();
     if (!nothingNew) {
       const changed = tabSyncRef.current.afterSave();
       if (changed || !lastLocalSaveOkRef.current) markChanged(); // voller Speicher: Der neue Stand steht nur in IndexedDB
@@ -430,6 +453,7 @@ export default function App() {
     const saveAsync = () => {
       saveProjectAsync(snapshot)
         .then((idbOk) => {
+          if (idbOk) settleAnalysis();
           // Beide Speicher gescheitert → ruhiger Hinweis, einmal je Ausfall (Nr. 9)
           if (!idbOk && !lastLocalSaveOkRef.current && !storageBlockedShownRef.current) {
             storageBlockedShownRef.current = true;
@@ -444,6 +468,7 @@ export default function App() {
           // Oft ist es nur eine Störung. Ohne neuen Versuch ginge dieser Stand beim Schließen verloren, obwohl längst wieder Platz ist.
           idbDebounceRef.current = setTimeout(() => {
             lastLocalSaveOkRef.current = saveProject(snapshot) !== false;
+            if (lastLocalSaveOkRef.current) settleAnalysis();
             saveAsync();
           }, SAVE_RETRY_MS);
         })
@@ -464,13 +489,15 @@ export default function App() {
   // die in Production zu einem ReferenceError führt (auch wenn Dev-Mode funktioniert).
   const currentBlock = state.blocks.find((b) => b?.id === state.currentBlockId);
   const isWelcomeScreen = state.screen === SCREENS.ONBOARDING && state.onboardingStep === 1;
+  // Nach einem Neuladen ist das Material weg: Dann gibt es nichts, was man noch einmal senden könnte.
+  const hasMaterial = state.files.length > 0 || hasReadableText(state.materialText);
 
   // Kombinierter Handler für den neuen Screen 1+2:
   // Material-Payload kommt direkt aus OnboardingScreen1 und setzt
   // onboardingStep → 3 (überspringt den alten Screen 2).
   const handleMaterial = useCallback((payload) => {
     setReplayIntro(false);
-    setInterrupted(false);
+    setInterrupted(null);
     dispatch({ type: 'SET_MATERIAL', ...payload });
   }, []);
 
@@ -486,46 +513,83 @@ export default function App() {
 
   // Laufende Analyse: Abbruch-Funktion und die Werte von vorher (für „Zurück“ im Warte-Bildschirm).
   const analysisRef = useRef({ cancel: () => {}, prev: null });
+  // Bestellen und abholen. Ohne `payload` läuft der Auftrag schon (Seite neu geladen): Dann ist das Material nicht mehr da.
+  const followJob = useCallback((jobId, payload, prev, long) => {
+    setAnalysis({ long });
+    const resumed = !payload;
+    const { cancel } = followAnalysis({
+      jobId, payload, api: lumoApi, isActive: isActiveTab,
+      onProgress: (p) => setAnalysis((a) => ({ ...a, ...p })),
+      onDone: (data, order) => {
+        const success = { type: 'ANALYSIS_SUCCESS', data, order };
+        if (resumed && isAlreadySaved(stateRef.current, success)) {
+          forgetAnalysis(jobId); endAnalysis(jobId, lumoApi);
+          dispatch({ type: 'ANALYSIS_GONE' });
+          return;
+        }
+        landedRef.current = jobId; // den Merker löscht der Speicher-Effekt
+        dispatch(success);
+      },
+      onError: (err) => {
+        forgetAnalysis(jobId);
+        if (resumed) setInterrupted('material');
+        dispatch({ type: 'ANALYSIS_ERROR', message: err.message });
+      },
+      onGone: () => {
+        forgetAnalysis(jobId);
+        if (resumed) setInterrupted('gone');
+        dispatch(resumed ? { type: 'ANALYSIS_GONE' } : { type: 'ANALYSIS_ERROR', message: ANALYSIS_GONE_TEXT });
+      },
+    });
+    analysisRef.current = { jobId, cancel, prev, resumed };
+  }, []);
+  // Erst wenn beide Gerätespeicher gelesen sind: Sonst landete das Ergebnis in einem Stand, der gleich noch wechselt. So lange steht die
+  // Warteseite schon da (unten im Render).
+  useEffect(() => {
+    if (!localLoaded || !resumeNumber) return;
+    const { goalType, goalDate, sprintMode } = stateRef.current;
+    dispatch({ type: 'RESUME_ANALYSIS' });
+    followJob(resumeNumber, null, { goalType, goalDate, sprintMode });
+  }, [localLoaded]); // eslint-disable-line react-hooks/exhaustive-deps
   const runAnalysis = useCallback(
-    (goalType, goalDate, sprintMode = false) => {
+    (goalType, goalDate, sprintMode = false, learningStyle) => {
       analysisRef.current.cancel(); // eine ältere, noch laufende Analyse verwerfen
       const prev = { goalType: state.goalType, goalDate: state.goalDate, sprintMode: state.sprintMode };
       dispatch({ type: 'START_ANALYSIS', goalType, goalDate, sprintMode });
-      markAnalysis('running');
       // Erst jetzt entsteht der Text: aus dem Textfeld und allen TXT, die noch in der Liste stehen (utils/material.js)
       const { materialText, pdfs } = composeMaterial(state.materialText, state.files);
-      const cancel = startCardRequest({
-        payload: {
-          // Nr. 26: Thema ist optional, der Server verlangt eins → Ersatz (utils/topic.js)
-          topic: resolveTopic(state.topic, state.files, state.fileName),
-          materialText,
-          files: pdfs.length ? pdfs : undefined,
-          goalType,
-          goalDate,
-          sprintMode,
-        },
-        request: lumoApi.analyzeMaterial,
-        onCards: (data) => { markAnalysis('done'); dispatch({ type: 'ANALYSIS_SUCCESS', data }); },
-        onError: (err) => { markAnalysis('failed'); dispatch({ type: 'ANALYSIS_ERROR', message: err.message }); },
-      });
-      analysisRef.current = { cancel, prev };
+      const jobId = newAnalysisNumber();
+      rememberAnalysis(jobId); // vor dem Senden: Ein Neuladen findet den Auftrag auch, wenn die erste Antwort nie ankam
+      followJob(jobId, {
+        // Nr. 26: Thema ist optional, der Server verlangt eins → Ersatz (utils/topic.js)
+        topic: resolveTopic(state.topic, state.files, state.fileName),
+        materialText,
+        files: pdfs.length ? pdfs : undefined,
+        goalType,
+        goalDate,
+        sprintMode,
+        learningStyle: learningStyle ?? state.learningStyle ?? undefined,
+        subject: state.activeProjectId || '', // das Fach, für das bestellt wird
+      }, prev, isLongMaterial(materialText, state.files.reduce((n, f) => n + (f.pages || 0), 0)));
     },
-    [state.topic, state.materialText, state.files, state.fileName, state.goalType, state.goalDate, state.sprintMode]
+    [state.topic, state.materialText, state.files, state.fileName, state.goalType, state.goalDate, state.sprintMode, state.learningStyle, state.activeProjectId, followJob]
   );
 
   // Ausweg im Analyse-Warte-Bildschirm: zuerst abbrechen (der Server beendet dann den KI-Aufruf und zählt
-  // keine Blöcke), dann wechseln. Eine späte Antwort ändert danach nichts mehr (startCardRequest).
+  // keine Blöcke), dann wechseln. Eine späte Antwort ändert danach nichts mehr (analysisJob.js).
   const handleLeaveAnalysis = useCallback((toOverview = false) => {
-    const { cancel, prev } = analysisRef.current;
+    const { jobId, cancel, prev, resumed } = analysisRef.current;
     cancel();
-    markAnalysis('done');
-    dispatch({ type: 'ANALYSIS_CANCELLED', prev, toOverview });
+    forgetAnalysis(jobId);
+    const left = { type: 'ANALYSIS_CANCELLED', prev, toOverview };
+    if (resumed && appReducer(stateRef.current, left).screen === SCREENS.ONBOARDING) setInterrupted('material'); // das Formular ist leer
+    dispatch(left);
   }, []);
 
   const handleGoalConfirm = useCallback(
     ({ goalType, goalDate, learningStyle, sprintMode = false }) => {
       if (learningStyle) dispatch({ type: 'SET_LEARNING_STYLE', learningStyle });
-      runAnalysis(goalType, goalDate, sprintMode);
+      runAnalysis(goalType, goalDate, sprintMode, learningStyle);
     },
     [runAnalysis]
   );
@@ -663,6 +727,9 @@ export default function App() {
     dispatch({ type: 'RETURN_TO_DASHBOARD' });
   }, []);
 
+  // Gleich geht es auf der Warteseite weiter; nicht vorher kurz etwas anderes zeigen.
+  if (resumeNumber && !localLoaded) return <Suspense fallback={<LazyFallback />}><AnalyzingScreen /></Suspense>;
+
   return (
     <>
       {!tabActive && <InactiveTabNotice onContinue={continueHere} />}
@@ -713,8 +780,8 @@ export default function App() {
       )}
 
       {/* Im Formular steht der Hinweis über den Feldern, auf den Startansichten unten; wer weitergeht, braucht ihn nicht mehr */}
-      {interrupted && [SCREENS.PROJECTS, SCREENS.WELCOME_BACK].includes(state.screen) && (
-        <div className="error-toast"><InterruptedNotice onClose={() => setInterrupted(false)} /></div>
+      {interrupted === 'gone' && [SCREENS.PROJECTS, SCREENS.WELCOME_BACK].includes(state.screen) && (
+        <div className="error-toast"><InterruptedNotice kind={interrupted} onClose={() => setInterrupted(null)} /></div>
       )}
 
       {/* F017: Navigations-Landmark. Die Wordmark ist position: fixed, die nav selbst
@@ -762,13 +829,13 @@ export default function App() {
         <OnboardingScreen1
           onNext={handleMaterial}
           onShowLegal={() => setShowLegal(true)}
-          skipIntro={(state.projects.length > 0 && !replayIntro) || state.formFilled || interrupted}
+          skipIntro={(state.projects.length > 0 && !replayIntro) || state.formFilled || Boolean(interrupted)}
           onBack={state.projects.length > 0 || state.blocks.length > 0 ? () => dispatch({ type: 'BACK_TO_STEP2' }) : null}
           initial={state.formFilled ? state : null}
           error={state.error}
-          onRetry={() => runAnalysis(state.goalType, state.goalDate, state.sprintMode)}
+          onRetry={hasMaterial ? () => runAnalysis(state.goalType, state.goalDate, state.sprintMode) : undefined}
           onClearError={() => dispatch({ type: 'CLEAR_ERROR' })}
-          notice={interrupted ? <InterruptedNotice onClose={() => setInterrupted(false)} /> : null}
+          notice={interrupted ? <InterruptedNotice kind={interrupted} onClose={() => setInterrupted(null)} /> : null}
         />
       )}
 
@@ -779,7 +846,7 @@ export default function App() {
         />
       )}
 
-      {state.screen === SCREENS.ANALYZING && <AnalyzingScreen onLeave={() => handleLeaveAnalysis()} leaveLabel={state.projects.length > 0 && state.blocks.length > 0 ? 'Zurück zur Übersicht' : 'Zurück'} />}
+      {state.screen === SCREENS.ANALYZING && <AnalyzingScreen {...analysis} onLeave={() => handleLeaveAnalysis()} leaveLabel={state.projects.length > 0 && state.blocks.length > 0 ? 'Zurück zur Übersicht' : 'Zurück'} />}
 
       {state.screen === SCREENS.MATERIAL_CONFIRMATION && (
         <MaterialConfirmationScreen
@@ -788,7 +855,7 @@ export default function App() {
           recommendedOrder={state.recommendedOrder}
           subject={state.blocks[0]?.subject}
           onStart={handleStart}
-          onReanalyze={() => runAnalysis(state.goalType, state.goalDate, state.sprintMode)}
+          onReanalyze={hasMaterial ? () => runAnalysis(state.goalType, state.goalDate, state.sprintMode) : undefined}
           onStartBlock={(blockId) => dispatchGuarded({ type: 'START_BLOCK', blockId })}
         />
       )}

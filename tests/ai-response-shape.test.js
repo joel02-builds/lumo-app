@@ -48,8 +48,18 @@ const conceptMap = () => {
   return s;
 };
 
+/** Das Ergebnis der Analyse steckt in der Antwort auf eine Nachfrage; ein kaputtes wird zur Meldung, nie zum halben Fach. */
+async function askAnalysis() {
+  const plain = globalThis.fetch;
+  globalThis.fetch = async (...a) => { const body = await (await plain(...a)).json(); return new Response(JSON.stringify({ data: { state: 'done', long: false, order: {}, result: { status: 200, body } } }), { status: 200 }); };
+  try {
+    const job = await lumoApi.askAnalysis('n');
+    if (job.error) throw job.error;
+    return job.data;
+  } finally { globalThis.fetch = plain; }
+}
 const ROUTES = [
-  { name: 'analyzeMaterial', schema: schemas.analyzeSchema, call: () => lumoApi.analyzeMaterial({}) },
+  { name: 'askAnalysis', schema: schemas.analyzeSchema, call: askAnalysis },
   { name: 'explainChat', schema: schemas.explainChatSchema, call: () => lumoApi.explainChat({}) },
   { name: 'getUnderstandingHint', schema: schemas.understandingHintSchema, call: () => lumoApi.getUnderstandingHint({}) },
   { name: 'evaluateUnderstanding', schema: schemas.evaluateUnderstandingSchema, call: () => lumoApi.evaluateUnderstanding({}) },
@@ -192,10 +202,10 @@ describe('Einzelne Felder fehlen oder sind leer', () => {
   });
 
   it('Analyse ohne Blöcke oder mit Blöcken ohne Titel/Inhalt ist Fehler', async () => {
-    const base = v(by('analyzeMaterial'));
-    await rejects({ ...base, blocks: [] }, by('analyzeMaterial').call);
-    await rejects({ ...base, blocks: undefined }, by('analyzeMaterial').call);
-    await rejects({ ...base, blocks: [{ id: 1 }] }, by('analyzeMaterial').call);
+    const base = v(by('askAnalysis'));
+    await rejects({ ...base, blocks: [] }, by('askAnalysis').call);
+    await rejects({ ...base, blocks: undefined }, by('askAnalysis').call);
+    await rejects({ ...base, blocks: [{ id: 1 }] }, by('askAnalysis').call);
   });
 });
 

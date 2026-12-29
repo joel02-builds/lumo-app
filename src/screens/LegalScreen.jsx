@@ -220,7 +220,8 @@ export default function LegalScreen({ onBack }) {
 
             <h4 aria-level={3} style={subHeadingStyle}>2. Was speichert Lumo?</h4>
             <p style={textStyle}>
-              Lumo speichert deine Lernfortschritte in zwei Bereichen:
+              Lumo speichert deine Lernfortschritte in zwei Bereichen (a und b). Dazu kommt ein kurzer
+              Zwischenspeicher während einer Analyse (c):
             </p>
             <p style={{ ...textStyle, marginTop: '10px' }}>
               <strong style={{ color: 'var(--text-primary)' }}>a) Lokal in deinem Browser</strong> (IndexedDB/localStorage):
@@ -260,6 +261,15 @@ export default function LegalScreen({ onBack }) {
               wieder und können bei kurzen Texten fast wortgleich mit deinem Material sein. Da die
               KI-Kurzfassungen und -Hinweise Inhalte deines Materials und deiner Erklärungen wiedergeben
               können, kann der gespeicherte Lernstand Personenbezug enthalten.
+            </p>
+            <p style={{ ...textStyle, marginTop: '10px' }}>
+              <strong style={{ color: 'var(--text-primary)' }}>c) Kurz im Arbeitsspeicher unseres Servers</strong> (auch
+              ohne Zustimmung): Während dein Material analysiert wird, liegt es im Arbeitsspeicher des Servers,
+              nicht auf einer Festplatte, und wird danach sofort verworfen. Das Ergebnis, also Thema, Lernziel
+              und die Lernblöcke mit den KI-Kurzfassungen, bleibt dort, bis deine App es abgeholt hat, höchstens
+              15 Minuten nach dem Start der Analyse. So geht es nicht verloren, wenn du das Handy sperrst oder
+              kurz keine Verbindung hast. Solange merkt sich dein Browser eine zufällige Nummer, mit der nur
+              deine App das Ergebnis bekommt.
             </p>
 
             <h4 aria-level={3} style={subHeadingStyle}>3. Cookie – lumo_uid</h4>
@@ -381,7 +391,7 @@ export default function LegalScreen({ onBack }) {
             <h4 aria-level={3} style={subHeadingStyle}>8. Änderungen dieser Erklärung</h4>
             <p style={textStyle}>
               Diese Datenschutzerklärung kann sich ändern. Die aktuelle Version ist immer in der App abrufbar.
-              Stand: November 2026.
+              Stand: Dezember 2026.
             </p>
           </section>
         )}

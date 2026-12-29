@@ -3,10 +3,18 @@
 // (BUDGET_ERROR, UNAVAILABLE_ERROR, OVERLOADED_ERROR), geprüft in tests/error-paths.test.js.
 import { BUDGET_PAUSE_MESSAGE } from './budgetPause.js';
 
+/** Der Server kennt die Analyse nicht mehr (Neustart, oder das Handy lag zu lange weg), das Material steht aber noch im Formular. */
+export const ANALYSIS_GONE_TEXT = 'Diese Analyse ist leider nicht mehr da. Dein Material steht noch hier, du kannst sie gleich noch einmal starten.';
+/** Diese Seite ist älter als der Server (RELOAD_TEXT in server/index.js): Ein neuer Versuch bringt nichts, neu laden schon. */
+const RELOAD_TEXT = 'Es gibt eine neue Version von Lumo. Lade die Seite neu, dann kannst du dein Material hochladen.';
+
 const CALM = new Set([
   BUDGET_PAUSE_MESSAGE,
   'Lumo ist gerade nicht erreichbar. Bitte versuch es später nochmal.',
   'Gerade ist viel los. Versuch es in ein paar Sekunden noch einmal.',
+  'Gerade analysiere ich schon mehrere Unterlagen. Versuch es in ein paar Minuten nochmal.', // ANALYZE_BUSY in server/index.js
+  ANALYSIS_GONE_TEXT,
+  RELOAD_TEXT,
 ]);
 
 // Meldungen, bei denen „Nochmal versuchen“ nichts bringt: Tagespause (erst morgen wieder) und Rate-Limit
@@ -35,4 +43,4 @@ export const isCalmNotice = (message) => {
 export const longWaitText = (err) =>
   (err?.status === 429 && typeof err.message === 'string' && WAIT_MINUTES_RE.test(err.message) ? err.message : '');
 export const offersRetry = (message) =>
-  !(message === BUDGET_PAUSE_MESSAGE || NO_CONTENT.has(message) || (typeof message === 'string' && WAIT_MINUTES_RE.test(message)));
+  !(message === BUDGET_PAUSE_MESSAGE || message === RELOAD_TEXT || NO_CONTENT.has(message) || (typeof message === 'string' && WAIT_MINUTES_RE.test(message)));

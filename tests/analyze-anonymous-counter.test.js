@@ -13,6 +13,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fetchAnalysis } from './helpers/fetchAnalysis.js';
 
 let server, port, dir;
 const warnings = [];
@@ -42,7 +43,7 @@ after(async () => {
 });
 
 const url = (p) => `http://127.0.0.1:${port}${p}`;
-const analyze = (headers = {}) => fetch(url('/api/analyze'), {
+const analyze = (headers = {}) => fetchAnalysis(url('/api/analyze'), {
   method: 'POST',
   headers: { 'Content-Type': 'application/json', ...headers },
   body: JSON.stringify({ topic: 'Bio', materialText: 'Zellen sind die kleinsten Einheiten des Lebens. '.repeat(10), goalType: 'understand' }),

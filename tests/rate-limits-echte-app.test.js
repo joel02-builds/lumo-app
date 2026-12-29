@@ -12,17 +12,21 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 
 import { makeDist, runProd } from './helpers/prodServer.js';
+import { newJobId } from './helpers/fetchAnalysis.js';
 
 const EDGE = '172.70.1.1, 10.20.30.40';
 const via = (client, extra = {}) => ({ 'X-Forwarded-For': `${client}, ${EDGE}`, ...extra });
 const session = (c) => ({ Cookie: `lumo_uid=${c.repeat(64)}` });
-const material = JSON.stringify({ topic: 'Zelle', materialText: 'Die Zelle ist die kleinste Einheit des Lebens. '.repeat(10), goalType: 'understand' });
+const material = (jobId) => JSON.stringify({ jobId, topic: 'Zelle', materialText: 'Die Zelle ist die kleinste Einheit des Lebens. '.repeat(10), goalType: 'understand' });
 
-const times = (n, probe) => Array.from({ length: n }, () => probe);
-const analyze = (tag, headers) => ({ tag, path: '/api/analyze', method: 'POST', body: material, headers });
+const times = (n, probe) => Array.from({ length: n }, () => (typeof probe === 'function' ? probe() : probe));
+// `follow`: danach nachfragen, bis der Auftrag fertig ist, sonst wäre irgendwann nur die Warteschlange voll
+const analyze = (tag, headers, jobId) => () => { const id = jobId ?? newJobId(); return { tag, path: '/api/analyze', method: 'POST', body: material(id), headers, follow: id }; };
+const status = (tag, headers, jobId) => ({ tag, path: '/api/analysis/status', method: 'POST', body: JSON.stringify({ jobId }), headers });
 const invalid = (tag, headers) => ({ tag, path: '/api/explain-chat', method: 'POST', body: '{}', headers });
 const state = (tag, headers) => ({ tag, path: '/api/state', headers });
 
+const AGAIN = newJobId();
 let upstream, dist, results, upstreamCalls = 0;
 const saved = process.env.ANTHROPIC_BASE_URL;
 
@@ -41,8 +45,15 @@ before(async () => {
     ...times(11, analyze('sitzung', via('203.0.113.1', session('a')))),
     // Ohne Sitzung: 40 Analysen je IP
     ...times(41, analyze('ip', via('203.0.113.2'))),
-    analyze('ip-gefaelscht', via('6.6.6.6, 203.0.113.2')),
-    analyze('andere-ip', via('203.0.113.3')),
+    analyze('ip-gefaelscht', via('6.6.6.6, 203.0.113.2'))(),
+    analyze('andere-ip', via('203.0.113.3'))(),
+    // Dieselbe Nummer noch einmal (erste Antwort verloren): zählt einmal
+    ...times(15, analyze('wiederholt', via('203.0.113.6', session('d')), AGAIN)),
+    // Nachfragen: 400 je Auftrag, danach geht im selben WLAN alles andere weiter
+    ...times(401, status('nachfragen', via('203.0.113.7'), newJobId())),
+    status('nachfragen-anderer-auftrag', via('203.0.113.7'), newJobId()),
+    invalid('nachfragen-uebrige-api', via('203.0.113.7')),
+    analyze('nachfragen-analyse', via('203.0.113.7'))(),
     // Alles andere unter /api: 200 je IP
     ...times(201, invalid('allgemein', via('203.0.113.4'))),
     // Sync: 120 je Sitzung
@@ -72,12 +83,17 @@ describe('Limits in der echten Produktions-App', () => {
   it('Analyse: 40 je IP', () => limited('ip', 40));
   it('ein vorangestellter falscher Eintrag umgeht die IP-Grenze nicht', () => assert.equal(of('ip-gefaelscht')[0].status, 429));
   it('eine andere Client-IP hinter demselben Edge hat ein eigenes Kontingent', () => assert.notEqual(of('andere-ip')[0].status, 429));
+  it('Nachfragen: 400 je Auftrag, und das WLAN bleibt für alle anderen offen', () => {
+    limited('nachfragen', 400);
+    for (const tag of ['nachfragen-anderer-auftrag', 'nachfragen-uebrige-api', 'nachfragen-analyse']) assert.notEqual(of(tag)[0].status, 429, tag);
+  });
+  it('dieselbe Nummer noch einmal zählt nicht aufs Analyse-Limit', () => assert.deepEqual(of('wiederholt').map((r) => r.status), Array(15).fill(202)));
   it('übrige API: 200 je IP', () => limited('allgemein', 200));
   it('Sync: 120 je Sitzung, eine zweite Sitzung bleibt frei', () => {
     limited('sync', 120);
     assert.notEqual(of('sync-andere-sitzung')[0].status, 429);
   });
   it('nur die lokale Attrappe wurde gerufen, einmal je durchgelassener Analyse', () => {
-    assert.equal(upstreamCalls, 10 + 40 + 1);
+    assert.equal(upstreamCalls, 10 + 40 + 1 + 1 + 1);
   });
 });

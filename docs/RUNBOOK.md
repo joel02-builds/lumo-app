@@ -162,6 +162,7 @@ Jeder Merge nach `main` löst bei Render automatisch einen Deploy aus und erreic
 **Vorher**
 - [ ] GitHub → **Actions**: Der Lauf für den Merge-Commit ist grün (Tests, Build, Health-Smoke).
 - [ ] Die Änderung enthält keine Datenbank-Änderung, oder du weißt, dass es eine gibt (dann **kein** Rollback auf älteren Code mehr, Fall e/j).
+- [ ] Eine Analyse, die beim Neustart gerade läuft, geht verloren (sie liegt nur im Arbeitsspeicher). Der Nutzer liest dann „Diese Analyse ist leider nicht mehr da“, sein Formular ist noch gefüllt. Nach dem Neuladen muss er das Material neu wählen.
 - [ ] Der Zeitpunkt ist nicht mitten im Tester-Betrieb (abends, nach 20 Uhr, wird die App „Dusk"-Modus gezeigt; Tester lernen oft abends).
 
 **Nachher (5 Minuten)**

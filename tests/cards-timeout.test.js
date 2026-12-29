@@ -108,7 +108,8 @@ it('CT-02 andere Route unverändert', async () => {
   const src = readFileSync(new URL('../server/index.js', import.meta.url), 'utf8');
   assert.equal(src.match(/timeoutMs: CARDS_TIMEOUT_MS/g)?.length, 1, 'eigener Timeout nur für eine Route');
   assert.deepEqual([...src.matchAll(/maxTokens: ([A-Z_0-9]+)/g)].map((m) => m[1]).sort(),
-    ['100', '1024', '1200', '150', '256', '300', '400', '600', '768', '800', '8000', 'CARDS_MAX_TOKENS'].sort());
+    ['100', '1024', '1200', '150', '256', '300', '400', '600', '768', '800', 'ANALYZE_MAX_TOKENS', 'CARDS_MAX_TOKENS'].sort());
+  assert.match(src, /ANALYZE_MAX_TOKENS = 8000;/);
 });
 
 it('CT-03 Der Wecker bricht ab → timeout', async () => {
@@ -142,9 +143,9 @@ it('CT-05 App-Timeouts je Route', async () => {
     // Die leere Attrappen-Antwort lehnt der Client inzwischen ab (utils/aiResponse.js); hier zählt nur der Wecker.
     const timerFor = async (fn) => { longTimers.length = 0; await fn().catch(() => {}); return [...longTimers]; };
     assert.deepEqual(await timerFor(() => lumoApi.generateCards(cardsBody('good'))), [95_000]);
-    // analyze: 25 s Warteschlange (server/analyzeGate.js) + 90 s Analyse + 5 s Reserve
-    assert.deepEqual(await timerFor(() => lumoApi.analyzeMaterial({})), [120_000]);
-    for (const name of ['evaluateCardAnswer', 'explainChat', 'evaluateUnderstanding', 'reexplain', 'getUnderstandingHint']) {
+    // Startanfrage der Analyse: Hochladen von 10 MB und bis zu 25 s Warten vor dem Einlesen (server/analyzeGate.js); die KI läuft danach allein weiter
+    assert.deepEqual(await timerFor(() => lumoApi.startAnalysis({})), [120_000]);
+    for (const name of ['askAnalysis', 'endAnalysis', 'evaluateCardAnswer', 'explainChat', 'evaluateUnderstanding', 'reexplain', 'getUnderstandingHint']) {
       assert.deepEqual(await timerFor(() => lumoApi[name]({})), [60_000], name);
     }
   } finally {

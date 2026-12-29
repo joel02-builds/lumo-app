@@ -52,8 +52,8 @@ it('ED-03 alle drei Stellen nutzen dieselbe Rechnung', () => {
 
 it('ED-04 Sprint-Modus wird bei Neu-Analyse mitgegeben', () => {
   const app = read('src/App.jsx');
-  assert.match(app, /onRetry=\{\(\) => runAnalysis\(state\.goalType, state\.goalDate, state\.sprintMode\)\}/);
-  assert.match(app, /onReanalyze=\{\(\) => runAnalysis\(state\.goalType, state\.goalDate, state\.sprintMode\)\}/);
+  assert.match(app, /onRetry=\{hasMaterial \? \(\) => runAnalysis\(state\.goalType, state\.goalDate, state\.sprintMode\) : undefined\}/);
+  assert.match(app, /onReanalyze=\{hasMaterial \? \(\) => runAnalysis\(state\.goalType, state\.goalDate, state\.sprintMode\) : undefined\}/);
   assert.doesNotMatch(app, /runAnalysis\(state\.goalType, state\.goalDate\)/);
 });
 

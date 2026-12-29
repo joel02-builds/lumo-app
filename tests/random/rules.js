@@ -23,7 +23,7 @@ export const RULES = [
   'fach-weg', 'fach-zurueck', 'termin', 'ergebnis', 'zaehler', 'reihenfolge',
   'block-fremd', 'block-offen', 'block-veraendert', 'fortschritt-fremd', 'naechster-block',
   'karte-weg', 'karte-zurueck', 'karte-des-fachs-zurueck', 'karte-doppelt', 'karte-falsches-fach', 'karte-veraendert',
-  'bewertung-verloren', 'bewertung-doppelt', 'notiz-verloren', 'notiz-fremd', 'lernkarte', 'material',
+  'bewertung-verloren', 'bewertung-doppelt', 'notiz-verloren', 'notiz-fremd', 'lernkarte', 'material', 'analyse',
 ];
 
 /** Alles am Block, was nur der Nutzer ändern darf. */
@@ -132,6 +132,7 @@ export function check(u, { final = false } = {}) {
   if ((p.sessionsTotal || 0) < seen.sessions) add('zaehler', `Sitzungen: ${p.sessionsTotal} statt ${seen.sessions}`);
   seen.sessions = p.sessionsTotal || 0;
   if (!final) return out;
+  if (world.store.has('lumo_analysis')) add('analyse', 'Der Merker einer Analyse bleibt für immer liegen');
 
   // Lernkarten: Belegstellen bleiben auf dem Server, und ohne gültige steht die Ersatzfrage da (server/cardSources.js).
   // Und sie gehören zu dem Block, für den sie bestellt wurden: Eine späte Antwort darf nie in einem anderen landen.

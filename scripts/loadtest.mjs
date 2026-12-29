@@ -21,6 +21,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fetchAnalysis } from '../tests/helpers/fetchAnalysis.js';
 
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(n); return i === -1 ? d : args[i + 1]; };
@@ -114,7 +115,8 @@ async function call(scenario, method, path, { ip, cookie, body, signal } = {}) {
   const t0 = performance.now();
   let status = 0, json = null, setCookie = null;
   try {
-    const res = await fetch(BASE + path, { method, signal, headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': xff(ip), ...(cookie ? { Cookie: cookie } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    // Die Analyse ist ein Auftrag: starten und nachfragen wie die App, alle 3 s
+    const res = await fetchAnalysis(BASE + path, { method, signal, pauseMs: Math.max(100, 3000 * speedNow), headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': xff(ip), ...(cookie ? { Cookie: cookie } : {}) }, body: body ? JSON.stringify(body) : undefined });
     status = res.status;
     setCookie = res.headers.getSetCookie?.()[0]?.split(';')[0] || null;
     json = await res.json().catch(() => null);

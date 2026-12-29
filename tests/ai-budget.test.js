@@ -293,7 +293,7 @@ it('AB-10 das Tageslimit wird nie überschritten, solange kein Aufruf mehr koste
 
 it('AB-11 ein neuer Versuch ist überall möglich', async () => {
   const src = readFileSync(new URL('../server/index.js', import.meta.url), 'utf8');
-  assert.match(src, /if \(err\?\.name === 'AiBudgetBusyError'\) refundAnalyzeAttempt\(req\);/);
+  assert.match(src, /if \(err\?\.name === 'AiBudgetBusyError'\) refund\(\);/); assert.match(src, /refund: analyzeRefund\(req\),/);
   const hook = readFileSync(new URL('../src/hooks/useBlockCards.js', import.meta.url), 'utf8');
   assert.ok(Number(/SHORT_RETRY_MAX_S = (\d+)/.exec(hook)[1]) >= Number(/BUDGET_BUSY_RETRY_S = (\d+)/.exec(src)[1]));
 });
