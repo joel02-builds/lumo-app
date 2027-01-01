@@ -112,6 +112,11 @@ describe('FN-04 zwei Stände', () => {
     const marked = { ...base({ activeProjectId: undefined, projects: [], blocks: [], projectName: '' }), deletions: addMark({ deletions: undefined }, 'subjects', id)?.deletions ?? { subjects: { [id]: Date.now() + 1000 }, cards: {} } };
     for (const s of merged(now, marked)) assert.ok(!s.blocks.length && !s.projects.length, 'kommt nicht zurück');
   });
+  it('altes Fach ohne Nummer, hier umbenannt und ein anderes offen: Die andere Seite kennt nur den alten Namen, es steht trotzdem einmal da', () => {
+    const bare = base({ activeProjectId: undefined, projects: [project('b', 'Kardiologie', B)] }); const id = legacyId(bare);
+    const away = act(bare, rename('Hirn'), { type: 'SAVE_CURRENT_PROJECT' }, { type: 'LOAD_PROJECT', payload: 'b' }); assert.equal(away.activeProjectId, 'b');
+    for (const s of merged(away, bare)) { const all = { ...names(s), ...(s.activeProjectId && { [s.activeProjectId]: s.projectName }) }; assert.deepEqual(all, { [id]: 'Hirn', b: 'Kardiologie' }); assert.ok(s.activeProjectId); }
+  });
   it('gleiche Nummer, aber anderes Material: kein fremder Name', () => {
     for (const s of merged(renamed, base({ blocks: B, projectName: 'Anderes', projects: [project('a', 'Anderes', B)] }))) for (const p of [...s.projects, { topic: s.projectName, blocks: s.blocks }]) assert.equal(p.topic === 'Hirn', p.blocks[0].title === 'Zelle');
   });
@@ -126,7 +131,7 @@ describe('in der App', { concurrency: false }, () => {
       world, u, s, saved, text: () => s().text(), has: (l) => s().has(l), step: (op, more) => u.run({ op, seed: 1, ...more }),
       tap: async (l, ms = 300) => { const b = s().find(l).at(-1); assert.ok(b, `„${l}“ fehlt: ${s().text().slice(-300)}`); s().press(b); await world.advance(ms); return b; },
       field: () => s().fields().find((f) => f.label === 'Name des Fachs'),
-      rename: async (name, key = 'Enter') => { await p.tap(/^Fach umbenennen: /, 50); s().type(p.field(), name); await world.advance(20); p.field().dispatchEvent(key ? { type: 'keydown', key } : { type: 'focusout' }); await world.advance(300); },
+      rename: async (name, key = 'Enter') => { await p.tap(/^Fach umbenennen: /, 50); s().type(p.field(), name); await world.advance(20); const event = key ? { type: 'keydown', key } : { type: 'focusout' }; p.field().dispatchEvent(event); assert.equal(event.defaultPrevented, Boolean(key), 'dieselbe Taste darf nicht auch noch den Namen drücken, der den Fokus bekommt'); await world.advance(300); },
       name: () => s().find(/^Fach umbenennen: /).at(-1)?.label.replace('Fach umbenennen: ', ''),
       key: async (key) => { u.front.page.document.dispatchEvent({ type: 'keydown', key }); await world.advance(50); },
     };
@@ -176,6 +181,18 @@ describe('in der App', { concurrency: false }, () => {
       await p.tap(dot); assert.deepEqual(swatches().filter((b) => b.attrs['aria-pressed'] === 'true').map((b) => b.label), [label]); await p.tap(dot); assert.equal(swatches().length, 0);
     }
     for (const f of ['src/screens/MaterialConfirmationScreen.jsx', 'src/screens/dashboard/DashboardScreen.jsx']) { assert.match(read(f), /<SubjectColorPicker /, f); assert.doesNotMatch(read(f), /pickerColors/, f); }
+  });
+
+  for (const way of ['Alle Blöcke ansehen →', 'lumo']) run(`FN-06b die auf der Ergebnisseite gewählte Farbe bleibt (weiter über „${way}“)`, async (p) => {
+    await p.step('fach', { m: 2, n: 1, then: 'nichts' }); await p.tap('Fachfarbe ändern'); await p.tap('Fachfarbe Violett');
+    await p.tap(way); await p.world.advance(1500); assert.equal(p.s().has('Blöcke anpassen'), false);
+    await p.tap('Fachfarbe ändern'); assert.deepEqual(p.s().find(/^Fachfarbe (?!ändern)/).filter((b) => b.attrs['aria-pressed'] === 'true').map((b) => b.label), ['Fachfarbe Violett']);
+    assert.deepEqual([...new Set(p.saved().blocks.map((b) => b.subject_color))], ['#9B6DFF']); assert.equal(p.saved().subjectColor, '#9B6DFF');
+  });
+  run('FN-06c beim Anpassen der Blöcke die Farbe wählen: Der geänderte Titel bleibt stehen', async (p) => {
+    await p.step('fach', { m: 2, n: 1, then: 'nichts' }); await p.tap('Blöcke anpassen');
+    const titles = () => p.u.front.page.document.querySelectorAll('input').filter((e) => e.attrs.type !== 'file'); const before = titles()[0].value; const k = Object.keys(titles()[0]).find((x) => x.startsWith('__reactProps')); titles()[0][k].onChange({ target: { value: 'Mein Titel' } }); await p.world.advance(50);
+    assert.notEqual(before, 'Mein Titel'); assert.equal(titles()[0].value, 'Mein Titel'); await p.tap('Fachfarbe ändern'); await p.tap('Fachfarbe Violett'); assert.equal(titles()[0].value, 'Mein Titel');
   });
 
   it('FN-07 der Hinweis steht genau zweimal im Quelltext, unter der Bewertung und auf der Ergebnisseite', () => {

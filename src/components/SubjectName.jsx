@@ -40,8 +40,10 @@ export default function SubjectName({ name, onRename }) {
           onBlur={(e) => finish(e.target.value)}
           onKeyDown={(e) => {
             if (e.nativeEvent?.isComposing) return; // Enter bestätigt hier nur einen Vorschlag der Tastatur
-            if (e.key === 'Enter') { wasKey.current = true; finish(e.target.value); }
-            if (e.key === 'Escape') { wasKey.current = true; setDraft(null); }
+            if (e.key !== 'Enter' && e.key !== 'Escape') return;
+            e.preventDefault(); // sonst drückt dasselbe Enter gleich noch den Knopf, auf den der Fokus zurückgeht, und das Feld ist wieder offen
+            wasKey.current = true;
+            if (e.key === 'Enter') finish(e.target.value); else setDraft(null);
           }}
           style={{ ...ROW, width: '260px', background: 'var(--bg-elevated)', border: '1px solid var(--gold)', padding: '8px 12px' }}
         />

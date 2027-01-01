@@ -864,6 +864,7 @@ export default function App() {
           recommendedOrder={state.recommendedOrder}
           name={subjects[0].name}
           onRename={handleRename}
+          onSetSubjectColor={(color) => dispatch({ type: 'SET_SUBJECT_COLOR', payload: color })}
           subject={state.blocks[0]?.subject}
           onStart={handleStart}
           onReanalyze={hasMaterial ? () => runAnalysis(state.goalType, state.goalDate, state.sprintMode) : undefined}

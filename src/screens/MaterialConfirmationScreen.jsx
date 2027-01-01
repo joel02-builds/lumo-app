@@ -1,18 +1,30 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import LumoMascot from '../components/LumoMascot.jsx';
 import Button from '../components/Button.jsx';
 import SubjectColorPicker from '../components/SubjectColorPicker.jsx';
 import SubjectName from '../components/SubjectName.jsx';
 import { getSubjectColor } from '../utils/subjectColors.js';
 
-export default function AnalysisResultScreen({ blocks, totalBlocks, recommendedOrder, onStart, onReanalyze, name, onRename, subject, onStartBlock }) {
+export default function AnalysisResultScreen({ blocks, totalBlocks, recommendedOrder, onStart, onReanalyze, name, onRename, onSetSubjectColor, subject, onStartBlock }) {
   const subjectColor = getSubjectColor(subject);
   const [selectedColor, setSelectedColor] = useState(null);
   const [editMode, setEditMode] = useState(false);
   const [editedBlocks, setEditedBlocks] = useState(blocks);
   const activeColor = selectedColor || subjectColor;
 
-  useEffect(() => { setEditedBlocks(blocks); }, [blocks]);
+  // Die Farbe gilt sofort, egal wie man die Seite verlässt. Sie steht auch in den Blöcken: Was hier gerade angepasst wird, bleibt dabei stehen,
+  // und „Alle Blöcke ansehen“ überschreibt sie nicht wieder mit Blöcken ohne die Farbe.
+  const justColored = useRef(false);
+  const handleColor = (color) => {
+    justColored.current = true;
+    setSelectedColor(color);
+    setEditedBlocks((list) => list.map((b) => ({ ...b, subject_color: color })));
+    onSetSubjectColor(color);
+  };
+  useEffect(() => {
+    if (justColored.current) { justColored.current = false; return; }
+    setEditedBlocks(blocks);
+  }, [blocks]);
 
   // Difficulty-Verteilung für Übersicht
   const difficultyCounts = { schwer: 0, mittel: 0, leicht: 0 };
@@ -33,7 +45,7 @@ export default function AnalysisResultScreen({ blocks, totalBlocks, recommendedO
 
         <div style={{ textAlign: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'center', gap: '2px', marginBottom: '8px' }}>
-            <SubjectColorPicker color={activeColor} onChange={setSelectedColor} />
+            <SubjectColorPicker color={activeColor} onChange={handleColor} />
             <SubjectName name={name} onRename={onRename} />
           </div>
           <h1 style={{ fontSize: '22px', marginBottom: '4px', lineHeight: '1.2' }}>

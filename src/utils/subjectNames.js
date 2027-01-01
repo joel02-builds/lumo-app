@@ -33,16 +33,6 @@ const subjectsIn = (state) => [
   ...(Array.isArray(state?.projects) ? state.projects : []).filter(Boolean).map((p) => ({ id: p.id, name: p.topic, renamedAt: p.renamedAt, blocks: p.blocks })),
 ].filter((s) => s.id && blocksOf(s).length > 0);
 
-/**
- * Ein Arbeitsstand ohne Nummer (Daten vor Dezember 2026) bekommt sie, wenn der andere Stand das Fach umbenannt hat: Der alte Name führt
- * dann nicht mehr hin, und das Fach stünde doppelt da.
- */
-export function withKnownId(state, other) {
-  if (!state || state.activeProjectId || blocksOf(state).length === 0) return state;
-  const id = legacyId(state);
-  return subjectsIn(other).some((s) => s.id === id && timeOf(s) > 0) && !subjectsIn({ projects: state.projects }).some((s) => s.id === id) ? { ...state, activeProjectId: id } : state;
-}
-
 /** `state` mit dem jeweils zuletzt vergebenen Namen aus beiden Ständen. Dasselbe Objekt, wenn sich nichts ändert. */
 export function withNewestNames(state, other) {
   if (!state || !other) return state;

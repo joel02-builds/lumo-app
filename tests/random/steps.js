@@ -437,7 +437,7 @@ export function createUser(world, server) {
      */
     async umbenennen({ name, art, seite }) {
       if (!(seite && has('Blöcke anpassen')) && !await home()) return;
-      const k = numberOf(s().find(/^Fach umbenennen: /).at(-1)?.label); const sub = u.book.subjects[k] ?? u.planned[k];
+      const before = s().find(/^Fach umbenennen: /).at(-1)?.label; const k = numberOf(before); const sub = u.book.subjects[k] ?? u.planned[k];
       if (!sub || !await tap(/^Fach umbenennen: /, 50)) return;
       const field = s().fields().find((f) => f.label === 'Name des Fachs'); if (!field) return;
       const text = art === 'leer' ? '  ' : `${name} #${k}.${art === 'lang' ? ' und noch mehr'.repeat(9) : ''}`;
@@ -445,7 +445,8 @@ export function createUser(world, server) {
       if (art !== 'leer') sub.name = text.slice(0, 80).trim();
       field.dispatchEvent(art === 'weg' ? { type: 'focusout' } : { type: 'keydown', key: 'Enter' });
       await wait(50); const shownAs = s().find(/^Fach umbenennen: /).at(-1)?.label;
-      if (sub.name && shownAs !== `Fach umbenennen: ${sub.name}` && world.owner === page()) world.problems.push({ rule: 'name', detail: `Fach #${k}: Nach dem Umbenennen steht da „${shownAs}“ statt „${sub.name}“` });
+      const want = art === 'leer' ? before : `Fach umbenennen: ${sub.name}`; // eine Seite ohne IndexedDB kann noch den alten Namen zeigen
+      if (shownAs !== want && world.owner === page()) world.problems.push({ rule: 'name', detail: `Fach #${k}: Nach dem Umbenennen steht da „${shownAs}“ statt „${want}“` });
       u.taps += 1; left -= 1; if (left <= 0) throw new Cut();
     },
     async ergebnis({ note }) {

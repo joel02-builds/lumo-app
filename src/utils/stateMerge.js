@@ -16,7 +16,7 @@
  */
 import { cardReps } from './progress.js';
 import { applyMarks, joinMarks, restoredLast, withOwnId } from './deletions.js';
-import { withKnownId, withNewestNames } from './subjectNames.js';
+import { withNewestNames } from './subjectNames.js';
 
 /** Ist `b` für dieselbe Karte „weiter“ als `a`? */
 export function isFurther(a, b) {
@@ -236,8 +236,7 @@ const dated = (block, old) => (time(block.completedAt) >= time(old.completedAt) 
 export function mergeStates(localState, serverState, options) {
   if (!serverState) return localState;
   if (!localState) return serverState;
-  const [mine, theirs] = [withOwnId(localState), withOwnId(serverState)];
-  const [here, there] = [withKnownId(mine, theirs), withKnownId(theirs, mine)];
+  const [here, there] = [withOwnId(localState), withOwnId(serverState)];
   const merged = mergeBoth(here, there, options);
   return withNewestNames(withNewestNames(merged, here), there); // umbenannt: Am Fortschritt ist das nicht zu sehen
 }
