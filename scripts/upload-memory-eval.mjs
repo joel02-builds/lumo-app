@@ -7,6 +7,7 @@
  *   --hold   so lange antwortet die KI nicht (Sekunden)      --slow   Hochladen dauert so lange (Sekunden)
  *   --bomb   PDF, dessen Objektströme sich auf 48 MB entpacken lassen (teuerster Fall für die Seitenzählung)
  *   --rounds so oft nacheinander, mit demselben Server (zeigt, ob Speicher liegen bleibt)
+ *   --chunked ohne Angabe der Größe (Content-Length) hochladen
  *   --heap   Heap-Grenze in MB. Ohne: was Node selbst wählt (in einem Container mit 512 MB etwa die Hälfte)
  *
  * Die 512 MB setzt das Betriebssystem, unter Linux zum Beispiel so (Ergebnis und Verfahren: docs/MESSUNG-2027-01-01.md):
