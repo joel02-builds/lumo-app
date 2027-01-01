@@ -56,7 +56,7 @@ Auftrag: vier Funde aus dem ersten Test auf einem echten Android-Handy. #150 (Ph
 | Alte Daten | Zeigt die Nummer des offenen Fachs auf ein anderes Fach, kam es nach dem Löschen ohne Netz vom Server zurück (vorher schon so, vom Zufallstester gefunden). Behoben: Es bekommt jetzt in jedem Speicher dieselbe berechnete Nummer |
 | Tests | `tests/big-pdf.test.js`, `tests/subject-name.test.js`; 21 Änderungen einzeln zurückgebaut, jede wird gefunden |
 | Browser, KI nachgestellt, 375 × 667 | 19,9 MB geht durch, 20,1 MB wird mit Größe und Rat abgelehnt, 11 + 9,5 MB zusammen auch; 3 MB über langsames Netz; kein Platz beim Hochladen; Name mit 130 und 300 Zeichen; zwei Fächer derselben Kategorie; Farbwahl; Dämmerungsmodus. Gefunden und behoben: Enter öffnete das Namensfeld gleich wieder |
-| Zufallstester, langer Lauf | läuft noch |
+| Zufallstester, langer Lauf | 24.500 Abläufe mit dem endgültigen Code, 0 Verstöße (Startwerte 20.001–24.000, 1.020.001–1.022.000, 2.020.001–2.022.000, 3.020.001–3.022.000, 4.020.001–4.022.000, 5.020.001–5.021.500, 6.020.001–6.021.500, 7.020.001–7.021.500, 8.020.001–8.021.500, 9.020.001–9.022.500, 9.030.001–9.034.000). Eine Erwartung des Testers war falsch und ist berichtigt: Nach einem leeren Namen bleibt, was dort stand (9.020.272) |
 
 Bekannt und nicht geändert:
 
@@ -65,7 +65,7 @@ Bekannt und nicht geändert:
 | Cloudflare | wartet höchstens 125 s auf eine Antwort. Ob das während des Hochladens zählt, sagt die Doku nicht. Im schlechten Fall bricht ein sehr langsamer Upload früher ab, ruhig und mit gefülltem Formular |
 | Drei große Uploads | belegen alle großen Plätze, auch wenn sie langsam sind. Andere große bekommen so lange die ruhige Absage, Text nicht |
 | Geänderte Blocktitel | gehen verloren, wenn man auf der Ergebnisseite „Jetzt starten“ tippt statt „Alle Blöcke ansehen“ (vorher schon so) |
-| Farbe „Medizin“ | ist ohne eigene Wahl auf der Ergebnisseite und bei den Karten rot (vorher schon so, gespeicherte Fächer sollten ihre Farbe behalten) |
+| Farbe „Medizin“ | ist ohne eigene Wahl auf der Ergebnisseite und bei den Karten rot, in der Übersicht gold (vorher schon so, gespeicherte Fächer sollten ihre Farbe behalten). Entscheidung des Eigentümers |
 | Datenschutztext | unverändert: PDFs liegen weiter nur kurz im Arbeitsspeicher |
 
 ## Phase 17: Analyse als Auftrag (29.12.2026)

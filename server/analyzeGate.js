@@ -3,7 +3,7 @@
  * ─────────────────────────────────────────────────────────────────────────────
  * Seit die Analyse ein Auftrag ist (analyzeJobs.js), gibt es zwei Tore:
  *   Hochladen (analyzeGateConfig): 3 Anfragen werden gleichzeitig gelesen, bis zu 10 warten höchstens 25 s darauf, noch ungelesen.
- *   KI-Aufruf (jobGateConfig): 3 Analysen laufen, bis zu 6 warten. Sie halten ihr Material schon im Arbeitsspeicher, höchstens 6 × 10 MB.
+ *   KI-Aufruf (jobGateConfig): 3 Analysen laufen, bis zu 6 warten. Sie halten ihr Material schon im Arbeitsspeicher, zusammen höchstens MAX_HELD_BYTES (analyzeBody.js).
  *     Eine Analyse darf 4 Minuten dauern. 8 Minuten Warten und 4 Minuten Rechnen lassen von den 15 Minuten eines Auftrags noch 3 zum Abholen.
  *
  * Vorher (P-BE-05): Sind 3 Analysen aktiv, bekam jede weitere Anfrage sofort 429. Beim Lasttest
