@@ -1,24 +1,11 @@
 import { useState, useEffect } from 'react';
 import LumoMascot from '../components/LumoMascot.jsx';
 import Button from '../components/Button.jsx';
-import { getSubjectColor, pickerColors, COLOR_NAMES } from '../utils/subjectColors.js';
-import { subjectLabel } from '../utils/topic.js';
+import SubjectColorPicker from '../components/SubjectColorPicker.jsx';
+import SubjectName from '../components/SubjectName.jsx';
+import { getSubjectColor } from '../utils/subjectColors.js';
 
-const SUBJECT_LABELS = {
-  biologie: 'Biologie',
-  chemie: 'Chemie',
-  physik: 'Physik',
-  mathematik: 'Mathematik',
-  geschichte: 'Geschichte',
-  psychologie: 'Psychologie',
-  wirtschaft: 'Wirtschaft',
-  informatik: 'Informatik',
-  sprachen: 'Sprachen',
-  medizin: 'Medizin',
-  jura: 'Jura',
-};
-
-export default function AnalysisResultScreen({ blocks, totalBlocks, recommendedOrder, onStart, onReanalyze, subject, onStartBlock }) {
+export default function AnalysisResultScreen({ blocks, totalBlocks, recommendedOrder, onStart, onReanalyze, name, onRename, subject, onStartBlock }) {
   const subjectColor = getSubjectColor(subject);
   const [selectedColor, setSelectedColor] = useState(null);
   const [editMode, setEditMode] = useState(false);
@@ -45,55 +32,9 @@ export default function AnalysisResultScreen({ blocks, totalBlocks, recommendedO
         <LumoMascot state="cheer" />
 
         <div style={{ textAlign: 'center' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
-            <div style={{
-              display: 'inline-block',
-              background: `${activeColor}22`,
-              border: `1px solid ${activeColor}`,
-              borderRadius: '20px',
-              padding: '4px 14px',
-              fontSize: '13px',
-              fontWeight: '700',
-              color: activeColor,
-            }}>
-              {subjectLabel(subject) || 'Allgemein'}
-            </div>
-
-            {/* Farb-Picker */}
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'center' }}>
-              {pickerColors()
-                .map(([key, color]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setSelectedColor(color)}
-                    title={SUBJECT_LABELS[key] || key}
-                    aria-label={`Fachfarbe ${COLOR_NAMES[color] || key}`}
-                    aria-pressed={selectedColor === color || (!selectedColor && color === subjectColor)}
-                    style={{
-                      width: '24px',
-                      height: '24px',
-                      borderRadius: '50%',
-                      background: color,
-                      border: selectedColor === color || (!selectedColor && color === subjectColor)
-                        ? '2px solid white'
-                        : '2px solid transparent',
-                      cursor: 'pointer',
-                      padding: 0,
-                      transition: 'transform 0.15s ease',
-                      transform: selectedColor === color ? 'scale(1.2)' : 'scale(1)',
-                      boxShadow: selectedColor === color ? `0 0 8px ${color}` : 'none',
-                    }}
-                  />
-                ))}
-            </div>
-            <p style={{
-              fontSize: '12px',
-              color: 'var(--text-secondary)',
-              margin: '0',
-            }}>
-              Farbe für dieses Fach
-            </p>
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'center', gap: '2px', marginBottom: '8px' }}>
+            <SubjectColorPicker color={activeColor} onChange={setSelectedColor} />
+            <SubjectName name={name} onRename={onRename} />
           </div>
           <h1 style={{ fontSize: '22px', marginBottom: '4px', lineHeight: '1.2' }}>
             Lumo hat alles vorbereitet.
@@ -105,6 +46,9 @@ export default function AnalysisResultScreen({ blocks, totalBlocks, recommendedO
               : totalBlocks <= 3
               ? `${difficultyLabel} – das schaffst du locker.`
               : `mach so viel, wie du magst.`}
+          </p>
+          <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '8px 0 0', lineHeight: '1.5' }}>
+            Ich kann Fehler machen oder etwas übersehen. Im Zweifel gilt dein Skript.
           </p>
         </div>
 
@@ -305,7 +249,7 @@ export default function AnalysisResultScreen({ blocks, totalBlocks, recommendedO
                   {/* Direkt-Starten Button */}
                   {onStartBlock && (
                     <button
-                      onClick={() => onStartBlock(b.id)}
+                      onClick={() => onStartBlock(b.id, selectedColor)}
                       style={{
                         width: '100%',
                         padding: '10px 14px',

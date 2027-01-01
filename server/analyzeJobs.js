@@ -48,6 +48,7 @@ export function createAnalyzeJobs({ gate = createAnalyzeGate(jobGateConfig()), l
     } catch {
       job.result = job.work.failed(); // fängt `run` alles selbst ab, kommt hier nichts an
     } finally {
+      job.work.release?.();
       job.work = null; // das Material
       job.state = 'done';
       ticket.leave();
@@ -58,7 +59,7 @@ export function createAnalyzeJobs({ gate = createAnalyzeGate(jobGateConfig()), l
     /** Nimmt gerade noch einer an? Vor dem Lesen der Anfrage gefragt, damit eine Absage kein Hochladen kostet. */
     isFull: () => jobs.size >= maxJobs || gate.isFull(),
     /**
-     * @param work { run(signal), busy(), failed() } – jeweils → { status, body }; `run` wirft nicht.
+     * @param work { run(signal), busy(), failed(), release() } – jeweils → { status, body }; `run` wirft nicht.
      * @returns {'started'|'known'|'ended'|'full'}
      */
     start(number, info, work) {

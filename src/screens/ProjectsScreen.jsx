@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import LumoMascot from '../components/LumoMascot.jsx';
 import { getSubjectColor } from '../utils/subjectColors.js';
+import { nameOfProject } from '../utils/subjectNames.js';
 import Icon from '../components/Icon.jsx';
 import { plural } from '../utils/countTexts.js';
 import { getDueCards } from '../utils/fsrs.js';
@@ -141,7 +142,7 @@ export default function ProjectsScreen({ projects, allCards, onLoad, onNew, onDe
                     textOverflow: 'ellipsis',
                     whiteSpace: 'nowrap',
                   }}>
-                    {p.topic || 'Ohne Titel'}
+                    {nameOfProject(p)}
                   </p>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <span style={{
@@ -293,7 +294,7 @@ export default function ProjectsScreen({ projects, allCards, onLoad, onNew, onDe
                 Fach löschen?
               </h2>
               <p style={{ fontSize: '14px', color: 'var(--text-secondary)', margin: 0, lineHeight: '1.5' }}>
-                „{projectToDelete?.topic || 'Dieses Fach'}“ wird mit Lernfortschritt, Karteikarten und Notizen dauerhaft gelöscht. Das lässt sich nicht rückgängig machen.
+                „{projectToDelete ? nameOfProject(projectToDelete) : 'Dieses Fach'}“ wird mit Lernfortschritt, Karteikarten und Notizen dauerhaft gelöscht. Das lässt sich nicht rückgängig machen.
               </p>
             </div>
             <div style={{ display: 'flex', gap: '10px' }}>

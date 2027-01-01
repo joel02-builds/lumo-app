@@ -206,6 +206,10 @@ export default function CheckUnderstandingPhase({ block, onDone, onExit, onRevie
             </div>
           )}
 
+          <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: 0, lineHeight: '1.5', textAlign: 'center' }}>
+            Meine Einschätzung kann danebenliegen. Im Zweifel gilt dein Skript.
+          </p>
+
           {/* F013: Wie sicher fühlst du dich jetzt? Optional und ohne Wertung – Selbst-
               und Fremdbild nebeneinander schärfen die Einschätzung (Koriat & Bjork
               2005); ADHS-Nutzer neigen zu Überschätzung. Ändert den Status NICHT. */}

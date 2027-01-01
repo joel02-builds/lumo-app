@@ -43,8 +43,8 @@ it('zählt den abgeschlossenen Block und nennt das Fach', () => {
   assert.match(text, /Thema: {3}Biologie/);
   assert.match(text, / 50%/);
   assert.match(text, /1 von 2 Blöcken abgeschlossen/);
-  assert.match(text, /✓ {2}Zelle /);
-  assert.match(text, /○ {2}Zellkern /);
+  assert.match(text, /✓ {2}Zelle$/m);
+  assert.match(text, /○ {2}Zellkern$/m);
   assert.equal(title, 'Mein Lernfortschritt: Biologie');
 });
 

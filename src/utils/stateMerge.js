@@ -15,7 +15,8 @@
  * Gelöschtes wird vorher auf beiden Seiten entfernt (Löschmarkierungen, deletions.js), sonst käme es hier zurück.
  */
 import { cardReps } from './progress.js';
-import { applyMarks, joinMarks, restoredLast } from './deletions.js';
+import { applyMarks, joinMarks, restoredLast, withOwnId } from './deletions.js';
+import { withKnownId, withNewestNames } from './subjectNames.js';
 
 /** Ist `b` für dieselbe Karte „weiter“ als `a`? */
 export function isFurther(a, b) {
@@ -84,6 +85,7 @@ const workAsProject = (s) => ({
   blocks: s.blocks, recommendedOrder: s.recommendedOrder || [], subject: list(s.blocks)[0]?.subject || null,
   subjectColor: s.subjectColor || null, examResult: s.examResult || null,
   examResultAskedAt: s.examResultAskedAt || null, savedAt: new Date().toISOString(),
+  ...(s.renamedAt && { renamedAt: s.renamedAt }),
 });
 
 const workOf = (s) => ({ id: s?.activeProjectId || '', name: s?.projectName || '', blocks: list(s?.blocks), exam: s, toProject: () => workAsProject(s) });
@@ -231,9 +233,15 @@ function learned(state) {
  * eine Karte gelöscht wurde. Es bekommt das spätere Datum: Der nächste Abgleich weiß nicht mehr, dass die Uhr falsch ging.
  */
 const dated = (block, old) => (time(block.completedAt) >= time(old.completedAt) ? block : { ...block, completedAt: new Date(Math.min(8.64e15, time(old.completedAt) + 1)).toISOString() });
-export function mergeStates(localState, serverState, { isFirst = false, isHereNewer = () => false } = {}) {
+export function mergeStates(localState, serverState, options) {
   if (!serverState) return localState;
   if (!localState) return serverState;
+  const [mine, theirs] = [withOwnId(localState), withOwnId(serverState)];
+  const [here, there] = [withKnownId(mine, theirs), withKnownId(theirs, mine)];
+  const merged = mergeBoth(here, there, options);
+  return withNewestNames(withNewestNames(merged, here), there); // umbenannt: Am Fortschritt ist das nicht zu sehen
+}
+function mergeBoth(localState, serverState, { isFirst = false, isHereNewer = () => false } = {}) {
   // Gelöschtes zuerst auf beiden Seiten entfernen, sonst brächte es die andere Seite zurück.
   const mine = restoredLast(localState, serverState);
   const marks = joinMarks(mine, serverState);

@@ -99,7 +99,8 @@ it('TS-07 Farbknöpfe', () => {
   assert.equal(SUBJECT_COLORS.medizin, '#FF6B6B', 'gespeicherte/abgeleitete Farben bleiben');
   assert.equal(getSubjectColor('Medizin'), '#FF6B6B');
   for (const c of colors) assert.ok(COLOR_NAMES[c], c);
-  for (const f of ['src/screens/dashboard/DashboardScreen.jsx', 'src/screens/MaterialConfirmationScreen.jsx']) {
+  for (const f of ['src/screens/dashboard/DashboardScreen.jsx', 'src/screens/MaterialConfirmationScreen.jsx']) assert.match(read(f), /<SubjectColorPicker /, f);
+  for (const f of ['src/components/SubjectColorPicker.jsx']) {
     const s = read(f);
     assert.match(s, /pickerColors\(\)/, f);
     assert.match(s, /aria-label=\{`Fachfarbe \$\{COLOR_NAMES\[/, f);

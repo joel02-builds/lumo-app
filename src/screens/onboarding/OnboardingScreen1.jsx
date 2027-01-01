@@ -15,7 +15,7 @@ import ErrorBanner from '../../components/ErrorBanner.jsx';
 import { readFileAsBase64 } from '../../utils/fileReader.js';
 import { TOPIC_MAX_CHARS } from '../../utils/topic.js';
 import { inspectPdfLight, MAX_PDF_PAGES, PDF_TOTAL_PAGES_TEXT, pdfProblemText } from '../../utils/pdfPages.js';
-import { addFiles, composeMaterial, countWords, decodeText, hasReadableText, isLongMaterial, MAX_FILES, MAX_MATERIAL_CHARS, MAX_TOTAL_FILE_SIZE } from '../../utils/material.js';
+import { addFiles, composeMaterial, countWords, decodeText, fileTooLargeText, hasReadableText, isLongMaterial, MAX_FILES, MAX_MATERIAL_CHARS, MAX_TOTAL_FILE_SIZE, MAX_TOTAL_MB } from '../../utils/material.js';
 
 const MIN_WORDS = 100;
 const inGerman = (n) => n.toLocaleString('de-DE');
@@ -143,7 +143,7 @@ export default function OnboardingScreen1({ onNext, skipIntro = false, onBack = 
 
   /** Eine Datei lesen → { file } oder { problem } mit ruhigem Text. PDFs als base64, TXT nur als Text (utils/material.js). */
   const readFile = async (file) => {
-    if (file.size > MAX_TOTAL_FILE_SIZE) return { problem: 'Diese Datei ist zu groß (max. 7 MB). Tipp: PDF verkleinern oder den Text direkt einfügen.' };
+    if (file.size > MAX_TOTAL_FILE_SIZE) return { problem: fileTooLargeText(file.name, file.size), named: true };
     // H-01b: DOCX wird abgelehnt — echte Textextraktion wäre eine eigene Abhängigkeit.
     // DOCX-Erkennung nach MIME-Type UND Dateiendung (Browser-MIME kann fehlen).
     if (file.type === DOCX_MIME || /\.docx$/i.test(file.name)) return { problem: 'DOCX-Dateien werden nicht unterstützt. Bitte exportiere die Datei als PDF oder füge den Text direkt ein.' };
@@ -996,7 +996,7 @@ export default function OnboardingScreen1({ onNext, skipIntro = false, onBack = 
           >
             <div className="ob-drop-icon"><Icon name="folder" size={28} /></div>
             <div className="ob-drop-main">{hasFiles ? 'Weitere Datei hinzufügen' : 'Dateien ablegen oder tippen'}</div>
-            <div className="ob-drop-sub">Bis zu {MAX_FILES} PDFs oder TXT · zusammen max. 7 MB und {MAX_PDF_PAGES} PDF-Seiten</div>
+            <div className="ob-drop-sub">Bis zu {MAX_FILES} PDFs oder TXT · zusammen max. {MAX_TOTAL_MB} MB und {MAX_PDF_PAGES} PDF-Seiten</div>
           </div>
           {/* Gleich hier: Unter dem Textfeld stand es auf dem Handy außerhalb des Bildes */}
           {fileErrors.length > 0 && <div ref={fileErrorRef} className="ob-error" role="alert" style={{ marginTop: '10px' }}>{fileErrors.map((text) => <div key={text}>{text}</div>)}</div>}

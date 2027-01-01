@@ -105,9 +105,9 @@ it('BO-04 400 zählt nicht, 200 und 500 schon', async () => {
   const route = read('server/index.js');
   // ab dem Body-Parser: das Zugangstor davor (Warteschlange) erstattet „gerade voll“ eigens (tests/analyze-queue.test.js, AQ-06)
   const seg = route.slice(route.indexOf('// 2. Route-spezifischer Body-Parser'), route.indexOf("); // end app.post('/api/analyze')"));
-  // + 2: eine alte App-Version ohne Nummer (409) und dieselbe Nummer noch einmal oder kein Platz (tests/analyze-jobs.test.js). Was erst der Auftrag
+  // + 3: zu groß, kaputt oder mittendrin abgebrochen (tests/big-pdf.test.js, GP-03), eine alte App-Version ohne Nummer (409) und dieselbe Nummer noch einmal oder kein Platz (tests/analyze-jobs.test.js). Was erst der Auftrag
   // erstattet (Budget nur reserviert, kein lesbarer Lernstoff, zu lange gewartet), steht davor in analyzeWork.
-  assert.equal((seg.match(/return res\.status\(400\)/g) || []).length + 2, (seg.match(/refundAnalyzeAttempt\(req\);/g) || []).length);
+  assert.equal((seg.match(/return res\.status\(400\)/g) || []).length + 3, (seg.match(/refundAnalyzeAttempt\(req\);/g) || []).length);
 });
 
 it('BO-05 kein Countdown-Versprechen', () => {

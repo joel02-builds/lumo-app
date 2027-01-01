@@ -5,7 +5,7 @@
  * H-01 Umsetzung: Materialverarbeitung vollständig und zuverlässig machen.
  */
 import { jsonShape } from './secondTry.js';
-export { hasReadableText } from '../src/utils/material.js';
+export { hasReadableText, tooLargeText, MAX_TOTAL_FILE_SIZE } from '../src/utils/material.js';
 
 /**
  * Maximale Zeichenzahl, die an Claude weitergegeben wird.
@@ -15,16 +15,6 @@ export { hasReadableText } from '../src/utils/material.js';
  * Zeichen). 32.000 Zeichen decken das zuverlässig ab, ohne Chunking zu erfordern.
  */
 export const MAX_MATERIAL_CHARS = 32000;
-
-/**
- * Anthropic API: PDF-Limit ca. 24 MB Rohdaten (≈ 32 MB base64-kodiert).
- * Quelle: Anthropic Vision-Dokumentation (Stand Nov 2025, "up to 32MB base64").
- * Wir rechnen konservativ mit 24 MB raw, um Randwertproblemen vorzubeugen.
- */
-// Seit dem 10-MB-Body-Limit von /api/analyze gilt praktisch: 7 MB Rohdaten
-// (≈ 9,4 MB base64). Der Wert muss unter dem Body-Limit bleiben, sonst antwortet
-// der Parser mit einem pauschalen 413 statt mit dieser verständlichen Meldung.
-export const MAX_PDF_BYTES_RAW = 7 * 1024 * 1024; // 7 MB
 
 export const DOCX_MIME_TYPE =
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -52,20 +42,7 @@ export const noContentText = (hasPdf) => (hasPdf
   : 'Darin konnte ich keinen Lernstoff lesen. Füge einen anderen Text ein oder lade eine Datei hoch.');
 
 /** Manche Browser kennen den Dateityp nicht. Ob es wirklich ein PDF ist, prüft danach inspectPdf. */
-export const isPdfFile = (file) => Boolean(file?.base64) && (file.mediaType === 'application/pdf' || /\.pdf$/i.test(file.name || ''));
-
-/**
- * Berechnet die ungefähre Rohgröße eines base64-kodierten Strings in Bytes.
- * base64: 4 Zeichen = 3 Bytes, Padding-Zeichen (=) werden abgezogen.
- *
- * @param {string} base64String
- * @returns {number} Rohgröße in Bytes
- */
-export function getBase64RawBytes(base64String) {
-  if (typeof base64String !== 'string' || base64String.length === 0) return 0;
-  const paddingChars = (base64String.match(/=+$/) || [''])[0].length;
-  return Math.floor(base64String.length * 0.75) - paddingChars;
-}
+export const isPdfFile = (file) => Boolean(file?.bytes?.length || file?.base64) && (file.mediaType === 'application/pdf' || /\.pdf$/i.test(file.name || ''));
 
 /**
  * Kürzt Materialtext auf MAX_MATERIAL_CHARS Zeichen.

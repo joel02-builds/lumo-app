@@ -17,6 +17,7 @@ const MESSAGES = [
 ];
 
 const HINTS = {
+  uploading: 'Das kann im Mobilnetz ein paar Minuten dauern. Lass Lumo so lange offen und das Handy an.',
   offline: 'Gerade keine Verbindung. Ich versuche es von allein weiter.',
   waiting: 'Gerade sind noch andere vor dir. Deine Analyse startet von allein, das kann ein paar Minuten dauern. Du kannst das Handy weglegen.',
   // Lange liegt das Ergebnis nicht bereit (server/analyzeJobs.js, 15 Minuten ab dem Start)
@@ -24,6 +25,9 @@ const HINTS = {
   slow: 'Ich arbeite noch daran, meist dauert es unter einer Minute.',
   verySlow: 'Diesmal dauert es länger. Du kannst das Handy weglegen, ich arbeite weiter. Schau in ein paar Minuten wieder rein.',
 };
+
+/** „19,4 MB“, für „Ich lade 19,4 MB hoch …“ */
+const megabytes = (bytes) => `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB`;
 
 /**
  * AnalyzingScreen — Skeleton-Version
@@ -37,25 +41,29 @@ const HINTS = {
  * – Klares Signal wie viel heute ansteht
  * – Psychologisches Framing: Menge normalisieren ("auch 1 Block reicht")
  *
- * state, long, offline: Stand des Auftrags (utils/analysisJob.js)
+ * state, long, offline, size: Stand des Auftrags (utils/analysisJob.js)
  */
-export default function AnalyzingScreen({ blockCount, state = 'running', long = false, offline = false, onLeave, leaveLabel = 'Zurück zur Übersicht' }) {
+export default function AnalyzingScreen({ blockCount, state = 'running', long = false, offline = false, size = 0, onLeave, leaveLabel = 'Zurück zur Übersicht' }) {
   const [msgIndex, setMsgIndex] = useState(0);
   const [showResult, setShowResult] = useState(false);
   const [slow, setSlow] = useState(null); // null → 'slow' → 'verySlow'
-  const hint = HINTS[offline ? 'offline' : state === 'waiting' ? 'waiting' : long ? 'long' : slow];
+  // Solange das Material noch unterwegs ist, liest und denkt niemand: Die Zeiten und Sätze unten beginnen erst danach.
+  const isUploading = state === 'uploading';
+  const hint = HINTS[offline ? 'offline' : isUploading ? 'uploading' : state === 'waiting' ? 'waiting' : long ? 'long' : slow];
 
   useEffect(() => {
+    if (isUploading) return undefined;
     const timers = [setTimeout(() => setSlow('slow'), SLOW_AFTER_MS), setTimeout(() => setSlow('verySlow'), VERY_SLOW_AFTER_MS)];
     return () => timers.forEach(clearTimeout);
-  }, []);
+  }, [isUploading]);
 
   useEffect(() => {
+    if (isUploading) return undefined;
     const msgInterval = setInterval(() => {
       setMsgIndex((i) => Math.min(i + 1, MESSAGES.length - 1));
     }, 3000);
     return () => clearInterval(msgInterval);
-  }, []);
+  }, [isUploading]);
 
   // Gap 1: Sobald blockCount vorliegt, kurze Verzögerung dann Ergebnis einblenden
   useEffect(() => {
@@ -108,7 +116,7 @@ export default function AnalyzingScreen({ blockCount, state = 'running', long = 
               lineHeight: '1.4',
               minHeight: '24px',
             }}>
-              {MESSAGES[msgIndex]}
+              {isUploading ? `Ich lade ${megabytes(size)} hoch …` : MESSAGES[msgIndex]}
             </p>
           )}
           {/* Platz ist von Anfang an reserviert (minHeight) → der Hinweis lässt nichts springen. */}

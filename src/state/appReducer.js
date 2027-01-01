@@ -6,6 +6,7 @@ import { hasNewerCards, mergeCardLists } from '../utils/stateMerge.js';
 import { applyRounds, cleanRounds, isOwnRound, keepOpen, noteRating } from '../utils/ratingJournal.js';
 import { addMark, applyMarks, joinMarks } from '../utils/deletions.js';
 import { openPoints } from '../utils/openPoints.js';
+import { cleanName, renameTime } from '../utils/subjectNames.js';
 
 export const SCREENS = {
   ONBOARDING: 'onboarding',
@@ -51,6 +52,7 @@ export const initialState = {
   ratingLog: [], // Bewertungen dieser Seite, die an den Karten schon zählen; wird nicht gespeichert (ratingJournal.js)
   deletions: null, // Löschmarkierungen für Fächer und Karten (deletions.js)
   formOrigin: null, // Fach und Ansicht, aus denen „Neues Fach“ das Formular geöffnet hat (für „Zurück“); wird nicht gespeichert
+  renamedAt: undefined, // wann das offene Fach zuletzt umbenannt wurde; fehlt bis zum ersten Mal (subjectNames.js)
   restoredAt: 0,   // letztes eingespieltes Backup: ältere Markierungen gelten nicht mehr
 };
 
@@ -106,6 +108,7 @@ export function createInitialState(saved) {
     activeProjectId: savedProject.activeProjectId || null,
     examResult: savedProject.examResult || null,
     examResultAskedAt: savedProject.examResultAskedAt || null,
+    renamedAt: savedProject.renamedAt || undefined,
     blocksAnalyzedTotal: savedProject.blocksAnalyzedTotal || 0,
     sessionsTotal: savedProject.sessionsTotal || 0,
     flashcards: savedProject.flashcards || [],
@@ -132,6 +135,7 @@ function dataOf(p, state) {
     activeProjectId: pick(p.activeProjectId, state.activeProjectId),
     examResult: pick(p.examResult, state.examResult),
     examResultAskedAt: pick(p.examResultAskedAt, state.examResultAskedAt),
+    renamedAt: p.renamedAt, // gehört zum Namen daneben: ohne Angabe wurde das Fach dort nie umbenannt
     blocksAnalyzedTotal: pick(p.blocksAnalyzedTotal, state.blocksAnalyzedTotal),
     sessionsTotal: pick(p.sessionsTotal, state.sessionsTotal),
     flashcards: pick(p.flashcards, state.flashcards),
@@ -262,7 +266,7 @@ export function appReducer(state, action) {
         const currentProgress = countProgress(mine);
         const newer = payloadProgress > currentProgress
           || idbBlockCount > currentBlockCount
-          || (payloadProgress === currentProgress && hasNewerCards(p.flashcards, mine.flashcards));
+          || (payloadProgress === currentProgress && (hasNewerCards(p.flashcards, mine.flashcards) || (p.renamedAt || 0) > (mine.renamedAt || 0)));
         if (!newer) return settleScreen(mine, state);
       }
 
@@ -324,6 +328,7 @@ export function appReducer(state, action) {
       return {
         ...base,
         topic: action.topic,
+        renamedAt: undefined,
         materialText: action.materialText,
         files: action.files || [],
         // Legacy: first file's name for display in downstream components
@@ -462,6 +467,18 @@ export function appReducer(state, action) {
             )
           : [...state.subjectHistory, { subject: action.payload, count: 1 }],
       };
+    }
+
+    // Umbenennen: nur der Name des offenen Fachs, auch in seiner gespeicherten Kopie. Die Nummer bleibt. Ein Fach aus alten Daten bekommt
+    // sie jetzt, mit dem alten Namen berechnet (legacyId): So heißt dasselbe Fach auf dem Server weiter gleich. Die Blöcke bleiben dasselbe
+    // Objekt, sonst verwürfe die Ergebnisseite, was dort gerade angepasst wird.
+    case 'RENAME_SUBJECT': {
+      const name = cleanName(action.name);
+      if (!name || name === state.topic || !(state.blocks || []).some(Boolean)) return state;
+      const { id } = activeIdForWork(state);
+      const stored = state.projects.find((p) => p?.id === id);
+      const renamedAt = renameTime(state, stored);
+      return { ...state, topic: name, renamedAt, activeProjectId: id, projects: stored ? state.projects.map((p) => (p === stored ? { ...p, topic: name, renamedAt } : p)) : state.projects };
     }
 
     case 'SET_SUBJECT_COLOR':
@@ -691,6 +708,7 @@ export function appReducer(state, action) {
         examResult: state.examResult,
         examResultAskedAt: state.examResultAskedAt,
         savedAt: new Date().toISOString(),
+        ...(state.renamedAt && { renamedAt: state.renamedAt }),
       };
       const existing = state.projects.findIndex(p => p.id === current.id);
       const projects = existing >= 0
@@ -719,6 +737,7 @@ export function appReducer(state, action) {
         formOrigin: null,
         examResult: project.examResult || null,
         examResultAskedAt: project.examResultAskedAt || null,
+        renamedAt: project.renamedAt,
         screen: SCREENS.WELCOME_BACK,
       };
     }
@@ -752,6 +771,7 @@ export function appReducer(state, action) {
           currentBlockId: null,
           examResult: null,
           examResultAskedAt: null,
+          renamedAt: undefined,
         };
       }
       return { ...state, projects, flashcards, deletions };

@@ -91,6 +91,7 @@ function LazyFallback() {
 }
 import { setReportScreen } from './utils/errorReport.js';
 import { cardsOfSubject } from './utils/cardsOfSubject.js';
+import { subjectsForDisplay } from './utils/subjectNames.js';
 import { guardedBlocksFor, reportProjectGuard } from './utils/projectGuard.js';
 import { useChronoBias } from './hooks/useChronoBias.js';
 import { createTabSync } from './utils/tabSync.js';
@@ -125,6 +126,7 @@ function buildSnapshot(state) {
     flashcards: state.flashcards,
     pendingRounds: state.pendingRounds?.length ? state.pendingRounds : undefined, // nur solange etwas offen ist
     deletions: state.deletions || undefined, // erst nach dem ersten Löschen
+    renamedAt: state.renamedAt || undefined, // erst nach dem ersten Umbenennen
     restoredAt: state.restoredAt || undefined, // erst nach dem ersten Backup-Import
   };
 }
@@ -140,12 +142,12 @@ function canApplyServerState(s) {
 
 /**
  * Liegt genau diese Analyse schon in einem Fach? Dann ging die Seite zu, nachdem sie gespeichert war und bevor der Merker weg war. Der Name zählt
- * mit: Dasselbe Material kann absichtlich in zwei Fächern liegen.
+ * mit: Dasselbe Material kann absichtlich in zwei Fächern liegen. Ein umbenanntes Fach heißt anders als bestellt, da zählen nur die Blöcke.
  */
 function isAlreadySaved(state, action) {
   const { blocks } = action.data; const { topic } = appReducer(state, action);
-  const isSame = (name, saved) => name === topic && saved?.length === blocks.length && blocks.every((b, i) => saved[i]?.title === b.title && saved[i]?.content === b.content);
-  return isSame(state.topic, state.blocks) || state.projects.some((p) => isSame(p?.topic, p?.blocks));
+  const isSame = (name, saved, renamedAt) => (name === topic || renamedAt) && saved?.length === blocks.length && blocks.every((b, i) => saved[i]?.title === b.title && saved[i]?.content === b.content);
+  return isSame(state.topic, state.blocks, state.renamedAt) || state.projects.some((p) => isSame(p?.topic, p?.blocks, p?.renamedAt));
 }
 
 export default function App() {
@@ -481,7 +483,7 @@ export default function App() {
 
     // Server-Sync — der Controller prüft die Einwilligung und ob schon abgeglichen ist.
     syncRef.current.save(snapshot);
-  }, [state.topic, state.fileName, state.goalType, state.goalDate, state.sprintMode, state.blocks, state.recommendedOrder, state.subjectColor, state.learningStyle, state.subjectHistory, state.projects, state.activeProjectId, state.examResult, state.examResultAskedAt, state.blocksAnalyzedTotal, state.sessionsTotal, state.flashcards, state.pendingRounds, state.deletions, state.restoredAt, tabActive]);
+  }, [state.topic, state.fileName, state.goalType, state.goalDate, state.sprintMode, state.blocks, state.recommendedOrder, state.subjectColor, state.learningStyle, state.subjectHistory, state.projects, state.activeProjectId, state.examResult, state.examResultAskedAt, state.blocksAnalyzedTotal, state.sessionsTotal, state.flashcards, state.pendingRounds, state.deletions, state.renamedAt, state.restoredAt, tabActive]);
 
   // ── Abgeleitete Werte — VOR allen useCallbacks, die sie referenzieren ────
   // WICHTIG: Diese Konstanten MÜSSEN vor den useCallback-Hooks stehen.
@@ -637,6 +639,13 @@ export default function App() {
     () => cardsOfSubject(state.flashcards, state.activeProjectId, state.projects),
     [state.flashcards, state.activeProjectId, state.projects]
   );
+
+  // Ein Fach heißt überall, wie der Nutzer es nennt, nie nach der geratenen Kategorie (utils/subjectNames.js)
+  const subjects = useMemo(
+    () => subjectsForDisplay(state),
+    [state.topic, state.fileName, state.blocks, state.projects, state.activeProjectId, state.subjectColor] // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const handleRename = useCallback((name) => dispatchGuarded({ type: 'RENAME_SUBJECT', name }), []);
 
   const otherProjects = useMemo(
     () => state.projects.filter(p => p.id !== state.activeProjectId),
@@ -853,10 +862,15 @@ export default function App() {
           blocks={state.blocks}
           totalBlocks={state.blocks.length}
           recommendedOrder={state.recommendedOrder}
+          name={subjects[0].name}
+          onRename={handleRename}
           subject={state.blocks[0]?.subject}
           onStart={handleStart}
           onReanalyze={hasMaterial ? () => runAnalysis(state.goalType, state.goalDate, state.sprintMode) : undefined}
-          onStartBlock={(blockId) => dispatchGuarded({ type: 'START_BLOCK', blockId })}
+          onStartBlock={(blockId, color) => {
+            if (color) dispatch({ type: 'SET_SUBJECT_COLOR', payload: color });
+            dispatchGuarded({ type: 'START_BLOCK', blockId });
+          }}
         />
       )}
 
@@ -879,7 +893,8 @@ export default function App() {
           // sonst zählt das Dashboard sie in den Gesamtwerten doppelt.
           projects={otherProjects}
           onViewFlashcards={handleViewFlashcards}
-          topic={state.topic}
+          topic={subjects[0].name}
+          onRename={handleRename}
           subjectColor={state.subjectColor}
           onSetSubjectColor={(color) => dispatch({ type: 'SET_SUBJECT_COLOR', payload: color })}
         />
@@ -888,6 +903,7 @@ export default function App() {
       {state.screen === SCREENS.FLASHCARDS && (
         <FlashcardScreen
           flashcards={subjectCards}
+          subjects={subjects}
           block={state.blocks.find((b) => b && b.id === state.flashcardBlockId)}
           activeProjectId={state.activeProjectId}
           onUpdateFlashcard={(id, updates, quality) => dispatch({ type: 'UPDATE_FLASHCARD', payload: { id, updates, quality } })}
@@ -939,6 +955,7 @@ export default function App() {
         <SessionScreen
           key={currentBlock.id}
           block={currentBlock}
+          subjectName={subjects[0].name}
           blocks={state.blocks}
           flashcards={subjectCards}
           activeProjectId={state.activeProjectId}

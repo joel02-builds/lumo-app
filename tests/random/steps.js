@@ -26,6 +26,8 @@ const norm = (s) => String(s ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
 /** Fächer heißen „Fach M<Material> #<Nummer>.“, daran erkennt der Tester sie überall wieder. */
 const FULL = 'x'.repeat(5e6);
 export const numberOf = (text) => { const m = /#(\d+)\./.exec(text ?? ''); return m ? Number(m[1]) : null; };
+/** Umbenannte Fächer beginnen damit. */
+export const NEW_NAME = /^Name \d/;
 export const repsOf = (c) => c?.fsrs?.reps ?? c?.repetitions ?? 0;
 export const clone = (v) => structuredClone(v);
 
@@ -429,6 +431,23 @@ export function createUser(world, server) {
       checkNote(concept, true);
       s().type(field, text); u.taps += 1; u.book.notes[noteKey(concept)] = text; await wait(600);
     },
+    /**
+     * Das offene Fach umbenennen, in der Übersicht oder, wenn sie gerade offen ist, auf der Ergebnisseite (`seite`). Die Nummer bleibt im Namen, daran erkennt ihn der Tester.
+     * `art`: 'leer' lässt das Feld leer (der alte Name bleibt), 'lang' ist zu lang, 'weg' verlässt das Feld ohne Enter.
+     */
+    async umbenennen({ name, art, seite }) {
+      if (!(seite && has('Blöcke anpassen')) && !await home()) return;
+      const k = numberOf(s().find(/^Fach umbenennen: /).at(-1)?.label); const sub = u.book.subjects[k] ?? u.planned[k];
+      if (!sub || !await tap(/^Fach umbenennen: /, 50)) return;
+      const field = s().fields().find((f) => f.label === 'Name des Fachs'); if (!field) return;
+      const text = art === 'leer' ? '  ' : `${name} #${k}.${art === 'lang' ? ' und noch mehr'.repeat(9) : ''}`;
+      s().type(field, text); await wait(30);
+      if (art !== 'leer') sub.name = text.slice(0, 80).trim();
+      field.dispatchEvent(art === 'weg' ? { type: 'focusout' } : { type: 'keydown', key: 'Enter' });
+      await wait(50); const shownAs = s().find(/^Fach umbenennen: /).at(-1)?.label;
+      if (sub.name && shownAs !== `Fach umbenennen: ${sub.name}` && world.owner === page()) world.problems.push({ rule: 'name', detail: `Fach #${k}: Nach dem Umbenennen steht da „${shownAs}“ statt „${sub.name}“` });
+      u.taps += 1; left -= 1; if (left <= 0) throw new Cut();
+    },
     async ergebnis({ note }) {
       const k = page().k; const sub = u.book.subjects[k];
       if (!await tap(/Wie lief die Prüfung/) || !await tap(new RegExp(`${note}$`)) || !await tap('Abschicken')) return;
@@ -473,7 +492,7 @@ export function createUser(world, server) {
       await wait(20000); // was noch unterwegs war, kommt an
       const [kept] = server.states(); const old = u.book; const earlier = u.onServer; const all = [...(kept?.projects ?? []), ...(kept?.blocks?.length ? [{ ...kept, topic: kept.projectName }] : [])];
       u.onServer = kept ? {
-        subjects: Object.fromEntries(all.map((x) => [numberOf(x.topic), x]).filter(([k]) => k).map(([k, x]) => [k, { ...(old.subjects[k] ?? u.planned[k] ?? earlier?.subjects[k]), deleted: false, done: x.blocks.filter((b) => b.status === 'completed').map((b) => b.title), result: x.examResult || undefined }])),
+        subjects: Object.fromEntries(all.map((x) => [numberOf(x.topic), x]).filter(([k]) => k).map(([k, x]) => [k, { ...(old.subjects[k] ?? u.planned[k] ?? earlier?.subjects[k]), deleted: false, name: NEW_NAME.test(x.topic) ? x.topic : undefined, done: x.blocks.filter((b) => b.status === 'completed').map((b) => b.title), result: x.examResult || undefined }])),
         cards: Object.fromEntries((kept.flashcards ?? []).map((c) => [c.id, { ...(old.cards[c.id] ?? earlier?.cards[c.id]), deleted: false, reps: repsOf(c), maybe: 0, question: c.question }])),
       } : null;
       u.book = newBook(); u.planned = {}; u.touched = {}; u.results = {}; u.blind.clear(); u.taps += 1; // der Server kann ein früheres Ergebnis haben
@@ -726,7 +745,25 @@ function withAnalysis(seed, options) {
   return list;
 }
 
+/** Dieselben Abläufe wie unter 1, dazwischen wird mehrmals ein Fach umbenannt, oft bei schlechtem Netz, im zweiten Tab oder kurz vor dem Neuladen. */
+export const RENAME_FROM = 9_000_000;
+function withRenaming(seed, options) {
+  const r = prng(seed); const list = randomSteps(seed - RENAME_FROM, options);
+  for (let i = 0; i < 4; i++) {
+    const step = (op, params) => ({ op, seed: Math.floor(r() * 1e9), ...params });
+    const more = [step('umbenennen', { name: `Name ${Math.floor(r() * 1e6)}`, seite: r() < 0.35, ...(r() < 0.3 ? { art: pick(r, ['leer', 'lang', 'weg']) } : {}), ...(r() < 0.06 ? { doppelt: true } : {}) })];
+    if (more[0].seite) more.unshift(step('fach', { m: 1 + Math.floor(r() * 3), n: 1 + Math.floor(r() * 2), then: 'nichts' }));
+    else if (r() < 0.4) more.unshift(step('wechseln', { i: Math.floor(r() * 4) }));
+    if (r() < 0.25) more.unshift(step('netz', { mode: pick(r, ['langsam', 'offline', '429']) }));
+    if (r() < 0.2) more.unshift(step('tab', { i: Math.floor(r() * 2) }));
+    if (r() < 0.5) more.push(pick(r, [step('neuladen', { crash: r() < 0.5 }), step('tab', { i: 0 }), step('geraetLeer', { knopf: false }), step('backup', {}), step('importieren', { form: 'neu' }), step('einwilligung', { an: true }), step('fachLoeschen', { i: Math.floor(r() * 4) })]));
+    list.splice(2 + Math.floor(r() * Math.max(1, list.length - 1)), 0, ...more);
+  }
+  return list;
+}
+
 export function randomSteps(seed, { without = [] } = {}) {
+  if (seed >= RENAME_FROM) return withRenaming(seed, { without });
   if (seed >= ANALYSIS_FROM) return withAnalysis(seed, { without });
   if (seed >= MATERIAL_FROM) return withMaterial(seed, { without });
   if (seed >= WAIT_FROM) return withWaiting(seed, { without });

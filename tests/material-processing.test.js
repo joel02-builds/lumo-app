@@ -6,7 +6,6 @@
  * Abdeckung:
  * - Texttrunkierung (unter/auf/über Limit)
  * - DOCX-Erkennung und -Ablehnung
- * - PDF-Größenprüfung (base64 → raw bytes)
  * - Claude-Antwortverarbeitung (stop_reason, JSON-Parsing)
  * - Endpunkt-Validierungslogik (leichte Integrationstests)
  * - Unicode, arabische Zeichen, mathematische Symbole, Emojis
@@ -17,10 +16,8 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   MAX_MATERIAL_CHARS,
-  MAX_PDF_BYTES_RAW,
   DOCX_MIME_TYPE,
   isDocxFile,
-  getBase64RawBytes,
   truncateMaterialText,
   processLumoResponse,
 } from '../server/materialUtils.js';
@@ -30,15 +27,6 @@ import {
 /** Erstellt einen String mit genau n Zeichen */
 function makeText(n, char = 'a') {
   return char.repeat(n);
-}
-
-/**
- * Erstellt einen minimalen base64-String, der einer gewissen raw-Byte-Größe entspricht.
- * 3 raw bytes → 4 base64 chars
- */
-function makeBase64ForBytes(targetRawBytes) {
-  const rawBytes = Buffer.alloc(targetRawBytes, 0x42); // Puffer mit 'B'
-  return rawBytes.toString('base64');
 }
 
 // ─── isDocxFile ───────────────────────────────────────────────────────────────
@@ -76,53 +64,6 @@ describe('isDocxFile', () => {
 
   it('gibt false für Datei ohne name zurück (nur sicherer MIME)', () => {
     assert.equal(isDocxFile({ mediaType: 'application/pdf' }), false);
-  });
-});
-
-// ─── getBase64RawBytes ────────────────────────────────────────────────────────
-
-describe('getBase64RawBytes', () => {
-  it('berechnet korrekte Rohgröße für bekannte Daten', () => {
-    // "abc" → base64 "YWJj" → 3 raw bytes
-    const b64 = Buffer.from('abc').toString('base64');
-    assert.equal(b64, 'YWJj');
-    assert.equal(getBase64RawBytes(b64), 3);
-  });
-
-  it('berücksichtigt Padding korrekt (1 Padding-Zeichen)', () => {
-    // "ab" → base64 "YWI=" → 2 raw bytes (1 Padding)
-    const b64 = Buffer.from('ab').toString('base64');
-    assert.equal(b64, 'YWI=');
-    assert.equal(getBase64RawBytes(b64), 2);
-  });
-
-  it('berücksichtigt Padding korrekt (2 Padding-Zeichen)', () => {
-    // "a" → base64 "YQ==" → 1 raw byte (2 Padding)
-    const b64 = Buffer.from('a').toString('base64');
-    assert.equal(b64, 'YQ==');
-    assert.equal(getBase64RawBytes(b64), 1);
-  });
-
-  it('gibt 0 für leeren String zurück', () => {
-    assert.equal(getBase64RawBytes(''), 0);
-  });
-
-  it('gibt 0 für null zurück', () => {
-    assert.equal(getBase64RawBytes(null), 0);
-  });
-
-  it('erkennt Rohdaten am Limit korrekt', () => {
-    const b64 = makeBase64ForBytes(MAX_PDF_BYTES_RAW);
-    const result = getBase64RawBytes(b64);
-    // Erlaubt ±1 Byte wegen Integer-Rounding
-    assert.ok(Math.abs(result - MAX_PDF_BYTES_RAW) <= 1,
-      `Erwartet ≈${MAX_PDF_BYTES_RAW}, got ${result}`);
-  });
-
-  it('erkennt PDF über dem Limit', () => {
-    const overLimit = MAX_PDF_BYTES_RAW + 1024; // 1 KB über Limit
-    const b64 = makeBase64ForBytes(overLimit);
-    assert.ok(getBase64RawBytes(b64) > MAX_PDF_BYTES_RAW);
   });
 });
 
@@ -344,43 +285,6 @@ describe('DOCX-Ablehnung in Multi-File-Szenarios', () => {
   });
 });
 
-// ─── PDF-Größenvalidierung ────────────────────────────────────────────────────
-
-describe('PDF-Größenvalidierung', () => {
-  it('akzeptiert PDF unter dem Limit', () => {
-    const smallPdf = makeBase64ForBytes(1024); // 1 KB
-    assert.ok(getBase64RawBytes(smallPdf) < MAX_PDF_BYTES_RAW);
-  });
-
-  it('akzeptiert PDF genau auf dem Limit', () => {
-    const exactLimitPdf = makeBase64ForBytes(MAX_PDF_BYTES_RAW);
-    const rawBytes = getBase64RawBytes(exactLimitPdf);
-    // Minimal tolerance for integer rounding
-    assert.ok(rawBytes <= MAX_PDF_BYTES_RAW + 1);
-  });
-
-  it('lehnt PDF über dem Limit ab', () => {
-    const overLimitPdf = makeBase64ForBytes(MAX_PDF_BYTES_RAW + 1024 * 1024); // 1 MB über Limit
-    assert.ok(getBase64RawBytes(overLimitPdf) > MAX_PDF_BYTES_RAW);
-  });
-
-  it('lehnt leere (0-Byte) PDF ab — getBase64RawBytes gibt 0 zurück', () => {
-    assert.equal(getBase64RawBytes(''), 0);
-  });
-
-  it('verarbeitet mehrere PDFs: erkennt das zu große korrekt', () => {
-    const pdfList = [
-      { base64: makeBase64ForBytes(5 * 1024 * 1024), mediaType: 'application/pdf', name: 'a.pdf' },
-      { base64: makeBase64ForBytes(MAX_PDF_BYTES_RAW + 100), mediaType: 'application/pdf', name: 'b.pdf' },
-    ];
-    const tooLarge = pdfList.find(f =>
-      f.mediaType === 'application/pdf' && getBase64RawBytes(f.base64) > MAX_PDF_BYTES_RAW
-    );
-    assert.ok(tooLarge);
-    assert.equal(tooLarge.name, 'b.pdf');
-  });
-});
-
 // ─── Kombinierte Szenarien ────────────────────────────────────────────────────
 
 describe('Kombinierte Szenarien', () => {
@@ -418,10 +322,6 @@ describe('Kombinierte Szenarien', () => {
 describe('Konstanten', () => {
   it('MAX_MATERIAL_CHARS ist 32000', () => {
     assert.equal(MAX_MATERIAL_CHARS, 32000);
-  });
-
-  it('MAX_PDF_BYTES_RAW ist 7 MB (passt unter das 10-MB-Body-Limit)', () => {
-    assert.equal(MAX_PDF_BYTES_RAW, 7 * 1024 * 1024);
   });
 
   it('DOCX_MIME_TYPE entspricht dem Standard', () => {

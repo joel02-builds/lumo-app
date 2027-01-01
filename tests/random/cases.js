@@ -24,6 +24,27 @@ const deleteOnServer = { op: 'stoebern', knoepfe: ['Einstellungen öffnen', /^Se
 // Zwei Fächer mit derselben Blocknummer: Während die Karten für das zweite entstehen, wird das erste geöffnet.
 const leaveWhileLoading = seeded(2, [subject(1), subject(2), net('langsam'), { op: 'warteseite', b: 0, mood: 'Überspringen – einfach starten', dann: 'zurueck', ms: 60 }, { op: 'wechseln', i: 0 }, wait(40000)]);
 
+const RENAMED_GAP = [
+  {"op": "alt", "seed": 532711133, "form": "luecke"},
+  {"op": "einwilligung", "seed": 892714037, "an": true},
+  {"op": "tab", "seed": 468249378, "i": 0},
+  {"op": "geraetLeer", "seed": 83014605, "knopf": false},
+  {"op": "einwilligung", "seed": 491884619, "an": true},
+  {"op": "netz", "seed": 661054094, "mode": "429"},
+  {"op": "umbenennen", "seed": 513525168, "name": "Name 125848", "seite": false},
+  {"op": "tab", "seed": 175593971, "i": 0},
+  {"op": "fach", "seed": 813434642, "m": 3, "n": 1, "then": "nichts"},
+];
+const DELETED_GAP = [
+  {"op": "alt", "seed": 974520253, "form": "luecke"},
+  {"op": "einwilligung", "seed": 696851840, "an": true},
+  {"op": "tab", "seed": 555611653, "i": 0},
+  {"op": "netz", "seed": 318814187, "mode": "offline"},
+  {"op": "pruefen", "seed": 139089323, "b": 0, "qs": [2, 1], "unsicher": true},
+  {"op": "tabZu", "seed": 298397413},
+  {"op": "fachLoeschen", "seed": 194963327, "i": 3},
+];
+
 export const CASES = [
   // Teil 2: Bewertungen sofort sichern
   { open: false, part: 2, rule: 'bewertung-verloren', name: 'Neuladen mitten in den Karten', steps: seeded(1, [...withCards, rate(1), reload]) },
@@ -128,6 +149,10 @@ export const CASES = [
   { open: false, part: 9, rule: 'analyse', name: 'Netz weg, Handy gesperrt, zweiter Tab, wieder Netz', steps: seeded(1, [subject(2), analyse([['warten', 2500], ['netz', 9000], ['sperren', 600_000], ['tab', 2500], ['fertig', 700], ['wieder', 9000]])]) },
   { open: false, part: 9, rule: 'analyse', name: '„Neu analysieren“, Neustart des Servers, neu geladen: Die erste Analyse bleibt', steps: seeded(1, [analyse([['warten', 2500], ['neustart', 700], ['neuladen', 2500]], { neu: true }), wait(9000)]) },
   { open: false, part: 9, rule: 'analyse', name: 'Ohne Netz verlassen: Der KI-Aufruf endet, sobald es wieder da ist', steps: seeded(1, [analyse([['warten', 2500], ['netz', 2500], ['zurueck', 2500]])]) },
+
+  // Fach umbenennen (1.1.2027). Die zwei Abläufe beginnen mit alten Daten, in denen das offene Fach die Nummer eines anderen trägt
+  { open: false, part: 10, rule: 'name', name: 'Umbenannt, während der Server nicht antwortet: Der alte Name kommt nicht zurück', steps: RENAMED_GAP },
+  { open: false, part: 10, rule: 'fach-zurueck', also: ['server-ungleich'], name: 'Ohne Netz gelöscht: Auf dem Server liegt das Fach noch unter der fremden Nummer und kommt nicht zurück', steps: DELETED_GAP },
 ].map((c) => ({ open: true, ...c }));
 
 /**
@@ -138,6 +163,8 @@ const REDUCER = 'src/state/appReducer.js';
 const consentToo = seeded(1, [consent, ...withCards, { op: 'karteLoeschen' }, wait(6000)]);
 const material = (teile, dann, more) => ({ op: 'material', m: 1, n: 1, teile, dann, ...more });
 export const FAULTS = [
+  { rules: ['name'], steps: seeded(1, [subject(1), { op: 'umbenennen', name: 'Name 1' }, subject(2), { op: 'wechseln', i: 0 }]), // der neue Name steht nur im Arbeitsstand
+    patch: [[REDUCER, '...(state.renamedAt && { renamedAt: state.renamedAt }),', "...(state.renamedAt && { topic: 'Fach M1 #1.' }),"]] },
   { rules: ['material'], steps: seeded(1, [material(['txt', 'txt'], 'senden')]), // die zweite Datei fällt still weg
     patch: [['src/utils/material.js', 'const list = files || [];', 'const list = (files || []).slice(0, 1);']] },
   { rules: ['material'], steps: seeded(1, [material(['txt', 'pdf'], 'senden', { weg: 0 })]), // Entferntes geht trotzdem mit

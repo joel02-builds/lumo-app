@@ -1,7 +1,7 @@
 /**
  * PDF prüfen und Seiten zählen – ohne Abhängigkeit
  * ─────────────────────────────────────────────────────────────────────────────
- * Warum: Bisher begrenzte nur die Dateigröße (7 MB) ein PDF. Bytes sind ein schlechter Ersatz für
+ * Warum: Die Dateigröße allein begrenzt ein PDF schlecht. Bytes sind ein schlechter Ersatz für
  * Seiten: ein Text-PDF mit 7 MB hat über 600 Seiten, ein Scan mit 7 MB nur 30. Ein 200-Seiten-PDF
  * kann bis zu 2,9 $ kosten und damit fast das ganze Tagesbudget (3 $) in einem Aufruf aufbrauchen
  * (docs/PDF-LIMITS-ANALYSE.md). Anthropic verlangt außerdem „Standard PDF (no passwords/encryption)“
@@ -17,7 +17,7 @@
  *      Mehrfach gespeicherte Seiten (inkrementelle Speicherungen) zählen einmal.
  *   4. Findet die Zählung gar keine Seite (z. B. weil alle Objekte in nicht entpackbaren Strömen
  *      liegen), ist die Zahl UNBEKANNT (null). Dann wird nicht nach Seiten abgelehnt; es bleiben das
- *      7-MB-Limit und eine vorsichtige Budget-Reservierung (UNKNOWN_PDF_TOKENS).
+ *      Größenlimit (src/utils/material.js) und eine vorsichtige Budget-Reservierung (UNKNOWN_PDF_TOKENS).
  *
  * Grenzen der Methode (bewusst so, siehe PR):
  *   • Es ist eine Zählung, kein Parser: kaputte oder absichtlich gebaute Dateien können eine falsche
@@ -68,9 +68,8 @@ function collectPages(text, ids, prefix = '') {
   }
 }
 
-/** Entpackte Objektströme: [{ text, ids: [Objektnummern] }]. Nicht entpackbare werden übersprungen. */
-function readObjectStreams(latin1, buffer) {
-  const out = [];
+/** Entpackte Objektströme, einer nach dem anderen (zusammen können es 48 MB sein): { text, objects: [Objektnummern] }. Nicht entpackbare werden übersprungen. */
+function* readObjectStreams(latin1, buffer, onLarge) {
   let budget = MAX_INFLATED_TOTAL;
   let from = 0;
   while (budget > 0) {
@@ -88,6 +87,7 @@ function readObjectStreams(latin1, buffer) {
     if (latin1[start] === '\n') start++;
     const end = latin1.indexOf('endstream', start);
     if (end === -1) continue;
+    let found = null;
     try {
       const inflated = inflateSync(buffer.subarray(start, end), { maxOutputLength: Math.min(MAX_INFLATED_PER_STREAM, budget), finishFlush: constants.Z_SYNC_FLUSH });
       budget -= inflated.length;
@@ -99,18 +99,19 @@ function readObjectStreams(latin1, buffer) {
         const pairs = text.slice(0, first).trim().split(/\s+/).map(Number);
         for (let i = 0; i + 1 < pairs.length && nums.length < n; i += 2) nums.push({ id: pairs[i], offset: first + pairs[i + 1] });
       }
-      out.push({ text, objects: nums });
+      found = { text, objects: nums };
     } catch { /* nicht entpackbar (beschädigt, verschlüsselt, zu groß): überspringen */ }
     from = end + 9;
+    if (found) { yield found; onLarge(found.text.length); found = null; }
   }
-  return out;
 }
 
 /**
  * @param {Buffer} buffer Rohbytes des PDFs
+ * @param {(bytes: number) => void} [onLarge] nach jedem entpackten Strom: Zeit zum Aufräumen (cleanUp in analyzeBody.js)
  * @returns {{ ok: boolean, reason: 'not_pdf'|'encrypted'|null, pages: number|null }}
  */
-export function inspectPdf(buffer) {
+export function inspectPdf(buffer, onLarge = () => {}) {
   if (!Buffer.isBuffer(buffer) || buffer.length < 8) return { ok: false, reason: 'not_pdf', pages: null };
   const head = buffer.subarray(0, HEADER_WINDOW).toString('latin1');
   if (!head.includes('%PDF-')) return { ok: false, reason: 'not_pdf', pages: null };
@@ -119,7 +120,7 @@ export function inspectPdf(buffer) {
 
   const ids = new Set();
   collectPages(latin1, ids);
-  for (const s of readObjectStreams(latin1, buffer)) {
+  for (const s of readObjectStreams(latin1, buffer, onLarge)) {
     // Seiten im Objektstrom: Objektnummer aus der Kopftabelle des Stroms
     for (const m of s.text.matchAll(PAGE_RE)) {
       let id = null;

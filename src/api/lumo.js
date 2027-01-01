@@ -10,9 +10,12 @@ const OFFLINE_ERROR = 'Du bist gerade offline. Lumo braucht eine Verbindung zum 
 
 const TIMEOUT_MS = 60000; // H-02: auf 60s erhöht (server-seitig 55s)
 const CARDS_TIMEOUT_MS = 95000; // nur generate-cards (server-seitig 90s)
-// Nur der Start einer Analyse: bis zu 7 MB hochladen, dazu höchstens 25 s auf einen Platz warten (server/analyzeGate.js). Die Antwort
-// kommt gleich danach, die Analyse selbst läuft als Auftrag weiter (utils/analysisJob.js).
-const ANALYZE_START_TIMEOUT_MS = 120000;
+/**
+ * Nur der Start einer Analyse: Material hochladen, dazu höchstens 25 s auf einen Platz warten (server/analyzeGate.js). Die Antwort kommt
+ * gleich danach, die Analyse selbst läuft als Auftrag weiter (utils/analysisJob.js). Je größer, desto mehr Zeit: 20 MB sind unterwegs
+ * 28 MB und brauchen bei 1 Mbit/s fast vier Minuten. Nach 300 s beendet Node die Anfrage selbst (requestTimeout), darum vorher Schluss.
+ */
+export const uploadTimeoutMs = (chars) => Math.min(290_000, 120_000 + Math.round(chars / 100)); // 100 Zeichen je ms: 0,8 Mbit/s
 
 /** Antwort des Servers, die kein Ergebnis ist → Fehler mit seiner Meldung. */
 function errorFrom(status, body) {
@@ -32,8 +35,9 @@ async function post(path, body, timeoutMs = TIMEOUT_MS, externalSignal, check, k
     throw Object.assign(new Error(OFFLINE_ERROR), { offline: true });
   }
 
+  const text = JSON.stringify(body);
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  const timeoutId = setTimeout(() => controller.abort(), typeof timeoutMs === 'function' ? timeoutMs(text.length) : timeoutMs);
   // Abbruch durch den Aufrufer (Bildschirm verlassen). Bleibt bis nach dem Lesen der Antwort aktiv.
   const abortFromCaller = () => controller.abort();
   if (externalSignal?.aborted) abortFromCaller();
@@ -44,7 +48,7 @@ async function post(path, body, timeoutMs = TIMEOUT_MS, externalSignal, check, k
     res = await fetch(path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      body: text,
       signal: controller.signal,
       ...(keepalive && { keepalive }),
     });
@@ -52,7 +56,7 @@ async function post(path, body, timeoutMs = TIMEOUT_MS, externalSignal, check, k
     if (err.name === 'AbortError') {
       // Selbst verlassen ist kein Fehler und kein Timeout.
       if (externalSignal?.aborted) throw err;
-      throw new Error(TIMEOUT_ERROR);
+      throw Object.assign(new Error(TIMEOUT_ERROR), { timedOut: true });
     }
     throw new Error(NETWORK_ERROR);
   } finally {
@@ -88,7 +92,7 @@ function readJob(job) {
 
 export const lumoApi = {
   // Analyse als Auftrag, nur über utils/analysisJob.js. Die Nummer steht immer im Body: Adressen landen in Logs.
-  startAnalysis: (payload, { signal } = {}) => post('/api/analyze', payload, ANALYZE_START_TIMEOUT_MS, signal, (d) => (d?.jobId === payload.jobId ? d : null)),
+  startAnalysis: (payload, { signal } = {}) => post('/api/analyze', payload, uploadTimeoutMs, signal, (d) => (d?.jobId === payload.jobId ? d : null)),
   askAnalysis: (jobId, { signal } = {}) => post('/api/analysis/status', { jobId }, TIMEOUT_MS, signal, readJob),
   endAnalysis: (jobId) => post('/api/analysis/end', { jobId }, TIMEOUT_MS, undefined, undefined, true),
   explainChat: (payload) => post('/api/explain-chat', payload, TIMEOUT_MS, undefined, checkReply),

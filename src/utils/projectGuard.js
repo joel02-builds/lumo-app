@@ -6,7 +6,7 @@
 // ein erledigter Block zählt über Nummer + Titel.
 import { reportClientError } from './errorReport.js';
 import { pickNewCards } from './cardLimits.js';
-import { legacyId } from './deletions.js';
+import { legacyId, withOwnId } from './deletions.js';
 
 const keysOf = (blocks, test) => new Set((Array.isArray(blocks) ? blocks : []).filter(test).map((b) => `${b.id}|${b.title}`));
 const completedKeys = (blocks) => keysOf(blocks, (b) => b?.status === 'completed');
@@ -52,7 +52,8 @@ const lostFromStored = (state) => countLostCompletedBlocks(storedBlocksOf(state)
  */
 export function activeIdForWork(state) {
   const id = state.activeProjectId;
-  return { id: !id ? firstProjectId(state) : wouldReplaceOther(storedBlocksOf(state), state.blocks) ? freshProjectId(state.projects) : id, lostBlocks: lostFromStored(state) };
+  const own = withOwnId(state).activeProjectId; // ganz anderes Material: aus alten Daten, siehe dort
+  return { id: own !== id ? own : !id ? firstProjectId(state) : wouldReplaceOther(storedBlocksOf(state), state.blocks) ? freshProjectId(state.projects) : id, lostBlocks: lostFromStored(state) };
 }
 
 /** Ein Arbeitsstand mit Blöcken, aber ohne Nummer, stammt aus alten Daten: Er bekommt die, an der ihn jeder Speicher erkennt. */

@@ -7,6 +7,8 @@ import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
 import { mountRateLimits, refundAnalyzeAttempt, analyzeRefund } from './rateLimits.js';
 import { createAnalyzeGate } from './analyzeGate.js';
+import { fetchWithPdfs, withPdfMarks } from './pdfWire.js';
+import { announcedBytes, cleanUp, createByteBudget, readAnalyzeBody } from './analyzeBody.js';
 import { createAnalyzeJobs, isJobNumber } from './analyzeJobs.js';
 import { isLongMaterial } from '../src/utils/material.js';
 import { secondTryMs } from './secondTry.js';
@@ -29,10 +31,10 @@ import {
   incrementBlocksAnalyzed,
 } from './db.js';
 import {
+  MAX_TOTAL_FILE_SIZE,
+  tooLargeText,
   MAX_MATERIAL_CHARS,
-  MAX_PDF_BYTES_RAW,
   isDocxFile,
-  getBase64RawBytes,
   truncateMaterialText,
   processLumoResponse,
   normalizeMisconceptions,
@@ -384,7 +386,7 @@ if (isProd) {
 // Standard wären 2 Retries, die bei Verbindungsfehlern bis zu 3 API-Aufrufe
 // und entsprechende Kosten verursachen können. Fehler sollen kontrolliert und
 // verständlich an den Client gelangen, nicht unkontrolliert wiederholt werden.
-let _client = new Anthropic({ timeout: CLAUDE_TIMEOUT_MS, maxRetries: 0 }); // liest ANTHROPIC_API_KEY aus der Umgebung
+let _client = new Anthropic({ timeout: CLAUDE_TIMEOUT_MS, maxRetries: 0, fetch: fetchWithPdfs }); // liest ANTHROPIC_API_KEY aus der Umgebung
 
 // Nur für Integrationstests: ermöglicht das Injizieren eines Mock-Clients,
 // damit keine echten Anthropic-API-Aufrufe ausgelöst werden.
@@ -639,6 +641,9 @@ function friendlyError(err) {
 // die sie angenommen hat.
 const uploadGate = createAnalyzeGate();
 const analyzeJobs = createAnalyzeJobs();
+const analyzeBytes = createByteBudget(); // hochladend, wartend und laufend zusammen (server/analyzeBody.js)
+// Nur für Tests:
+export function __getHeldAnalyzeBytesForTesting() { return analyzeBytes.held(); }
 const ANALYZE_BUSY_RETRY_S = 60;
 const ANALYZE_BUSY = { status: 429, body: {
   error: 'Gerade analysiere ich schon mehrere Unterlagen. Versuch es in ein paar Minuten nochmal.', retryAfter: ANALYZE_BUSY_RETRY_S,
@@ -663,15 +668,18 @@ export function __getActiveAiCallsForTesting() { return _activeAiCalls; }
  * Der KI-Teil einer Analyse als Auftrag. Steht für sich und bekommt nur, was er braucht: Hielte er die Anfrage fest, bliebe das Material
  * im Arbeitsspeicher, bis das Ergebnis abgeholt ist. `run` wirft nie, sein Ergebnis ist die Antwort für die App.
  */
-function analyzeWork({ system, userContent, knownFileTokens, material, hasPdfFile, userId, refund }) {
+function analyzeWork({ system, userContent, knownFileTokens, material, hasPdfFile, userId, refund, release }) {
   return {
+    release, // der belegte Arbeitsspeicher, frei nach dem KI-Aufruf
     busy: () => { refund(); return ANALYZE_BUSY; }, // zu lange gewartet: keine Leistung des Nutzers, zählt nicht
     failed: () => ({ status: 500, body: { error: FRIENDLY_ERROR } }),
     async run(signal) {
+      const wire = withPdfMarks(userContent); // die PDFs selbst setzt erst pdfWire.js ein
+      userContent = null;
       try {
         const answer = await askLumo({ route: '/api/analyze',
           system,
-          userContent,
+          userContent: wire.content,
           schema: analyzeSchema,
           maxTokens: ANALYZE_MAX_TOKENS,
           timeoutMs: ANALYZE_TIMEOUT_MS,
@@ -712,7 +720,7 @@ function analyzeWork({ system, userContent, knownFileTokens, material, hasPdfFil
         if (err?.name === 'AiBudgetBusyError') refund(); // Lumo bittet selbst um einen neuen Versuch
         if (signal.aborted) return { status: 500, body: {} }; // verlassen: Das holt niemand mehr ab
         return friendlyError(err);
-      }
+      } finally { wire.release(); }
     },
   };
 }
@@ -728,6 +736,10 @@ app.post('/api/analyze',
       return res.status(ANALYZE_BUSY.status).set('Retry-After', String(ANALYZE_BUSY_RETRY_S)).json(ANALYZE_BUSY.body);
     };
     if (analyzeJobs.isFull()) return busy();
+    // Platz für das Material, bevor es gelesen wird. Der Auftrag übernimmt ihn (req.releaseBytes = null), sonst gibt ihn die Antwort frei.
+    req.releaseBytes = analyzeBytes.reserve(announcedBytes(req));
+    if (!req.releaseBytes) return busy();
+    res.on('close', () => req.releaseBytes?.());
     const ticket = uploadGate.acquire();
     if (ticket.state === 'full') return busy();
     // 'finish': Antwort vollständig gesendet (Normal, Fehler, 403, 400, etc.)
@@ -744,10 +756,15 @@ app.post('/api/analyze',
     return next();
   },
   // 2. Route-spezifischer Body-Parser — nur nach erfolgreichem Slot-Erwerb
-  // Limit passend zum Client: dort sind höchstens 7 MB Rohdaten insgesamt
-  // erlaubt (MAX_TOTAL_FILE_SIZE in OnboardingScreen1.jsx), base64 macht daraus
-  // ca. 9,4 MB. 35 MB waren unnötige Angriffsfläche (RAM pro parallelem Upload).
-  express.json({ limit: '10mb' }),
+  // Grenze und Lesart: server/analyzeBody.js. Die Grenze folgt aus MAX_TOTAL_FILE_SIZE (src/utils/material.js).
+  readAnalyzeBody,
+  // Zu groß, kaputt oder mittendrin abgebrochen: Es gab keinen KI-Aufruf, also zählt es nicht.
+  (err, req, res, next) => {
+    refundAnalyzeAttempt(req);
+    if (res.destroyed) return undefined;
+    if (err.type === 'entity.too.large') return res.status(413).json({ error: tooLargeText() });
+    return next(err);
+  },
   // 3. Eigentlicher Handler: prüft alles sofort, startet den Auftrag und antwortet mit seiner Nummer. Eine getrennte Verbindung (Handy
   //    gesperrt, Netz gewechselt, neu geladen) bricht ihn nicht ab, nur POST /api/analysis/end.
   async (req, res) => {
@@ -795,7 +812,7 @@ app.post('/api/analyze',
     // Backward-compatible: Einzeldatei über fileBase64/fileMediaType weiterhin unterstützt
     const filesToProcess = filesArray?.length
       ? filesArray
-      : fileBase64 ? [{ base64: fileBase64, mediaType: fileMediaType }] : [];
+      : fileBase64 ? [{ bytes: fileBase64, mediaType: fileMediaType }] : [];
 
     // S-05: Dateianzahl-Limit serverseitig prüfen (unabhängig von Client-Validierung)
     if (filesToProcess.length > MAX_FILES) {
@@ -817,24 +834,23 @@ app.post('/api/analyze',
       });
     }
 
+    // H-02/H-05: Größe vor allem anderen prüfen, für alle PDFs zusammen wie im Browser
+    const pdfBytes = filesToProcess.filter(isPdfFile).map((f) => f.bytes.length);
+    const totalBytes = pdfBytes.reduce((sum, n) => sum + n, 0);
+    if (totalBytes > MAX_TOTAL_FILE_SIZE) {
+      refundAnalyzeAttempt(req);
+      return res.status(400).json({ error: tooLargeText(totalBytes, pdfBytes.length) });
+    }
+
     // Geschätzte Eingabe-Tokens aller PDFs nach Seitenzahl (Budget-Reservierung, server/pdfPages.js)
     let pdfFileTokens = 0;
     let pdfPageSum = 0; // nur, was sich zählen lässt; jede Datei ohne Zahl rechnet das Budget vorsichtig (UNKNOWN_PDF_TOKENS)
     for (const f of filesToProcess) {
       if (isPdfFile(f)) {
-        // H-02/H-05: PDF-Größe vor Anthropic-Aufruf prüfen.
-        // Anthropic akzeptiert PDFs bis ca. 24 MB Rohdaten (≈ 32 MB base64).
-        const rawBytes = getBase64RawBytes(f.base64);
-        if (rawBytes > MAX_PDF_BYTES_RAW) {
-          const mb = (rawBytes / 1024 / 1024).toFixed(1);
-          refundAnalyzeAttempt(req);
-          return res.status(400).json({
-            error: `PDF "${f.name || 'Datei'}" ist zu groß (${mb} MB, max. 7 MB). Bitte komprimiere die Datei oder teile sie auf.`,
-          });
-        }
         // Seiten und Lesbarkeit prüfen, bevor etwas an Anthropic geht (kostet nichts, zählt nicht
         // aufs Analyse-Limit). Details und Grenzen der Zählung: server/pdfPages.js.
-        const pdf = inspectPdf(Buffer.from(f.base64, 'base64'));
+        const pdf = inspectPdf(f.bytes, cleanUp);
+        cleanUp(f.bytes.length);
         if (!pdf.ok) {
           refundAnalyzeAttempt(req);
           console.log(`[analyze] PDF abgelehnt: ${pdf.reason}`);
@@ -854,7 +870,7 @@ app.post('/api/analyze',
         pdfFileTokens += pdfTokenEstimate(pdf.pages);
         userContent.push({
           type: 'document',
-          source: { type: 'base64', media_type: 'application/pdf', data: f.base64 },
+          source: { type: 'base64', media_type: 'application/pdf', data: f.bytes },
         });
       }
     }
@@ -910,7 +926,10 @@ app.post('/api/analyze',
       hasPdfFile,
       userId: req.userId,
       refund: analyzeRefund(req),
+      release: req.releaseBytes,
     }));
+    if (outcome === 'started') req.releaseBytes = null;
+    req.body = null; // das Material gehört jetzt dem Auftrag
     if (outcome !== 'started') refundAnalyzeAttempt(req); // dieselbe Nummer noch einmal, schon verlassen oder kein Platz: kein neuer Aufruf
     if (outcome === 'full') return res.status(ANALYZE_BUSY.status).set('Retry-After', String(ANALYZE_BUSY_RETRY_S)).json(ANALYZE_BUSY.body);
     res.status(202).json({ data: { jobId, state: outcome === 'ended' ? 'unknown' : 'accepted', long: info.long } });

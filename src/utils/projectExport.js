@@ -80,8 +80,7 @@ export function exportProgressReport() {
       lines.push('');
       blocks.forEach(b => {
         const icon = isDone(b) ? '✓' : '○';
-        const subject = b.subject ? ` [${b.subject}]` : '';
-        lines.push(`  ${icon}  ${b.title || 'Block'}${subject}`);
+        lines.push(`  ${icon}  ${b.title || 'Block'}`);
       });
       lines.push('');
     }
