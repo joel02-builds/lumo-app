@@ -226,7 +226,7 @@ export function createWorld({ app, server, startAt, speech = SPEECH }) {
     if (state && !asked && !record.consent) report('ohne-einwilligung', `${record.method} ${path}`);
     if (state && record.method !== 'GET') writing(page, `${record.method} ${path}`);
     const slow = mode === 'langsam';
-    const there = state ? between(slow ? 200 : 20, slow ? 6000 : 200) : between(100, 500);
+    const there = state ? between(slow ? 200 : 20, slow ? 6000 : 200) : between(100, 500) + (path === '/api/analyze' ? world.net.upload ?? 0 : 0); // upload: so lange dauert das Hochladen (big-pdf.test.js)
     const quick = path.startsWith('/api/analy'); // Aufträge beantwortet der Server sofort, die KI arbeitet danach weiter (ai.hold)
     const back = state ? between(slow ? 200 : 20, slow ? 6000 : 200) : between(quick ? 50 : 500, slow ? 20000 : quick ? 600 : 6000);
     const survives = world.rand() < 0.5; // abgeschickt, obwohl die Seite inzwischen zu ist

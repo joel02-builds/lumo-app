@@ -26,6 +26,7 @@ import { it, before, after, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import Anthropic from '@anthropic-ai/sdk';
 import { fetchAnalysis } from './helpers/fetchAnalysis.js';
+import { MAX_TOTAL_FILE_SIZE } from '../src/utils/material.js';
 
 // ─── Konstanten (dupliziert für Assertions) ──────────────────────────────────
 const TIMEOUT_ERROR  = 'Lumo braucht einen Moment länger. Warte kurz oder versuch es nochmal.';
@@ -34,9 +35,8 @@ const FRIENDLY_ERROR = 'Lumo hat gerade ein kleines Problem. Versuch es gleich n
 // ("zu umfangreich" gibt es nur noch bei zu großer Eingabe, siehe tests/ai-errors.test.js).
 const MAX_TOKENS_ERR = 'Lumo hat zu viel auf einmal geschrieben. Versuch es noch einmal.';
 
-// Knapp über dem PDF-Limit, aber unter dem 10-MB-Body-Limit von /api/analyze:
-// floor(9786712 * 0.75) = 7340034 > 7340032 = MAX_PDF_BYTES_RAW (7 MB)
-const OVER_LIMIT_B64 = 'A'.repeat(9786712);
+// Ein paar Bytes über der Grenze für Dateien, aber noch unter der Grenze für die ganze Anfrage
+const OVER_LIMIT_B64 = 'A'.repeat(Math.ceil((MAX_TOTAL_FILE_SIZE + 3) / 3) * 4);
 
 // Sicherheitsnetz: maximale Wartezeit pro fetch()-Aufruf
 const FETCH_TIMEOUT = 12_000;
@@ -201,7 +201,7 @@ it('PDF über Größenlimit → HTTP 400, kein Anthropic-Aufruf', async () => {
     files: [{ base64: OVER_LIMIT_B64, mediaType: 'application/pdf', name: 'gross.pdf' }],
   });
   assert.strictEqual(status, 400);
-  assert.ok(json.error?.includes('groß') || json.error?.includes('MB'), json.error);
+  assert.match(json.error, /^Deine Datei ist 20,1 MB groß\. Mehr als 20 MB gehen nicht\./);
   assert.strictEqual(mockState.callCount, 0);
 });
 

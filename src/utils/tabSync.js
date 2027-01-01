@@ -29,6 +29,7 @@
 import { countProgress, hasSavedValue } from './progress.js';
 import { isFurther } from './stateMerge.js';
 import { applyMarks, isRestoredAfter, joinMarks } from './deletions.js';
+import { withNewestNames } from './subjectNames.js';
 
 export const PROJECT_KEY = 'lumo_project';
 export const REV_KEY = 'lumo_project_rev';
@@ -59,6 +60,10 @@ function readStoredSnapshot(storage) {
 export function resolveSnapshots(ownSnapshot, storedSnapshot) {
   if (isRestoredAfter(storedSnapshot, ownSnapshot)) return storedSnapshot;
   if (isRestoredAfter(ownSnapshot, storedSnapshot)) return ownSnapshot;
+  const winner = pickSnapshot(ownSnapshot, storedSnapshot);
+  return withNewestNames(withNewestNames(winner, ownSnapshot), storedSnapshot);
+}
+function pickSnapshot(ownSnapshot, storedSnapshot) {
   const marks = joinMarks(ownSnapshot, storedSnapshot);
   const stored = applyMarks(storedSnapshot, marks);
   const mine = applyMarks(ownSnapshot, marks);

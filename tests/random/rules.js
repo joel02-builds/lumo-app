@@ -3,7 +3,7 @@
  * Namen; cases.js nennt die Regeln, die beim jeweiligen Stand der App noch verletzt werden dürfen.
  */
 import { CONSENT } from './browser.js';
-import { MARK, numberOf, repsOf, TAKE_OVER } from './steps.js';
+import { MARK, NEW_NAME, numberOf, repsOf, TAKE_OVER } from './steps.js';
 import { questionOf } from './server.js';
 
 /** Felder, die absichtlich nur auf einer Seite stehen: Zähler, Serie und Nummer der Sicherung gehören dem Server, offene Bewertungen dem Gerät. */
@@ -20,7 +20,7 @@ const withoutForm = (p) => Object.fromEntries(Object.entries(p).filter(([k]) => 
 /** Alle Regeln. Zu jeder gehört ein eingebauter Fehler in cases.js (FAULTS), bei dem sie anschlagen muss. */
 export const RULES = [
   'absturz', 'ausgesperrt', 'stumm', 'schleife', 'zwei-schreiber', 'ohne-einwilligung', 'geraet-uneins', 'server-ungleich', 'server-nach-loeschen',
-  'fach-weg', 'fach-zurueck', 'termin', 'ergebnis', 'zaehler', 'reihenfolge',
+  'fach-weg', 'fach-zurueck', 'name', 'termin', 'ergebnis', 'zaehler', 'reihenfolge',
   'block-fremd', 'block-offen', 'block-veraendert', 'fortschritt-fremd', 'naechster-block',
   'karte-weg', 'karte-zurueck', 'karte-des-fachs-zurueck', 'karte-doppelt', 'karte-falsches-fach', 'karte-veraendert',
   'bewertung-verloren', 'bewertung-doppelt', 'notiz-verloren', 'notiz-fremd', 'lernkarte', 'material', 'analyse',
@@ -96,6 +96,8 @@ export function check(u, { final = false } = {}) {
       else if (before ? before !== now && (isBack || !(world.now - u.touched[key] < (forward(before, now) ? LATE_MS : 1))) : isBack && u.blind.has(key)) add('block-veraendert', `Fach #${k}: „${b.title}“ ${before ?? had.at(-2)} → ${now}`);
     }
     for (const t of sub.done) if (real.blocks.find((b) => b.title === t)?.status !== 'completed') add('block-offen', `Fach #${k}: „${t}“ war erledigt`);
+    const name = real.topic ?? real.projectName;
+    if (sub.name ? name !== sub.name : NEW_NAME.test(name)) add('name', `Fach #${k}: „${name}“ statt „${sub.name ?? 'des ersten Namens'}“`);
     if (sub.result && real.examResult !== sub.result) add('ergebnis', `Fach #${k}: „${real.examResult}“ statt „${sub.result}“`);
     if (sub.unknown || real.goalDate === undefined) continue; // Fach aus einer alten App-Version: Dort steht kein Termin
     if ((real.goalDate || '') !== sub.date) add('termin', `Fach #${k}: „${real.goalDate}“ statt „${sub.date}“`);

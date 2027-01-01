@@ -57,15 +57,15 @@ export function getDueCards(flashcards) {
 //
 // Warum kein reines shuffle? Weil die Reihenfolge schwer→leicht innerhalb
 // eines Subjects die Lernkurve nutzt. Reines shuffle verliert diese Struktur.
-export function buildInterleavedQueue(cards) {
+export function buildInterleavedQueue(cards, keyOf = (card) => card.subject || card.blockTitle || 'default') {
   if (!cards || cards.length === 0) return [];
 
   const difficultyOrder = { schwer: 0, mittel: 1, leicht: 2 };
 
-  // Gruppieren nach Subject (oder Fallback 'default')
+  // Gruppieren nach Fach (keyOf: cardGroups in cardsOfSubject.js)
   const groups = {};
   for (const card of cards) {
-    const key = card.subject || card.blockTitle || 'default';
+    const key = keyOf(card);
     if (!groups[key]) groups[key] = [];
     groups[key].push(card);
   }

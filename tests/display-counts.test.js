@@ -37,10 +37,10 @@ const card = (id, extra = {}) => {
 const all = (tree, type) => elements(tree).filter((e) => e.type === type);
 
 /** Karteikarten-Ansicht am echten Reducer. */
-function cardsScreen(cards) {
+function cardsScreen(cards, subjects) {
   const app = { state: { ...initialState, flashcards: cards }, updates: 0 };
   const view = mount(FlashcardScreen, () => ({
-    flashcards: app.state.flashcards, onBack() {},
+    flashcards: app.state.flashcards, subjects, onBack() {},
     onUpdateFlashcard: (id, updates) => { app.updates++; app.state = appReducer(app.state, { type: 'UPDATE_FLASHCARD', payload: { id, updates } }); },
     onRemoveFlashcard: (id) => { app.state = appReducer(app.state, { type: 'REMOVE_FLASHCARD', payload: id }); },
   }));
@@ -57,6 +57,12 @@ function cardsScreen(cards) {
 const later = (days, extra = {}) => ({ nextReview: inDays(days), fsrs: { ...card('x').fsrs, due: inDays(days), last_review: inDays(0) }, retrievability: 1, ...extra });
 
 describe('Karteikarten: Kacheln, Zähler, Leerzustand', () => {
+  it('zwei Fächer derselben Kategorie: zwei Chips mit ihren Namen, alte Karten in einem dritten', () => {
+    const s = cardsScreen([card('a', { projectId: 'p1' }), card('b', { projectId: 'p1' }), card('c', { projectId: 'p2' }), card('d', { blockTitle: 'weg' })],
+      [{ id: 'p1', name: 'Neuroanatomie', color: '#111111', blocks: [{ id: 1, title: 'X' }] }, { id: 'p2', name: 'Kardiologie', color: '#222222', blocks: [{ id: 1, title: 'Y' }] }]);
+    for (const [name, n] of [['Neuroanatomie', 2], ['Kardiologie', 1], ['Biologie', 1]]) { const chip = () => s.button(name); assert.ok(chip(), name); chip().props.onClick(); assert.equal(s.tile('Alle'), n, name); chip().props.onClick(); }
+    assert.equal(s.tile('Alle'), 4);
+  });
   it('„Alle“ und der Zähler zählen dasselbe, gemeisterte eingeschlossen', () => {
     const s = cardsScreen([card('a'), card('b'), card('m', { status: 'mastered' })]);
     s.tapTile('Alle');
@@ -187,7 +193,7 @@ describe('Übersicht', () => {
     const inCal = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
     for (const n of [2, 5, 20]) for (const extra of [{}, { subject_color: '#4CAF82' }]) {
       const s = styles(dash([block(1, extra)], { goalType: 'exam', goalDate: inCal(n), onSetSubjectColor() {} }).tree);
-      assert.doesNotMatch(s, bad, `${n} Tage`); assert.match(s, /0 0 14px color-mix\(/);
+      assert.doesNotMatch(s, bad, `${n} Tage`); assert.match(s, /"position":"fixed"/);
     }
     const s = cardsScreen([card('a')]); const { type, props } = s.current();
     const one = mount(type, props); const flip = elements(one.tree).find((e) => /Tippe zum Aufdecken/.test(textOf(e)) && e.props?.onClick); flip.props.onClick();
@@ -201,10 +207,10 @@ describe('Übersicht', () => {
   });
   it('Name des aktiven Fachs steht sichtbar da; ohne Namen steht nichts', () => {
     const view = dash([block(1)], { topic: 'Zellbiologie' });
-    const name = elements(view.tree).find((e) => typeof e.type === 'string' && textOf(e) === 'Zellbiologie');
-    assert.ok(name); assert.doesNotMatch(name.props.className || '', /visually-hidden/);
+    const name = elements(view.tree).find((e) => e.type?.name === 'SubjectName'); // zeigt ihn als Knopf (tests/subject-name.test.js)
+    assert.equal(name.props.name, 'Zellbiologie');
     for (const topic of ['', null, undefined]) assert.doesNotMatch(textOf(dash([block(1)], { topic }).tree), /undefined|null/);
-    assert.match(readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8'), /<DashboardScreen[\s\S]*?topic=\{state\.topic\}[\s\S]*?\/>/);
+    assert.match(readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8'), /<DashboardScreen[\s\S]*?topic=\{subjects\[0\]\.name\}[\s\S]*?\/>/);
   });
   it('„Überblick“ zählt nicht als gelerntes Konzept – Übersicht und Lernstand; gespeicherte Karten bleiben', () => {
     const cards = [{ concept: 'Überblick' }, { concept: 'Membran' }, { concept: 'Kern' }, null]; const blocks = [done(1, { cards }), block(2)];

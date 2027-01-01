@@ -1,6 +1,6 @@
 /**
  * Material hochladen (Prüfung vom 28.12.2026, Funde 1 bis 5): echte App im nachgestellten Browser gegen den echten Server, KI nachgestellt.
- *   MU-01  PDFs gehen genau einmal hinaus, und alles, was das Formular annimmt, bleibt unter dem 10-MB-Limit des Servers
+ *   MU-01  PDFs gehen genau einmal hinaus, und alles, was das Formular annimmt, bleibt unter dem Limit des Servers
  *   MU-02  Der Text entsteht erst beim Absenden: Textfeld und alle noch gelisteten TXT. Nichts fällt still weg, Entferntes geht nie mit
  *   MU-03  Höchstens 50 Seiten für alle PDFs zusammen, im Browser und auf dem Server
  *   MU-04  Leere TXT, Windows-Zeichensatz, Material ohne Inhalt: ruhige Meldung, kein KI-Aufruf
@@ -13,9 +13,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createTester } from './random/run.js';
 import { fileOf } from './random/browser.js';
+import { MAX_ANALYZE_BODY } from '../server/analyzeBody.js';
 
 const MB = 1024 * 1024;
-const BODY_LIMIT = 10 * MB; // express.json({ limit: '10mb' }) an /api/analyze
+const BODY_LIMIT = MAX_ANALYZE_BODY;
 const GO = 'Jetzt analysieren →';
 const READY = 'Alle Blöcke ansehen →';
 const BACK = /^(← )?Zurück$/;

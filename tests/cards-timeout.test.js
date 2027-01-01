@@ -143,7 +143,7 @@ it('CT-05 App-Timeouts je Route', async () => {
     // Die leere Attrappen-Antwort lehnt der Client inzwischen ab (utils/aiResponse.js); hier zählt nur der Wecker.
     const timerFor = async (fn) => { longTimers.length = 0; await fn().catch(() => {}); return [...longTimers]; };
     assert.deepEqual(await timerFor(() => lumoApi.generateCards(cardsBody('good'))), [95_000]);
-    // Startanfrage der Analyse: Hochladen von 10 MB und bis zu 25 s Warten vor dem Einlesen (server/analyzeGate.js); die KI läuft danach allein weiter
+    // Startanfrage der Analyse: Hochladen von bis zu 28 MB und bis zu 25 s Warten vor dem Einlesen (server/analyzeGate.js); die KI läuft danach allein weiter
     assert.deepEqual(await timerFor(() => lumoApi.startAnalysis({})), [120_000]);
     for (const name of ['askAnalysis', 'endAnalysis', 'evaluateCardAnswer', 'explainChat', 'evaluateUnderstanding', 'reexplain', 'getUnderstandingHint']) {
       assert.deepEqual(await timerFor(() => lumoApi[name]({})), [60_000], name);

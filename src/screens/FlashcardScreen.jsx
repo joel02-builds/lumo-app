@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import LumoMascot from '../components/LumoMascot.jsx';
 import ConfirmDeleteCard from '../components/ConfirmDeleteCard.jsx';
-import { getSubjectColor } from '../utils/subjectColors.js';
 import {
   calculateNextReview,
   getDueCards,
@@ -14,8 +13,7 @@ import { displayDifficulty, difficultyRank } from '../utils/cardDifficulty.js';
 import { formatUntil } from '../utils/reviewPreview.js';
 import { dueTodayText, dueTomorrowText } from '../utils/countTexts.js';
 import { canSpeak, stopSpeaking } from '../utils/speechOutput.js';
-import { subjectLabel } from '../utils/topic.js';
-import { cardsOfBlock } from '../utils/cardsOfSubject.js';
+import { cardGroups, cardsOfBlock } from '../utils/cardsOfSubject.js';
 
 const DIFFICULTY_COLORS = {
   leicht: '#3D9E6E',
@@ -102,11 +100,11 @@ function useTTS() {
   return { speak, stop, speaking, isSupported };
 }
 
-function FlashCard({ card, onRate, onRemove, subjectColor }) {
+function FlashCard({ card, group, onRate, onRemove }) {
   const [flipped, setFlipped] = useState(false);
   const [showHint, setShowHint] = useState(false);
   const { speak, speaking, isSupported: ttsSupported } = useTTS();
-  const color = card.subjectColor || subjectColor || getSubjectColor(card.subject);
+  const color = group.color;
 
   // FSRS Retention Prozentsatz anzeigen
   const retentionPct = getRetentionPercent(card);
@@ -148,8 +146,9 @@ function FlashCard({ card, onRate, onRemove, subjectColor }) {
             }}>
               {flipped ? '✓ Antwort' : '? Frage'}
             </span>
-            {card.subject && (
+            {group.name && (
               <span style={{
+                maxWidth: '180px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                 fontSize: '10px',
                 background: `${color}22`,
                 color,
@@ -157,7 +156,7 @@ function FlashCard({ card, onRate, onRemove, subjectColor }) {
                 borderRadius: '20px',
                 fontWeight: '600',
               }}>
-                {card.subject}
+                {group.name}
               </span>
             )}
             <span style={{
@@ -401,12 +400,12 @@ function SubjectTransitionCard({ fromSubject, toSubject, subjectColor, onContinu
         Themenwechsel
       </p>
 
-      <h2 aria-level={1} style={{ fontSize: '18px', margin: '0 0 6px', lineHeight: '1.3' }}>
+      <h2 aria-level={1} style={{ fontSize: '18px', margin: '0 0 6px', lineHeight: '1.3', overflowWrap: 'anywhere' }}>
         Weiter mit: {toSubject}
       </h2>
 
       {fromSubject && (
-        <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '0 0 20px' }}>
+        <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '0 0 20px', overflowWrap: 'anywhere' }}>
           Vorher: {fromSubject}
         </p>
       )}
@@ -442,7 +441,7 @@ function SubjectTransitionCard({ fromSubject, toSubject, subjectColor, onContinu
 }
 
 /** `block`: nur die Karten dieses Blocks, nach derselben Regel gezählt wie die Kachel, die hierher führt. */
-export default function FlashcardScreen({ flashcards, block, activeProjectId, onUpdateFlashcard, onRemoveFlashcard, onBack }) {
+export default function FlashcardScreen({ flashcards, subjects, block, activeProjectId, onUpdateFlashcard, onRemoveFlashcard, onBack }) {
   const [filter, setFilter] = useState('due');
   const [subjectFilter, setSubjectFilter] = useState(null); // Fach-Chip, null = alle Fächer
   const [showAll, setShowAll] = useState(false); // „Alle Karten zeigen“ hebt die Auswahl eines Blocks auf
@@ -473,13 +472,14 @@ export default function FlashcardScreen({ flashcards, block, activeProjectId, on
 
   // Fächer aus allen Karten, nicht aus den gefilterten: sonst verschwänden die übrigen Chips nach dem ersten Tipp.
   // Gibt es das gewählte Fach nicht mehr (letzte Karte gelöscht), gilt der Filter als aus.
-  const subjectGroups = [...new Set(flashcards.map(c => c.subject).filter(Boolean))];
-  const activeSubject = subjectGroups.length > 1 && subjectGroups.includes(subjectFilter) ? subjectFilter : null;
+  const groupOf = useMemo(() => cardGroups(subjects), [subjects]);
+  const subjectGroups = [...new Map(flashcards.map((c) => [groupOf(c).key, groupOf(c)])).values()];
+  const activeSubject = subjectGroups.length > 1 && subjectGroups.some((g) => g.key === subjectFilter) ? subjectFilter : null;
   // Eine Grundmenge für Kacheln, Zähler und Reihenfolge – vorher zählte jede Stelle anders.
   const baseCards = useMemo(
     () => (onlyBlock ? cardsOfBlock(flashcards, onlyBlock, activeProjectId)
-      : activeSubject ? flashcards.filter(c => c.subject === activeSubject) : flashcards),
-    [flashcards, activeSubject, onlyBlock, activeProjectId],
+      : activeSubject ? flashcards.filter(c => groupOf(c).key === activeSubject) : flashcards),
+    [flashcards, groupOf, activeSubject, onlyBlock, activeProjectId],
   );
 
   const dueCards = useMemo(() => getDueCards(baseCards), [baseCards]);
@@ -492,9 +492,9 @@ export default function FlashcardScreen({ flashcards, block, activeProjectId, on
 
     if (sortBy === 'interleaved') {
       // Graduated Interleaving: Round-Robin über Subjects, schwer zuerst
-      cards = buildInterleavedQueue(cards);
+      cards = buildInterleavedQueue(cards, (c) => groupOf(c).key);
     } else if (sortBy === 'subject') {
-      cards = [...cards].sort((a, b) => (a.subject || '').localeCompare(b.subject || ''));
+      cards = [...cards].sort((a, b) => groupOf(a).name.localeCompare(groupOf(b).name) || groupOf(a).key.localeCompare(groupOf(b).key));
     } else if (sortBy === 'difficulty') {
       cards = [...cards].sort((a, b) => difficultyRank(a) - difficultyRank(b));
     } else if (sortBy === 'due') {
@@ -502,7 +502,7 @@ export default function FlashcardScreen({ flashcards, block, activeProjectId, on
     }
 
     return cards;
-  }, [baseCards, filter, sortBy, dueCards]);
+  }, [baseCards, filter, sortBy, dueCards, groupOf]);
 
   // Die Session-Reihenfolge wird beim Wechsel von Filter/Sortierung einmalig
   // eingefroren (nur die IDs, nicht die Karteninhalte selbst): würde man die
@@ -535,20 +535,18 @@ export default function FlashcardScreen({ flashcards, block, activeProjectId, on
       setSessionDone(true);
     } else {
       const nextCard = activeQueue[currentIndex + 1];
-      const hasSubjectChange =
-        nextCard?.subject &&
-        currentCard?.subject &&
-        nextCard.subject !== currentCard.subject;
+      const [from, to] = [groupOf(currentCard), groupOf(nextCard)];
+      const hasSubjectChange = from.key !== to.key;
 
       if (hasSubjectChange) {
         // Interleaving Transition: kurze Orientierungskarte vor Themenwechsel
         // Evidenz: Kornell & Bjork (2008) – unerwartete Themenwechsel können
         // kognitive Überlastung erzeugen; sanfte Transition reduziert Friction
         setSubjectTransition({
-          from: currentCard.subject,
-          to: nextCard.subject,
+          from: from.name,
+          to: to.name,
           nextIndex: currentIndex + 1,
-          color: getSubjectColor(nextCard.subject),
+          color: to.color,
         });
       } else {
         setCurrentIndex(i => i + 1);
@@ -572,7 +570,7 @@ export default function FlashcardScreen({ flashcards, block, activeProjectId, on
 
   function exportFlashcards() {
     const text = flashcards.map((card, i) =>
-      `Karte ${i + 1}: ${card.concept} (${card.subject || ''})\n` +
+      `Karte ${i + 1}: ${card.concept} (${groupOf(card).name})\n` +
       `${'─'.repeat(40)}\n` +
       `F: ${card.question}\n\n` +
       `A: ${card.answer}\n\n` +
@@ -817,16 +815,15 @@ export default function FlashcardScreen({ flashcards, block, activeProjectId, on
         {/* Subject Filter Chips */}
         {!onlyBlock && subjectGroups.length > 1 && (
           <div style={{ display: 'flex', gap: '6px', width: '100%', overflowX: 'auto', paddingBottom: '2px' }}>
-            {subjectGroups.map(subject => {
-              const color = getSubjectColor(subject);
-              const count = flashcards.filter(c => c.subject === subject).length;
-              const active = activeSubject === subject;
+            {subjectGroups.map(({ key, name, color }) => {
+              const count = flashcards.filter(c => groupOf(c).key === key).length;
+              const active = activeSubject === key;
               return (
                 <button
-                  key={subject}
+                  key={key}
                   aria-pressed={active}
                   onClick={() => {
-                    setSubjectFilter(active ? null : subject); // nochmal tippen hebt auf
+                    setSubjectFilter(active ? null : key); // nochmal tippen hebt auf
                     setFilter('all');
                   }}
                   style={{
@@ -843,8 +840,8 @@ export default function FlashcardScreen({ flashcards, block, activeProjectId, on
                   }}
                 >
                   <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: color, display: 'inline-block' }} />
-                  <span style={{ fontSize: '12px', color, fontWeight: '600' }}>
-                    {subjectLabel(subject)}
+                  <span style={{ fontSize: '12px', color, fontWeight: '600', maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {name}
                   </span>
                   {count > 0 && (
                     <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>({count})</span>
@@ -931,6 +928,7 @@ export default function FlashcardScreen({ flashcards, block, activeProjectId, on
           <FlashCard
             key={currentCard.id}
             card={currentCard}
+            group={groupOf(currentCard)}
             onRate={handleRate}
             onRemove={setConfirmRemoveId}
           />

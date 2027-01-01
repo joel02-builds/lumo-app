@@ -39,9 +39,25 @@ export function legacyId(state) {
   return `alt-${(4294967296 * (2097151 & b) + (a >>> 0)).toString(36)}`;
 }
 
+/**
+ * Daten vor Dezember 2026: Die Nummer des offenen Fachs kann noch auf ein anderes zeigen, mit dem es keinen Block gemeinsam hat. Dann gilt
+ * die berechnete (legacyId), in jedem Speicher dieselbe. Mit einer neuen Nummer je Gerät käme der alte Name vom Server zurück, und eine
+ * Löschmarke träfe das Fach dort nicht.
+ */
+export function withOwnId(state) {
+  const projects = Array.isArray(state?.projects) ? state.projects.filter(Boolean) : [];
+  const stored = state?.activeProjectId ? projects.find((p) => p.id === state.activeProjectId) : null;
+  const keys = (x) => (Array.isArray(x?.blocks) ? x.blocks.filter(Boolean) : []).map((b) => `${b.id}|${b.title}`);
+  const [here, there] = [keys(state), keys(stored)];
+  if (!here.length || !there.length || here.some((key) => there.includes(key))) return state;
+  const id = legacyId(state);
+  return projects.some((p) => p.id === id) ? state : { ...state, activeProjectId: id };
+}
+
 /** Ist das Fach im Arbeitsstand gelöscht? Ohne Nummer nur, wenn dort danach nichts mehr erledigt wurde (alte App-Version). */
 function isWorkGone(marks, state) {
-  if (state.activeProjectId) return marked(marks, 'subjects', state.activeProjectId);
+  const { activeProjectId } = withOwnId(state);
+  if (activeProjectId) return marked(marks, 'subjects', activeProjectId);
   const id = legacyId(state);
   return Boolean(id) && marked(marks, 'subjects', id) && !state.blocks.some((b) => Date.parse(b?.completedAt) > marks.deletions.subjects[id]);
 }
@@ -72,6 +88,7 @@ export function joinMarks(...states) {
 const EMPTY_WORK = {
   blocks: [], recommendedOrder: [], goalType: null, goalDate: '', sprintMode: false, subjectColor: null, activeProjectId: null, examResult: null, examResultAskedAt: null,
 };
+const NAMED = { renamedAt: undefined }; // nur, wo es das Feld gibt
 
 /**
  * Stand ohne alles, was die Markierungen als gelöscht nennen. Dasselbe Objekt, wenn sich nichts ändert.
@@ -87,7 +104,7 @@ export function applyMarks(state, marks, emptyName = { projectName: '' }) {
   // Alte App-Versionen vergeben Kartennummern wie „1-0“ mehrfach: Eine Karte, die erst nach dem Löschen entstand, ist eine andere.
   const isNewer = (c) => Date.parse(c.createdAt) > marks.deletions.cards[c.id];
   drop('flashcards', (c) => marked(marks, 'subjects', c?.projectId) || (marked(marks, 'cards', c?.id) && !isNewer(c)));
-  if (isWorkGone(marks, state)) Object.assign(changes, EMPTY_WORK, emptyName);
+  if (isWorkGone(marks, state)) Object.assign(changes, EMPTY_WORK, state.renamedAt && NAMED, emptyName);
   if (JSON.stringify(state.deletions || null) !== JSON.stringify(marks.deletions)) changes.deletions = marks.deletions || undefined;
   if ((state.restoredAt || 0) !== marks.restoredAt) changes.restoredAt = marks.restoredAt;
   return Object.keys(changes).length ? { ...state, ...changes } : state;

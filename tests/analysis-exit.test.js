@@ -27,7 +27,7 @@ const platform = await import('../src/utils/platform.js');
 
 it('AN-01 Ausweg von Anfang an', () => {
   const s = read('src/screens/AnalyzingScreen.jsx');
-  assert.match(s, /export default function AnalyzingScreen\(\{ blockCount, state = 'running', long = false, offline = false, onLeave, leaveLabel = 'Zurück zur Übersicht' \}\)/);
+  assert.match(s, /export default function AnalyzingScreen\(\{ blockCount, state = 'running', long = false, offline = false, size = 0, onLeave, leaveLabel = 'Zurück zur Übersicht' \}\)/);
   const at = s.indexOf('{onLeave && (');
   assert.ok(at > 0, 'Ausweg fehlt');
   const button = s.slice(at, s.indexOf(')}', at));

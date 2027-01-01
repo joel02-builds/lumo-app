@@ -11,10 +11,20 @@
  * Auch der Server benutzt `hasReadableText`: Diese Datei bleibt frei von Importen.
  */
 
-// Müssen zum Server passen (tests/material-upload.test.js, tests/topic-optional.test.js): 7 MB Rohdaten sind als base64 etwa
-// 9,8 Mio. Zeichen, dazu höchstens MAX_SEND_CHARS Text. Das bleibt unter den 10 MB, die /api/analyze annimmt.
-export const MAX_TOTAL_FILE_SIZE = 7 * 1024 * 1024;
+const MB = 1024 * 1024;
+/**
+ * Alle Dateien zusammen. Die einzige Stelle mit dieser Zahl: Browser, Server und alle Texte lesen sie hier. Die Grenze setzt der
+ * Arbeitsspeicher des Servers (512 MB), gemessen in docs/MESSUNG-2027-01-01.md. Wer sie erhöht, muss neu messen.
+ */
+export const MAX_TOTAL_FILE_SIZE = 20 * MB;
+export const MAX_TOTAL_MB = MAX_TOTAL_FILE_SIZE / MB;
 export const MAX_FILES = 5;
+/** „23,4 MB“, aufgerundet: Knapp über der Grenze stünde sonst „20,0 MB ist zu groß, höchstens 20 MB“. */
+const sizeText = (bytes) => `${(Math.ceil((bytes / MB) * 10) / 10).toFixed(1).replace('.', ',')} MB`;
+/** Eine Datei allein ist schon zu groß: wie groß sie ist und was hilft. */
+export const fileTooLargeText = (name, bytes) => `„${name}“ ist ${sizeText(bytes)} groß. Mehr als ${MAX_TOTAL_MB} MB gehen nicht. Teile die Datei in zwei Hälften, speichere sie kleiner oder füge den Text direkt ein.`;
+/** Die Antwort des Servers. Ohne Angabe (die Anfrage war zu groß zum Lesen) fehlt die Größe. */
+export const tooLargeText = (bytes = 0, count = 2) => `${count === 1 ? 'Deine Datei ist' : 'Deine Dateien sind zusammen'} ${bytes ? `${sizeText(bytes)} groß` : 'zu groß'}. Mehr als ${MAX_TOTAL_MB} MB gehen nicht. Teile das Material auf, speichere es kleiner oder füge den Text direkt ein.`;
 /** So viel Text liest Lumo (MAX_MATERIAL_CHARS im Server). */
 export const MAX_MATERIAL_CHARS = 32000;
 /** Etwas mehr als das geht hinaus: Daran erkennt der Server, dass er gekürzt hat, und sagt es der KI. */
@@ -58,18 +68,18 @@ function freeName(name, files) {
  * Eine Datei: { name, size, text } oder { name, size, base64, mediaType, pages } (pages null = im Browser nicht zählbar).
  */
 export function addFiles(current, incoming, { maxPages, pagesText }) {
-  const files = [...current]; const messages = []; const left = { count: [], size: [], pages: [] };
+  const files = [...current]; const messages = []; const left = { count: [], size: [], pages: [], sum: 0 };
   const sum = (key) => files.reduce((n, f) => n + (f[key] || 0), 0);
   for (const file of incoming) {
     if (files.some((f) => isSame(f, file))) messages.push(`„${file.name}“ ist schon dabei.`);
     else if (files.length >= MAX_FILES) left.count.push(file.name);
-    else if (sum('size') + file.size > MAX_TOTAL_FILE_SIZE) left.size.push(file.name);
+    else if (sum('size') + file.size > MAX_TOTAL_FILE_SIZE) { left.size.push(`${file.name} (${sizeText(file.size)})`); left.sum += file.size; }
     else if (file.pages && sum('pages') + file.pages > maxPages) left.pages.push(file.name);
     else files.push({ ...file, name: freeName(file.name, files) });
   }
   const tell = (names, why) => { if (names.length) messages.push(`${why} Nicht dabei: ${names.join(', ')}`); };
   tell(left.count, `Mehr als ${MAX_FILES} Dateien gehen nicht auf einmal.`);
-  tell(left.size, 'Zusammen sind die Dateien zu groß (max. 7 MB insgesamt).');
+  tell(left.size, `Deine Dateien wären zusammen ${sizeText(sum('size') + left.sum)} groß. Mehr als ${MAX_TOTAL_MB} MB gehen nicht auf einmal. Lade sie nacheinander als eigene Fächer hoch.`);
   tell(left.pages, pagesText);
   return { files, messages };
 }

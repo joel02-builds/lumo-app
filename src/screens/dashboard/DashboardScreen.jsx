@@ -2,8 +2,10 @@ import { useState, useMemo } from 'react';
 import LumoMascot from '../../components/LumoMascot.jsx';
 import Button from '../../components/Button.jsx';
 import Icon from '../../components/Icon.jsx';
+import SubjectColorPicker from '../../components/SubjectColorPicker.jsx';
+import SubjectName from '../../components/SubjectName.jsx';
 import { getRecommendedBlock } from '../../utils/blockProgress.js';
-import { getBlockColor, pickerColors, COLOR_NAMES } from '../../utils/subjectColors.js';
+import { getBlockColor } from '../../utils/subjectColors.js';
 import { FREE_BLOCK_LIMIT, getRemainingFreeBlocks, isFreeLimitReached, isApproachingLimit } from '../../utils/planLimits.js';
 import { getDueCards } from '../../utils/fsrs.js';
 import { learnedConcepts } from '../../utils/learnedConcepts.js';
@@ -86,10 +88,9 @@ function BlockDot({ block, subjectColor }) {
   );
 }
 
-export default function DashboardScreen({ blocks, recommendedOrder, goalType, goalDate, sprintMode, onStartBlock, onNewProject, onViewWeakSpots, onViewProjects, onSettings, blocksAnalyzedTotal, flashcardsCount, onViewFlashcards, flashcards, projects, topic, subjectColor, onSetSubjectColor }) {
+export default function DashboardScreen({ blocks, recommendedOrder, goalType, goalDate, sprintMode, onStartBlock, onNewProject, onViewWeakSpots, onViewProjects, onSettings, blocksAnalyzedTotal, flashcardsCount, onViewFlashcards, flashcards, projects, topic, onRename, subjectColor, onSetSubjectColor }) {
   const safeBlocks = (blocks || []).filter(Boolean);
   const [expandedBlock, setExpandedBlock] = useState(null);
-  const [showColorPicker, setShowColorPicker] = useState(false);
   const next = getRecommendedBlock(safeBlocks, recommendedOrder || []);
 
   // Fällige SR-Karten berechnen (FSRS-6)
@@ -146,93 +147,8 @@ export default function DashboardScreen({ blocks, recommendedOrder, goalType, go
       {/* Fachfarbe-Picker — kleiner Farbkreis oben rechts neben den Einstellungen.
           Oben links lag er genau auf dem Lumo-Logo und verdeckte es. */}
       {onSetSubjectColor && (
-        <div style={{
-          position: 'fixed',
-          top: 'calc(20px + env(safe-area-inset-top, 0px))',
-          right: '64px',
-          zIndex: 40,
-        }}>
-          <button
-            onClick={() => setShowColorPicker(p => !p)}
-            aria-label="Fachfarbe ändern"
-            title="Fachfarbe ändern"
-            style={{
-              width: '28px',
-              height: '28px',
-              borderRadius: '50%',
-              background: projectColor,
-              border: '2px solid rgba(255,255,255,0.22)',
-              cursor: 'pointer',
-              padding: 0,
-              outline: 'none',
-              boxShadow: `0 0 14px color-mix(in srgb, ${projectColor} 33%, transparent)`,
-              transition: 'transform 0.15s ease, box-shadow 0.15s ease',
-            }}
-            onMouseEnter={e => { e.currentTarget.style.transform = 'scale(1.08)'; }}
-            onMouseLeave={e => { e.currentTarget.style.transform = 'scale(1)'; }}
-            onFocus={e => { e.currentTarget.style.outline = '2px solid var(--gold)'; e.currentTarget.style.outlineOffset = '2px'; }}
-            onBlur={e => { e.currentTarget.style.outline = 'none'; }}
-          />
-          {showColorPicker && (
-            <>
-              {/* Backdrop — schließt Picker bei Klick außerhalb */}
-              <div
-                onClick={() => setShowColorPicker(false)}
-                style={{ position: 'fixed', inset: 0, zIndex: -1 }}
-              />
-              <div style={{
-                position: 'absolute',
-                top: '40px',
-                right: '0',
-                background: 'var(--bg-elevated)',
-                border: '1px solid var(--border)',
-                borderRadius: '14px',
-                padding: '14px',
-                display: 'flex',
-                flexWrap: 'wrap',
-                gap: '8px',
-                width: '188px',
-                boxShadow: 'var(--shadow-elevated)',
-                zIndex: 50,
-              }}>
-                <p style={{
-                  width: '100%', margin: '0 0 6px',
-                  fontSize: '11px', color: 'var(--text-secondary)',
-                  fontWeight: '600', letterSpacing: '0.6px',
-                  textTransform: 'uppercase',
-                }}>
-                  Fachfarbe
-                </p>
-                {pickerColors()
-                  .map(([key, c]) => (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => { onSetSubjectColor(c); setShowColorPicker(false); }}
-                      title={key}
-                      aria-label={`Fachfarbe ${COLOR_NAMES[c] || key}`}
-                      aria-pressed={c === projectColor}
-                      style={{
-                        width: '28px',
-                        height: '28px',
-                        borderRadius: '50%',
-                        background: c,
-                        border: c === projectColor ? '2.5px solid white' : '2px solid transparent',
-                        cursor: 'pointer',
-                        padding: 0,
-                        outline: 'none',
-                        transform: c === projectColor ? 'scale(1.2)' : 'scale(1)',
-                        transition: 'transform 0.12s ease',
-                        boxShadow: c === projectColor ? `0 0 8px ${c}` : 'none',
-                      }}
-                      onMouseEnter={e => { if (c !== projectColor) e.currentTarget.style.transform = 'scale(1.12)'; }}
-                      onMouseLeave={e => { if (c !== projectColor) e.currentTarget.style.transform = 'scale(1)'; }}
-                    />
-                  ))
-                }
-              </div>
-            </>
-          )}
+        <div style={{ position: 'fixed', top: 'calc(12px + env(safe-area-inset-top, 0px))', right: '56px', zIndex: 40 }}>
+          <SubjectColorPicker color={projectColor} onChange={onSetSubjectColor} align="right" />
         </div>
       )}
 
@@ -275,17 +191,8 @@ export default function DashboardScreen({ blocks, recommendedOrder, goalType, go
         <h1 className="visually-hidden">Dein Lernplan</h1>
         <LumoMascot state={allDone ? 'complete' : 'idle'} />
 
-        {/* Welches Fach gerade offen ist – ohne Namen war das nach einem Fachwechsel nicht zu erkennen.
-            Höchstens zwei Zeilen: Ein Thema darf bis zu 500 Zeichen lang sein. */}
-        {topic && (
-          <p style={{
-            fontSize: '17px', fontWeight: '700', color: 'var(--text-primary)', margin: '0', lineHeight: '1.35',
-            maxWidth: '100%', textAlign: 'center', overflowWrap: 'anywhere', overflow: 'hidden',
-            display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
-          }}>
-            {topic}
-          </p>
-        )}
+        {/* Welches Fach gerade offen ist – ohne Namen war das nach einem Fachwechsel nicht zu erkennen. */}
+        {topic && <SubjectName name={topic} onRename={onRename} />}
 
         {/* Klein halten: Wer acht offene Blöcke sieht, fühlt sich leicht verpflichtet, alle zu machen. */}
         {!allDone && total > 0 && (

@@ -5,7 +5,6 @@ import { getBlockColor } from '../../utils/subjectColors.js';
 import { blocksOf } from '../../utils/countTexts.js';
 import { reviewNotice } from '../../utils/reviewText.js';
 import { cardsOfBlock } from '../../utils/cardsOfSubject.js';
-import { subjectLabel } from '../../utils/topic.js';
 import { isEvening } from '../../utils/dayTime.js';
 
 // Sleep-Consolidation Hinweise – Walker 2009, Stickgold 2005
@@ -25,7 +24,7 @@ function getSleepHint() {
   return SLEEP_HINTS[Math.floor(Math.random() * SLEEP_HINTS.length)];
 }
 
-export default function SessionSummaryScreen({ block, evaluation, onStartBlock, onPause, allBlocks, flashcards, activeProjectId, sessionMinutes }) {
+export default function SessionSummaryScreen({ block, subjectName, evaluation, onStartBlock, onPause, allBlocks, flashcards, activeProjectId, sessionMinutes }) {
   const subjectColor = getBlockColor(block);
   const completedCount = allBlocks?.filter(b => b.status === 'completed').length || 0;
   const totalCount = allBlocks?.length || 0;
@@ -66,8 +65,9 @@ export default function SessionSummaryScreen({ block, evaluation, onStartBlock, 
             fontWeight: '700',
             color: subjectColor,
             marginBottom: '12px',
+            maxWidth: '100%', boxSizing: 'border-box', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
           }}>
-            {subjectLabel(block?.subject) || 'Block'}
+            {subjectName || 'Block'}
           </div>
           <h1 style={{ fontSize: '26px', marginBottom: '8px', lineHeight: '1.2' }}>
             {isGood ? 'Block verstanden.' : 'Block abgeschlossen.'}

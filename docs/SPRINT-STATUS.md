@@ -1,6 +1,6 @@
 # Stand des Datensicherheits-Sprints
 
-Auftrag: Prompt 48 vom 2026-12-23 (Phasen 0 bis 6), Prompt 49 vom 2026-12-24 (Phasen 7 und 8), Prompt 50 vom 2026-12-27 (Phase 9), Prompt 51 vom 2026-12-27 (Phasen 10 und 11), danach Phase 12 (Merge der Karten-PRs) und Phase 13 (vollständige Kurzfassung, 28.12.2026). **Aktueller Stand und nächster Schritt: Abschnitt „Phase 17“.** Plan: `docs/PLAN-DATENSICHERHEIT.md`. Eine neue Sitzung macht beim Punkt „Nächster Schritt“ weiter.
+Auftrag: Prompt 48 vom 2026-12-23 (Phasen 0 bis 6), Prompt 49 vom 2026-12-24 (Phasen 7 und 8), Prompt 50 vom 2026-12-27 (Phase 9), Prompt 51 vom 2026-12-27 (Phasen 10 und 11), danach Phase 12 (Merge der Karten-PRs) und Phase 13 (vollständige Kurzfassung, 28.12.2026). **Aktueller Stand und nächster Schritt: Abschnitt „Phase 18“.** Plan: `docs/PLAN-DATENSICHERHEIT.md`. Eine neue Sitzung macht beim Punkt „Nächster Schritt“ weiter.
 
 | Freigabe des Eigentümers (Prompt 49) | |
 |---|---|
@@ -42,6 +42,31 @@ Benutzte Startwerte (nicht mehr neu): 1 bis 33000, 100001 bis 115000, 200001 bis
 **Mergen (erledigt):** Reihenfolge war #134, #135, #136, #137, #138, #139, #140. Jeder baut auf dem vorigen auf, deshalb vor jedem Merge die Basis auf `main` umstellen (`gh pr edit <Nr> --base main`), „bereit“ setzen und prüfen, dass die CI auf dem letzten Commit grün ist (umstellen startet keinen neuen Lauf). `[skip render]` an den Anfang der ersten Zeile jedes Merge-Commits: Auto-Deploy ist laut Eigentümer aus (28.12.2026); der Zusatz bleibt zur Sicherheit.
 
 **In einem Zug mergen und erst danach deployen.** PR 3 und PR 4 bringen Fehler mit, die erst PR 6 und PR 7 beheben (F2, F4, F5, F14, F20), und machen einen alten schlimmer: F1 ist mit PR 4 leichter auszulösen und mit PR 3 kann es danach auch vom Server verschwinden (Fächer ohne erledigten Block, wenn der Server beim nächsten Öffnen nicht erreichbar ist und dann ein neues Fach entsteht).
+
+## Phase 18: Große PDFs, Fachname, Farbpunkt, ehrlicher Hinweis (1.1.2027)
+
+Auftrag: vier Funde aus dem ersten Test auf einem echten Android-Handy. #150 (Phase 17) ist in `main` (`478ae6d`), nicht deployt. Branch `feat/grosse-pdfs-und-fachname`, Entwurf-PR gegen `main`, **nicht mergen** (Entscheidung des Eigentümers). Keine echten KI-Aufrufe; Prompts und Datenbank unverändert, gespeicherte Kategorien und Karten auch. Neu und freiwillig ist nur das Feld `renamedAt`.
+
+| Punkt | Stand |
+|---|---|
+| 1 Größere PDFs | gebaut: 20 MB zusammen statt 7. Gemessen mit 512 MB: höchstens 370 MB, auch nach 12 Runden mit je 12 Nutzern (`docs/MESSUNG-2027-01-01.md`). Vorher stürzte der Server schon bei 15 MB ab. Uploads zusammen sind auf drei volle Anfragen begrenzt, sonst ruhige Absage, die nicht zählt. Die Warteseite zeigt „Ich lade 3,0 MB hoch …“, Zeitlimit je nach Größe bis 290 s |
+| 2 Fachname | gebaut: überall der Name des Nutzers statt der geratenen Kategorie, Karteikarten nach Fach gruppiert, umbenennen auf der Ergebnisseite und in der Übersicht |
+| 3 Farbpunkt | gebaut: ein Punkt, ein gemeinsamer Baustein. Dabei behoben: Die auf der Ergebnisseite gewählte Farbe ging beim Weitergehen verloren (vorher schon so) |
+| 4 Hinweis | gebaut: einmal auf der Ergebnisseite, einmal unter der Bewertung am Blockende |
+| Alte Daten | Zeigt die Nummer des offenen Fachs auf ein anderes Fach, kam es nach dem Löschen ohne Netz vom Server zurück (vorher schon so, vom Zufallstester gefunden). Behoben: Es bekommt jetzt in jedem Speicher dieselbe berechnete Nummer |
+| Tests | `tests/big-pdf.test.js`, `tests/subject-name.test.js`; 21 Änderungen einzeln zurückgebaut, jede wird gefunden |
+| Browser, KI nachgestellt, 375 × 667 | 19,9 MB geht durch, 20,1 MB wird mit Größe und Rat abgelehnt, 11 + 9,5 MB zusammen auch; 3 MB über langsames Netz; kein Platz beim Hochladen; Name mit 130 und 300 Zeichen; zwei Fächer derselben Kategorie; Farbwahl; Dämmerungsmodus. Gefunden und behoben: Enter öffnete das Namensfeld gleich wieder |
+| Zufallstester, langer Lauf | 24.500 Abläufe mit dem endgültigen Code, 0 Verstöße (Startwerte 20.001–24.000, 1.020.001–1.022.000, 2.020.001–2.022.000, 3.020.001–3.022.000, 4.020.001–4.022.000, 5.020.001–5.021.500, 6.020.001–6.021.500, 7.020.001–7.021.500, 8.020.001–8.021.500, 9.020.001–9.022.500, 9.030.001–9.034.000). Eine Erwartung des Testers war falsch und ist berichtigt: Nach einem leeren Namen bleibt, was dort stand (9.020.272) |
+
+Bekannt und nicht geändert:
+
+| Punkt | Was das heißt |
+|---|---|
+| Cloudflare | wartet höchstens 125 s auf eine Antwort. Ob das während des Hochladens zählt, sagt die Doku nicht. Im schlechten Fall bricht ein sehr langsamer Upload früher ab, ruhig und mit gefülltem Formular |
+| Drei große Uploads | belegen alle großen Plätze, auch wenn sie langsam sind. Andere große bekommen so lange die ruhige Absage, Text nicht |
+| Geänderte Blocktitel | gehen verloren, wenn man auf der Ergebnisseite „Jetzt starten“ tippt statt „Alle Blöcke ansehen“ (vorher schon so) |
+| Farbe „Medizin“ | ist ohne eigene Wahl auf der Ergebnisseite und bei den Karten rot, in der Übersicht gold (vorher schon so, gespeicherte Fächer sollten ihre Farbe behalten). Entscheidung des Eigentümers |
+| Datenschutztext | unverändert: PDFs liegen weiter nur kurz im Arbeitsspeicher |
 
 ## Phase 17: Analyse als Auftrag (29.12.2026)
 
